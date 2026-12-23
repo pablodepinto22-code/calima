@@ -3,11 +3,16 @@
 <head>
 <meta charset="utf-8">
 <title>Calima</title>
-<meta name="claude:search" content="Juego de carreras callejeras nocturnas en 3D en una isla volcánica al anochecer. Se elige coche y modo (circuito contra cinco rivales, bajada de derrapes o paseo libre) y se conduce con teclado, mando o pantalla táctil, con derrape y nitro. Aspecto: asfalto mojado, neones, polvo naranja y un volcán en erupción. Género arcade de coches, racing, drift.">
+<meta name="claude:search" content="Juego de carreras en 3D por una isla volcánica una tarde de sol. Se elige coche y modo (circuito contra cinco rivales, bajada de derrapes o paseo libre) y se conduce con joystick y botones táctiles, teclado o mando, con derrape y turbo. Aspecto: asfalto, pinar, pueblo de fachadas de color, puente, túnel y mar. Género arcade de coches, racing, drift, para móvil y ordenador.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#140b12">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23180d15'/%3E%3Cpath d='M3 26 13 9h6l10 17z' fill='%23ff6a2b'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:ital,wght@0,500;0,700;1,800&display=swap">
+<meta name="description" content="Carreras arcade por una isla volcánica.">
+<meta name="theme-color" content="#10191d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="calima.webmanifest">
+<link rel="apple-touch-icon" href="recursos/icono-192.png">
+<link rel="icon" href="recursos/icono-192.png">
 <link rel="stylesheet" href="css/juego.css">
 </head>
 <body>
@@ -31,16 +36,14 @@
     <div class="barra nitro"><i id="nitro"></i></div>
   </div>
   <div id="tactil">
-    <div class="giros">
-      <button data-mando="izq" aria-label="Girar a la izquierda"><svg viewBox="0 0 24 24"><path d="M16 4 6 12l10 8z"/></svg></button>
-      <button data-mando="der" aria-label="Girar a la derecha"><svg viewBox="0 0 24 24"><path d="m8 4 10 8L8 20z"/></svg></button>
-    </div>
-    <div class="pedales">
-      <button data-mando="nitro">Nitro</button><button data-mando="mano">Derrape</button><button data-mando="freno">Freno</button>
+    <div id="zonaPalanca" role="application" aria-label="Joystick de dirección"><div id="palanca"><i id="pomo"></i></div></div>
+    <div id="pedales">
+      <button data-mando="nitro" class="turbo" aria-label="Turbo"><svg viewBox="0 0 24 24"><path d="M13.6 2 5 13.4h5.2L8.6 22 19 9.6h-6z"/></svg><span>Turbo</span></button>
+      <button data-mando="freno" class="freno" aria-label="Freno"><svg viewBox="0 0 24 24"><path d="M5 6h14v3H5zm0 4.5h14v3H5zM5 15h14v3H5z"/></svg><span>Freno</span></button>
+      <button data-mando="gas" class="gas" aria-label="Acelerar"><svg viewBox="0 0 24 24"><path d="m12 4 8 9h-5v7H9v-7H4z"/></svg><span>Acelerar</span></button>
     </div>
   </div>
 </div>
-
 <main id="menu">
   <h1>Calima</h1>
   <p id="carga" class="carga" role="status"><span id="cargaTexto">Preparando</span><i><b id="cargaBarra"></b></i></p>
@@ -49,9 +52,11 @@
     <fieldset><legend>Coche</legend><div id="coches" class="fila"></div><p id="cocheTexto" class="nota"></p></fieldset>
     <fieldset class="corto"><legend>Gráficos</legend><div id="calidades" class="fila"></div></fieldset>
     <button id="correr" type="submit">Correr</button>
-    <p class="nota teclas">Flechas o WASD para conducir. Espacio, derrape. Mayús, nitro. C, cámara. R, volver a la pista. P, pausa. También con mando.</p>
+    <p class="nota conDedo">Joystick a la izquierda para girar. A la derecha, acelerar, freno y turbo. Si frenas mientras giras, el coche derrapa.</p>
+    <p class="nota teclas">Flechas o WASD para conducir. Espacio, derrape. Mayús, turbo. C, cámara. R, volver a la pista. P, pausa. También con mando.</p>
   </form>
 </main>
+<p id="girar" class="girar">Gira el móvil para jugar mejor</p>
 
 <dialog id="panel">
   <h2 id="panelTitulo">Pausa</h2>

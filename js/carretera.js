@@ -1,11 +1,11 @@
-// Calzada, taludes, barreras, túnel y puente.
-import { BufferAttribute, BufferGeometry, Mesh } from './three.min.js';
+// Calzada, arcenes, taludes y relieve de la isla.
+import { BufferAttribute, BufferGeometry, Mesh, Vector2 } from './three.min.js';
 import { material } from './materiales.js';
-import { Malla } from './malla.js';
 import { ruido, suave } from './ruido.js';
 import { ZONAS } from './trazado.js';
 
-const HUMEDAD = [.8, .66, .4, .3, .06, .55]; // por zona
+const HOJARASCA = [0, .05, 0, .9, .1, .2]; // agujas y hojas en los bordes, por zona
+export const PASOS_CEBRA = [330, 760, 905, 1130]; // metros desde la meta
 export const zonaEn = (t, i) => ZONAS[t.zona[((i % t.n) + t.n) % t.n]];
 
 const punto = (t, i, d, h = 0) => {
@@ -14,97 +14,103 @@ const punto = (t, i, d, h = 0) => {
 };
 export { punto };
 
-export function materialCalzada(texRuido, { brillo = true } = {}) {
-  return material({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 1 }, {
-    clave: 'calzada' + brillo, farolas: brillo ? 'brillo' : false, uniforms: { uRuido: { value: texRuido } },
+
+export function materialCalzada(T, { detalle = true } = {}) {
+  return material({ color: 0xffffff, roughness: 1, metalness: 0 }, {
+    clave: 'calzada' + detalle, luz: true,
+    uniforms: { tA: { value: T.asfalto.c }, tAn: { value: T.asfalto.n }, tB: { value: T.asfalto2.c }, tBn: { value: T.asfalto2.n } },
     parches: {
-      vPars: 'attribute vec4 aRuta; varying vec4 vRuta;', vFin: 'vRuta = aRuta;',
-      fPars: `varying vec4 vRuta; uniform sampler2D uRuido; float gCharco; float gMojado; vec2 gRelieve;
-        float linea(float x, float medio){ float a = fwidth(x); return 1. - smoothstep(medio - a, medio + a, abs(x)); }`,
+      vPars: 'attribute vec4 aRuta; attribute vec2 aDir; varying vec4 vRuta; varying vec2 vDir;', vFin: 'vRuta = aRuta; vDir = aDir;',
+      fPars: `varying vec4 vRuta; varying vec2 vDir; uniform sampler2D tA, tAn, tB, tBn, uRuido; float gRug, gPint; vec2 gNor;
+        float linea(float x, float medio){ float a = fwidth(x) * .75; return 1. - smoothstep(medio - a, medio + a, abs(x)); }`,
       albedo: `
-        vec2 q = vRuta.xy; float medio = vRuta.z * .5, hum = vRuta.w;
-        vec4 r1 = texture2D(uRuido, q * .021), r2 = texture2D(uRuido, q * .11 + .3), r3 = texture2D(uRuido, q * .73);
-        float lejos = smoothstep(18., 90., -(-vViewPosition.z) * -1.);
-        float grano = mix(r3.b, .5, lejos);
-        vec3 alb = vec3(.052,.050,.053) * (.62 + .55 * r2.g + .35 * grano);
-        alb *= 1. - .30 * smoothstep(.55,.75, r1.r);
-        // rodadas y parches
-        float carril = abs(abs(q.x) - medio * .47);
-        alb *= .84 + .16 * smoothstep(.2, 1.5, abs(carril - .85));
-        float parche = step(.62, texture2D(uRuido, floor(q * vec2(.28,.05)) * .137 + .05).r);
-        alb *= 1. - .22 * parche;
-        float grieta = (1. - smoothstep(.10,.30, texture2D(uRuido, q * .045 + .6).a)) * (1. - lejos);
-        alb *= 1. - .55 * grieta;
-        // charcos
-        float nCh = texture2D(uRuido, q * vec2(.030,.0125)).r * .62 + r2.r * .38;
-        gCharco = smoothstep(.0,.055, nCh - (.80 - hum * .33)) * (1. - .8 * smoothstep(medio - 1., medio, abs(q.x)));
-        gMojado = clamp(hum * .8 + gCharco, 0., 1.);
-        alb *= mix(1., .50, gMojado);
-        // pintura
-        float gasto = smoothstep(.22,.55, r2.g * .6 + r3.g * .5) * (1. - gCharco * .55);
-        float borde = linea(abs(q.x) - (medio - .62), .085);
-        float eje = linea(q.x, .075) * smoothstep(.5,.5 + fwidth(q.y) * .12 + .002, abs(fract(q.y / 12.) - .5) * 2.);
+        vec2 q = vRuta.xy; float medio = vRuta.z * .5;
+        vec4 r1 = texture2D(uRuido, q * .013), r2 = texture2D(uRuido, q * vec2(.09,.05) + .3);
+        vec2 ua = q / 3.6, ub = vec2(q.y, -q.x) / 5.3 + .37;
+        float mez = smoothstep(.38,.62, r1.r + (r2.g - .5) * .35);
+        vec3 ca = texture2D(tA, ua).rgb, cb = texture2D(tB, ub).rgb, na = texture2D(tAn, ua).rgb;
+        vec3 alb = mix(ca, cb * vec3(.92,.95,1.), mez * .75);
+        vec2 nb = texture2D(tBn, ub).xy;
+        gNor = mix(na.xy * 2. - 1., vec2(-(nb.y * 2. - 1.), nb.x * 2. - 1.), mez * .75); gRug = mix(na.z, .86, .45);
+        alb *= .80 + .42 * r1.g;
+        // Rodadas: el paso de los coches pule y oscurece dos bandas por carril
+        float carril = abs(abs(q.x) - medio * .47), rod = smoothstep(.62, .10, abs(carril - .82)) * (.6 + .4 * r2.r);
+        alb *= 1. - .24 * rod; gRug -= .16 * rod;
+        alb *= 1. - .20 * smoothstep(.9, 0., carril) * smoothstep(.3,.7, r1.b); // goteo de aceite en el centro
+        // Reparaciones rectangulares y juntas selladas con brea
+        vec2 cel = floor(q * vec2(.25,.045) + vec2(0., .5)); float az = texture2D(uRuido, cel * .137 + .05).r, par = step(.66, az);
+        vec2 fr = fract(q * vec2(.25,.045) + vec2(0., .5)); float bor = par * (1. - smoothstep(0., .02, min(min(fr.x, 1. - fr.x), min(fr.y, 1. - fr.y) * 5.5)));
+        alb *= 1. - .26 * par; gNor *= 1. - .35 * par;
+        float cr = abs(texture2D(uRuido, q * vec2(.021,.012) + .6).r - .5), brea = (1. - smoothstep(.0022, .0050 + fwidth(cr), cr)) * smoothstep(.52,.66, r1.g);
+        brea = max(brea, bor * .8); alb = mix(alb, vec3(.030), brea * .6); gRug = mix(gRug, .42, brea); gNor *= 1. - brea * .7;
+        // Bordes: polvo de calima y agujas de pino
+        float borde = smoothstep(medio - 1.5, medio + .45, abs(q.x) + (r2.g - .5) * 1.3);
+        alb = mix(alb, vec3(.255,.195,.130), borde * .55); alb = mix(alb, vec3(.16,.085,.040) * (.6 + r2.r), borde * vRuta.w * smoothstep(.35,.7, r2.b) * .9);
+        // Pintura gastada, con grosor propio
+        float gasto = smoothstep(.16,.46, dot(ca, vec3(3.2)) * .55 + r2.g * .42);
+        float bl = linea(abs(q.x) - (medio - .62), .075), ej = linea(q.x, .065) * step(abs(fract(q.y / 12.) - .5) * 2., .42);
         float meta = (abs(q.y - 60.) < 1.6 && abs(q.x) < medio - .8) ? step(.5, fract((floor(q.x / .8) + floor((q.y - 60.) / .8)) * .5)) : 0.;
-        float pintura = max(max(borde, eje) * gasto, meta * .9);
-        alb = mix(alb, vec3(.62,.58,.52), pintura);
-        diffuseColor.rgb = alb;
-        gRelieve = (vec2(texture2D(uRuido, q * .73 + vec2(.004,0.)).g, texture2D(uRuido, q * .73 + vec2(0.,.004)).g) - r3.g) * (1. - lejos)
-                 + (vec2(texture2D(uRuido, q * .11 + vec2(.304,.3)).g, texture2D(uRuido, q * .11 + vec2(.3,.304)).g) - r2.g) * .5;`,
-      rugosidad: `roughnessFactor = mix(mix(.86, .42, gMojado * .9), .045, gCharco); roughnessFactor = mix(roughnessFactor, .5, pintura * .6);`,
-      normal: `{
-        float am = mix(3.2, .10, gCharco) * mix(1., .55, gMojado);
-        normal = normalize(normal + (viewMatrix * vec4(gRelieve.x * am, 0., gRelieve.y * am, 0.)).xyz);
-      }`,
-      // El canal alfa lleva la reflectividad para los reflejos en pantalla.
-      fin: `gl_FragColor.a = 1. - clamp(gMojado * .42 + gCharco * .58, 0., 1.) * (1. - pintura * .4);`,
+        float ceb = 0.; ${PASOS_CEBRA.map(s => `ceb = max(ceb, step(abs(q.y - ${s}.), 2.) * step(abs(q.x), medio - 1.));`).join(' ')} ceb *= step(.5, fract(q.x / 1.1 + .25));
+        gPint = max(max(bl, ej), ceb) * gasto; gPint = max(gPint, meta * .92 * mix(gasto, 1., .5)) * (1. - brea);
+        alb = mix(alb, vec3(.70,.69,.65) * (.86 + .28 * r2.g) * (1. - .18 * rod), gPint * .93); gRug = mix(gRug, .55, gPint * .7); gNor *= 1. - .4 * gPint;
+        diffuseColor.rgb = alb;`,
+      rugosidad: 'roughnessFactor = clamp(gRug, .2, 1.);',
+      normal: detalle ? `{ vec3 F = normalize(vec3(vDir.x, 0., vDir.y)), D = vec3(-F.z, 0., F.x); normal = normalize(normal + (viewMatrix * vec4((D * gNor.x + F * gNor.y) * .85, 0.)).xyz); }` : '',
     },
   });
 }
 
-export function materialRoca(texRuido) {
+// Mezcla de cuatro suelos con pesos por vértice: hierba, monte, roca (proyectada también en vertical) y grava.
+export function materialSuelo(T, { detalle = true } = {}) {
+  const u = {}; for (const [k, n] of [['H', 'hierba'], ['B', 'bosque'], ['R', 'roca'], ['G', 'grava']]) { u['t' + k] = { value: T[n].c }; u['t' + k + 'n'] = { value: T[n].n }; }
   return material({ color: 0xffffff, vertexColors: true, roughness: .95, metalness: 0 }, {
-    clave: 'roca', uniforms: { uRuido: { value: texRuido } },
+    clave: 'suelo' + detalle, luz: true, uniforms: u,
     parches: {
-      vPars: 'varying vec3 vMundo; varying vec3 vNorM;', vFin: 'vMundo = (modelMatrix * vec4(position,1.)).xyz; vNorM = normal;',
-      fPars: 'varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D uRuido; vec3 gRoca;',
+      vPars: 'attribute vec4 aPeso; varying vec4 vPeso; varying vec3 vMundo; varying vec3 vNorM;', vFin: 'vMundo = position; vNorM = normal; vPeso = aPeso;',
+      fPars: `varying vec4 vPeso; varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tH, tHn, tB, tBn, tR, tRn, tG, tGn, uRuido; vec3 gN; float gRug;`,
       albedo: `
-        vec3 pn = abs(normalize(vNorM)); pn = pow(pn, vec3(3.)); pn /= pn.x + pn.y + pn.z;
-        #define TRI(e) (texture2D(uRuido, vMundo.zy * e) * pn.x + texture2D(uRuido, vMundo.xz * e) * pn.y + texture2D(uRuido, vMundo.xy * e) * pn.z)
-        vec4 a1 = TRI(.043), a2 = TRI(.21);
-        float estrato = texture2D(uRuido, vec2(vMundo.y * .055 + a1.r * .12, .37)).r;
-        diffuseColor.rgb *= .45 + .75 * a1.g + .55 * a2.r;
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.9,.95,.62), smoothstep(.52,.68, estrato) * (1. - pn.y) * .8);
-        diffuseColor.rgb *= 1. - .6 * (1. - smoothstep(.06,.4, a1.a)) * (1. - pn.y * .5);
-        gRoca = vec3(a1.g - .5, a2.g - .5, a2.r - .5) * vec3(1.5,1.,1.3);`,
-      normal: 'normal = normalize(normal + (viewMatrix * vec4(gRoca, 0.)).xyz * .85);',
+        vec3 Nm = normalize(vNorM); vec2 p = vMundo.xz; vec4 m1 = texture2D(uRuido, p * .0065), m2 = texture2D(uRuido, p * .047);
+        float lej = smoothstep(25., 160., length(vCalima));
+        vec4 w = vPeso; w.x += (m2.g - .5) * .5 * step(.02, w.x); w.y += (m2.r - .5) * .6 * step(.02, w.y); w = max(w, 0.);
+        vec2 uh = p / 2.3, uv2 = p / 3.1, ug = p / 1.7;
+        vec3 h = texture2D(tH, uh).rgb, b = texture2D(tB, uv2).rgb, g = texture2D(tG, ug).rgb;
+        h = mix(h, texture2D(tH, p / 13.7).rgb, .25 + .45 * lej); b = mix(b, texture2D(tB, p / 17.3).rgb, .25 + .45 * lej);
+        // Roca: se elige el eje que mejor mira la pared
+        vec3 an = abs(Nm); vec2 ur = (an.y > max(an.x, an.z) * 1.1 ? p : an.x > an.z ? vMundo.zy : vMundo.xy) / 5.2;
+        vec3 r = mix(texture2D(tR, ur).rgb, texture2D(tR, ur * .23).rgb, .35 + .3 * lej);
+        // Mezcla por altura aparente: la hierba asoma entre las piedras
+        vec4 al = vec4(dot(h, vec3(1.4)), dot(b, vec3(1.3)), dot(r, vec3(2.2)), dot(g, vec3(.9))) * .55 + w * 1.6; al *= step(vec4(.015), w);
+        float mx = max(max(al.x, al.y), max(al.z, al.w)) - .32; w = max(al - mx, 0.); w /= w.x + w.y + w.z + w.w + 1e-4;
+        vec3 seca = mix(vec3(1.), vec3(1.30,1.08,.72), smoothstep(.42,.68, m1.r));
+        vec3 alb = h * seca * 1.05 * w.x + b * vec3(1.06,.97,.86) * w.y + r * vec3(1.05,.92,.84) * w.z + g * vec3(.78,.67,.55) * w.w;
+        alb *= .72 + .56 * m1.g; diffuseColor.rgb *= alb;
+        ${detalle ? `vec3 nh = texture2D(tHn, uh).rgb * w.x + texture2D(tBn, uv2).rgb * w.y + texture2D(tRn, ur).rgb * w.z + texture2D(tGn, ug).rgb * w.w; gRug = mix(nh.z, .95, .5); vec2 d = (nh.xy * 2. - 1.) * (1.1 - .6 * lej);
+        gN = an.y > max(an.x, an.z) * 1.1 ? vec3(d.x, 0., -d.y) : an.x > an.z ? vec3(0., d.y, d.x) : vec3(d.x, d.y, 0.);` : 'gRug = .95; gN = vec3(0.);'}`,
+      rugosidad: 'roughnessFactor = gRug;',
+      normal: detalle ? 'normal = normalize(normal + (viewMatrix * vec4(gN, 0.)).xyz);' : '',
     },
   });
 }
 
-export function crearCalzada(t, luces, mat) {
+export function crearCalzada(t, sol, luces, mat) {
   const mallas = [], TROZO = 98, COLS = 9;
   for (let a = 0; a < t.n; a += TROZO) {
     const filas = Math.min(TROZO, t.n - a) + 1, nv = filas * COLS;
-    const p = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), ruta = new Float32Array(nv * 4), idx = [];
+    const p = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), ruta = new Float32Array(nv * 4), dir = new Float32Array(nv * 2), idx = [];
     for (let f = 0; f < filas; f++) for (let c = 0; c < COLS; c++) {
       const i = (a + f) % t.n, k = f * COLS + c, tot = t.ancho[i] / 2 + .7, d = (c / (COLS - 1) * 2 - 1) * tot;
-      const [x, y, z] = punto(t, i, d), pe = Math.tan(t.peralte[i]), pd = t.pend[i];
-      p.set([x, y, z], k * 3);
-      // normal = -pendiente a lo largo y hacia el lado
-      const nx = -pd * t.tx[i] - pe * t.tz[i], nz = -pd * t.tz[i] + pe * t.tx[i], l = Math.hypot(nx, 1, nz);
-      nor.set([nx / l, 1 / l, nz / l], k * 3);
-      let hum = 0, w = 0;
-      for (let j = -40; j <= 40; j += 10) { hum += HUMEDAD[t.zona[(i + j + t.n) % t.n]]; w++; }
-      ruta.set([d, (a + f) * t.paso, t.ancho[i], hum / w], k * 4);
+      p.set(punto(t, i, d), k * 3);
+      const pe = Math.tan(t.peralte[i]), pd = t.pend[i], nx = -pd * t.tx[i] - pe * t.tz[i], nz = -pd * t.tz[i] + pe * t.tx[i], l = Math.hypot(nx, 1, nz);
+      nor.set([nx / l, 1 / l, nz / l], k * 3); dir.set([t.tx[i], t.tz[i]], k * 2);
+      let ho = 0; for (let j = -20; j <= 20; j += 10) ho += HOJARASCA[t.zona[(i + j + t.n) % t.n]] / 5;
+      ruta.set([d, (a + f) * t.paso, t.ancho[i], ho], k * 4);
       if (f && c) idx.push(k - COLS - 1, k - 1, k, k - COLS - 1, k, k - COLS);
     }
     const g = new BufferGeometry();
-    g.setAttribute('position', new BufferAttribute(p, 3)); g.setAttribute('normal', new BufferAttribute(nor, 3));
-    g.setAttribute('aRuta', new BufferAttribute(ruta, 4));
-    g.setAttribute('aLuz', new BufferAttribute(luces.hornear(p, nor), 3)); g.setAttribute('aEmi', new BufferAttribute(new Float32Array(nv * 3), 3));
+    g.setAttribute('position', new BufferAttribute(p, 3)); g.setAttribute('normal', new BufferAttribute(nor, 3)); g.setAttribute('aRuta', new BufferAttribute(ruta, 4)); g.setAttribute('aDir', new BufferAttribute(dir, 2));
+    g.setAttribute('aSol', new BufferAttribute(sol.hornear(p, nor), 4, true)); g.setAttribute('aLuz', new BufferAttribute(luces.hornear(p, nor), 3, true));
     g.setIndex(orientar(idx, p)); g.computeBoundingSphere();
-    const m = new Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false;
-    mallas.push(m);
+    const m = new Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; mallas.push(m);
   }
   return mallas;
 }
@@ -118,91 +124,88 @@ export function orientar(idx, p) {
   return idx;
 }
 
-const colorSuelo = (zona, info, x, z, h, pendiente, salida) => {
-  const n = ruido(x / 45, z / 45), m = ruido(x / 11 + 9, z / 11);
-  let c;
-  if (info.roca > .25) c = pendiente > .55 ? [.115, .085, .080] : [.105 + n * .06, .070 + n * .022, .060];
-  else if (zona === 'costa') c = [.20 + m * .05, .155 + m * .03, .125];
-  else c = [.135, .125, .12];
-  const s = suave(3, .5, h);
-  salida[0] = c[0] * (1 - s) + .17 * s; salida[1] = c[1] * (1 - s) + .13 * s; salida[2] = c[2] * (1 - s) + .105 * s;
+
+// Pesos de hierba, monte, roca y grava, y tinte general, según la zona y la pendiente
+const pesos = (zona, info, x, z, h, pe, e, w, c) => {
+  const n = ruido(x / 34, z / 34), m = ruido(x / 9 + 9, z / 9), monte = info.roca > .25 || zona === 'montana' || zona === 'tunel';
+  const roca = Math.min(1, suave(.42, .85, pe) + (monte ? suave(.70, .82, n) * .7 : 0)), playa = suave(3.2, 1.2, h), arcen = suave(2.3, .5, e + (m - .5) * 1.4);
+  if (monte) { w[0] = .22 + .4 * m; w[1] = .95 + .3 * n; w[3] = .02; }
+  else if (zona === 'costa') { w[0] = .55 * (.4 + n); w[1] = .15; w[3] = .30 + .35 * m; }
+  else { w[0] = .8 + .3 * m; w[1] = .1; w[3] = .06; }
+  w[2] = roca * 1.3; for (const k of [0, 1]) w[k] *= (1 - roca) * (1 - playa * .95) * (1 - arcen * .75); w[3] = Math.max(w[3] * (1 - roca), playa, arcen * .9);
+  const g = .86 + .28 * n, seco = zona === 'costa' ? 1 : .25; c[0] = g * (1 + .10 * seco); c[1] = g; c[2] = g * (1 - .16 * seco);
 };
 
-export function crearSuelo(t, relieve, luces, mat) {
-  const mallas = [], info = {}, col = [0, 0, 0];
-  // Taludes pegados a la calzada, con más detalle que el relieve general
-  const E = [.0, .5, 1.4, 2.6, 4.2, 6.2, 8.6, 11.5, 15, 19.5, 26], TROZO = 98;
-  for (const lado of [-1, 1]) for (let a = 0; a < t.n; a += TROZO) {
-    const p = [], n = [], c = [], idx = [], filas = Math.min(TROZO, t.n - a) / 2 + 1;
-    for (let f = 0; f < filas; f++) for (let k = 0; k < E.length; k++) {
-      const i = (a + f * 2) % t.n, d = lado * (t.ancho[i] / 2 + .55 + E[k]), q = punto(t, i, d);
-      let y = q[1] - .06;
-      if (k > 0) y = relieve.altura(q[0], q[2], info); else info.roca = 0;
-      if (k === E.length - 1) y -= 1.8;
-      if (k === 1) y = Math.min(y, q[1] - .05);
-      p.push(q[0], y, q[2]);
-      const pe = k ? Math.abs(y - p[p.length - 5]) / (E[k] - E[k - 1]) : 0;
-      colorSuelo(zonaEn(t, i), info, q[0], q[2], y, pe, col); c.push(...col);
-      if (f && k) {
-        const z0 = zonaEn(t, i), z1 = zonaEn(t, i - 2);
-        if (![z0, z1].some(z => z === 'puente' || z === 'tunel')) {
-          const v = f * E.length + k;
-          idx.push(v - E.length - 1, v - 1, v, v - E.length - 1, v, v - E.length);
-        }
-      }
+// Primero calcula alturas (sirven para plantar); `construir` crea las mallas cuando ya se conocen las sombras.
+export function prepararSuelo(t, relieve) {
+  const info = {}, w = [0, 0, 0, 0], c = [0, 0, 0], E = [.0, .5, 1.4, 2.6, 4.2, 6.2, 8.6, 11.5, 15, 19.5, 26], NE = E.length, F = Math.ceil(t.n / 2), TAL = {};
+  for (const lado of [-1, 1]) {
+    const P = new Float32Array(F * NE * 3), W = new Float32Array(F * NE * 4), C = new Float32Array(F * NE * 3);
+    for (let f = 0; f < F; f++) for (let k = 0; k < NE; k++) {
+      const i = f * 2 % t.n, q = punto(t, i, lado * (t.ancho[i] / 2 + .55 + E[k])), v = f * NE + k; let y = q[1] - .06;
+      if (k > 0) y = relieve.altura(q[0], q[2], info); else { info.roca = 0; }
+      if (k === NE - 1) y -= 1.8; if (k === 1) y = Math.min(y, q[1] - .05);
+      P.set([q[0], y, q[2]], v * 3); const pe = k ? Math.abs(y - P[v * 3 - 2]) / (E[k] - E[k - 1]) : 0;
+      if (!k) relieve.altura(q[0], q[2], info); pesos(zonaEn(t, i), info, q[0], q[2], y, pe, E[k], w, c); W.set(w, v * 4); C.set(c, v * 3);
     }
-    if (idx.length) mallas.push(mallaSuelo(p, c, orientar(idx, p), luces, mat));
+    TAL[lado] = { P, W, C };
   }
-  // Relieve general
-  const X0 = -1420, X1 = 1300, Z0 = -1420, Z1 = 460, P = 11, nx = Math.round((X1 - X0) / P), nz = Math.round((Z1 - Z0) / P);
-  const H = new Float32Array((nx + 1) * (nz + 1)), C = new Float32Array(H.length * 3), hueco = new Uint8Array(H.length);
+  const X0 = -1420, X1 = 1300, Z0 = -1420, Z1 = 460, P = 11, nx = Math.round((X1 - X0) / P), nz = Math.round((Z1 - Z0) / P), N = (nx + 1) * (nz + 1);
+  const H = new Float32Array(N), HV = new Float32Array(N), zonas = [], ES = new Float32Array(N), hueco = new Uint8Array(N), RO = new Float32Array(N);
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-    const x = X0 + i * P, z = Z0 + j * P, k = j * (nx + 1) + i;
-    let h = relieve.altura(x, z, info);
-    const zona = info.zona;
+    const x = X0 + i * P, z = Z0 + j * P, k = j * (nx + 1) + i, h = relieve.altura(x, z, info), zona = info.zona;
     if (info.cerca && info.cerca.dist < 24) hueco[k] = zona === 'tunel' ? 2 : 1;
-    if (zona && zona !== 'puente' && zona !== 'tunel') h -= 2.8 * (1 - suave(17, 29, info.e));
-    H[k] = h;
-    const pe = Math.abs(relieve.altura(x + 5, z) - relieve.altura(x, z)) / 5;
-    colorSuelo(zona, info, x, z, h, pe, col); C.set(col, k * 3);
+    HV[k] = h; ES[k] = info.e; RO[k] = info.roca; zonas[k] = zona; H[k] = zona && zona !== 'puente' && zona !== 'tunel' ? h - 2.8 * (1 - suave(17, 29, info.e)) : h;
   }
-  const TX = 31, TZ = 29;
-  for (let bj = 0; bj < nz; bj += TZ) for (let bi = 0; bi < nx; bi += TX) {
-    const p = [], c = [], idx = [], w = Math.min(TX, nx - bi) + 1, alto = Math.min(TZ, nz - bj) + 1;
-    for (let j = 0; j < alto; j++) for (let i = 0; i < w; i++) {
-      const k = (bj + j) * (nx + 1) + bi + i;
-      p.push(X0 + (bi + i) * P, H[k], Z0 + (bj + j) * P); c.push(C[k * 3], C[k * 3 + 1], C[k * 3 + 2]);
-      if (i && j) {
-        const kk = [k - nx - 2, k - 1, k, k - nx - 1], v = j * w + i, vv = [v - w - 1, v - 1, v, v - w];
-        for (const [a, b, q] of [[0, 1, 2], [0, 2, 3]]) {
-          const g = [kk[a], kk[b], kk[q]];
-          if (g.every(u => H[u] < -5)) continue;
-          // Boca del túnel: se abre el terreno y lo tapa el frontal de hormigón
-          const hs = g.map(u => hueco[u]);
-          if (hs.includes(2) && hs.includes(1)) continue;
-          idx.push(vv[a], vv[b], vv[q]);
+  // Altura rápida: la misma superficie que se dibuja
+  function altura(x, z) {
+    const q = relieve.cercano(x, z, 48);
+    if (q) {
+      const e = q.dist - t.ancho[q.i] / 2 - .55, zo = q.zona;
+      if (e < 24 && zo !== 'puente' && zo !== 'tunel') { const T = TAL[q.d < 0 ? -1 : 1].P, f = Math.floor(q.i / 2) % F, g = Math.max(0, e); let k = 0; while (k < NE - 2 && E[k + 1] < g) k++; const a = (g - E[k]) / (E[k + 1] - E[k]), v = (f * NE + k) * 3 + 1; return T[v] + (T[v + 3] - T[v]) * a; }
+    }
+    const a = Math.max(0, Math.min(nx - 1.001, (x - X0) / P)), b = Math.max(0, Math.min(nz - 1.001, (z - Z0) / P)), i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, k = j * (nx + 1) + i;
+    return u > v ? H[k] + (H[k + 1] - H[k]) * u + (H[k + nx + 2] - H[k + 1]) * v : H[k] + (H[k + nx + 1] - H[k]) * v + (H[k + nx + 2] - H[k + nx + 1]) * u;
+  }
+  function construir(sol, luces, mat) {
+    const mallas = [], TROZO = 49;
+    const malla = (p, wv, cv, idx, arboles) => {
+      const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(cv), 3)); g.setAttribute('aPeso', new BufferAttribute(new Float32Array(wv), 4)); g.setIndex(orientar(idx, p)); g.computeVertexNormals(); g.computeBoundingSphere();
+      const n = g.attributes.normal.array; g.setAttribute('aSol', new BufferAttribute(sol.hornear(p, n, { arboles }), 4, true)); g.setAttribute('aLuz', new BufferAttribute(luces.hornear(p, n), 3, true));
+      const m = new Mesh(g, mat); m.matrixAutoUpdate = false; m.receiveShadow = true; mallas.push(m);
+    };
+    for (const lado of [-1, 1]) for (let a = 0; a < F; a += TROZO) {
+      const T = TAL[lado], p = [], wv = [], cv = [], idx = [], filas = Math.min(TROZO, F - a) + 1;
+      for (let f = 0; f < filas; f++) for (let k = 0; k < NE; k++) {
+        const v = ((a + f) % F) * NE + k; p.push(T.P[v * 3], T.P[v * 3 + 1], T.P[v * 3 + 2]); wv.push(T.W[v * 4], T.W[v * 4 + 1], T.W[v * 4 + 2], T.W[v * 4 + 3]); cv.push(T.C[v * 3], T.C[v * 3 + 1], T.C[v * 3 + 2]);
+        if (f && k) { const i = (a + f) * 2 % t.n; if (![zonaEn(t, i), zonaEn(t, i - 2)].some(z => z === 'puente' || z === 'tunel')) { const q = f * NE + k; idx.push(q - NE - 1, q - 1, q, q - NE - 1, q, q - NE); } }
+      }
+      if (idx.length) malla(p, wv, cv, idx, true);
+    }
+    const TX = 31, TZ = 29;
+    for (let bj = 0; bj < nz; bj += TZ) for (let bi = 0; bi < nx; bi += TX) {
+      const p = [], wv = [], cv = [], idx = [], an = Math.min(TX, nx - bi) + 1, alto = Math.min(TZ, nz - bj) + 1;
+      for (let j = 0; j < alto; j++) for (let i = 0; i < an; i++) {
+        const gi = bi + i, gj = bj + j, k = gj * (nx + 1) + gi, x = X0 + gi * P, z = Z0 + gj * P; p.push(x, H[k], z);
+        const pe = Math.hypot(HV[Math.min(N - 1, k + (gi < nx ? 1 : -1))] - HV[k], HV[k + (gj < nz ? nx + 1 : -nx - 1)] - HV[k]) / P; info.roca = RO[k]; pesos(zonas[k], info, x, z, HV[k], pe, ES[k], w, c); wv.push(...w); cv.push(...c);
+        if (i && j) {
+          const kk = [k - nx - 2, k - 1, k, k - nx - 1], v = j * an + i, vv = [v - an - 1, v - 1, v, v - an];
+          for (const [a, b, q] of [[0, 1, 2], [0, 2, 3]]) { const g = [kk[a], kk[b], kk[q]]; if (g.every(u => H[u] < -5)) continue; const hs = g.map(u => hueco[u]); if (hs.includes(2) && hs.includes(1)) continue; idx.push(vv[a], vv[b], vv[q]); }
         }
       }
+      if (idx.length) malla(p, wv, cv, idx, true);
     }
-    if (idx.length) mallas.push(mallaSuelo(p, c, orientar(idx, p), luces, mat));
+    return mallas;
   }
-  return mallas;
+  return { altura, construir };
 }
-
-function mallaSuelo(p, c, idx, luces, mat) {
-  const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(c), 3));
-  g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
-  g.setAttribute('aLuz', new BufferAttribute(luces.hornear(p, g.attributes.normal.array), 3));
-  g.setAttribute('aEmi', new BufferAttribute(new Float32Array(p.length), 3));
-  const m = new Mesh(g, mat); m.matrixAutoUpdate = false; m.receiveShadow = true;
-  return m;
-}
+void Vector2;
 
 // Extruye un perfil [[separación, altura], ...] a lo largo del borde, entre los índices a y b.
 export function extruir(malla, t, a, b, lado, perfil, col, { paso = 3, emi = null, base = 0 } = {}) {
+  let dist = 0;
   for (let q = 0; q < perfil.length - 1; q++) {
-    const [e0, h0] = perfil[q], [e1, h1] = perfil[q + 1], de = e1 - e0, dh = h1 - h0, l = Math.hypot(de, dh) || 1;
+    const [e0, h0] = perfil[q], [e1, h1] = perfil[q + 1], de = e1 - e0, dh = h1 - h0, l = Math.hypot(de, dh) || 1, v0 = dist, v1 = dist += l;
     // normal del perfil: mira hacia la calzada (e decreciente) cuando sube
     const nE = -dh / l, nH = de / l;
     let prev = -1;
@@ -211,7 +214,7 @@ export function extruir(malla, t, a, b, lado, perfil, col, { paso = 3, emi = nul
       const P0 = punto(t, i, lado * (w + e0), h0), P1 = punto(t, i, lado * (w + e1), h1);
       const nx = -t.tz[k] * lado * nE, nz = t.tx[k] * lado * nE;
       const c = typeof col === 'function' ? col(i, q) : col, m = typeof emi === 'function' ? emi(i, q) : emi;
-      const v = malla.vertice(...P0, nx, nH, nz, i * t.paso / 4, q, c, m); malla.vertice(...P1, nx, nH, nz, i * t.paso / 4, q + 1, c, m);
+      const v = malla.vertice(...P0, nx, nH, nz, i * t.paso, v0, c, m); malla.vertice(...P1, nx, nH, nz, i * t.paso, v1, c, m);
       if (prev >= 0) lado > 0 ? malla.k.push(prev, prev + 1, v + 1, prev, v + 1, v) : malla.k.push(prev, v, v + 1, prev, v + 1, prev + 1);
       prev = v;
       if (i >= b) break;

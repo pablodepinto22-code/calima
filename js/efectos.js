@@ -1,4 +1,4 @@
-// Partículas y marcas: humo de goma, chispas, ceniza en suspensión, huellas y llama del nitro.
+// Partículas y marcas: humo de goma, chispas, motas de polvo, huellas y llama del nitro.
 import {
   AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, SrcAlphaFactor, ZeroFactor,
 } from './three.min.js';
@@ -8,7 +8,7 @@ import { texturaHumo } from './texturas.js';
 const mezclaAlfa = { transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };
 const suma = { ...mezclaAlfa, blendDst: OneFactor };
 
-export function crearEfectos(escena, { humo = 260, chispas = 160, ceniza = 420, huellas = 900 } = {}) {
+export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, huellas = 900 } = {}) {
   // --- Humo ---
   const H = Array.from({ length: humo }, () => ({ v: 0 })); let hi = 0;
   const gh = new InstancedBufferGeometry(), pl = new PlaneGeometry(1, 1);
@@ -19,8 +19,8 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, ceniza = 420, 
     ...mezclaAlfa, uniforms: { ...uniformes, t: { value: texturaHumo() } },
     vertexShader: `attribute vec4 aP; attribute vec4 aC; varying vec2 vU; varying vec4 vC; varying vec3 vV;
       void main(){ vec4 p = viewMatrix * vec4(aP.xyz, 1.); float g = aC.w * 40.; vec2 q = position.xy * aP.w; q = mat2(cos(g),-sin(g),sin(g),cos(g)) * q; p.xy += q; vU = uv; vC = aC; vV = aP.xyz - cameraPosition; gl_Position = projectionMatrix * p; }`,
-    fragmentShader: `uniform sampler2D t; varying vec2 vU; varying vec4 vC; varying vec3 vV; ${GLSL_CIELO}
-      void main(){ float a = texture2D(t, vU).a * vC.a * smoothstep(.8, 2.6, length(vV)); if (a < .004) discard; gl_FragColor = vec4(vC.rgb + horizonte(normalize(vV.xz)) * .22, a); }`,
+    fragmentShader: `uniform sampler2D t; uniform float uTunel; varying vec2 vU; varying vec4 vC; varying vec3 vV; ${GLSL_CIELO}
+      void main(){ float a = texture2D(t, vU).a * vC.a * smoothstep(.8, 2.6, length(vV)); if (a < .004) discard; gl_FragColor = vec4(vC.rgb * (cieloDifuso(vec3(0.,1.,0.)) + vec3(1.05,.95,.78) * (.55 + .5 * vU.y)) * (1. - .85 * uTunel), a); }`,
   }));
   mh.frustumCulled = false; mh.renderOrder = 8; escena.add(mh);
   const echarHumo = (x, y, z, vx, vy, vz, tam, op, vida, c) => { const p = H[hi = (hi + 1) % humo]; Object.assign(p, { x, y, z, vx, vy, vz, tam, op, vida, v: vida, r: c[0], g: c[1], b: c[2] }); };
@@ -37,9 +37,9 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, ceniza = 420, 
   mc.frustumCulled = false; mc.renderOrder = 9; escena.add(mc);
   const echarChispa = (x, y, z, vx, vy, vz) => { const p = C[ci = (ci + 1) % chispas]; Object.assign(p, { x, y, z, vx, vy, vz, v: .35 + Math.random() * .45 }); };
 
-  // --- Ceniza en suspensión: una caja que se repite alrededor de la cámara ---
+  // --- Motas de polvo a contraluz: una caja que se repite alrededor de la cámara ---
   const ga = new InstancedBufferGeometry(); ga.index = pl.index; ga.setAttribute('position', pl.attributes.position);
-  const az = new Float32Array(ceniza * 4); for (let i = 0; i < az.length; i++) az[i] = Math.random();
+  const az = new Float32Array(motas * 4); for (let i = 0; i < az.length; i++) az[i] = Math.random();
   ga.setAttribute('aA', new InstancedBufferAttribute(az, 4));
   const uA = { ...uniformes, uVel: { value: [0, 0, 0] } };
   const ma = new Mesh(ga, new ShaderMaterial({
@@ -53,7 +53,7 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, ceniza = 420, 
         vec2 q = position.xy * 2.; a.xy += e * q.y * (t + l * -a.z * .5) + vec2(-e.y, e.x) * q.x * t;
         vA = smoothstep(27., 12., length(p)) * smoothstep(1.2, 3.5, length(p)) * (.35 + .65 * aA.w) / (1. + l * 26.); vU = q; gl_Position = projectionMatrix * a; if (a.z > -.6) gl_Position = vec4(2.,2.,2.,1.);
       }`,
-    fragmentShader: 'varying float vA; varying vec2 vU; void main(){ gl_FragColor = vec4(vec3(1.1,.62,.42), vA * smoothstep(1.,.2,length(vU)) * .75); }',
+    fragmentShader: 'varying float vA; varying vec2 vU; void main(){ gl_FragColor = vec4(vec3(1.2,1.02,.74), vA * smoothstep(1.,.2,length(vU)) * .34); }',
   }));
   ma.frustumCulled = false; ma.renderOrder = 7; escena.add(ma);
 

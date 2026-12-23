@@ -5,7 +5,7 @@ export const miles = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))
 
 export function crearMarcador(t) {
   const el = Object.fromEntries(['puesto', 'total', 'vuelta', 'crono', 'vel', 'marcha', 'rpm', 'nitro', 'puntos', 'cadena', 'aviso', 'plano', 'cajaPuesto', 'cajaVuelta', 'cajaPuntos', 'cuenta'].map(k => [k, $('#' + k)]));
-  const previo = {}; const texto = (k, v) => { if (previo[k] !== v) { previo[k] = v; el[k].textContent = v; } };
+  const turbo = $('#pedales .turbo'), previo = {}; const texto = (k, v) => { if (previo[k] !== v) { previo[k] = v; el[k].textContent = v; } };
   // Plano del circuito
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (let i = 0; i < t.n; i++) { x0 = Math.min(x0, t.x[i]); x1 = Math.max(x1, t.x[i]); z0 = Math.min(z0, t.z[i]); z1 = Math.max(z1, t.z[i]); }
@@ -26,7 +26,7 @@ export function crearMarcador(t) {
       texto('vel', String(Math.round(c.vel * 3.6))); texto('marcha', e.estado === 'cuenta' ? 'N' : c.vF < -.5 ? 'R' : String(c.marcha)); texto('puesto', String(c.puesto)); texto('crono', tiempo(c.tiempoFin || e.tiempo));
       texto('vuelta', `${Math.min(Math.max(0, c.vuelta) + 1, e.vueltas)}/${e.vueltas}`); texto('puntos', miles(D.total));
       const cad = D.cadena > 40 ? `+${miles(D.cadena)}${D.mult > 1 ? '  ×' + D.mult : ''}` : ''; if (previo.cadena !== cad) { texto('cadena', cad); el.cadena.classList.toggle('ver', !!cad); }
-      el.rpm.style.transform = `scaleX(${Math.min(1, c.rpm / 8200).toFixed(3)})`; el.rpm.classList.toggle('corte', c.rpm > 7500); el.nitro.style.transform = `scaleX(${c.nitro.toFixed(3)})`;
+      el.rpm.style.transform = `scaleX(${Math.min(1, c.rpm / 8200).toFixed(3)})`; el.rpm.classList.toggle('corte', c.rpm > 7500); el.nitro.style.transform = `scaleX(${c.nitro.toFixed(3)})`; turbo.style.setProperty('--n', c.nitro.toFixed(2));
       e.coches.forEach((o, i) => { puntos[i].setAttribute('cx', o.x.toFixed(0)); puntos[i].setAttribute('cy', o.z.toFixed(0)); });
     },
   };

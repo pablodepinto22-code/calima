@@ -1,11 +1,9 @@
-// Luces fijas del mundo. Se hornean por vértice; las más próximas también iluminan los coches en directo.
-import { N_FAROLAS, uniformes } from './materiales.js';
-
+// Lámparas fijas (túnel). Se hornean por vértice en bytes: 255 equivale a 8.
 export class Luces {
   constructor() { this.lista = []; this.celdas = new Map(); }
-  // color lineal ya multiplicado por la intensidad; farola: también ilumina los coches
-  poner(x, y, z, r, g, b, { alcance = 42, farola = true } = {}) {
-    const l = { x, y, z, r, g, b, alcance, farola };
+  // color lineal ya multiplicado por la intensidad
+  poner(x, y, z, r, g, b, { alcance = 42 } = {}) {
+    const l = { x, y, z, r, g, b, alcance };
     this.lista.push(l);
     const k = Math.floor(x / 50) + ',' + Math.floor(z / 50);
     if (!this.celdas.has(k)) this.celdas.set(k, []);
@@ -30,16 +28,7 @@ export class Luces {
         o[i] += l.r * f; o[i + 1] += l.g * f; o[i + 2] += l.b * f;
       }
     }
-    return o;
-  }
-  // Sube a la GPU las farolas más útiles para la zona del coche
-  actualizar(x, y, z) {
-    const c = this.cerca(x, z).filter(l => l.farola);
-    for (const l of c) l.q = (l.x - x) ** 2 + (l.y - y) ** 2 + (l.z - z) ** 2;
-    c.sort((a, b) => a.q - b.q);
-    for (let i = 0; i < N_FAROLAS; i++) {
-      const l = c[i], p = uniformes.uFarolas.value[i], q = uniformes.uFarolasColor.value[i];
-      if (l) { p.set(l.x, l.y, l.z); q.set(l.r, l.g, l.b); } else { p.set(0, -9999, 0); q.set(0, 0, 0); }
-    }
+    const u = new Uint8Array(o.length); for (let i = 0; i < o.length; i++) u[i] = Math.min(255, o[i] / 8 * 255 + .5);
+    return u;
   }
 }

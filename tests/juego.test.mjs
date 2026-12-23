@@ -1,3 +1,5 @@
+import { readFile, stat } from 'node:fs/promises';
+import { ejeAnalogico, mandosTactiles } from '../js/entrada.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { alturaEn, crearTrazada, crearTrazado, localizar, posicionEn, ZONAS } from '../js/trazado.js';
@@ -131,4 +133,24 @@ test('derrapar en las curvas de la bajada suma puntos y recarga nitro', () => {
   assert.equal(e.estado, 'fin');
   assert.ok(e.derrape.total > 1500, `puntos: ${e.derrape.total}, golpes: ${golpes}`);
   assert.ok(max > .6, `nitro: ${max}`);
+});
+
+test('el joystick tiene zona muerta, es simétrico y llega a tope', () => {
+  assert.equal(ejeAnalogico(.05), 0); assert.equal(ejeAnalogico(1), 1); assert.equal(ejeAnalogico(-3), -1);
+  assert.equal(ejeAnalogico(-.6), -ejeAnalogico(.6)); assert.ok(ejeAnalogico(.5) > .1 && ejeAnalogico(.5) < .5);
+});
+
+test('botones táctiles: el turbo acelera y el freno manda', () => {
+  assert.deepEqual(mandosTactiles({}), { giro: 0, gas: 0, freno: 0, nitro: false });
+  assert.deepEqual(mandosTactiles({ gas: 1 }), { giro: 0, gas: 1, freno: 0, nitro: false });
+  assert.deepEqual(mandosTactiles({ nitro: 1, giro: 1 }), { giro: 1, gas: 1, freno: 0, nitro: true });
+  assert.deepEqual(mandosTactiles({ gas: 1, nitro: 1, freno: 1 }), { giro: 0, gas: 0, freno: 1, nitro: false });
+});
+
+test('los recursos que carga el juego están en el repositorio y tienen créditos', async () => {
+  const raiz = new URL('../', import.meta.url), codigo = await readFile(new URL('js/recursos.js', raiz), 'utf8'), creditos = await readFile(new URL('CREDITOS.md', raiz), 'utf8');
+  const rutas = [...codigo.matchAll(/'((?:tex|coches|plantas)\/[\w./]+)'/g)].map(m => m[1]), pares = codigo.match(/PARES = \[([^\]]+)\]/)[1].match(/\w+/g);
+  for (const p of pares) rutas.push(`tex/${p}_c.jpg`, `tex/${p}_n.jpg`);
+  assert.ok(rutas.length > 25); for (const r of rutas) assert.ok((await stat(new URL('recursos/' + r, raiz))).size > 1000, r);
+  for (const n of ['Poly Haven', 'CarConcept', 'ez-tree', 'Three.js', 'Saira']) assert.ok(creditos.includes(n), n);
 });

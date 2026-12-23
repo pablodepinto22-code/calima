@@ -1,0 +1,54 @@
+// Descarga y prepara texturas fotográficas, coches y árboles. Las licencias están en CREDITOS.md.
+import { BufferAttribute, BufferGeometry, ClampToEdgeWrapping, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RepeatWrapping, SRGBColorSpace, Texture } from './three.min.js';
+
+const BASE = new URL('../recursos/', import.meta.url);
+const PARES = ['asfalto', 'asfalto2', 'hierba', 'bosque', 'roca', 'grava', 'hormigon', 'revoco', 'tejas', 'acera'];
+const SUELTAS = { pino: 'tex/pino_c.jpg', palma: 'tex/palma_c.jpg', cielo: 'tex/cielo.jpg', fachadas_c: 'tex/fachadas_c.webp', fachadas_n: 'tex/fachadas_n.jpg', hojas: 'plantas/hojas.webp', arboles: 'plantas/arboles.webp', matas: 'plantas/matas.webp' };
+const BINARIOS = { guirre: 'coches/guirre.bin', perenquen: 'coches/perenquen.bin', malpais: 'coches/malpais.bin', rueda: 'coches/rueda.bin', arboles: 'plantas/arboles.bin' };
+
+async function bajar(ruta) {
+  const r = await fetch(new URL(ruta, BASE)).catch(() => null);
+  if (!r || !r.ok) throw new Error('No se pudo cargar ' + ruta);
+  return r;
+}
+async function imagen(ruta, reduce) {
+  const b = await (await bajar(ruta)).blob();
+  try {
+    const op = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+    if (!reduce) return { im: await createImageBitmap(b, op), volteada: true };
+    const a = await createImageBitmap(b); const c = await createImageBitmap(b, { ...op, resizeWidth: a.width / 2, resizeHeight: a.height / 2, resizeQuality: 'high' }); a.close(); return { im: c, volteada: true };
+  } catch {
+    const im = new Image(); im.src = URL.createObjectURL(b); await im.decode(); return { im, volteada: false };
+  }
+}
+function textura({ im, volteada }, { srgb = true, repetir = true, aniso = 4 } = {}) {
+  const t = new Texture(im); t.flipY = !volteada; t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace; t.wrapS = repetir ? RepeatWrapping : ClampToEdgeWrapping; t.wrapT = repetir === true ? RepeatWrapping : ClampToEdgeWrapping;
+  t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = aniso; t.needsUpdate = true;
+  return t;
+}
+export function leerBinario(b) {
+  const n = new DataView(b).getUint32(0, true);
+  return { info: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), b, base: 4 + n };
+}
+// Pieza empaquetada -> listas planas
+export function pieza(bin, d, escala, bits = 16) {
+  const { b, base } = bin, P = new Int16Array(b, base + d.p, d.nv * 4), N = bits === 16 ? new Int16Array(b, base + d.n, d.nv * 4) : new Int8Array(b, base + d.n, d.nv * 4), kn = bits === 16 ? 32767 : 127;
+  const p = new Float32Array(d.nv * 3), n = new Float32Array(d.nv * 3), k = escala / 32767;
+  for (let i = 0; i < d.nv; i++) for (let q = 0; q < 3; q++) { p[i * 3 + q] = P[i * 4 + q] * k; n[i * 3 + q] = N[i * 4 + q] / kn; }
+  return { p, n, o: new Uint8Array(b, base + d.o, d.nv), i: new Uint16Array(b, base + d.i, d.ni), uv: d.uv !== undefined ? new Float32Array(b, base + d.uv, d.nv * 2) : null };
+}
+export function aGeometria(q) {
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(q.p, 3)); g.setAttribute('normal', new BufferAttribute(q.n, 3));
+  g.setAttribute('aO', new BufferAttribute(q.o, 1, true)); if (q.uv) g.setAttribute('uv', new BufferAttribute(q.uv, 2)); g.setIndex(new BufferAttribute(q.i, 1)); g.computeBoundingSphere();
+  return g;
+}
+
+export async function cargarRecursos(avance = () => {}, { reducidas = false } = {}) {
+  const T = {}, B = {}, tareas = []; let hechas = 0;
+  const cuenta = p => { tareas.push(p.then(() => avance(++hechas / tareas.length))); };
+  for (const k of PARES) for (const c of ['c', 'n']) cuenta(imagen(`tex/${k}_${c}.jpg`, reducidas).then(i => { (T[k] ||= {})[c] = textura(i, { srgb: c === 'c', aniso: k.startsWith('asfalto') ? 8 : 4 }); }));
+  for (const [k, r] of Object.entries(SUELTAS)) cuenta(imagen(r, false).then(i => { T[k] = textura(i, { srgb: k !== 'fachadas_n', repetir: k === 'cielo' ? 'x' : k === 'pino' || k === 'palma' }); }));
+  for (const [k, r] of Object.entries(BINARIOS)) cuenta(bajar(r).then(x => x.arrayBuffer()).then(b => { B[k] = leerBinario(b); }));
+  await Promise.all(tareas);
+  return { T, B };
+}

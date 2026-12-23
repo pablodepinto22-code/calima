@@ -5,10 +5,10 @@ export {
   WebGLRenderer, WebGLRenderTarget, Scene, PerspectiveCamera, OrthographicCamera, Vector2, Vector3, Vector4,
   Color, Matrix3, Matrix4, Quaternion, Euler, Mesh, InstancedMesh, Points, Group, Object3D, BufferGeometry, BufferAttribute,
   Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, PlaneGeometry, SphereGeometry, ShaderMaterial, RawShaderMaterial,
-  MeshBasicMaterial, MeshStandardMaterial, MeshPhysicalMaterial, PMREMGenerator, DirectionalLight, HemisphereLight,
-  SpotLight, FogExp2, CanvasTexture, DataTexture, DepthTexture, ShaderChunk, RepeatWrapping, ClampToEdgeWrapping,
+  MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, MeshPhysicalMaterial, PMREMGenerator, DirectionalLight, HemisphereLight,
+  FogExp2, Texture, CanvasTexture, DataTexture, DepthTexture, ShaderChunk, RepeatWrapping, ClampToEdgeWrapping,
   LinearFilter, LinearMipmapLinearFilter, NearestFilter, RGBAFormat, DepthFormat, HalfFloatType, FloatType,
   UnsignedByteType, UnsignedIntType, SRGBColorSpace, NoColorSpace, LinearSRGBColorSpace, NoToneMapping,
   AdditiveBlending, NormalBlending, NoBlending, CustomBlending, OneFactor, ZeroFactor, SrcAlphaFactor,
-  OneMinusSrcAlphaFactor, AddEquation, DoubleSide, BackSide, FrontSide, DynamicDrawUsage, PCFShadowMap, Sphere, Box3,
+  OneMinusSrcAlphaFactor, AddEquation, DoubleSide, BackSide, FrontSide, DynamicDrawUsage, PCFShadowMap, Sphere, Box3, RedFormat,
 } from 'three';

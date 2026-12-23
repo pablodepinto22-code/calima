@@ -1,32 +1,33 @@
-// Cielo, calima (niebla direccional) y extensiones de los materiales PBR.
-import { Color, MeshPhysicalMaterial, MeshStandardMaterial, ShaderChunk, Vector3, Vector4 } from './three.min.js';
+// Luz de tarde sobre la isla: cielo fotográfico, calima y extensiones comunes de los materiales.
+import { Color, MeshLambertMaterial, MeshPhysicalMaterial, MeshStandardMaterial, ShaderChunk, Vector3, Vector4 } from './three.min.js';
 
-export const N_FAROLAS = 6;
+const ELEV = 47.86 * Math.PI / 180, AZ = [-.62, .7846]; // hacia el suroeste; la elevación es la del cielo fotografiado
+export const SOL = new Vector3(AZ[0] * Math.cos(ELEV), Math.sin(ELEV), AZ[1] * Math.cos(ELEV)).normalize();
+export const COLOR_SOL = new Color(1, .90, .74), FUERZA_SOL = 6.4;
+const GIRO = (.5951 - Math.atan2(AZ[1], AZ[0]) / (Math.PI * 2)).toFixed(5);
+
 export const uniformes = {
-  uTiempo: { value: 0 },
-  uFarolas: { value: Array.from({ length: N_FAROLAS }, () => new Vector3(0, -999, 0)) },
-  uFarolasColor: { value: Array.from({ length: N_FAROLAS }, () => new Vector3()) },
-  uTunel: { value: 0 },
+  uTiempo: { value: 0 }, uTunel: { value: 0 }, uSol: { value: SOL }, uCielo: { value: null }, uRuido: { value: null }, uDens: { value: .00019 },
+  uSombra: { value: new Vector4(0, 0, 0, 60) }, // centro y radio de la zona con sombras dibujadas
+  uFaroPos: { value: new Vector3() }, uFaroDir: { value: new Vector3(0, 0, 1) }, uBosque: { value: 0 }, uYo: { value: new Vector3() },
 };
 
-// Cielo compartido por la cúpula, la calima, el mar y los reflejos. Poniente al oeste-suroeste.
 export const GLSL_CIELO = /* glsl */`
-  float azimutSol(vec2 d){ return dot(d, vec2(-.94,.34)) * .5 + .5; }
   vec3 horizonte(vec2 d){
-    float a = azimutSol(d);
-    vec3 c = mix(vec3(.050,.040,.085), vec3(.155,.066,.110), smoothstep(.15,.72,a));
-    c = mix(c, vec3(.62,.185,.085), smoothstep(.62,.93,a));
-    return mix(c, vec3(1.35,.46,.13), pow(smoothstep(.84,1.,a),2.2));
+    float a = dot(d, vec2(${AZ[0]}, ${AZ[1]})) * .5 + .5;
+    return mix(vec3(.50,.545,.63), vec3(1.02,.90,.76), a * a * a);
   }
-  vec3 cieloBase(vec3 d){
-    float h = max(d.y, 0.);
-    vec2 p = normalize(d.xz + 1e-5);
-    float a = azimutSol(p);
-    vec3 c = mix(horizonte(p), mix(vec3(.030,.030,.075), vec3(.150,.060,.125), a*a), smoothstep(0.,.20,h));
-    return mix(c, vec3(.008,.012,.036), smoothstep(.10,.62,h));
+  // Irradiancia del cielo y rebote del suelo, ya dividida por pi
+  vec3 cieloDifuso(vec3 n){ return mix(vec3(.30,.27,.205), vec3(.50,.56,.67), n.y * .5 + .5); }`;
+export const GLSL_FOTO = /* glsl */`
+  uniform sampler2D uCielo;
+  vec3 cieloFoto(vec3 d, float nivel){
+    float u = atan(d.z, d.x) * .15915494 + ${GIRO}, e = asin(clamp(d.y, -.004, 1.)) * 57.29578;
+    vec3 v = min(textureLod(uCielo, vec2(u, 1. - (90. - e) / 90.7), nivel).rgb, vec3(.982));
+    vec3 c = v / (1. - v) * vec3(1.02,1.,.97);
+    return mix(horizonte(normalize(d.xz + 1e-5)), c, smoothstep(-.004, .13, d.y));
   }`;
 
-// La niebla estándar pasa a tomar el color del horizonte en esa dirección y a ser más densa a ras de mar.
 ShaderChunk.fog_pars_vertex = `
 #ifdef USE_FOG
   varying vec3 vCalima;
@@ -42,10 +43,9 @@ ShaderChunk.fog_pars_fragment = `
   varying vec3 vCalima;
   ${GLSL_CIELO}
   float factorCalima(vec3 v){
-    float dist = length(v);
-    float y0 = cameraPosition.y, dy = v.y;
-    float k = .0085, caida = abs(dy) < .01 ? 1. : (1. - exp(-k * dy)) / (k * dy);
-    return 1. - exp(-pow(dist * fogDensity * exp(-k * max(y0, 0.) * .55) * clamp(caida, .0, 3.), 1.25));
+    float dist = length(v), y0 = cameraPosition.y, dy = v.y;
+    float k = .0045, caida = abs(dy) < .01 ? 1. : (1. - exp(-k * dy)) / (k * dy);
+    return 1. - exp(-pow(dist * fogDensity * exp(-k * max(y0, 0.) * .5) * clamp(caida, 0., 3.), 1.15));
   }
 #endif`;
 ShaderChunk.fog_fragment = `
@@ -53,59 +53,48 @@ ShaderChunk.fog_fragment = `
   gl_FragColor.rgb = mix(gl_FragColor.rgb, horizonte(normalize(vCalima.xz + 1e-5)) * fogColor, factorCalima(vCalima));
 #endif`;
 
-const parsFarolas = `
-  uniform vec3 uFarolas[${N_FAROLAS}];
-  uniform vec3 uFarolasColor[${N_FAROLAS}];`;
-// Farolas cercanas evaluadas con el mismo BRDF que las luces de three. `solo` limita a brillo especular.
-const bucleFarolas = solo => `
-  {
-    vec3 difusoPrevio = reflectedLight.directDiffuse;
-    for (int i = 0; i < ${N_FAROLAS}; i++) {
-      vec3 haciaLuz = (viewMatrix * vec4(uFarolas[i], 1.)).xyz - geometryPosition;
-      float d2 = dot(haciaLuz, haciaLuz);
-      if (d2 < 3600.) {
-        directLight.direction = haciaLuz * inversesqrt(d2);
-        float corte = 1. - d2 / 3600.;
-        directLight.color = uFarolasColor[i] * corte * corte / (d2 + 6.);
-        directLight.visible = true;
-        RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
-      }
-    }
-    ${solo ? 'reflectedLight.directDiffuse = difusoPrevio;' : ''}
-  }`;
+// El sol se multiplica por la sombra horneada (lejos) y por el techo (túnel). Las hojas además dejan pasar luz.
+const luces = trasluz => ShaderChunk.lights_fragment_begin
+  .replaceAll('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gSol;')
+  .replaceAll('RE_Direct( directLight,', `${trasluz ? `reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * vec3(1.05,1.2,.55) * ${trasluz.toFixed(2)} * (.35 + .65 * max(dot(-geometryNormal, directLight.direction), 0.)) * .3183;` : ''} RE_Direct( directLight,`);
+const CLASES = { std: MeshStandardMaterial, fis: MeshPhysicalMaterial, lam: MeshLambertMaterial };
 
 /**
- * Material PBR del mundo.
- *  luz: lee `aLuz` (iluminación horneada por vértice) y `aEmi` (emisión propia)
- *  farolas: false | 'todo' | 'brillo'
- *  parches: { vPars, vFin, fPars, albedo, rugosidad, normal, emision, fin }
+ * Material del mundo.
+ *  tipo: std | fis | lam (lam: vegetación, más barato, con cielo analítico)
+ *  sol: lee `aSol` (sol visible, cielo visible, techo) horneado por vértice
+ *  luz: lee `aLuz` (lámparas horneadas); emi: lee `aEmi`
+ *  parches: vPars, vFin, fPars, albedo, rugosidad, normal, emision, fin, reflejo
  */
-export function material(opciones, { luz = true, farolas = false, fisico = false, parches = {}, uniforms = {}, clave = '' } = {}) {
-  const m = new (fisico ? MeshPhysicalMaterial : MeshStandardMaterial)(opciones);
-  const p = parches;
+export function material(opciones, { tipo = 'std', sol = true, luz = false, emi = false, faros = true, trasluz = 0, parches = {}, uniforms = {}, clave = '' } = {}) {
+  const m = new CLASES[tipo](opciones), p = parches;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniformes, uniforms);
-    const meter = (campo, donde, texto) => { if (texto) s[campo] = s[campo].replace(`#include <${donde}>`, `#include <${donde}>\n${texto}`); };
+    const tras = (campo, donde, texto) => { if (texto) s[campo] = s[campo].replace(`#include <${donde}>`, `#include <${donde}>\n${texto}`); };
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      uniform float uTiempo;
-      ${luz ? 'attribute vec3 aLuz; attribute vec3 aEmi; varying vec3 vLuz; varying vec3 vEmi;' : ''}
+      uniform float uTiempo; ${sol ? 'attribute vec4 aSol; varying vec4 vSol;' : ''} ${luz ? 'attribute vec3 aLuz; varying vec3 vLuz;' : ''} ${emi ? 'attribute vec3 aEmi; varying vec3 vEmi;' : ''}
       ${p.vPars || ''}`);
-    meter('vertexShader', 'begin_vertex', `${luz ? 'vLuz = aLuz; vEmi = aEmi;' : ''}\n${p.vFin || ''}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      uniform float uTiempo;
-      ${luz ? 'varying vec3 vLuz; varying vec3 vEmi;' : ''}
-      ${farolas ? parsFarolas : ''}
+    tras('vertexShader', 'begin_vertex', `${sol ? 'vSol = aSol;' : ''} ${luz ? 'vLuz = aLuz * 8.;' : ''} ${emi ? 'vEmi = aEmi;' : ''}\n${p.vFin || ''}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <fog_pars_fragment>', '').replace('#include <common>', `#include <common>
+      #include <fog_pars_fragment>
+      uniform float uTiempo, uTunel, uBosque; uniform vec4 uSombra; uniform vec3 uFaroPos, uFaroDir, uSol, uYo; float gSol = 1., gAO = 1.;
+      ${sol ? 'varying vec4 vSol;' : ''} ${luz ? 'varying vec3 vLuz;' : ''} ${emi ? 'varying vec3 vEmi;' : ''}
       ${p.fPars || ''}`);
-    meter('fragmentShader', 'map_fragment', p.albedo);
-    meter('fragmentShader', 'roughnessmap_fragment', p.rugosidad);
-    meter('fragmentShader', 'normal_fragment_maps', p.normal);
-    meter('fragmentShader', 'emissivemap_fragment', `${luz ? 'totalEmissiveRadiance += vLuz * diffuseColor.rgb + vEmi;' : ''}\n${p.emision || ''}`);
-    if (farolas) meter('fragmentShader', 'lights_fragment_begin', bucleFarolas(farolas === 'brillo'));
-    meter('fragmentShader', 'dithering_fragment', p.fin);
+    if (p.reflejo) s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', ShaderChunk.envmap_physical_pars_fragment.replace('return envMapColor.rgb * envMapIntensity;', `vec3 R = reflectVec; vec3 C = envMapColor.rgb; ${p.reflejo} return C * envMapIntensity;`));
+    tras('fragmentShader', 'map_fragment', p.albedo);
+    tras('fragmentShader', 'roughnessmap_fragment', p.rugosidad);
+    tras('fragmentShader', 'metalnessmap_fragment', p.metal);
+    tras('fragmentShader', 'normal_fragment_maps', p.normal);
+    tras('fragmentShader', 'emissivemap_fragment', `${luz ? 'totalEmissiveRadiance += vLuz * diffuseColor.rgb;' : ''} ${emi ? 'totalEmissiveRadiance += vEmi;' : ''}\n${p.emision || ''}
+      ${sol ? 'gSol *= mix(1., vSol.x, smoothstep(uSombra.w * .62, uSombra.w, distance(cameraPosition + vCalima, uSombra.xyz))) * vSol.z; gAO *= vSol.y;' : ''}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', luces(trasluz));
+    s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', `
+      ${tipo === 'lam' ? 'reflectedLight.indirectDiffuse += cieloDifuso(transpose(mat3(viewMatrix)) * normal) * diffuseColor.rgb * gAO;' : `reflectedLight.indirectDiffuse *= gAO; reflectedLight.indirectSpecular *= gAO * gAO;${tipo === 'fis' ? ' clearcoatSpecularIndirect *= .35 + .65 * gAO;' : ''}`}
+      ${faros ? `if (uTunel > .01) { vec3 q = cameraPosition + vCalima - uFaroPos; float d = length(q) + .01; q /= d;
+        reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.,.95,.86) * uTunel * smoothstep(.80,.975, dot(q, uFaroDir)) * 34. / (d * d * .5 + 22.) * (.35 + .65 * max(dot(transpose(mat3(viewMatrix)) * normal, -q), 0.)); }` : ''}`);
+    tras('fragmentShader', 'dithering_fragment', p.fin);
   };
-  m.customProgramCacheKey = () => `${luz}|${farolas}|${fisico}|${clave}`;
+  m.customProgramCacheKey = () => `${tipo}|${sol}|${luz}|${emi}|${faros}|${trasluz}|${clave}`;
   return m;
 }
-
-export const color = (hex, mult = 1) => new Color(hex).multiplyScalar(mult);
 export { Vector4 };
