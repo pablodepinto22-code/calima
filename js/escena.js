@@ -4,7 +4,7 @@ import {
 } from './three.min.js';
 import { GLSL_CIELO, GLSL_FOTO, ponerAmbiente, SOL, uniformes } from './materiales.js';
 import { AMBIENTES } from './ambientes.js';
-import { cargarCoche, cargarComunes, cargarPaisaje } from './recursos.js';
+import { cargarCoche, cargarComunes, cargarDetalle, cargarPaisaje } from './recursos.js';
 import { texturaRuido } from './texturas.js';
 import { crearRelieve } from './terreno.js';
 import { crearCalzada, materialAtajo, materialCalzada, materialSuelo, prepararSuelo } from './carretera.js';
@@ -21,7 +21,7 @@ import { crearDestrozosMalla } from './destrozos-malla.js';
 import { repartir } from './destruccion.js';
 import { crearAparcados, MODELOS as APARCADOS } from './aparcados.js';
 import { crearLluvia } from './lluvia.js';
-import { crearTrazada, valor, ZONAS } from './trazado.js';
+import { alturaEn, crearTrazada, valor, ZONAS } from './trazado.js';
 
 // px: tope de densidad de pantalla; mp: millones de píxeles que se dibujan como mucho. cerca: metros con árboles completos. hierba: parte de las matas y hasta dónde.
 export const CALIDADES = {
@@ -39,8 +39,22 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   const escena = new Scene(), camara = new PerspectiveCamera(60, 1.6, .25, 9000);
   escena.fog = new FogExp2(0xffffff, .0002); escena.background = null;
   let Q = CALIDADES[calidad], t = null, A = AMBIENTES.tarde, mundo = null, paisaje = null, vegetacion = null, lamparas = [], mats = {}, reflejos = null, trastos = null, aparcados = null, entorno = null;
-  const R = await cargarComunes(f => progreso(f * .30, 'Cargando el juego'), { reducidas });
+  const R = await cargarComunes(f => progreso(f * (Q.detalle ? .20 : .30), 'Cargando el juego'), { reducidas });
   uniformes.uRuido.value = texturaRuido();
+  let descarga, hayDetalle = false;
+  async function detalle(avance) {
+    uniformes.uDetalle.value = Q.detalle && hayDetalle ? 1 : 0;
+    if (!Q.detalle || hayDetalle) return;
+    try {
+      descarga ||= cargarDetalle((navigator.deviceMemory || 8) <= 3, avance);
+      for (const [k, mapa] of Object.entries(await descarga)) uniformes[k].value = mapa;
+      hayDetalle = true; uniformes.uDetalle.value = Q.detalle ? 1 : 0;
+    } catch (error) {
+      // Una copia sin conexión anterior aún puede correr con las fotografías base.
+      console.warn('Se usan las texturas base', error.message); descarga = null;
+    }
+  }
+  await detalle(f => progreso(.20 + f * .10, 'Preparando texturas'));
   const env = new Scene(), bola = new Mesh(new SphereGeometry(50, 64, 32), new ShaderMaterial({ side: BackSide, uniforms: uniformes, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }', fragmentShader: `varying vec3 d; uniform float uNoche, uFarolas; ${GLSL_CIELO} ${GLSL_FOTO} void main(){ vec3 n = normalize(d); vec3 c = min(cieloFoto(n, 1.), vec3(5.)); c = mix(c, uSuelo * .88, smoothstep(.015,-.05,n.y));
     float a = atan(n.z, n.x); c += uNoche * uFarolas * (vec3(5.,3.2,1.7) * smoothstep(.93,.99, cos(a * 7.)) * smoothstep(.07,.0, abs(n.y - .42)) + vec3(.40,.24,.12) * smoothstep(.34,.0, abs(n.y - .06)) * (.5 + .5 * sin(a * 23.) * sin(a * 9.))); gl_FragColor = vec4(c,1.); }` }));
   env.add(bola);
@@ -84,7 +98,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
 
   const pos = crearPosproceso(renderer), lluvia = crearLluvia(calidad === 'baja' ? 500 : 1500), efectos = crearEfectos(escena, calidad === 'baja' ? { humo: 110, motas: 90, huellas: 400 } : {});
   escena.add(lluvia.malla); const camaraJuego = crearCamara(camara, { calma });
-  let coches = [], W = 1, H = 1, escala = 1, ahorro = 0, tiempo = 0, rueda = new Map();
+  let coches = [], W = 1, H = 1, escala = 1, ahorro = 0, tiempo = 0;
 
   function tamano() {
     // El lienzo va al tamaño justo de la pantalla; lo que se limita es la resolución a la que se dibuja la escena
@@ -102,18 +116,19 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; luzSol.castShadow = A.noche < 1;
     const S = luzSol.shadow, z = Q.zona; Object.assign(S.camera, { left: -z, right: z, top: z, bottom: -z, near: 1, far: 190 }); S.camera.updateProjectionMatrix(); S.mapSize.set(Q.sombra, Q.sombra); S.map?.dispose(); S.map = null; S.bias = -.0004; S.normalBias = z / Q.sombra * 2.2; S.radius = 2.2; S.updateMatrices = actualizaSombra;
     if (mundo && antes.detalle !== Q.detalle) for (const [k, crear] of [['calzada', materialCalzada], ['suelo', materialSuelo], ['atajo_tierra', (T, q, t) => materialAtajo(T, q, t, 'tierra')], ['atajo_cemento', (T, q, t) => materialAtajo(T, q, t, 'cemento')]]) if (mats[k]) { const nueva = crear(mats.T, Q, t), vieja = mats[k]; escena.traverse(o => { if (o.material === vieja) o.material = nueva; }); mats[k] = nueva; vieja.dispose(); }
+    if (antes.detalle !== Q.detalle) detalle();
     vegetacion?.calidad(Q.hierba); tamano();
   }
 
   // Descarga las mallas que falten; las que ya están no se repiten
   const traerCoches = ids => Promise.all([...new Set(ids)].map(async id => { R.B[id] ||= await cargarCoche(id); }));
   function ponerCoches(carrera, estilos) {
-    for (const c of coches) { escena.remove(c.m.raiz); c.m.liberar(); }
+    for (const c of coches) { escena.remove(c.m.raiz); c.m.liberar(); for (const l of c.llamas) { l.geometry.dispose(); l.material.dispose(); } }
     coches = carrera.coches.map((c, i) => {
       const m = crearCocheMalla(R, c.modelo.id, estilos[i], { calidad: Q.coche, yo: c.esJugador }), llamas = m.escapes.map(p => { const l = crearLlama(); l.position.set(...p); m.chasis.add(l); return l; });
-      m.raiz.traverse(o => { if (o.isMesh && !o.renderOrder) o.renderOrder = -2; }); escena.add(m.raiz); return { c, m, llamas, giro: 0, balanceo: 0, cabeceo: 0, vb: 0, vc: 0, hunde: 0, vh: 0, pos: { x: 0, y: 0, z: 0, rumbo: 0, pend: 0 } };
+      m.raiz.traverse(o => { if (o.isMesh && !o.renderOrder) o.renderOrder = -2; }); escena.add(m.raiz); return { c, m, llamas, huellas: [{}, {}], pos: { x: 0, y: 0, z: 0, rumbo: 0, pend: 0 } };
     });
-    rueda = new Map(); efectos.limpiar(); pos.olvidar();
+    efectos.limpiar(); pos.olvidar();
   }
 
   const env2 = a => Math.atan2(Math.sin(a), Math.cos(a)), HUMO = [.80, .79, .77], POLVO = [.62, .50, .36], AGUA = [.78, .82, .85];
@@ -123,38 +138,36 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     m.raiz.position.copy(k.m.raiz.position); m.raiz.rotation.copy(k.m.raiz.rotation); for (const l of k.llamas) m.chasis.add(l); escena.remove(k.m.raiz); k.m.liberar(); k.m = m; escena.add(m.raiz);
   }
   function moverCoche(k, alfa, dt) {
-    const { c, m, pos: p } = k, E = m.spec; m.alumbrar(Math.max(A.neon || 0, api.luzTaller));
+    const { c, m, pos: p } = k, E = m.spec; m.alumbrar(Math.max(c.enSuelo ? (A.neon || 0) * .73 : 0, api.luzTaller));
     p.x = c.xa + (c.x - c.xa) * alfa; p.y = c.ya + (c.y - c.ya) * alfa; p.z = c.za + (c.z - c.za) * alfa; p.rumbo = c.ra + env2(c.rumbo - c.ra) * alfa;
     const V = c.via || t, sv = c.via ? c.sv : c.s, s = Math.sin(p.rumbo), q = Math.cos(p.rumbo), tx = valor(V, 'tx', sv), tz = valor(V, 'tz', sv), pe = valor(V, 'pend', sv), ba = Math.tan(valor(V, 'peralte', sv));
     // Pendiente en ejes del coche: gradiente del plano de la calzada
     const gx = pe * tx + ba * tz, gz = pe * tz - ba * tx, av = gx * s + gz * q, de = -gx * q + gz * s;
-    p.pend = av;
+    p.pend = av; p.gx = gx; p.gz = gz;
+    p.suelo = c.enSuelo ? p.y : alturaEn(V, sv, c.via ? c.dv : c.d);
     const r = m.raiz; r.position.set(p.x, p.y, p.z); r.rotation.set(-Math.atan(av), p.rumbo, -Math.atan(de), 'YXZ');
-    // Suspensión: muelles amortiguados de balanceo, cabeceo y altura
-    const h = Math.min(dt, .033), objB = Math.max(-.075, Math.min(.075, -c.aLat * .0036)), objC = Math.max(-.05, Math.min(.045, -c.aLong * .0030));
-    k.vb += ((objB - k.balanceo) * 150 - k.vb * 15) * h; k.balanceo += k.vb * h;
-    k.vc += ((objC - k.cabeceo) * 130 - k.vc * 13) * h; k.cabeceo += k.vc * h;
-    if (c.aterriza > 1) k.vh -= Math.min(1.2, c.aterriza * .16);
-    k.vh += (-k.hunde * 190 - k.vh * 13) * h; k.hunde = Math.max(-.07, Math.min(.05, k.hunde + k.vh * h));
-    const bache = c.vel > 5 ? Math.sin(c.s * 1.9) * Math.sin(c.s * .53) * .0035 : 0;
-    m.chasis.rotation.set(k.cabeceo, 0, k.balanceo); m.chasis.position.y = k.hunde + bache + m.altura;
-    k.giro += c.vF * dt / m.radio;
-    m.rodar(k.giro, -(c.volante * .42 * (1 - Math.min(.65, c.vel / 110)) - (c.derrapando ? c.angulo * .8 : 0)), c.mano);
+    m.chasis.rotation.set(c.cabeceo, 0, c.balanceo); m.chasis.position.y = c.hunde + m.altura;
+    // Cada rueda gira según su lado de la curva y lo que patina; las de delante, con dirección Ackermann
+    m.rodar(c, c.volante * .42 * (1 - Math.min(.65, c.vel / 110)) - (c.derrapando ? c.angulo * .8 : 0), dt);
     const frena = c.freno > .05 || c.mano ? 1 : 0;
     m.frenar(.3 + frena * 5 + uniformes.uFaros.value * 1.2);
     for (const l of k.llamas) { l.visible = c.usandoNitro || c.corte > .06; l.material.uniforms.uF.value = c.usandoNitro ? 1 : .55; }
     // Humo, huellas y chispas
     if (dt > 0 && camara.position.distanceToSquared(r.position) < 200 * 200) {
-      const desliza = c.enSuelo ? Math.max(0, Math.min(1, (Math.abs(c.vL) - 2.2) / 7)) * (c.vel > 8 ? 1 : 0) : 0, quema = c.enSuelo && c.mano && c.vel > 8 ? .5 : (c.enSuelo && c.gas > .9 && c.vel < 7 && c.vF > .3 ? .22 : 0), f = Math.max(desliza, quema);
+      const desliza = c.enSuelo ? Math.max(0, Math.min(1, (Math.abs(c.vL) - 2.2) / 7)) * (c.vel > 8 ? 1 : 0) : 0, quema = c.enSuelo && c.mano && c.vel > 8 ? .5 : (c.enSuelo && c.gas > .9 && c.vel < 7 && c.vF > .3 ? .22 : 0), f = c.enSuelo ? Math.max(desliza, quema, c.patina * .65) * (1 - c.agua * .9) : 0;
       for (const lado of [-1, 1]) {
-        const z = E.ejes[1], x = lado * .80, wx = p.x + s * z - q * x, wz = p.z + q * z + s * x, clave = (c.puestoSalida ||= Math.random()) + ',' + lado;
-        const P = { x: wx, y: p.y + av * z + de * x, z: wz, lx: -q, lz: s, op: Math.min(.62, f * .8) }, a = rueda.get(clave);
-        if (f > .05) { if (a && a.op > .02) { if (Math.hypot(a.x - wx, a.z - wz) > .55) { if (Math.hypot(a.x - wx, a.z - wz) < 5) efectos.huella(a, P, [a.op, P.op]); rueda.set(clave, P); } } else rueda.set(clave, P); } else if (a) a.op = 0;
+        const z = E.ejes[1], x = lado * m.via[1], wx = p.x + s * z - q * x, wz = p.z + q * z + s * x, clave = k.huellas[lado > 0 ? 1 : 0];
+        const P = { x: wx, y: p.y + av * z + de * x, z: wz, lx: -q, lz: s, op: Math.min(.62, f * .8) }, a = clave.ultima;
+        if (f > .05) { if (a && a.op > .02) { if (Math.hypot(a.x - wx, a.z - wz) > .55) { if (Math.hypot(a.x - wx, a.z - wz) < 5) efectos.huella(a, P, [a.op, P.op]); clave.ultima = P; } } else clave.ultima = P; } else if (a) a.op = 0;
+        if (c.enSuelo && c.agua > .1 && c.vel > 10 && Math.random() < dt * c.agua * (calidad === 'baja' ? 15 : 45)) {
+          const abre = lado * c.vel * .066;
+          efectos.echarHumo(wx, P.y + .1, wz, c.vx * .35 - q * abre, .65 + c.vel * .036, c.vz * .35 + s * abre,
+            .47 + c.agua * .46, .045 + c.vel * c.agua * .0024, .45 + c.agua * .46, AGUA);
+        }
         if (f > .12 && Math.random() < f * dt * (calidad === 'baja' ? 22 : 46)) efectos.echarHumo(wx + (Math.random() - .5) * .3, P.y + .22, wz + (Math.random() - .5) * .3, c.vx * .24 + (Math.random() - .5) * 1.6, .5 + Math.random() * .8, c.vz * .24 + (Math.random() - .5) * 1.6, .85 + Math.random() * .7, .06 + f * .30, 1.1 + Math.random() * .9, HUMO);
       }
-      if (A.mojado > .3 && c.vel > 18 && Math.random() < dt * (calidad === 'baja' ? 14 : 34)) efectos.echarHumo(p.x - s * 2.1 + q * (Math.random() - .5) * 1.7, p.y + .25, p.z - q * 2.1 - s * (Math.random() - .5) * 1.7, c.vx * .45, .9 + Math.random(), c.vz * .45, .8, .035 + c.vel * .0011, .8, AGUA);
-      if (c.via && c.via.tierra && !A.mojado && c.vel > 9 && Math.random() < dt * (calidad === 'baja' ? 12 : 26)) efectos.echarHumo(p.x - s * 2 + q * (Math.random() - .5) * 1.8, p.y + .2, p.z - q * 2 - s * (Math.random() - .5) * 1.8, c.vx * .2, .8 + Math.random(), c.vz * .2, 1.5, .10 + c.vel * .004, 2, POLVO);
-      const zona = t.zona[c.i]; if (!c.via && zona >= 3 && zona !== 4 && !A.mojado && c.vel > 32 && Math.random() < dt * 12) efectos.echarHumo(p.x - s * 2, p.y + .15, p.z - q * 2, c.vx * .3, .6, c.vz * .3, 1.2, .10, 1.4, POLVO);
+      if (c.enSuelo && c.via && c.via.tierra && !A.mojado && c.vel > 9 && Math.random() < dt * (calidad === 'baja' ? 12 : 26)) efectos.echarHumo(p.x - s * 2 + q * (Math.random() - .5) * 1.8, p.y + .2, p.z - q * 2 - s * (Math.random() - .5) * 1.8, c.vx * .2, .8 + Math.random(), c.vz * .2, 1.5, .10 + c.vel * .004, 2, POLVO);
+      const zona = t.zona[c.i]; if (c.enSuelo && !c.via && zona >= 3 && zona !== 4 && !A.mojado && c.vel > 32 && Math.random() < dt * 12) efectos.echarHumo(p.x - s * 2, p.y + .15, p.z - q * 2, c.vx * .3, .6, c.vz * .3, 1.2, .10, 1.4, POLVO);
       if (c.roce > .5 && c.vel > 9) for (let n = 0; n < 2; n++) if (Math.random() < dt * 60) chispazo(c, p, s, q, 1);
     }
   }
@@ -201,6 +214,8 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       camara.updateMatrixWorld();
       for (const k of coches) { const q = k.pos; k.m.raiz.visible = !(k.c.fuera && carrera.tiempo - k.c.fuera > 3 && k !== yo); k.m.detalle(Math.hypot(camara.position.x - q.x, camara.position.y - q.y, camara.position.z - q.z), !(capo && k === yo) && ve(q.x, q.y + .6, q.z, 3.4)); }
       const s = Math.sin(p.rumbo), q = Math.cos(p.rumbo);
+      uniformes.uCuenta.value = presentacion ? -4 : carrera.reloj;
+      uniformes.uFreno.value = presentacion ? 0 : c.mano ? 1 : c.freno;
       uniformes.uFaroPos.value.set(p.x + s * 1.2, p.y + .75, p.z + q * 1.2); uniformes.uFaroDir.value.set(s, p.pend - .035, q).normalize(); uniformes.uYo.value.set(p.x, p.y, p.z);
       // La zona de sombras se adelanta al coche y se ancla a los téxeles para que no tiemble
       const S = Q.zona, paso = S * 2 / Q.sombra; camara.getWorldDirection(v3); const cx = camara.position.x + v3.x * S * .62, cz = camara.position.z + v3.z * S * .62;
@@ -209,7 +224,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       uniformes.uSombra.value.set(cx, p.y, cz, S * .98);
       const dentro = t.zona[c.i] === 4 ? 1 : 0, tu = uniformes.uTunel, bo = uniformes.uBosque, f = Math.min(1, dt * 4); tu.value += (dentro - tu.value) * f; uniformes.uFaros.value = Math.max(tu.value, A.faros); bo.value += (MONTE[t.zona[c.i]] * (t.ficha.paisaje === 'malpais' ? .15 : 1) - bo.value) * f * .5;
       alumbrarCon(p);
-      trastos.actualizar(carrera.destrozos, camara, Q.trastos); aparcados?.actualizar(camara, Q.trastos * .68, ve); entorno?.actualizar(tiempo); lluvia.actualizar(tiempo, v3.set(c.vx, 0, c.vz).multiplyScalar(presentacion ? 0 : 1), p.y, (A.lluvia || 0) * (1 - tu.value)); vegetacion.actualizar(camara, Q.cerca); vegetacion.visibles(camara); efectos.actualizar(dt, [c.vx, c.vy, c.vz]);
+      trastos.actualizar(carrera.destrozos, camara, Q.trastos); aparcados?.actualizar(camara, Q.trastos * .68, ve); entorno?.actualizar(tiempo); lluvia.actualizar(tiempo, v3.set(c.vx, 0, c.vz).multiplyScalar(presentacion ? 0 : 1), p, (A.lluvia || 0) * (1 - tu.value)); vegetacion.actualizar(camara, Q.cerca); vegetacion.visibles(camara); efectos.actualizar(dt, [c.vx, c.vy, c.vz]);
       const u = pos.u; u.uExp.value += (A.expo * (1 + (A.noche ? .1 : .55) * tu.value) - u.uExp.value) * Math.min(1, dt * 1.6 + (dt ? 0 : 1)); u.uVel.value = Math.min(1, c.vel / 80) * (presentacion ? 0 : 1); u.uNitro.value += ((c.usandoNitro && !presentacion ? 1 : 0) - u.uNitro.value) * Math.min(1, dt * 6); u.uGolpe.value = Math.max(0, u.uGolpe.value - dt * 2.5);
       v3.set(p.x, p.y + .6, p.z).applyMatrix4(camara.matrixWorldInverse); u.uCoche.value.copy(v3); if (capo) u.uCoche.value.set(0, 0, 9999);
       renderer.info.reset(); pos.dibujar(escena, camara, tiempo, dt);

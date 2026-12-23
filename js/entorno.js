@@ -7,7 +7,7 @@ import { crearCiudad, crearTranvia, ESTILOS } from './ciudad.js';
 import { materialFachada, materialLetreros } from './fachadas.js';
 import { azar, cresta, fbm, suave } from './ruido.js';
 import { extruir, FAROLAS, libreDe, punto, zonaEn } from './carretera.js';
-import { ROTULOS, texturaRotulos, texturaVallas, VALLAS } from './texturas.js';
+import { ROTULOS, texturaMeta, texturaRotulos, texturaVallas, VALLAS } from './texturas.js';
 
 const por = (c, k) => [c[0] * k, c[1] * k, c[2] * k, c[3] || 0];
 const HORMIGON = [.40, .385, .355], ACERO = [.50, .51, .52, .85], OSCURO = [.055, .057, .06, .3], BLANCO = [.72, .70, .66], CORAL = [.62, .115, .05], VERDE = [.02, .26, .25];
@@ -221,12 +221,24 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
   // Palmeras en el paseo y la costa
   function palmera(i, lado, sep) {
     const S = sec(i), P = punto(t, i, lado * (t.ancho[i] / 2 + sep)), y0 = suelo.altura(P[0], P[2]) - .3, alto = 6.5 + r() * 3.5, ix = (r() - .5) * 1.8, iz = (r() - .5) * 1.8; if (y0 < .3 || enAtajo(P, 1)) return; let q = [P[0], y0, P[2]];
-    for (let k = 1; k <= 4; k++) { const f = k / 4, p = [P[0] + ix * f * f, y0 + alto * f, P[2] + iz * f * f]; S.tro.tubo(q, p, .27 - f * .06, .23 - f * .06, 9, [1, 1, 1]); q = p; }
-    for (let v = 1; v < S.tro.uv.length; v += 2) S.tro.uv[v] = (S.tro.p[(v - 1) / 2 * 3 + 1] - y0) / 1.7;
-    for (let k = 0; k < 17; k++) {
-      const capa = k < 11, a = k / (capa ? 11 : 6) * 6.283 + r() * .4, largo = (capa ? 3.1 : 2.5) + r() * .8, sube = capa ? .5 + r() * .6 : 1.5 + r() * .5, cae = capa ? 1.6 + r() * 1.7 : .7 + r() * .5, dx = Math.cos(a), dz = Math.sin(a), m = S.hoja; let prev = -1; const ti = .8 + r() * .35, col = [ti * 1.05, ti, ti * .85];
-      for (let j = 0; j <= 5; j++) {
-        const f = j / 5, R = largo * f, y = q[1] + sube * Math.sin(f * 2.2) * 1.1 - cae * f * f * 1.25, w = .72; m.oc = .5 + .5 * f;
+    const uv0 = S.tro.uv.length, brote = azar(i * 181 + lado * 41);
+    const radio = f => .215 - f * .062 + .09 * Math.exp(-f * 14) + .11 * Math.exp((f - 1) * 12);
+    for (let k = 1; k <= 9; k++) {
+      const f = k / 9, p = [P[0] + ix * f * f, y0 + alto * f, P[2] + iz * f * f];
+      S.tro.tubo(q, p, radio(f - 1 / 9), radio(f), 10, [.79, .71, .59]); q = p;
+    }
+    for (let v = uv0 + 1; v < S.tro.uv.length; v += 2) S.tro.uv[v] = (S.tro.p[(v - 1) / 2 * 3 + 1] - y0) / 1.7;
+    // Tres coronas de hojas, desde las nuevas erguidas hasta las secas junto al tronco.
+    const orientacion = brote() * 6.283;
+    for (let k = 0; k < 32; k++) {
+      const rnd = k < 17 ? r : brote, capa = k < 11 ? 0 : k < 21 ? 1 : 2;
+      const a = orientacion + k * 2.39996 + rnd() * .28, largo = [3.15, 2.45, 1.62][capa] + rnd() * 1.12;
+      const sube = [.78, 1.64, .29][capa] + rnd() * .86, cae = [1.32, .33, 1.85][capa] + rnd() * 1.27;
+      const dx = Math.cos(a), dz = Math.sin(a), m = S.hoja; let prev = -1;
+      const ti = .62 + rnd() * .34, col = capa === 2 ? [ti * .92, ti * .63, ti * .40] : [ti * .75, ti, ti * .78];
+      for (let j = 0; j <= 8; j++) {
+        const f = j / 8, R = largo * f, y = q[1] + sube * Math.sin(f * 2.2) * 1.15 - cae * f * f * 1.20, w = .93;
+        m.oc = .32 + .68 * f;
         const v = m.vertice(q[0] + dx * R - dz * w, y - .20, q[2] + dz * R + dx * w, -dz * .5, .8, dx * .5, .01 + f * .98, .99, col); m.vertice(q[0] + dx * R, y + .06, q[2] + dz * R, 0, 1, 0, .01 + f * .98, .5, col); m.vertice(q[0] + dx * R + dz * w, y - .20, q[2] + dz * R - dx * w, dz * .5, .8, -dx * .5, .01 + f * .98, .01, col);
         if (prev >= 0) for (const o of [0, 1]) m.k.push(prev + o, v + o, v + o + 1, prev + o, v + o + 1, prev + o + 1); prev = v;
       }
@@ -280,9 +292,33 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
     const q = punto(t, c, 0); m.caja(q[0], t.y[c] + 47, q[2], 5.6, 2, 2, rumbo(c), B, { base: true });
   }
 
-  { // Pórtico de salida
-    const i = 30, m = sec(i).gen, w = t.ancho[i] / 2 + 1.2, a = rumbo(i); for (const l of [-1, 1]) m.caja(...punto(t, i, l * w, -.4), .7, 7.6, .7, a, OSCURO);
-    m.caja(...punto(t, i, 0, 6), w * 2 + .7, 1.7, .9, a, CORAL, { base: true }); for (let k = 0; k < 24; k++) for (const h of [0, 1]) m.caja(...punto(t, i, (k - 11.5) * (w * 2 / 24), 6.05 + h * .28 + (k + h) % 2 * 0), w * 2 / 24, .26, .94, a, (k + h) % 2 ? [.8, .8, .78] : [.03, .03, .03]);
+  // Puente de cronometraje: cercha metálica, lona y tres pares de luces de salida.
+  const lona = new Malla(), semaforos = new Malla();
+  {
+    const i = Math.round(60 / t.paso), m = sec(i).gen, w = t.ancho[i] * .5 + 1.2, a = rumbo(i);
+    const P = (d, h, z) => {
+      const q = punto(t, i, d, h); q[0] += t.tx[i] * z; q[2] += t.tz[i] * z; return q;
+    };
+    for (const lado of [-1, 1]) {
+      const x = w * lado;
+      m.caja(...P(x, -.4, 0), 1.13, 1.7, 1.9, a, HORMIGON);
+      for (const z of [-.61, .61]) {
+        m.caja(...P(x, 1.3, z), .32, 6.9, .32, a, OSCURO);
+        m.tubo(P(x, 4.65, z), P(x - lado * 1.6, 6.1, z), .085, .085, 8, ACERO);
+        m.caja(...P(0, z < 0 ? 5.94 : 7.94, z), 2 * w + .52, .16, .15, a, OSCURO);
+      }
+      for (let j = 0; j < 6; j++) {
+        const z = j % 2 ? -.6 : .6;
+        m.tubo(P(x, j + 1.25, z), P(x, j + 2.25, -z), .07, .07, 6, ACERO);
+      }
+    }
+    m.caja(...P(0, 6.1, 0), 2 * w + .36, 1.84, 1.38, a, OSCURO, { base: true });
+    lona.cara(P(-w, 6.1, -.72), P(w, 6.1, -.72), P(w, 7.94, -.72), P(-w, 7.94, -.72), BLANCO);
+    m.caja(...P(0, 5.19, -.46), 3.32, .78, .65, a, OSCURO, { base: true });
+    for (let j = 0; j < 3; j++) for (const h of [5.43, 5.75]) {
+      const d = (j - 1) * 1.06;
+      semaforos.caja(...P(d, h - .094, -.82), .75, .188, .08, a, [j, 0, 0], { base: true });
+    }
   }
   if (F.faro) { // Faro
     const i = Math.round(t.ficha.faro / t.paso), F = punto(t, i, 74), m = sec(i).gen; m.caja(F[0], -7, F[2], 26, 9.6, 26, .4, por(HORMIGON, .7));
@@ -297,16 +333,29 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
       const M = {
         // Hormigón, pintura y metal: el mismo material con desgaste en proyección triple
         gen: material({ vertexColors: true, roughness: .8, metalness: 0 }, { clave: 'gen', luz: true, emi: true, uniforms: { tH: { value: T.hormigon.c }, tHn: { value: T.hormigon.n } }, parches: {
-          ...mundo, fPars: 'varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tH, tHn; float gMet, gDes;',
+          ...mundo, fPars: 'varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tH, tHn; float gMet, gDes; vec3 gHorm;',
           albedo: `vec3 an = abs(vNorM); vec2 ug = (an.y > max(an.x, an.z) ? vMundo.xz : an.x > an.z ? vMundo.zy : vMundo.xy) / 2.7; gMet = 1. - vSol.w; float dt = dot(texture2D(tH, ug).rgb, vec3(.333)), d2 = dot(texture2D(tH, ug * .19).rgb, vec3(.333));
-            gDes = dt / .30; diffuseColor.rgb *= mix(clamp(mix(gDes, d2 / .30, .5), .35, 1.6), 1., gMet * .6); gDes = texture2D(tHn, ug).z;`,
+            gDes = dt / .30; diffuseColor.rgb *= mix(clamp(mix(gDes, d2 / .30, .5), .35, 1.6), 1., gMet * .6); vec3 nm = texture2D(tHn, ug).rgb;
+            gDes = nm.z; vec2 gr = nm.xy * 2. - 1.;
+            vec2 ugx = dFdx(ug) * 2.2, ugy = dFdy(ug) * 2.2;
+            if (uDetalle > .5 && length(vCalima) < 50.) {
+              vec3 poro = textureGrad(uPoro, ug * 2.2, ugx, ugy).rgb;
+              float golpe = max(0., .48 - poro.b);
+              diffuseColor.rgb *= 1. + (poro.b - .5) * .78 - golpe * .88;
+              gr += (poro.xy * 2. - 1.) * .62; gDes += golpe;
+            }
+            gr *= 1. - .74 * gMet;
+            gHorm = an.y > max(an.x,an.z) ? vec3(gr.x,0.,gr.y) : an.x > an.z ? vec3(0.,gr.y,gr.x) : vec3(gr.x,gr.y,0.);
+            float humedo = uMojado * (1. - gMet) * vSol.z;
+            diffuseColor.rgb *= 1. - .25 * humedo; gDes -= humedo * .27;`,
           rugosidad: 'roughnessFactor = mix(clamp(gDes + .05, .45, .95), .30 + .25 * gDes, gMet);', metal: 'metalnessFactor = gMet;',
+          normal: 'normal = normalize(normal + mat3(viewMatrix) * gHorm);',
         } }),
         // Fachadas: el alfa separa pared y carpintería; donde la textura es cristal se ve una habitación y el cielo reflejado
-        fac: material({ vertexColors: true, roughness: .8, map: T.fachadas_c }, { clave: 'fac', luz: true, uniforms: { tN: { value: T.fachadas_n }, tR: { value: T.revoco.c } }, parches: {
-          ...mundo, fPars: `varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tN, tR, uRuido; vec3 gNf; float gVid = 0.; ${GLSL_FOTO}`,
+        fac: material({ vertexColors: true, roughness: .8, map: T.fachadas_c }, { clave: 'fac', luz: true, uniforms: { tN: { value: T.fachadas_n }, tR: { value: T.revoco.c }, tRn: { value: T.revoco.n } }, parches: {
+          ...mundo, fPars: `varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tN, tR, tRn, uRuido; vec3 gNf; float gVid = 0.; ${GLSL_FOTO}`,
           albedo: `vec4 cf = texture2D(map, vMapUv); vec2 uw = vec2(abs(vNorM.x) > .7 ? vMundo.z : vMundo.x, vMundo.y); vec3 rv = texture2D(tR, uw / 3.1).rgb / .62; vec4 ma = texture2D(uRuido, uw * .031);
-            float mugre = smoothstep(.45,.75, texture2D(uRuido, uw * vec2(.11,.012)).g); gNf = texture2D(tN, vMapUv).rgb; float luzV = fract(vSol.w * 7.31), azV = fract(vSol.w * 3.77);
+            float mugre = smoothstep(.45,.75, texture2D(uRuido, uw * vec2(.11,.012)).g); gNf = texture2D(tN, vMapUv).rgb; gNf.xy += (texture2D(tRn, uw / 3.1).xy - .5) * cf.a; float luzV = fract(vSol.w * 7.31), azV = fract(vSol.w * 3.77);
             diffuseColor.rgb = mix(cf.rgb, vColor.rgb * mix(rv, vec3(1.), .2) * (.80 + .35 * ma.r) * (1. - .30 * mugre) * (1. - .10 * smoothstep(.55,.7, ma.g)), cf.a);
             vec3 Ng = normalize(vNorM), Tg = normalize(cross(vec3(0.,1.,0.), Ng)), Vg = normalize(vCalima);
             float vid = (1. - cf.a) * (1. - smoothstep(.075,.12, gNf.z)) * step(dot(cf.rgb, vec3(.333)), .11), cor = (1. - cf.a) * (1. - smoothstep(.12,.16, gNf.z)) * (1. - step(dot(cf.rgb, vec3(.333)), .11));
@@ -324,14 +373,26 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
             totalEmissiveRadiance += cor * enc * calor * cf.rgb * .9 * uNoche;`,
           rugosidad: 'roughnessFactor = mix(clamp(gNf.z, .06, 1.), .9, gVid);', normal: '{ vec3 N = normalize(vNorM), Tt = normalize(cross(vec3(0.,1.,0.), N)); vec2 d = gNf.xy * 2. - 1.; normal = normalize((viewMatrix * vec4(Tt * d.x + vec3(0.,1.,0.) * d.y + N * max(.2, 1. - dot(d,d) * .5), 0.)).xyz); }',
         } }),
-        tej: material({ map: T.tejas.c, roughness: .85 }, { clave: 'tej', luz: true, parches: { ...mundo, fPars: 'varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D uRuido;', albedo: 'diffuseColor.rgb *= vec3(1.05,.92,.84) * (.75 + .5 * texture2D(uRuido, vMundo.xz * .04).g);' } }),
-        ace: material({ roughness: .9 }, { clave: 'ace', luz: true, uniforms: { tA: { value: T.acera.c }, tAn: { value: T.acera.n } }, parches: { vPars: 'varying vec2 vU2;', vFin: 'vU2 = uv;', fPars: 'varying vec2 vU2; uniform sampler2D tA, tAn, uRuido;', albedo: 'diffuseColor.rgb = texture2D(tA, vU2 / 2.6).rgb * (.8 + .4 * texture2D(uRuido, vU2 * .05).r) * (1. - .35 * smoothstep(1.2, .3, vU2.y));', rugosidad: 'roughnessFactor = texture2D(tAn, vU2 / 2.6).z;' } }),
+        tej: material({ map: T.tejas.c, roughness: .85 }, { clave: 'tej', luz: true, uniforms: { tTeja: { value: T.tejas.n } }, parches: { ...mundo, fPars: 'varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D uRuido, tTeja;', normal: 'vec3 nTeja = texture2D(tTeja, vMapUv).rgb; normal = normalize(normal + mat3(viewMatrix) * vec3(nTeja.x - .5, 0., nTeja.y - .5));', rugosidad: 'roughnessFactor = texture2D(tTeja, vMapUv).b * (1. - .42 * uMojado);', albedo: 'diffuseColor.rgb *= vec3(1.05,.92,.84) * (.75 + .5 * texture2D(uRuido, vMundo.xz * .04).g);' } }),
+        ace: material({ roughness: .9 }, { clave: 'ace', luz: true, uniforms: { tA: { value: T.acera.c }, tAn: { value: T.acera.n } }, parches: { vPars: 'varying vec2 vU2;', vFin: 'vU2 = uv;', fPars: 'varying vec2 vU2; uniform sampler2D tA, tAn, uRuido;', albedo: 'diffuseColor.rgb = texture2D(tA, vU2 / 2.6).rgb * (.8 + .4 * texture2D(uRuido, vU2 * .05).r) * (1. - .35 * smoothstep(1.2, .3, vU2.y));', rugosidad: 'roughnessFactor = texture2D(tAn, vU2 / 2.6).z * (1. - .64 * uMojado);', normal: 'vec2 da = texture2D(tAn, vU2 / 2.6).xy - .5; normal = normalize(normal + mat3(viewMatrix) * vec3(da.x,0.,da.y));' } }),
         rot: material({ map: texturaRotulos(), roughness: .6 }, { clave: 'rot', luz: true }), val: material({ map: texturaVallas(), roughness: .55 }, { clave: 'val', emi: true, parches: { emision: 'totalEmissiveRadiance *= diffuseColor.rgb;' } }),
-        hoja: material({ map: T.hoja, alphaTest: .4, side: DoubleSide, vertexColors: true }, { tipo: 'lam', trasluz: .5, clave: 'palma', luz: true, faros: false, parches: { vFin: 'transformed.xz += sin(uTiempo * 1.7 + position.x * .4 + position.z * .3) * .10 * uv.x;', normal: 'normal = normalize(vNormal);' } }),
+        hoja: material({ map: T.hoja, alphaTest: .23, side: DoubleSide, vertexColors: true }, { tipo: 'lam', trasluz: .24, clave: 'palma', luz: true, faros: false, parches: { vFin: 'transformed.xz += sin(uTiempo * 1.7 + position.x * .4 + position.z * .3) * .10 * uv.x;', normal: 'normal = normalize(vNormal);' } }),
         tro: material({ map: T.palma }, { tipo: 'lam', clave: 'tro', luz: true, faros: false }), ...(urbe ? { edi: materialFachada(T), neo: materialLetreros() } : {}),
       };
       const agregar = (malla, mat, sombra, op) => { if (malla.vacia) return; const m = new Mesh(malla.geometria(sol, op), mat); m.matrixAutoUpdate = false; m.receiveShadow = true; m.castShadow = sombra; if (mat === M.edi) m.renderOrder = -1; mallas.push(m); };
       for (const s of sectores) for (const k of CAPAS) agregar(s[k], M[k], k !== 'ace' && k !== 'rot' && k !== 'neo', { luces: k === 'val' || k === 'neo' ? null : luces, emi: k === 'gen' || k === 'val', arboles: k !== 'hoja' && k !== 'tro' });
+      agregar(lona, material({ map: texturaMeta(F.nombre), roughness: .68 }, {
+        clave: 'meta', parches: { emision: 'totalEmissiveRadiance += diffuseColor.rgb * (.23 + 1.6 * uNoche);' },
+      }), false, {});
+      agregar(semaforos, material({ vertexColors: true }, {
+        clave: 'salida', parches: {
+          fPars: 'uniform float uCuenta;',
+          emision: `float rojo = step(vColor.r, 3. + uCuenta) * (1. - step(0., uCuenta));
+            float verde = step(0., uCuenta) * (1. - step(4., uCuenta));
+            diffuseColor.rgb = vec3(.015);
+            totalEmissiveRadiance = vec3(9.,.04,.01) * rojo + vec3(.02,6.,1.4) * verde;`,
+        },
+      }), false, {});
       agregar(agua, materialAgua({ rosa: true }), false, {});
       if (ciudad) {
         for (const m of ciudad.lejanos) agregar(m, M.edi, false, { luces });
@@ -358,12 +419,16 @@ function materialAgua({ rosa = false, fondo = null }) {
       void main(){
         vec3 v = vM - cameraPosition; float dist = length(v); v /= dist; float q = 1. / (1. + dist * .004);
         vec2 n = ola(vM.xz * .011 + vec2(uTiempo * .004, uTiempo * .006), .004) * 5. + ola(vM.xz * .043 - vec2(uTiempo * .011, uTiempo * .004), .004) * 3.4 * q + ola(vM.xz * .19 + uTiempo * .02, .004) * 1.6 * q * q;
-        n *= ${rosa ? '.10' : '1.'}; vec3 N = normalize(vec3(n.x, 1., n.y)), R = reflect(v, N); R.y = abs(R.y) + .012; R = normalize(R); float f = .02 + .98 * pow(1. - max(dot(-v, N), 0.), 5.);
+        // Mar de fondo en dos direcciones y olas cortas frenadas en la orilla.
+        vec2 mar = vM.xz + (texture2D(uRuido, vM.xz * .012 + uTiempo * .001).rg - .5) * 6.;
+        n += vec2(.041,.026) * cos(dot(mar,vec2(.31,.18)) - uTiempo * 1.83)
+           + vec2(-.017,.036) * cos(dot(mar,vec2(-.48,.93)) - uTiempo * 3.1) * q;
+        n *= mix(.18, 1., q) * ${rosa ? '.10' : '1.'}; vec3 N = normalize(vec3(n.x, 1., n.y)), R = reflect(v, N); R.y = abs(R.y) + .012; R = normalize(R); float f = .02 + .98 * pow(1. - max(dot(-v, N), 0.), 5.);
         ${rosa ? 'vec3 c = vec3(.42,.20,.17); float es = 0.;' : `float h = texture2D(tFondo, (vM.xz - uCaja.xy) / uCaja.zw).r * 18. - 14., pr = clamp(-h / 11., 0., 1.);
         vec3 c = mix(vec3(.10,.27,.25), vec3(.006,.052,.085), smoothstep(0., .8, pr)); c = mix(c, vec3(.30,.33,.25), smoothstep(-1.6, .2, h) * .6);
         float on = sin(h * 3.4 + uTiempo * .9 + texture2D(uRuido, vM.xz * .012).r * 9.), es = smoothstep(-2.4, -.1, h) * smoothstep(.35, .95, on * .5 + .5) * smoothstep(.40,.62, texture2D(uRuido, vM.xz * .09 + uTiempo * .01).g + .10) + smoothstep(-.5, .1, h) * .5;`}
         c = mix(c, cieloFoto(R, 4.5 - 3. * q), clamp(f * ${rosa ? '1.' : '.92'}, 0., 1.)); c *= mix(1., .06, smoothstep(.12, .02, uCenit.y)); c = mix(c, (uCenit + uSolCol * .28) * .62, clamp(es, 0., .85));
-        float br = max(dot(R, uSol), 0.); c += uSolCol * (pow(br, 1400.) * 29. + pow(br, 160.) * .25) * step(dist, 6000.);
+        float br = clamp(dot(R, uSol), 0., 1.); c += uSolCol * (pow(br, 1400.) * 29. + pow(br, 160.) * .25) * step(dist, 6000.);
         c = mix(c, horizonte(normalize(v.xz)), 1. - exp(-pow(dist * uDens * 1.1, 1.2))); gl_FragColor = vec4(c, 1.);
       }`,
   });

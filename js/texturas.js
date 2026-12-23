@@ -59,9 +59,13 @@ export function texturaVallas() {
 }
 
 // Sombra de contacto: el hueco bajo el coche y el apoyo de cada rueda. Medidas en fracción de ancho y largo.
-export function texturaContacto(ejes, largo) {
+export function texturaContacto(ejes, largo, via) {
   const W = 128, H = 256, [c, g] = lienzo(W, H), pon = (x, y, w, h, b, a) => { g.save(); g.shadowColor = `rgba(255,255,255,${a})`; g.shadowBlur = b; g.shadowOffsetX = 1000; g.fillStyle = '#fff'; g.fillRect(x - w / 2 - 1000, y - h / 2, w, h); g.restore(); };
-  pon(64, 128, 74, 176, 26, .95); for (const z of ejes) for (const s of [-1, 1]) for (let k = 0; k < 2; k++) pon(64 + s * 40, 128 - z / (largo * 1.16) * H, 15, 13, 9, 1);
+  pon(64, 128, 88, 192, 22, .98);
+  for (const [i, z] of ejes.entries()) for (const s of [-1, 1]) {
+    const x = 64 + s * via[i] / 2.35 * W, y = 128 + z / (largo * 1.16) * H;
+    pon(x, y, 22, 24, 10, .94); pon(x, y, 16, 16, 4, 1);
+  }
   return textura(c, { srgb: false });
 }
 
@@ -81,4 +85,44 @@ export function texturaNeon() {
   const N = 128, [c, g] = lienzo(N, N), I = g.createImageData(N, N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = Math.abs(x + .5 - N / 2) / (N / 2) * 2.15, v = Math.abs(y + .5 - N / 2) / (N / 2) * 1.52, a = Math.max(0, u - .80), b = Math.max(0, (v - .92) * 2.25), d = Math.hypot(a, b), k = (d > 0 ? Math.exp(-d * 2.6) : .55) * Math.max(0, 1 - d / 1.33) ** 1.2, i = (y * N + x) * 4; I.data[i] = I.data[i + 1] = I.data[i + 2] = 255; I.data[i + 3] = k * 235; }
   g.putImageData(I, 0, 0); return textura(c);
+}
+
+// Banda lateral del neumático, desenrollada en una vuelta. El relieve se lee
+// en coordenadas polares de la rueda para que gire con la llanta.
+export function texturaFlanco() {
+  const [c, g] = lienzo(2048, 96);
+  g.fillStyle = '#171717'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#686868';
+  for (const y of [5, 10, 87]) g.fillRect(0, y, c.width, 2);
+  for (let x = 0; x < c.width; x += 1024) {
+    g.font = 'italic 900 48px Arial, sans-serif'; g.fillStyle = '#dedede';
+    g.fillText('C A L I M A', x + 24, 66);
+    g.font = 'bold 26px Arial, sans-serif'; g.fillStyle = '#a0a0a0';
+    g.fillText('RADIAL   •   SPORT     XL', x + 368, 58);
+    for (let i = 0; i < 13; i++) {
+      const u = x + 740 + i * 19;
+      g.beginPath(); g.moveTo(u, 66); g.lineTo(u + 15, 29);
+      g.lineWidth = 7; g.strokeStyle = '#898989'; g.stroke();
+    }
+  }
+  return textura(c, { srgb: false, repetir: true, aniso: 4 });
+}
+
+// Lona del puente de cronometraje, impresa a dos tintas sobre fondo oscuro.
+export function texturaMeta(circuito) {
+  const [c, g] = lienzo(2048, 192);
+  g.fillStyle = '#131d22'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#f05631'; g.fillRect(0, 178, 2048, 14);
+  g.save(); g.transform(1, 0, -.3, 1, 30, 0);
+  for (const x of [0, 1792]) for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) {
+    g.fillStyle = (i + j) % 2 ? '#f05631' : '#2c3134';
+    g.fillRect(x + i * 44, j * 44, 44, 44);
+  }
+  g.fillStyle = '#faf4db'; g.font = '900 148px Arial, sans-serif';
+  g.fillText('CALIMA', 342, 142, 575);
+  g.fillStyle = '#f05631'; g.fillRect(985, 29, 13, 118);
+  g.font = '800 90px Arial, sans-serif'; g.fillStyle = '#faf4db';
+  g.fillText(circuito.toLocaleUpperCase('es'), 1078, 125, 647);
+  g.restore(); usado(g, c.width, c.height, azar(22), 420);
+  return textura(c);
 }

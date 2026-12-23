@@ -4,6 +4,8 @@ import { Matrix4, MeshLambertMaterial, MeshPhysicalMaterial, MeshStandardMateria
 export const SOL = new Vector3(0, 1, 0); // dirección hacia el sol: la cambia `ponerAmbiente`
 const v3 = (x = 0, y = 0, z = 0) => ({ value: new Vector3(x, y, z) });
 export const uniformes = {
+  uArido: { value: null }, uPoro: { value: null }, uFisuras: { value: null }, uLaca: { value: null },
+  uDetalle: { value: 0 }, uLluvia: { value: 0 }, uFreno: { value: 0 }, uCuenta: { value: -4 },
   uTiempo: { value: 0 }, uTunel: { value: 0 }, uSol: { value: SOL }, uCielo: { value: null }, uRuido: { value: null }, uDens: { value: .00019 },
   uSombra: { value: new Vector4(0, 0, 0, 60) }, // centro y radio de la zona con sombras dibujadas
   uFaroPos: v3(), uFaroDir: v3(0, 0, 1), uBosque: { value: 0 }, uYo: v3(),
@@ -15,7 +17,7 @@ export function ponerAmbiente(a, cielo) {
   const e = a.elev * Math.PI / 180, l = Math.hypot(...a.az), [x, z] = a.az.map(v => v / l), u = uniformes;
   SOL.set(x * Math.cos(e), Math.sin(e), z * Math.cos(e)).normalize(); u.uAz.value.set(x, z); u.uGiro.value = a.u - Math.atan2(z, x) / (Math.PI * 2); u.uCielo.value = cielo;
   for (const [k, c] of [['uLejos', a.lejos], ['uCerca2', a.cerca], ['uSuelo', a.suelo], ['uCenit', a.cenit], ['uFoto', a.foto], ['uSolCol', a.color.map(v => v * a.fuerza / Math.PI)]]) u[k].value.set(...c);
-  u.uSat.value = a.sat; u.uDens.value = a.dens; u.uDisco.value = a.disco; u.uMojado.value = a.mojado; u.uFarolas.value = a.farolas; u.uNoche.value = a.noche;
+  u.uLluvia.value = a.lluvia || 0; u.uSat.value = a.sat; u.uDens.value = a.dens; u.uDisco.value = a.disco; u.uMojado.value = a.mojado; u.uFarolas.value = a.farolas; u.uNoche.value = a.noche;
 }
 
 export const GLSL_CIELO = /* glsl */`
@@ -37,14 +39,14 @@ export const GLSL_REFLEJO = /* glsl */`
   uniform sampler2D uPrevC; uniform mat4 uPrevVP; uniform vec4 uPrevI; uniform vec2 uPrevV;
   float prevDist(vec2 u){ return texelFetch(uPrevC, ivec2(u * uPrevV * vec2(textureSize(uPrevC, 0))), 0).a; }
   vec4 reflejoPantalla(vec3 P, vec3 R, float rugoso){
-    float az = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), t = .35 + .35 * az, ant = 0., paso = .55; vec4 q; vec2 u = vec2(0.); bool toca = false;
+    float az = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), t = .49 + .07 * az, ant = 0., paso = .55; vec4 q; vec2 u = vec2(0.); bool toca = false;
     for (int i = 0; i < 26; i++) {
       if (float(i) >= uPrevI.z) break; q = uPrevVP * vec4(P + R * t, 1.); if (q.w < uPrevI.x) break; u = q.xy / q.w * .5 + .5; if (u.x < 0. || u.x > 1. || u.y > 1. || u.y < 0.) break;
       float d = q.w - prevDist(u); if (d > 0. && d < paso * 1.6 + .5) { toca = true; break; } ant = t; paso = max(.55, t * uPrevI.w); t += paso;
     }
     if (!toca) return vec4(0.);
     float a = ant, b = t; for (int i = 0; i < 5; i++) { float m = (a + b) * .5; q = uPrevVP * vec4(P + R * m, 1.); u = q.xy / q.w * .5 + .5; if (q.w > prevDist(u)) b = m; else a = m; }
-    vec2 o = min(u, 1. - u); return vec4(min(textureLod(uPrevC, u * uPrevV, clamp(log2(1. + rugoso * b * 1.1) - .6, 0., 3.5)).rgb, vec3(14.)), smoothstep(0., .07, o.x) * smoothstep(0., .10, o.y) * smoothstep(170., 90., b));
+    vec2 o = min(u, 1. - u); return vec4(min(textureLod(uPrevC, u * uPrevV, clamp(log2(1. + rugoso * b * 1.25) - .6, 0., 3.5)).rgb, vec3(14.)), smoothstep(0., .07, o.x) * smoothstep(0., .10, o.y) * smoothstep(170., 90., b));
   }`;
 
 ShaderChunk.fog_pars_vertex = `
@@ -96,7 +98,7 @@ export function material(opciones, { tipo = 'std', sol = true, luz = false, emi 
     tras('vertexShader', 'begin_vertex', `${sol ? 'vSol = aSol;' : ''} ${luz ? 'vLuz = aLuz * 8.;' : ''} ${emi ? 'vEmi = aEmi;' : ''}\n${p.vFin || ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <fog_pars_fragment>', '').replace('#include <common>', `#include <common>
       #include <fog_pars_fragment>
-      uniform float uTiempo, uTunel, uBosque, uMojado, uFarolas, uFaros, uNoche, uUrbe; uniform vec4 uSombra; uniform vec3 uFaroPos, uFaroDir, uSol, uYo; float gSol = 1., gAO = 1.;
+      uniform float uDetalle, uLluvia, uFreno, uTiempo, uTunel, uBosque, uMojado, uFarolas, uFaros, uNoche, uUrbe; uniform sampler2D uArido, uPoro, uFisuras, uLaca; uniform vec4 uSombra; uniform vec3 uFaroPos, uFaroDir, uSol, uYo; float gSol = 1., gAO = 1.;
       ${sol ? 'varying vec4 vSol;' : ''} ${luz ? 'varying vec3 vLuz;' : ''} ${emi ? 'varying vec3 vEmi;' : ''}
       ${p.fPars || ''}`);
     if (p.reflejo) s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', ShaderChunk.envmap_physical_pars_fragment.replace('return envMapColor.rgb * envMapIntensity;', `vec3 R = reflectVec; vec3 C = envMapColor.rgb; ${p.reflejo} return C * envMapIntensity;`));
@@ -104,13 +106,28 @@ export function material(opciones, { tipo = 'std', sol = true, luz = false, emi 
     tras('fragmentShader', 'roughnessmap_fragment', p.rugosidad);
     tras('fragmentShader', 'metalnessmap_fragment', p.metal);
     tras('fragmentShader', 'normal_fragment_maps', p.normal);
+    tras('fragmentShader', 'clearcoat_normal_fragment_maps', p.barniz);
     tras('fragmentShader', 'emissivemap_fragment', `${luz ? 'totalEmissiveRadiance += vLuz * diffuseColor.rgb;' : ''} ${emi ? 'totalEmissiveRadiance += vEmi;' : ''}\n${p.emision || ''}
       ${sol ? 'gSol *= mix(1., vSol.x, smoothstep(uSombra.w * .62, uSombra.w, distance(cameraPosition + vCalima, uSombra.xyz))) * vSol.z; gAO *= vSol.y;' : ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', luces(trasluz));
     s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', `
       ${tipo === 'lam' ? 'reflectedLight.indirectDiffuse += cieloDifuso(transpose(mat3(viewMatrix)) * normal) * diffuseColor.rgb * gAO;' : `reflectedLight.indirectDiffuse *= gAO; reflectedLight.indirectSpecular *= gAO * gAO;${tipo === 'fis' ? ' clearcoatSpecularIndirect *= .35 + .65 * gAO;' : ''}`}
-      ${faros ? `if (uFaros > .01) { vec3 q = cameraPosition + vCalima - uFaroPos; float d = length(q) + .01; q /= d;
-        reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.,.95,.86) * uFaros * smoothstep(.80,.975, dot(q, uFaroDir)) * 52. / (d * d * .42 + 26.) * (.35 + .65 * max(dot(transpose(mat3(viewMatrix)) * normal, -q), 0.)); }` : ''}`);
+      ${faros ? `if (uFaros > .01) {
+        vec3 q = cameraPosition + vCalima - uFaroPos;
+        float z = dot(q, uFaroDir);
+        if (z > .5 && z < 94.) {
+          // Dos haces con corte superior, apertura horizontal y un núcleo blanco.
+          vec3 lado = normalize(vec3(-uFaroDir.z, 0., uFaroDir.x));
+          float x = dot(q, lado), y = dot(q, cross(lado, uFaroDir));
+          vec2 uv = vec2(abs(x) - .72 - .035 * z, y) / (1. + .26 * z);
+          if (uv.y < .42) {
+          float foco = (exp(-dot(uv, uv) * 2.4) + .42 * exp(-dot(uv, uv) * .44)) * (1. - smoothstep(.08, .42, uv.y));
+          vec3 n = transpose(mat3(viewMatrix)) * normal;
+          float luz = uFaros * foco * smoothstep(.5, 3.8, z) * (1. - smoothstep(60., 94., z)) * 132. / (dot(q, q) * .55 + 23.);
+          reflectedLight.directDiffuse += diffuseColor.rgb * vec3(.91,.97,1.) * luz * (.38 + .62 * max(dot(n, -normalize(q)), 0.));
+          }
+        }
+      }` : ''}`);
     tras('fragmentShader', 'dithering_fragment', p.fin);
   };
   m.customProgramCacheKey = () => `${tipo}|${sol}|${luz}|${emi}|${faros}|${trasluz}|${clave}`;

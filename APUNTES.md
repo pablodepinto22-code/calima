@@ -8,6 +8,13 @@ CALIMA es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.8: fusión con la rama `work`
+La rama `work` (`5e65fdc`), hecha con ChatGPT, partía de la 0.6 y no tenía el garaje ni la mejora de fluidez. Esta versión junta las dos sin quitar nada.
+- **De `work`:** física con masas, agarre por eje, suspensión y choques según el tamaño; charcos que restan agarre (`js/firme.js`); cuatro capas de detalle a 2K; grietas, rejillas, ondas de lluvia, gotas en la chapa, neumáticos con relieve, discos perforados, faros de dos haces, palmeras y puente de salida con semáforo.
+- **De la 0.7:** garaje, puesta a punto, mallas unidas y resolución que se adapta.
+- **Al unirlas:** los materiales nuevos se pasan a la malla unida, el acabado elegido decide cuánto se notan las escamas, y volver a la pista conserva la puesta a punto.
+- **Rendimiento:** el detalle fino solo se calcula donde se aprecia. Sin ese ajuste, la mezcla tardaba un 60 % más que la 0.7 en la ciudad.
+
 ### 0.7: garaje y fluidez (`6b3f730`)
 - **Garaje:** 24 colores, 6 acabados, 12 vinilos, 9 llantas, luz bajo el chasis, lunas, capó, alerón, bajos, altura, caída de las ruedas, matrícula y puesta a punto. Cada coche guarda su estilo en el dispositivo.
 - **Puesta a punto:** cambio, tacto y turbo. Lo que se gana por un lado se pierde por el otro, y una prueba vigila que ningún extremo cambie el tiempo de carrera más de un 6 %.
@@ -81,9 +88,11 @@ Un fotograma en calidad Alta, medido en el mismo punto con la 0.6 y la 0.7. Las 
 | Las Torres | 275 → 136 | 814 000 → 324 000 | −28 % |
 | Vuelta a la isla, pinar | 164 → 117 | 475 000 → 378 000 | −10 % |
 
+La 0.8 tarda más por fotograma que la 0.7 a cambio del detalle nuevo: un 26 % en Las Torres y un 17 % en el pinar, con los coches colocados en el mismo sitio y también en Alta. La resolución automática lo compensa si el equipo no llega.
+
 ## Qué está comprobado y qué no
 
-- **Comprobado en la 0.7:** 48 pruebas automáticas, una partida completa en cada circuito y los mandos táctiles en un móvil simulado. La aplicación de Android compila y contiene los mismos archivos que el repositorio.
+- **Comprobado en la 0.8:** 56 pruebas automáticas, una partida completa en cada circuito y los mandos táctiles en un móvil simulado. La aplicación de Android compila y contiene los mismos archivos que el repositorio.
 - **Sin comprobar:** FPS, sonido y tacto de los mandos en un móvil real. La dificultad de la conquista está ajustada con un piloto automático.
 
 ## Al sacar una versión

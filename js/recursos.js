@@ -1,13 +1,13 @@
 // Descarga y prepara texturas fotográficas, coches y árboles. Las licencias están en CREDITOS.md.
 import { BufferAttribute, BufferGeometry, ClampToEdgeWrapping, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RepeatWrapping, SRGBColorSpace, Texture } from './three.min.js';
 
-const BASE = new URL('../recursos/', import.meta.url);
 const COMUNES = ['asfalto', 'asfalto2', 'hormigon', 'revoco', 'tejas', 'acera'];
 const SUELTAS = { pino: 'tex/pino_c.jpg', palma: 'tex/palma_c.jpg', fachadas_c: 'tex/fachadas_c.webp', fachadas_n: 'tex/fachadas_n.jpg', hoja: 'plantas/palma_hoja.webp', matas: 'plantas/matas.webp' };
 const SUELO = ['hierba', 'bosque', 'roca', 'grava'], PREFIJO = { pinar: '', niebla: 'niebla_', malpais: 'malpais_' }; // de quién son los suelos y los árboles
 
 async function bajar(ruta) {
-  const r = await fetch(new URL(ruta, BASE)).catch(() => null);
+  if (globalThis.calimaRecurso) return globalThis.calimaRecurso(ruta);
+  const r = await fetch(new URL('../recursos/' + ruta, import.meta.url)).catch(() => null);
   if (!r || !r.ok) throw new Error('No se pudo cargar ' + ruta);
   return r;
 }
@@ -16,9 +16,14 @@ async function imagen(ruta, reduce) {
   try {
     const op = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
     if (!reduce) return { im: await createImageBitmap(b, op), volteada: true };
-    const a = await createImageBitmap(b); const c = await createImageBitmap(b, { ...op, resizeWidth: a.width / 2, resizeHeight: a.height / 2, resizeQuality: 'high' }); a.close(); return { im: c, volteada: true };
+    const a = await createImageBitmap(b);
+    const resizeWidth = a.width / 2, resizeHeight = a.height / 2; a.close();
+    const im = await createImageBitmap(b, { ...op, resizeWidth, resizeHeight, resizeQuality: 'high' });
+    return { im, volteada: true };
   } catch {
-    const im = new Image(); im.src = URL.createObjectURL(b); await im.decode(); return { im, volteada: false };
+    const im = new Image(); im.src = URL.createObjectURL(b);
+    try { await im.decode(); return { im, volteada: false }; }
+    finally { URL.revokeObjectURL(im.src); }
   }
 }
 function textura({ im, volteada }, { srgb = true, repetir = true, aniso = 4 } = {}) {
@@ -68,4 +73,24 @@ const coches = new Map();
 export function cargarCoche(id) {
   if (!coches.has(id)) { const p = bajar(`coches/${id}.bin`).then(x => x.arrayBuffer()).then(leerBinario); p.catch(() => coches.delete(id)); coches.set(id, p); }
   return coches.get(id);
+}
+
+// Capas comunes de alta frecuencia. Solo se piden si el dispositivo las va a usar.
+export async function cargarDetalle(reducidas, avance = () => {}) {
+  const rutas = {
+    uArido: 'detalle/arido.jpg', uPoro: 'detalle/poro.jpg',
+    uFisuras: 'detalle/fisuras.jpg', uLaca: 'detalle/laca.jpg',
+  };
+  const mapas = {};
+  // Limita el pico de memoria al decodificar un solo mapa de 2K a la vez.
+  try {
+    for (const [k, ruta] of Object.entries(rutas)) {
+      mapas[k] = textura(await imagen(ruta, reducidas), { srgb: false, aniso: k === 'uFisuras' ? 4 : 2 });
+      avance(Object.keys(mapas).length / Object.keys(rutas).length);
+    }
+    return mapas;
+  } catch (error) {
+    for (const m of Object.values(mapas)) m.image.close?.();
+    throw error;
+  }
 }

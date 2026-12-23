@@ -81,7 +81,8 @@ export function crearSonido() {
         const dx = o.c.x - c.x, dz = o.c.z - c.z, d = Math.hypot(dx, dz), acerca = ((o.c.vx - c.vx) * dx + (o.c.vz - c.vz) * dz) / (d + 1);
         ir(o.s.playbackRate, Math.max(.28, o.c.rpm / RPM_BUCLE * o.base * .5 * (1 - Math.max(-.12, Math.min(.12, acerca / 340)))), .04); ir(o.fi.frequency, 300 + 3000 / (1 + d * .06), .06); ir(o.g.gain, d > 90 ? 0 : .30 / (1 + d * .13), .06); ir(o.pan.pan, Math.max(-.9, Math.min(.9, (-dx * cy + dz * sy) / (d + 4))), .06);
       }
-      const des = c.enSuelo ? Math.min(1, Math.max(0, (Math.abs(c.vL) - 1.8) / 8) + (c.freno > .8 && c.vel > 12 ? .22 : 0)) : 0;
+      const des = c.enSuelo ? Math.min(1, Math.max(0, (Math.abs(c.vL) - 1.8) / 8) + c.patina * 1.4) * (1 - c.agua * .58) : 0;
+      ir(N.rodadura.fi.frequency, 170 + (c.via?.tierra ? 330 : 0) + c.agua * v * 1200, .08);
       ir(N.goma.g.gain, des * .30, .05); ir(N.goma.fi.frequency, 860 + v * 420 + Math.abs(c.vL) * 9, .08); ir(N.goma2.g.gain, des * des * .20, .05);
       ir(N.viento.g.gain, v * v * .30, .1); ir(N.viento.fi.frequency, 300 + v * 1100, .1); ir(N.rodadura.g.gain, c.enSuelo ? v * .34 : 0, .05);
       ir(N.nitro.g.gain, c.usandoNitro ? .20 : 0, .07); ir(N.roce.g.gain, c.roce > .3 && c.vel > 5 ? .20 : 0, .03); ir(N.gEco.gain, zona === 'tunel' ? .55 : zona === 'ciudad' ? .07 : .03, .25);

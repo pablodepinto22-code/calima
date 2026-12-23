@@ -22,7 +22,7 @@ export const VINILOS = {
 export const LLANTAS = { estrella: { nombre: 'Estrella' }, malla: { nombre: 'Malla' }, aspa: { nombre: 'Aspa' }, cuenco: { nombre: 'Cuenco' }, disco: { nombre: 'Turbina' }, campo: { nombre: 'Campo' }, abanico: { nombre: 'Abanico' }, erizo: { nombre: 'Erizo' }, trebol: { nombre: 'Trébol' } };
 // color, rugosidad y metal de la llanta
 export const TINTES = {
-  grafito: { nombre: 'Grafito', color: '#3a3d43', mat: [.28, .9] }, plata: { nombre: 'Plata', color: '#9a9ea5', mat: [.20, .95] }, negro: { nombre: 'Negro', color: '#121316', mat: [.24, .6] }, blanco: { nombre: 'Blanco', color: '#c9c8c2', mat: [.34, .1] },
+  grafito: { nombre: 'Grafito', color: '#686f7b', mat: [.23, .86] }, plata: { nombre: 'Plata', color: '#9a9ea5', mat: [.20, .95] }, negro: { nombre: 'Negro', color: '#24262a', mat: [.24, .6] }, blanco: { nombre: 'Blanco', color: '#c9c8c2', mat: [.34, .1] },
   bronce: { nombre: 'Bronce', color: '#7a5024', mat: [.30, .9] }, dorado: { nombre: 'Dorado', color: '#b08a34', mat: [.24, .95] }, rojo: { nombre: 'Rojo', color: '#8e1408', mat: [.28, .5] }, agua: { nombre: 'Agua', color: '#0e7f86', mat: [.26, .7] },
 };
 export const TALLAS = { serie: { nombre: 'De serie', k: 1 }, grande: { nombre: 'Grande', k: 1.07 }, enorme: { nombre: 'Muy grande', k: 1.14 } };
