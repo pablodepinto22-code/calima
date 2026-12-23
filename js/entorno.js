@@ -330,7 +330,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
         hoja: material({ map: T.hoja, alphaTest: .4, side: DoubleSide, vertexColors: true }, { tipo: 'lam', trasluz: .5, clave: 'palma', luz: true, faros: false, parches: { vFin: 'transformed.xz += sin(uTiempo * 1.7 + position.x * .4 + position.z * .3) * .10 * uv.x;', normal: 'normal = normalize(vNormal);' } }),
         tro: material({ map: T.palma }, { tipo: 'lam', clave: 'tro', luz: true, faros: false }), ...(urbe ? { edi: materialFachada(T), neo: materialLetreros() } : {}),
       };
-      const agregar = (malla, mat, sombra, op) => { if (malla.vacia) return; const m = new Mesh(malla.geometria(sol, op), mat); m.matrixAutoUpdate = false; m.receiveShadow = true; m.castShadow = sombra; mallas.push(m); };
+      const agregar = (malla, mat, sombra, op) => { if (malla.vacia) return; const m = new Mesh(malla.geometria(sol, op), mat); m.matrixAutoUpdate = false; m.receiveShadow = true; m.castShadow = sombra; if (mat === M.edi) m.renderOrder = -1; mallas.push(m); };
       for (const s of sectores) for (const k of CAPAS) agregar(s[k], M[k], k !== 'ace' && k !== 'rot' && k !== 'neo', { luces: k === 'val' || k === 'neo' ? null : luces, emi: k === 'gen' || k === 'val', arboles: k !== 'hoja' && k !== 'tro' });
       agregar(agua, materialAgua({ rosa: true }), false, {});
       if (ciudad) {
@@ -379,7 +379,7 @@ export function crearCielo() {
       c = mix(c, vec3(.030, .026, .036), nu * .6 * uUrbe); c += uUrbe * (mix(vec3(.30, .135, .085), vec3(.17, .075, .17), smoothstep(.25, .75, texture2D(uRuido, d.xz * .22 + .3).r)) * h * (.30 + 1.0 * nu)); }
       c += uDisco * uSolCol * ((pow(s, 6.) * .05 + pow(s, 60.) * .17) + 18. * smoothstep(.99985,.99994, s)); gl_FragColor = vec4(c, 1.); }`,
   }));
-  m.frustumCulled = false; m.renderOrder = -10; return m;
+  m.frustumCulled = false; m.renderOrder = 3; return m; // al final de lo opaco: solo se pinta el cielo que queda a la vista
 }
 export function crearVolcan(T, { x: X, z: Z, radio: R, alto: H, humo }) {
   const N = 96, A = 40, p = [], uv = [], idx = [];
@@ -409,5 +409,5 @@ export function crearVolcan(T, { x: X, z: Z, radio: R, alto: H, humo }) {
         vec3 c = mix(uCenit * .8, uCenit * .7 + uCerca2 * .55, smoothstep(.02,-.05, p.x + (n - .5) * .22)); gl_FragColor = vec4(mix(c, horizonte(normalize((vM - cameraPosition).xz)), .38), d * .62);
       }`,
   }));
-  penacho.position.set(X + 270, H - 40 + 750, Z + 40); penacho.renderOrder = -4; cono.renderOrder = -3; cono.frustumCulled = false; return humo ? [cono, penacho] : [cono];
+  penacho.position.set(X + 270, H - 40 + 750, Z + 40); penacho.renderOrder = -4; cono.renderOrder = 2; cono.frustumCulled = false; return humo ? [cono, penacho] : [cono];
 }

@@ -11,10 +11,11 @@ export const cifrar = (tipo, semilla) => (tipo + .03 + .94 * semilla) / 8;
 export const GLSL_CIUDAD = /* glsl */`
   float azC(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   // Ciudad que se ve en un cristal o en la chapa: siluetas con ventanas encendidas y resplandor en el horizonte
-  vec3 ciudadReflejada(vec3 R, float borroso){
-    float a = atan(R.z, R.x) * 9., b = floor(a), h = .10 + .42 * azC(vec2(b, 3.)) * azC(vec2(b, 9.)), e = R.y; vec2 v = vec2(fract(a) * 9., e * 70.), k = floor(v), f = fract(v);
-    float on = step(.62, azC(k + b * 17.)) * step(.2, f.x) * step(.35, f.y) * step(.06, fract(a)) * step(fract(a), .94), w = mix(on, .24, clamp(borroso * 3., 0., 1.)) * smoothstep(h + .02 + borroso, h - borroso, e) * smoothstep(-.02, .03, e);
-    return mix(vec3(1., .66, .34), vec3(.62, .82, 1.), step(.6, azC(vec2(b, 5.)))) * w * 1.5 + vec3(.26, .15, .10) * exp(-abs(e) * 6.);
+  // fil: cuántas ventanas caben en un píxel. Las que no se distinguen se funden en su brillo medio en vez de parpadear
+  vec3 ciudadReflejada(vec3 R, float borroso, vec2 fil){
+    float a = atan(R.z, R.x) * 9., b = floor(a), junto = smoothstep(2., 8., fil.x), h = .10 + .42 * mix(azC(vec2(b, 3.)) * azC(vec2(b, 9.)), .25, junto), e = R.y; vec2 v = vec2(fract(a) * 9., e * 70.), k = floor(v), f = fract(v), s = min(fil * .5, vec2(.3));
+    float on = step(.62, azC(k + b * 17.)) * smoothstep(.2 - s.x, .2 + s.x + .001, f.x) * smoothstep(.35 - s.y, .35 + s.y + .001, f.y) * step(.06, fract(a)) * step(fract(a), .94), w = mix(on, .20, max(clamp(borroso * 3., 0., 1.), smoothstep(.3, 1., max(fil.x, fil.y)))) * smoothstep(h + .02 + borroso, h - borroso, e) * smoothstep(-.02, .03, e);
+    return mix(vec3(1., .66, .34), vec3(.62, .82, 1.), mix(step(.6, azC(vec2(b, 5.))), .4, junto)) * w * 1.5 + vec3(.26, .15, .10) * exp(-abs(e) * 6.);
   }`;
 
 export function materialFachada(T) {
@@ -65,7 +66,7 @@ export function materialFachada(T) {
           }
           float ci = tipo > 2.5 && tipo < 3.5 && en < .5 ? 1. : 0.; col = mix(col, lz * vec3(.34, .27, .22) * 1.2, lej * (tipo > 2.5 && tipo < 3.5 ? 0. : .9)); en = mix(en, ofi > .5 ? .46 : .5, lej * .92);
           float co = max(-dot(Vg, Ng), 0.), rf = .04 + .96 * pow(1. - co, 5.); vec3 Rg = reflect(Vg, normalize(Ng + (Tg * (azC(id + S) - .5) + vec3(0., azC(id * 2.1 + S) - .5, 0.)) * .022)); Rg.y = abs(Rg.y) + .004;
-          vec3 cie = min(cieloFoto(Rg, 2.), vec3(4.)) * (1. - uNoche * .4) + uNoche * ciudadReflejada(Rg, max(ma.b * .02, lej * .3));
+          vec3 cie = min(cieloFoto(Rg, 2.), vec3(4.)) * (1. - uNoche * .4) + uNoche * ciudadReflejada(Rg, max(ma.b * .02, lej * .3), vec2(0.));
           vec3 dia = cu * (caida * .5 + .04) * cieloDifuso(Ng) * (1. - .7 * cor) + cor * vec3(.5, .47, .42) * cieloDifuso(Ng) * .7;
           float marco = tipo < .5 ? 0. : (1. - franja(f.x, Hu.x + .022, Hu.y - .022, w.x) * franja(f.y, Hu.z + .02, Hu.w - .02, w.y)) * (1. - lej);
           if (tipo > 1.5 && tipo < 2.5 || tipo > 4.5 && tipo < 5.5) marco = max(marco, franja(f.x, .488, .512, w.x) * (1. - lej));

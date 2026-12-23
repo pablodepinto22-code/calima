@@ -9,6 +9,9 @@ const DISENOS = {
   aspa: { n: 9, giro: 1.9, P: [[.050, .014, .080], [.14, .020, .098], [R + .004, .034, .106]], fondo: .040 },
   cuenco: { n: 6, P: [[.060, .024, .030], [.13, .014, .040], [.222, .022, .052]], fondo: .034, borde: .215, tornillos: 24 },
   disco: { n: 14, giro: -.55, P: [[.070, .011, .094], [.17, .024, .104], [R + .004, .046, .108]], fondo: .026 },
+  abanico: { n: 20, giro: .9, P: [[.060, .007, .078], [.15, .006, .098], [R + .004, .008, .112]], fondo: .030 },
+  erizo: { n: 12, doble: .012, P: [[.052, .008, .074], [.17, .005, .096], [R + .004, .006, .110]], fondo: .028 },
+  trebol: { n: 3, doble: .17, P: [[.070, .030, .060], [.16, .026, .084], [R + .004, .040, .106]], fondo: .045 },
   campo: { n: 8, P: [[.070, .026, .050], [.14, .020, .066], [.236, .030, .090]], fondo: .05, borde: .232, tornillos: 16 },
 };
 const cache = new Map();
@@ -38,4 +41,3 @@ export function llanta(id, lejos = false) {
   for (let i = 0; i < I.length; i += 3) { const [a, b, c] = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3], u = [0, 1, 2].map(j => p[b + j] - p[a + j]), w = [0, 1, 2].map(j => p[c + j] - p[a + j]); if ((u[1] * w[2] - u[2] * w[1]) * n[a] + (u[2] * w[0] - u[0] * w[2]) * n[a + 1] + (u[0] * w[1] - u[1] * w[0]) * n[a + 2] < 0) [I[i + 1], I[i + 2]] = [I[i + 2], I[i + 1]]; }
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(Float32Array.from(p), 3)); g.setAttribute('normal', new BufferAttribute(Float32Array.from(n), 3)); g.setAttribute('aO', new BufferAttribute(Uint8Array.from(o), 1, true)); g.setIndex(I); g.computeBoundingSphere(); cache.set(k, g); return g;
 }
-export const LLANTAS = Object.keys(DISENOS);

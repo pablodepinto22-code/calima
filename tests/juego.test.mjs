@@ -9,7 +9,8 @@ import { avanzarCoche, chocar, COCHES, crearCoche } from '../js/fisica.js';
 import { crearCarrera, META, PASO, RIVALES } from '../js/carrera.js';
 import { crearPiloto, decidir } from '../js/piloto.js';
 import { crearDestrozos, DERRUMBES, PIEZAS } from '../js/destruccion.js';
-import { TIPOS, VINILO } from '../js/vinilos.js';
+import { TIPOS } from '../js/vinilos.js';
+import { SERIE } from '../js/garaje.js';
 
 const t = crearTrazado(), linea = crearTrazada(t);
 const largar = e => { while (e.estado === 'cuenta') e.avanzar(PASO * 4, {}); };
@@ -239,7 +240,7 @@ test('en carrera los rivales usan algún atajo, terminan y no tiran las estructu
   assert.equal(e.estado, 'fin'); assert.ok(atajos >= 1, 'nadie toma atajos'); assert.ok(caidas <= 1, `${caidas} estructuras al suelo sin el jugador`);
 });
 
-test('cada coche tiene su vinilo', () => { for (const id of Object.keys(COCHES)) assert.ok(TIPOS.includes(VINILO[id]?.tipo), id); assert.equal(new Set(Object.values(VINILO).map(v => v.tipo)).size, Object.keys(COCHES).length); });
+test('cada coche tiene su vinilo', () => { for (const id of Object.keys(COCHES)) assert.ok(TIPOS.includes(SERIE[id]?.vinilo), id); assert.equal(new Set(Object.values(SERIE).map(v => v.vinilo)).size, Object.keys(COCHES).length); });
 
 test('los recursos que carga el juego están en el repositorio y tienen créditos', async () => {
   const raiz = new URL('../', import.meta.url), codigo = await readFile(new URL('js/recursos.js', raiz), 'utf8'), creditos = await readFile(new URL('CREDITOS.md', raiz), 'utf8');

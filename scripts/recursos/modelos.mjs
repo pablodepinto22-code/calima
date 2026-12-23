@@ -13,8 +13,8 @@ const matricula = (E, y, z, alto = .115) => { const d = E.T.de('placa'); for (co
 const escape = (E, x, y, z, r = .042) => { E.T.tubo('cromo', [[x, y, z + .16], [x, y, z]], r, { N: 18 }); E.T.disco('negro', x, y, z + .010, r * .92, -1, { luz: .2, espejo: false }); (E.escapes ||= []).push([+x.toFixed(3), y, +z.toFixed(3)]); };
 const trasera = (E, a, y) => E.en(E.P - a, y);
 
-// Alerón: plano, derivas y dos pies
-const aleron = (E, { y, z, w = 1.6, c = .28, cab = -.12, pie = .45, base, deriva = .16, k = 'carbono', gurney = true }) => { const { T } = E; T.bloque(k, 0, y, z, w, .024, c, { r: .011, cabeceo: cab }); if (gurney) T.bloque('negro', 0, y + .024 - Math.sin(cab) * c * .5, z - c * .48, w, .035, .010, { r: .004 }); T.bloque(k, w / 2 + .006, y - .01, z, .014, deriva, c * 1.2, { r: .006 }); const h = y - base; T.bloque('negro', pie, base + h / 2, z + .05, .022, h + .03, .13, { r: .008, cabeceo: .10 }); };
+// Alerón: plano, derivas y dos pies. Va en su propia clase para poder cambiarlo en el garaje
+const aleron = (E, { y, z, w = 1.6, c = .28, cab = -.12, pie = .45, base, deriva = .16, k = 'ala', gurney = true }) => { const { T } = E; T.bloque(k, 0, y, z, w, .024, c, { r: .011, cabeceo: cab }); if (gurney) T.bloque(k, 0, y + .024 - Math.sin(cab) * c * .5, z - c * .48, w, .035, .010, { r: .004 }); T.bloque(k, w / 2 + .006, y - .01, z, .014, deriva, c * 1.2, { r: .006 }); const h = y - base; T.bloque(k, pie, base + h / 2, z + .05, .022, h + .03, .13, { r: .008, cabeceo: .10 }); };
 const difusor = (E, { ancho = .62, y = .235, alto = .11, fondo = .30, n = 4 } = {}) => { for (let i = 0; i < n; i++) E.T.bloque('carbono', ancho * (i + .5) / n, y, E.zr + fondo * .8, .012, alto, fondo, { r: .004 }); };
 const alerilla = (E, z, y, L = .20, sube = .30) => E.T.bloque('carbono', E.ladoEn(z, y) + .015, y, z, .15, .012, L, { r: .005, cabeceo: sube });
 
@@ -149,7 +149,7 @@ export const PROPIOS = {
       cortar('negro', v => v[7] <= 1 ? poli([[-.62, .24], [.62, .24], [.50, .42], [-.50, .42]])(E.atras(v), v[1]) : 1, { mete: .018 });
       matricula(E, .60, E.zr - .006); for (const x of [-.09, .09]) escape(E, x, .315, E.zr + .035, .044); E.labio('carbono', E.P - .78, E.P, .225, .020, .012, .12); for (const x of [.24, .40]) T.bloque('carbono', x, .25, E.zr + .15, .012, .07, .18, { r: .004 });
       puerta(E, -.30, .86, .27, .97); manilla(E, -.18, .79);
-      T.bloque('pintura', 0, 1.372, -1.40, 1.02, .034, .34, { r: .015, cabeceo: -.10 }); T.bloque('piloto', 0, 1.354, -1.572, .30, .014, .012, { r: .004 });
+      T.bloque('ala', 0, 1.372, -1.40, 1.02, .034, .34, { r: .015, cabeceo: -.10 }); T.bloque('piloto', 0, 1.354, -1.572, .30, .014, .012, { r: .004 });
       T.bloque('negro', E.F.ancho - .005, .160, .01, .10, .022, 1.62, { r: .010 });
     },
   },
@@ -205,7 +205,7 @@ export const PROPIOS = {
       cortar('negro', v => v[7] <= 1 && v[0] > .6 ? poli([[-.58, .62], [-.80, .73], [-.86, .50], [-.66, .42]])(v[2], v[1]) : 1, { mete: .035, luz: () => .35 });
       T.bloque('carbono', E.F.ancho - .055, .155, .01, .10, .022, 1.60, { r: .010 });
       // Alerón
-      T.bloque('carbono', 0, 1.255, -1.72, 1.52, .022, .27, { r: .010, cabeceo: -.12 }); T.bloque('carbono', .765, 1.245, -1.72, .014, .15, .32, { r: .006 }); T.bloque('negro', .42, 1.09, -1.66, .020, .33, .12, { r: .007, cabeceo: .10 }); T.bloque('piloto', 0, .905, -1.80, .34, .014, .014, { r: .004 });
+      T.bloque('ala', 0, 1.255, -1.72, 1.52, .022, .27, { r: .010, cabeceo: -.12 }); T.bloque('ala', .765, 1.245, -1.72, .014, .15, .32, { r: .006 }); T.bloque('ala', .42, 1.09, -1.66, .020, .33, .12, { r: .007, cabeceo: .10 }); T.bloque('piloto', 0, .905, -1.80, .34, .014, .014, { r: .004 });
       T.bloque('negro', 0, 1.338, -.28, .22, .055, .30, { r: .025, cabeceo: -.05 });
     },
   },

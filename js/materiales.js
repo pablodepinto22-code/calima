@@ -8,7 +8,7 @@ export const uniformes = {
   uSombra: { value: new Vector4(0, 0, 0, 60) }, // centro y radio de la zona con sombras dibujadas
   uFaroPos: v3(), uFaroDir: v3(0, 0, 1), uBosque: { value: 0 }, uYo: v3(),
   uAz: { value: new Vector2(1, 0) }, uGiro: { value: 0 }, uLejos: v3(), uCerca2: v3(), uSuelo: v3(), uCenit: v3(), uFoto: v3(1, 1, 1), uSat: { value: 1 }, uSolCol: v3(), uDisco: { value: 1 }, uMojado: { value: 0 }, uFarolas: { value: 0 }, uFaros: { value: 0 }, uNoche: { value: 0 }, uUrbe: { value: 0 },
-  uPrevC: { value: null }, uPrevZ: { value: null }, uPrevVP: { value: new Matrix4() }, uPrevI: { value: new Vector4(.25, 9000, 0, 0) }, // imagen anterior para los reflejos: cerca, lejos, pasos (0: sin reflejos)
+  uPrevC: { value: null }, uPrevV: { value: new Vector2(1, 1) }, uPrevVP: { value: new Matrix4() }, uPrevI: { value: new Vector4(.25, 9000, 0, 0) }, // imagen anterior para los reflejos (distancia en alfa; uPrevV: parte ocupada): cerca, lejos, pasos (0: sin reflejos)
   uLamp: { value: [new Vector4(0, 1e4, 0, 0), new Vector4(0, 1e4, 0, 0), new Vector4(0, 1e4, 0, 0)] }, // farolas más cercanas al jugador: posición e intensidad
 };
 export function ponerAmbiente(a, cielo) {
@@ -34,8 +34,8 @@ export const GLSL_FOTO = /* glsl */`
 
 // Sigue el rayo reflejado por la imagen del fotograma anterior. Devuelve color y cuánto fiarse de él.
 export const GLSL_REFLEJO = /* glsl */`
-  uniform sampler2D uPrevC, uPrevZ; uniform mat4 uPrevVP; uniform vec4 uPrevI;
-  float prevDist(vec2 u){ float z = texture2D(uPrevZ, u).r; return uPrevI.x * uPrevI.y / (uPrevI.y - z * (uPrevI.y - uPrevI.x)); }
+  uniform sampler2D uPrevC; uniform mat4 uPrevVP; uniform vec4 uPrevI; uniform vec2 uPrevV;
+  float prevDist(vec2 u){ return texelFetch(uPrevC, ivec2(u * uPrevV * vec2(textureSize(uPrevC, 0))), 0).a; }
   vec4 reflejoPantalla(vec3 P, vec3 R, float rugoso){
     float az = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), t = .35 + .35 * az, ant = 0., paso = .55; vec4 q; vec2 u = vec2(0.); bool toca = false;
     for (int i = 0; i < 26; i++) {
@@ -44,7 +44,7 @@ export const GLSL_REFLEJO = /* glsl */`
     }
     if (!toca) return vec4(0.);
     float a = ant, b = t; for (int i = 0; i < 5; i++) { float m = (a + b) * .5; q = uPrevVP * vec4(P + R * m, 1.); u = q.xy / q.w * .5 + .5; if (q.w > prevDist(u)) b = m; else a = m; }
-    vec2 o = min(u, 1. - u); return vec4(min(textureLod(uPrevC, u, clamp(log2(1. + rugoso * b * 1.1), 0., 4.5)).rgb, vec3(14.)), smoothstep(0., .07, o.x) * smoothstep(0., .10, o.y) * smoothstep(170., 90., b));
+    vec2 o = min(u, 1. - u); return vec4(min(textureLod(uPrevC, u * uPrevV, clamp(log2(1. + rugoso * b * 1.1) - .6, 0., 3.5)).rgb, vec3(14.)), smoothstep(0., .07, o.x) * smoothstep(0., .10, o.y) * smoothstep(170., 90., b));
   }`;
 
 ShaderChunk.fog_pars_vertex = `

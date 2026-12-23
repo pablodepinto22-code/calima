@@ -1,10 +1,6 @@
 // Vinilos propios de CALIMA, dibujados en el sombreador sobre la chapa: grietas de lava, alisio, drago, pintaderas...
 // Coordenadas del dibujo: z a lo largo del coche y c subiendo por el costado y siguiendo por el capó hasta el centro.
-export const TIPOS = ['liso', 'grietas', 'viento', 'drago', 'franjas', 'pintadera', 'estratos', 'plumas', 'ondas'];
-export const VINILO = {
-  guirre: { tipo: 'plumas', a: '#0e0f12', b: '#ffb257' }, malpais: { tipo: 'grietas', a: '#ff5a12', b: '#ffc23a' }, alisio: { tipo: 'viento', a: '#0f6f6a', b: '#e8b21c' }, jameo: { tipo: 'ondas', a: '#12090f', b: '#ff9ab8' },
-  mencey: { tipo: 'drago', a: '#d9b45a', b: '#f3ead2' }, perenquen: { tipo: 'pintadera', a: '#f2e6cf', b: '#ff8a2a' }, cernicalo: { tipo: 'franjas', a: '#101114', b: '#c8401a' }, tabaiba: { tipo: 'estratos', a: '#2b1a12', b: '#e08a2c' },
-};
+export const TIPOS = ['liso', 'grietas', 'viento', 'drago', 'franjas', 'pintadera', 'estratos', 'plumas', 'ondas', 'rofe', 'tuneras', 'bruma', 'isobaras'];
 export const GLSL_VINILO = /* glsl */`
   uniform float uVin, uAncho; uniform vec3 uV1, uV2;
   float bordeV(float d){ float w = max(fwidth(d) * .75, 1e-4); return smoothstep(w, -w, d); }
@@ -30,8 +26,16 @@ export const GLSL_VINILO = /* glsl */`
       float o = c + .055 * sin(z * 1.9) + .035 * sin(z * 4.3 + 1.); m.x = max(bordeV(o - .80), bordeV(abs(o - .945) - .022)); m.y = bordeV(abs(o - .865) - .030);
     } else if (uVin < 7.5) { // plumas: tajos inclinados que engordan hacia atrás
       float g = z * 1.55 + (c - .3) * 1.15, k = floor(g), f = fract(g), h = .62 * smoothstep(1.1, -2.2, z) * smoothstep(.16, .30, c) * smoothstep(1.22, .55, c); m.x = bordeV((abs(f - .5) - h * .5) / 1.55) * step(.02, h); m.y = bordeV((abs(f - .5 - h * .5 - .075) - .022) / 1.55) * step(.10, h);
-    } else { // ondas: anillos que salen de la rueda trasera
+    } else if (uVin < 8.5) { // ondas: anillos que salen de la rueda trasera
       float r = length(vec2(z + 1.26, (c - .35) * 1.15)), g = r * 3.6, h = .60 * smoothstep(2.7, .5, r); m.x = bordeV((abs(fract(g) - .5) - h * .5) / 3.6) * step(.48, r) * step(.02, h); m.y = bordeV(abs(r - 2.05) - .016);
+    } else if (uVin < 9.5) { // rofe: granos de picón que se amontonan en los bajos y la cola
+      vec2 q = vec2(z, c) * 7.5, n = floor(q), f = fract(q) - .5, h = azarV(n); float den = smoothstep(1.05, .15, c + z * .20), t = .46 * den * (.35 + .65 * h.x); f -= (h - .5) * (1. - 2. * t) * .7; float k = h.y * 3.14; f = mat2(cos(k), sin(k), -sin(k), cos(k)) * f; float d = (max(abs(f.x) * .9 + abs(f.y) * .55, abs(f.y)) - t) / 7.5, s = step(.06, t); m.x = bordeV(d) * s; m.y = m.x * step(.80, fract(h.x * 7.3 + h.y * 3.1));
+    } else if (uVin < 10.5) { // tuneras: palas de óvalo que trepan desde la rueda trasera
+      for (int i = 0; i < 9; i++) { float k = float(i); vec2 o = vec2(-1.55 + k * .33, .52 + .24 * sin(k * 2.1) + .02 * k), q = vec2(z, c) - o; float g = .5 * sin(k * 1.7), l = .20 - .010 * k; q = mat2(cos(g), sin(g), -sin(g), cos(g)) * q; float d = (length(q / vec2(.72, 1.)) - l); m.x = max(m.x, bordeV(d)); vec2 p = fract(q * 13.) - .5; m.y = max(m.y, bordeV((length(p) - .16) / 13.) * step(d, -.03)); m.x *= 1. - bordeV(abs(d + .012) - .004) * step(k, 8.) * .0; }
+    } else if (uVin < 11.5) { // bruma: la cola se deshace en trama de puntos
+      float a = 1.047; vec2 q = mat2(cos(a), sin(a), -sin(a), cos(a)) * vec2(z, c) * 17., f = fract(q) - .5; float t = smoothstep(.75, -1.75, z + (c - .6) * .35); m.x = max(bordeV((length(f) - t * .78) / 17.), step(.985, t)); m.y = bordeV(abs(z + (c - .6) * .35 - .92) - .018);
+    } else { // isobaras: curvas de nivel del parte del tiempo
+      float h = sin(z * 1.35 + 1.1) * .55 + sin(c * 3.1 - z * .8) * .45 + sin(z * 2.7 + c * 2.2) * .22, g = h * 4.6, w = fwidth(g) * .75 + 1e-4, k = floor(g + .5), d = abs(g - k); m.x = smoothstep(.13 + w, .13 - w, d); m.y = m.x * step(abs(mod(k, 3.)), .1);
     }
     return m;
   }`;

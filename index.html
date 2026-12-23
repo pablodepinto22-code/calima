@@ -28,6 +28,7 @@
   </div>
   <button id="botonPausa" class="redondo" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
   <canvas id="plano" aria-hidden="true"></canvas>
+  <p id="fps" class="fps" aria-hidden="true" hidden></p>
   <div id="hilo" class="hilo" hidden><span id="hiloRival">Rival</span><i><b id="hiloNudo"></b></i><span>Tú</span></div>
   <div id="socio" class="socio" hidden><b>Guaci</b><i></i><span class="teclas">F</span></div>
   <p id="cadena" class="cadena"></p>
@@ -51,8 +52,9 @@
 <main id="menu">
   <h1>Calima</h1>
   <p id="carga" class="carga" role="status"><span id="cargaTexto">Preparando</span><i><b id="cargaBarra"></b></i></p>
-  <nav id="pestanas" class="fila" hidden><button type="button" data-vista="conquista">Conquista</button><button type="button" data-vista="rapida">Carrera rápida</button><button type="button" id="ajustesArriba">Ajustes</button></nav>
+  <nav id="pestanas" class="fila" hidden><button type="button" data-vista="conquista">Conquista</button><button type="button" data-vista="rapida">Carrera rápida</button><button type="button" data-vista="garaje">Garaje</button><button type="button" id="ajustesArriba">Ajustes</button></nav>
   <section id="conquista" aria-label="Conquista de la isla" hidden></section>
+  <section id="garaje" aria-label="Garaje" hidden></section>
   <form id="opciones" hidden>
     <fieldset><legend>Circuito</legend><div id="circuitos" class="fila cuatro"></div><p id="circuitoTexto" class="nota"></p></fieldset>
     <fieldset><legend>Coche</legend><div id="coches" class="fila cuatro"></div><p id="cocheTexto" class="nota"></p></fieldset>
@@ -71,6 +73,8 @@
     <fieldset><legend>Dirección del joystick</legend><div id="direcciones" class="fila"></div></fieldset>
     <fieldset><legend>Ayuda en las curvas</legend><div id="ayudas" class="fila"></div></fieldset>
     <fieldset><legend>Gráficos</legend><div id="calidades" class="fila"></div></fieldset>
+    <fieldset><legend>Imágenes por segundo</legend><div id="fluideces" class="fila"></div></fieldset>
+    <fieldset><legend>Enseñar los FPS al correr</legend><div id="contadores" class="fila"></div></fieldset>
   </div>
   <div class="fila acciones"><button id="panelListo">Listo</button><button id="panelSeguir">Seguir</button><button id="panelRepetir">Repetir</button><button id="panelMenu">Salir al menú</button></div>
 </dialog>

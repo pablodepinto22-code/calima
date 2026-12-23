@@ -76,8 +76,8 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
 
   // Nitro
   c.usandoNitro = !bloqueado && !!mandos.nitro && c.nitro > 0 && vF > 4 && gas > 0;
-  if (c.usandoNitro) c.nitro = Math.max(0, c.nitro - .27 * dt);
-  const empuje = c.usandoNitro ? 1.75 : 1;
+  if (c.usandoNitro) c.nitro = Math.max(0, c.nitro - .27 * (m.gasto || 1) * dt);
+  const empuje = c.usandoNitro ? 1 + .75 * (m.empuje || 1) : 1;
 
   // Motor, freno y resistencias
   const marcha = c.marcha, tope = MARCHAS[c.marcha];
@@ -88,7 +88,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   const resist = m.potencia / m.punta ** 3 * (1 - .22 * c.rebufo);
   let a = 0;
   if (c.enSuelo) {
-    if (gas > 0 && vF > -1) a += gas * Math.min(m.traccion + (c.usandoNitro ? 4.5 : 0), m.potencia * empuje / Math.max(vF, 5)) * (c.corte > 0 ? .25 : 1);
+    if (gas > 0 && vF > -1) a += gas * Math.min(m.traccion + (c.usandoNitro ? 4.5 * (m.empuje || 1) : 0), m.potencia * empuje / Math.max(vF, 5)) * (c.corte > 0 ? .25 : 1);
     if (freno > 0) {
       if (vF > .6) a -= freno * m.frenada;
       else if (!bloqueado) a -= freno * 5.5 * (vF > -13 ? 1 : 0);

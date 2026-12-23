@@ -5,7 +5,7 @@ const env = a => Math.atan2(Math.sin(a), Math.cos(a)), mez = (a, b, f) => a + (b
 export const VISTAS = ['cerca', 'lejos', 'capo'];
 
 export function crearCamara(cam, { calma = false } = {}) {
-  const e = { rumbo: 0, vista: 0, fov: 62, sacudida: 0, mira: .92, y: null, dist: 0, lado: 0, atras: false, t: 0 };
+  const e = { orbita: null, rumbo: 0, vista: 0, fov: 62, sacudida: 0, mira: .92, y: null, dist: 0, lado: 0, atras: false, t: 0 };
   return Object.assign(e, {
     saltar(c) { e.rumbo = c.rumbo; e.y = null; e.dist = 0; e.lado = 0; e.t = 0; e.fov = VISTAS[e.vista] === 'capo' ? 66 : 57; if (cam.aspect < 1) e.fov += 14; cam.fov = e.fov; cam.updateProjectionMatrix(); },
     golpear(f) { e.sacudida = Math.min(1, e.sacudida + f); },
@@ -47,7 +47,10 @@ export function crearCamara(cam, { calma = false } = {}) {
     // hueco: centro de la zona libre de la pantalla, de -1 a 1 en cada eje
     presentar(p, dt, hueco = { x: 0, y: 0 }, largo = 4) {
       e.t += dt;
-      const v = calma ? 0 : 1, a = .62 + v * Math.sin(e.t * .16) * .34, D = (cam.aspect < 1 ? 8.6 : 6.6) * Math.max(1, largo / 4), h = 1.12 + v * .16 * Math.sin(e.t * .13);
+      const v = calma ? 0 : 1, O = e.orbita; let a = .62 + v * Math.sin(e.t * .16) * .34, D = (cam.aspect < 1 ? 8.6 : 6.6) * Math.max(1, largo / 4), h = 1.12 + v * .16 * Math.sin(e.t * .13);
+      if (O) { // en el garaje la cámara va a donde se le pide y se puede girar con el dedo
+        const k = O.nueva ? 1 : 1 - Math.exp(-dt * 5); O.nueva = false; O.x = mez(O.x ?? O.a, O.a, k); O.y = mez(O.y ?? O.h, O.h, k); O.z = mez(O.z ?? O.d, O.d, k); a = O.x; h = O.y; D = O.z * Math.max(1, largo / 4) * (cam.aspect < 1 ? 1.36 : 1);
+      }
       const f = p.rumbo + a, fov = cam.aspect < 1 ? 50 : 40;
       if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); } e.fov = fov;
       // Siempre de tres cuartos por delante; el encuadre se gira para que el coche caiga en el hueco

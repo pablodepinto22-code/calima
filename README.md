@@ -1,6 +1,6 @@
 # CALIMA
 
-Juego original de carreras por islas volcánicas, para móvil y navegador: la conquista de una isla barrio a barrio, seis circuitos con atajos y objetos que se rompen, ocho coches y seis modos. Nombres, bandas, barrios, coches, mapa y arte son propios. HTML, CSS y ES Modules con Three.js, sin proceso de build. La aplicación de Android lleva dentro los mismos archivos.
+Juego original de carreras por islas volcánicas, para móvil y navegador: la conquista de una isla barrio a barrio, seis circuitos con atajos y objetos que se rompen, ocho coches que se personalizan en el garaje y seis modos. Nombres, bandas, barrios, coches, mapa y arte son propios. HTML, CSS y ES Modules con Three.js, sin proceso de build. La aplicación de Android lleva dentro los mismos archivos.
 
 ```
 npm start      # http://localhost:8080
@@ -17,6 +17,8 @@ npm run lint && npm test
   - `js/piloto.js`: rivales. Conducen con los mismos mandos y la misma física que el jugador.
   - `js/carrera.js`: modos, salida, vueltas, posiciones, puntuación de derrape, eliminación, duelo del hilo y ayuda del compañero.
   - `js/conquista.js`: bandas, zonas, influencia, pulsos, compañeros y premios. Cada prueba mueve la influencia de su zona; con 100 es tuya, y con las tres de una banda su jefe acepta el duelo.
+  - `js/garaje.js`: colores, acabados, vinilos, llantas, luces, piezas y puesta a punto que se pueden elegir, cómo sale cada coche de serie (`SERIE`) y revisión de lo guardado. La puesta a punto da por un lado lo que quita por el otro.
+  - `js/ritmo.js`: fluidez. Baja la resolución lo justo para llegar a las imágenes por segundo elegidas, la recupera cuando sobra y solo cambia el nivel de calidad si el jugador no lo ha fijado.
 - **Dibujo** (lee la partida, nunca la modifica):
   - `js/escena.js`: monta y desmonta cada circuito (`montar`), coches, sol, sombras y calidades (baja, media, alta y máxima).
   - `js/ambientes.js`: hora y tiempo (`AMBIENTES`): tarde, ocaso, bruma, noche y lluvia.
@@ -24,13 +26,14 @@ npm run lint && npm test
   - `js/terreno.js`, `js/carretera.js`, `js/entorno.js`, `js/vegetacion.js`, `js/rocas.js`: relieve, calzada, pueblo, puerto, túnel, puente, mar, cielo, volcán, árboles y peñascos. Se colocan por código con semilla fija.
   - `js/ciudad.js`, `js/fachadas.js`: los tres barrios de noche (`ESTILOS`): fachadas con interiores, letreros, pantallas, puerto y tranvía. Todo se genera por código.
   - `js/aparcados.js`, `js/lluvia.js`: coches junto a la acera y lluvia.
-  - `js/coche-malla.js`: carrocerías, pinturas (`PINTURAS`) y luz bajo el chasis (`NEON`).
-  - `js/vinilos.js`, `js/llantas.js`: vinilos (`VINILO`) y llantas, dibujados por código.
+  - `js/coche-malla.js`: monta cada coche con su estilo en pocas mallas (chapa, resto unido, lunas, ruedas y una silueta sencilla para la sombra).
+  - `js/piezas-coche.js`: une mallas y construye capós, alerones, bajos y aletines midiendo la chapa de cada coche, para que encajen en todos.
+  - `js/vinilos.js`, `js/llantas.js`: vinilos y llantas, dibujados por código.
   - `js/destrozos-malla.js`: aspecto de los objetos, por lotes alrededor de la cámara.
   - `js/materiales.js`, `js/sol.js`, `js/luces.js`, `js/texturas.js`: cielo, calima, materiales, sombra lejana y lámparas horneadas por vértice, rótulos.
   - `js/posproceso.js`: reflejos en el suelo mojado, sombra de contacto, rayos de sol, resplandor, desenfoque de movimiento, nitidez y tono.
   - `js/efectos.js`, `js/camara.js`: humo, huellas, chispas, polvo y cámaras.
-- **Partida**: `js/principal.js` (menú y bucle), `js/entrada.js` (teclado, mando y táctil), `js/sonido.js` (sintetizado), `js/marcador.js`, `js/minimapa.js` (redondo, gira con el coche) y `js/mapa-isla.js` (pantalla de la conquista).
+- **Partida**: `js/principal.js` (menú y bucle), `js/entrada.js` (teclado, mando y táctil), `js/sonido.js` (sintetizado), `js/marcador.js`, `js/minimapa.js` (redondo, gira con el coche), `js/mapa-isla.js` (pantalla de la conquista) y `js/garaje-panel.js` (pantalla del garaje).
 - `js/three.min.js`: Three.js 0.187 (licencia MIT en `js/three-LICENSE.txt`) recortado con `scripts/three-entrada.js`.
 
 ## Controles
@@ -70,5 +73,6 @@ Lo que hay en `recursos/` ya está preparado; `scripts/recursos/` guarda cómo s
 - [x] Cuatro carrocerías de diseño propio, salida ordenada y menú con todos los coches a la vista.
 - [x] Ocho carrocerías propias con vinilos y llantas, atajos y escenario que se rompe.
 - [x] Tres barrios de noche, reflejos y luz nuevos, minimapa redondo y conquista de la isla con compañero y duelos.
-- [ ] Fase 2: interfaz definitiva, garaje y personalización.
+- [x] Garaje para personalizar los ocho coches y dibujo más ligero, con resolución que se adapta al equipo.
+- [ ] Fase 2: interfaz definitiva.
 - [ ] Fase 3: historia, personajes y música.
