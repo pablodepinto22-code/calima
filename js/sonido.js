@@ -48,6 +48,17 @@ export function crearSonido() {
     g.gain.setValueAtTime(.8 * a, t); g.gain.exponentialRampToValueAtTime(.001, t + .28); s.connect(fi); fi.connect(g); g.connect(N.seco); s.start(t); s.stop(t + .3);
     o.frequency.setValueAtTime(grave, t); o.frequency.exponentialRampToValueAtTime(34, t + .2); go.gain.setValueAtTime(.9 * a, t); go.gain.exponentialRampToValueAtTime(.001, t + .25); o.connect(go); go.connect(N.seco); o.start(t); o.stop(t + .26);
   }
+  // Rotura: un crujido de ruido filtrado y, si el material suena, unos parciales que se apagan
+  const TIMBRE = { madera: { f: 1150, q: 1.6, n: 4, d: .07, p: [310, 470], dp: .06, vp: .3 }, metal: { f: 3400, q: 2.2, n: 2, d: .09, p: [623, 1187, 1910, 2843], dp: .38, vp: .15 }, goma: { f: 380, q: .8, n: 1, d: .10, p: [140], dp: .09, vp: .5 }, tela: { f: 900, q: .5, n: 2, d: .12, p: [], dp: 0, vp: 0 }, paja: { f: 1700, q: .4, n: 3, d: .12, p: [], dp: 0, vp: 0 }, piedra: { f: 620, q: 1.2, n: 3, d: .08, p: [96, 171], dp: .10, vp: .5 }, fruta: { f: 520, q: .7, n: 2, d: .07, p: [], dp: 0, vp: 0 } };
+  function romper(clase, f) {
+    if (!ctx || !N) return; const T = TIMBRE[clase] || TIMBRE.madera, t0 = ctx.currentTime;
+    for (let k = 0; k < T.n; k++) { const t = t0 + k * (.018 + Math.random() * .045), s = ctx.createBufferSource(), fi = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = ruido(ctx, .3); fi.type = 'bandpass'; fi.Q.value = T.q; fi.frequency.value = T.f * (.75 + Math.random() * .6); g.gain.setValueAtTime(1.5 * f / (1 + k * .5), t); g.gain.exponentialRampToValueAtTime(.001, t + T.d + .05); s.connect(fi); fi.connect(g); g.connect(N.seco); s.start(t, Math.random() * .1); s.stop(t + T.d + .06); }
+    for (const p of T.p) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(p * (.92 + Math.random() * .16), t0); g.gain.setValueAtTime(T.vp * f, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + T.dp); o.connect(g); g.connect(N.seco); o.start(t0); o.stop(t0 + T.dp + .02); }
+  }
+  function derrumbe(f) {
+    if (!ctx || !N) return; const t = ctx.currentTime, s = ctx.createBufferSource(), fi = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = ruido(ctx); s.loop = true; fi.type = 'lowpass'; fi.frequency.setValueAtTime(900, t); fi.frequency.exponentialRampToValueAtTime(90, t + 1.9);
+    g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(1.2 * f, t + .25); g.gain.exponentialRampToValueAtTime(.001, t + 2.1); s.connect(fi); fi.connect(g); g.connect(N.seco); s.start(t); s.stop(t + 2.2); for (let k = 0; k < 6; k++) setTimeout(() => romper(k % 2 ? 'metal' : 'madera', f * (.4 + Math.random() * .5)), 80 + k * 190 + Math.random() * 90);
+  }
   function pitido(f, d, v = .22) {
     if (!ctx || !N) return;
     const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(N.seco); o.start(t); o.stop(t + d + .02);
@@ -58,7 +69,7 @@ export function crearSonido() {
     async iniciar(coches, jugador) {
       try { if (!ctx) return; if (ctx.state === 'suspended') await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 400))]); montar(coches, jugador); } catch { ctx = null; }
     },
-    get mudo() { return mudo; }, alternar() { mudo = !mudo; return mudo; }, set volumen(v) { volumen = v; }, golpe, pitido,
+    get mudo() { return mudo; }, alternar() { mudo = !mudo; return mudo; }, set volumen(v) { volumen = v; }, golpe, pitido, romper, derrumbe,
     actualizar(activo, zona, camara) {
       if (!ctx || !N) return;
       const c = N.jugador, v = Math.min(1, c.vel / 75);

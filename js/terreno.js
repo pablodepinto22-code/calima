@@ -61,7 +61,13 @@ export function crearRelieve(t, ZONAS) {
         h = mezcla(via - .12, h + corte + (fino - .5) * 2.4 * roca, suave(llano, llano + (roca > .3 ? 8 : 26), e));
       }
     }
-    info.e = e; info.zona = c ? c.zona : null; info.interior = interior; info.roca = roca; info.cerca = c;
+    // Atajos: la tierra se allana a su paso. Entre dos vías manda la que esté más cerca
+    const b = t.junto(x, z, 30);
+    if (b && b.e < 12) {
+      const vb = b.a.y[b.i] - Math.max(-6, Math.min(6, b.d)) * Math.tan(b.a.peralte[b.i]) - .12, wb = 1 - suave(1.4, 9 + 3 * ruido(x / 14, z / 14), b.e), lisa = c && c.zona !== 'puente' && c.zona !== 'tunel', wm = lisa ? 1 - suave(1.6, 9.6, e) : 0;
+      if (!(lisa && e <= 0)) { const vm = lisa ? t.y[c.i] - Math.max(-9, Math.min(9, c.d)) * Math.tan(t.peralte[c.i]) - .12 : vb, pb = wb / Math.max(.05, b.e), pm = wm / Math.max(.05, e); if (wb > 0) h = mezcla(h, b.e <= 0 ? vb : (vb * pb + vm * pm) / (pb + pm), wb); }
+    }
+    info.eb = b ? b.e : 99; info.e = e; info.zona = c ? c.zona : null; info.interior = interior; info.roca = roca; info.cerca = c;
     return h;
   }
   // Rectángulo que contiene la isla entera

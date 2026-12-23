@@ -75,3 +75,10 @@ export function texturaHumo() {
   g.putImageData(im, 0, 0);
   return textura(c, { srgb: false });
 }
+
+// Resplandor de la luz bajo el chasis: fuerte junto al faldón y apagado bajo el coche
+export function texturaNeon() {
+  const N = 128, [c, g] = lienzo(N, N), I = g.createImageData(N, N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = Math.abs(x + .5 - N / 2) / (N / 2) * 2.15, v = Math.abs(y + .5 - N / 2) / (N / 2) * 1.52, a = Math.max(0, u - .80), b = Math.max(0, (v - .92) * 2.25), d = Math.hypot(a, b), k = (d > 0 ? Math.exp(-d * 2.6) : .55) * Math.max(0, 1 - d / 1.33) ** 1.2, i = (y * N + x) * 4; I.data[i] = I.data[i + 1] = I.data[i + 2] = 255; I.data[i + 3] = k * 235; }
+  g.putImageData(I, 0, 0); return textura(c);
+}

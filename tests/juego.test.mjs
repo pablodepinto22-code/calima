@@ -8,6 +8,8 @@ import { alturaEn, crearTrazada, crearTrazado, localizar, posicionEn, ZONAS } fr
 import { avanzarCoche, chocar, COCHES, crearCoche } from '../js/fisica.js';
 import { crearCarrera, META, PASO, RIVALES } from '../js/carrera.js';
 import { crearPiloto, decidir } from '../js/piloto.js';
+import { crearDestrozos, DERRUMBES, PIEZAS } from '../js/destruccion.js';
+import { TIPOS, VINILO } from '../js/vinilos.js';
 
 const t = crearTrazado(), linea = crearTrazada(t);
 const largar = e => { while (e.estado === 'cuenta') e.avanzar(PASO * 4, {}); };
@@ -68,7 +70,7 @@ test('el muro no atrapa ni deja escapar al coche', () => {
   const c = crearCoche('malpais', t, 900, 0);
   for (let T = 0; T < 25; T += PASO) {
     avanzarCoche(c, { gas: 1, giro: Math.sin(T) }, PASO, t);
-    assert.ok(Math.abs(c.d) <= t.ancho[c.i] / 2);
+    const v = c.via || t; assert.ok(Math.abs(c.via ? c.dv : c.d) <= v.ancho[c.via ? c.iv : c.i] / 2);
     assert.ok([c.x, c.y, c.z, c.rumbo, c.vel, c.rpm].every(Number.isFinite));
   }
   assert.ok(c.vel > 5);
@@ -183,6 +185,61 @@ test('los botones aceptan toques cercanos y eligen siempre el más próximo', ()
   assert.ok(botonCercano(760, 300, B, null)); assert.equal(botonCercano(720, 300, B, null), botonCercano(760, 300, B, null));
   assert.equal(botonCercano(660, 330, B, null), botonCercano(640, 330, B, null)); assert.ok(!botonCercano(500, 100, B, null));
 });
+
+// Lleva un coche solo desde `s` durante `seg` segundos, obligado a tomar los atajos o a evitarlos
+function rodar(c0, l, s, seg, siempre) {
+  const c = crearCoche('guirre', c0, s, 0), p = crearPiloto(.93); p.siempre = siempre; c.recorrido = s; c.vx = Math.sin(c.rumbo) * 30; c.vz = Math.cos(c.rumbo) * 30; const vias = []; let salto = 0;
+  for (let k = 0; k < seg / PASO; k++) { const sa = c.s; avanzarCoche(c, decidir(p, c, [c], c0, l, 0, PASO), PASO, c0); let ds = c.s - sa; ds -= Math.round(ds / c0.largo) * c0.largo; c.recorrido += ds; salto = Math.max(salto, Math.abs(ds)); if (c.via && vias.at(-1) !== c.via) vias.push(c.via); assert.ok(Number.isFinite(c.x + c.y + c.z + c.s)); }
+  return { c, vias, salto };
+}
+const trazados = Object.keys(CIRCUITOS).map(id => { const c = id === 'isla' ? t : crearTrazado(id); return [id, c, id === 'isla' ? linea : crearTrazada(c)]; });
+
+test('cada circuito tiene atajos que nacen y mueren en la pista, con el avance siempre creciente', () => {
+  for (const [id, c] of trazados) {
+    assert.ok(c.atajos.length >= 2, id);
+    for (const a of c.atajos) {
+      for (const i of [0, a.n - 1]) { const l = localizar(c, a.x[i], a.z[i]); assert.ok(Math.abs(l.d) < c.ancho[l.i] / 2, `${id} ${a.nombre}: la boca da a la pista`); }
+      for (let i = 1; i < a.n; i++) assert.ok(a.sm[i] >= a.sm[i - 1], `${id} ${a.nombre}: avance`);
+    }
+  }
+});
+
+test('se entra y se sale de todos los atajos sin saltos de posición, y también se pueden dejar pasar', () => {
+  for (const [id, c, l] of trazados) for (const a of c.atajos) {
+    const T = { ...c, atajos: [a] }, si = rodar(T, l, a.de - 230, 32, true), no = rodar(T, l, a.de - 230, 32, false);
+    assert.equal(si.vias[0], a, `${id} ${a.nombre}: no se toma`); assert.equal(si.c.via, null, `${id} ${a.nombre}: no se sale`); assert.ok(si.salto < 3, `${id} ${a.nombre}: salto de ${si.salto.toFixed(1)} m`); assert.equal(no.vias.length, 0, `${id} ${a.nombre}: se toma sin querer`);
+  }
+});
+
+test('los objetos nacen quietos, fuera de la trazada y siempre iguales', () => {
+  for (const [id, c, l] of trazados) {
+    const D = crearDestrozos(c, l), E = crearDestrozos(c, l); assert.ok(D.piezas.length > 250 && D.piezas.length < 900, `${id}: ${D.piezas.length}`); assert.equal(D.activas.size, 0); assert.ok(D.grandes.length >= 2, id);
+    D.piezas.forEach((p, i) => { assert.ok(PIEZAS[p.tipo]); assert.deepEqual([p.x, p.y, p.z], [E.piezas[i].x, E.piezas[i].y, E.piezas[i].z]); });
+  }
+});
+
+test('todo lo que se golpea se rompe, las estructuras caen y las piezas acaban paradas', () => {
+  for (const [id, c, l] of trazados) {
+    const D = crearDestrozos(c, l), tipos = new Set(), lleva = new Set();
+    for (const G of D.grupos) {
+      const clave = G.derrumbe || G.piezas[0].tipo; if (tipos.has(clave)) continue; tipos.add(clave);
+      const p = G.piezas.find(q => q.ancla && q.tipo === 'ancla') || G.piezas[0], v = p.via, i = localizar(v, p.x, p.z).i, k = Math.max(0, i - 6), k2 = crearCoche('guirre', c, 200, 0), dx = p.x - v.x[k], dz = p.z - v.z[k], r = Math.hypot(dx, dz);
+      Object.assign(k2, { x: v.x[k], y: v.y[k], z: v.z[k], rumbo: Math.atan2(dx, dz), vx: dx / r * 38, vz: dz / r * 38, vel: 38, esJugador: true }); const S = [];
+      for (let q = 0; q < 120; q++) { k2.x += k2.vx * PASO; k2.z += k2.vz * PASO; k2.vel = Math.hypot(k2.vx, k2.vz); D.paso([k2], PASO, (tipo, x) => S.push({ tipo, ...x })); }
+      assert.ok(S.some(x => x.tipo === (G.derrumbe ? 'derrumbe' : 'rompe')), `${id}: ${clave} aguanta`); assert.ok(k2.vel > 12, `${id}: ${clave} clava el coche`); if (G.derrumbe) lleva.add(S.find(x => x.tipo === 'derrumbe').nombre);
+    }
+    for (let q = 0; q < 15 / PASO; q++) D.paso([], PASO, () => {});
+    assert.equal(D.activas.size, 0, id + ': quedan piezas en marcha'); for (const p of D.piezas) assert.ok(Number.isFinite(p.x + p.y + p.z + p.q[0]), id); assert.equal(D.caidas, lleva.size); assert.ok(Object.values(DERRUMBES).some(d => lleva.has(d.nombre)));
+  }
+});
+
+test('en carrera los rivales usan algún atajo, terminan y no tiran las estructuras', () => {
+  const [, c, l] = trazados.at(-1), e = crearCarrera(c, { linea: l, piloto: crearPiloto(.93) }); let atajos = 0, caidas = 0;
+  for (let k = 0; k < 420 * 30 && e.coches.some(q => !q.tiempoFin); k++) { e.avanzar(1 / 30, {}); for (const x of e.sucesos) { if (x.tipo === 'atajo' && !x.coche.esJugador) atajos++; if (x.tipo === 'derrumbe') caidas++; } e.sucesos.length = 0; if (e.estado === 'fin') break; }
+  assert.equal(e.estado, 'fin'); assert.ok(atajos >= 1, 'nadie toma atajos'); assert.ok(caidas <= 1, `${caidas} estructuras al suelo sin el jugador`);
+});
+
+test('cada coche tiene su vinilo', () => { for (const id of Object.keys(COCHES)) assert.ok(TIPOS.includes(VINILO[id]?.tipo), id); assert.equal(new Set(Object.values(VINILO).map(v => v.tipo)).size, Object.keys(COCHES).length); });
 
 test('los recursos que carga el juego están en el repositorio y tienen créditos', async () => {
   const raiz = new URL('../', import.meta.url), codigo = await readFile(new URL('js/recursos.js', raiz), 'utf8'), creditos = await readFile(new URL('CREDITOS.md', raiz), 'utf8');

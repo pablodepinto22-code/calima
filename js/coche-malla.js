@@ -2,13 +2,19 @@
 import { AddEquation, BufferAttribute, CanvasTexture, Color, CustomBlending, Group, Mesh, MeshBasicMaterial, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, SrcAlphaFactor, SRGBColorSpace, ZeroFactor } from './three.min.js';
 import { material, uniformes } from './materiales.js';
 import { aGeometria, pieza } from './recursos.js';
-import { lienzo, texturaContacto } from './texturas.js';
+import { lienzo, texturaContacto, texturaNeon } from './texturas.js';
+import { llanta } from './llantas.js';
+import { GLSL_VINILO, TIPOS, VINILO } from './vinilos.js';
 
 export const PINTURAS = {
   brasa: { base: '#b01c06', perla: '#ff6a1c', metal: .25 }, jable: { base: '#c98a1e', perla: '#ffd27a', metal: .35 }, marea: { base: '#045a66', perla: '#2fd0c0', metal: .45 },
   basalto: { base: '#15171b', perla: '#6b7686', metal: .5 }, tajinaste: { base: '#7a0a26', perla: '#ff3d6e', metal: .35 }, salitre: { base: '#c9cac6', perla: '#ffffff', metal: .12 },
   retama: { base: '#d8a406', perla: '#fff08a', metal: .15 }, laurel: { base: '#0b3b22', perla: '#4fae5a', metal: .4 }, noche: { base: '#0a1c4a', perla: '#3f7bff', metal: .45 }, tierra: { base: '#7c5a3a', perla: '#d8a878', metal: .3 }, plata: { base: '#8d9399', perla: '#dfe7ee', metal: .75 },
 };
+// Llanta, color de la llanta, color de la pinza y luz bajo el chasis de cada modelo
+const RUEDA = { guirre: ['aspa', 'grafito', 0xd8a012], perenquen: ['cuenco', 'blanco', 0xd8580c], malpais: ['cuenco', 'bronce', 0xb8240c], cernicalo: ['malla', 'bronce', 0x1c5f8a], tabaiba: ['campo', 'grafito', 0xc06a10], alisio: ['disco', 'negro', 0xe8b21c], jameo: ['estrella', 'plata', 0xb8240c], mencey: ['estrella', 'bronce', 0x0c0d0f] };
+const METAL = { grafito: [0x3a3d43, .28, .9], bronce: [0x7a5024, .30, .9], blanco: [0xc9c8c2, .34, .1], negro: [0x121316, .24, .6], plata: [0x9a9ea5, .20, .95] };
+export const NEON = { guirre: '#ff5a1a', perenquen: '#19e0c4', malpais: '#ff7a10', cernicalo: '#ffc21a', tabaiba: '#ff9a2a', alisio: '#2aa8ff', jameo: '#ff2f78', mencey: '#3dff8a' };
 const cache = new Map();
 function geometrias(B, id) {
   if (cache.has(id)) return cache.get(id);
@@ -40,25 +46,28 @@ const O = { vPars: 'attribute float aO; varying float vO2; varying vec3 vPos;', 
 let comunes;
 function materiales() {
   if (comunes) return comunes;
-  const def = (op, clave, extra = '') => material(op, { ...faros, clave, parches: { ...O, fPars: OF, reflejo: REFLEJO, emision: LUZ, albedo: `gAO *= vO2; gSol *= 1. - uTunel; ${extra}` } });
+  const def = (op, clave, extra = '', luz = '') => material(op, { ...faros, clave, parches: { ...O, fPars: OF, reflejo: REFLEJO, emision: LUZ + luz, albedo: `gAO *= vO2; gSol *= 1. - uTunel; ${extra}` } });
   comunes = {
     carbono: def({ color: 0x0c0d0f, roughness: .34, metalness: .1 }, 'carbono', 'vec2 tr = vPos.xz * 95. + vPos.y * 60.; float te = step(.5, fract((floor(tr.x) + floor(tr.y)) * .5)); diffuseColor.rgb *= .7 + .9 * te;'),
     negro: def({ color: 0x0b0b0c, roughness: .62 }, 'negro'), interior: def({ color: 0x17181a, roughness: .8 }, 'negro'), cuero: def({ color: 0x3a2016, roughness: .6 }, 'negro'),
-    cromo: def({ color: 0xc9ccd0, roughness: .14, metalness: 1 }, 'negro'), faro: def({ color: 0xd6dade, roughness: .10, metalness: .75, emissive: 0xfff2df, emissiveIntensity: .55 }, 'negro'), ambar: def({ color: 0xb35408, roughness: .25, emissive: 0xff7a10, emissiveIntensity: .10 }, 'negro'),
+    cromo: def({ color: 0xc9ccd0, roughness: .14, metalness: 1 }, 'negro'), faro: def({ color: 0xd6dade, roughness: .10, metalness: .75, emissive: 0xfff2df, emissiveIntensity: .55 }, 'faro', '', ' totalEmissiveRadiance *= 1. + uFaros * 3.2;'), ambar: def({ color: 0xb35408, roughness: .25, emissive: 0xff7a10, emissiveIntensity: .10 }, 'negro'),
     cristal: material({ color: 0x0a0d0d, roughness: .03, metalness: 0, transparent: true, opacity: .62, envMapIntensity: 1.25 }, { ...faros, clave: 'cristal', parches: { ...O, fPars: OF, reflejo: REFLEJO, emision: LUZ, albedo: 'gSol *= 1. - uTunel;', fin: '{ float l = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)); gl_FragColor.a = clamp(diffuseColor.a + l * .5, 0., 1.); }' } }),
     goma: def({ color: 0x131314, roughness: .88 }, 'goma', 'float rr = length(vPos.yz); diffuseColor.rgb *= rr > .355 ? 1.25 : 1.; diffuseColor.rgb += vec3(.03,.024,.016) * smoothstep(.36,.38,rr);'),
     llanta: def({ color: 0x5b5f66, roughness: .26, metalness: .92 }, 'negro'), disco: def({ color: 0x8c8a86, roughness: .34, metalness: .95 }, 'negro'), pinza: def({ color: 0xb8240c, roughness: .4 }, 'negro'),
   };
+  comunes.llantas = Object.fromEntries(Object.entries(METAL).map(([k, [color, roughness, metalness]]) => [k, def({ color, roughness, metalness }, 'negro')])); comunes.pinzas = {};
+  comunes.pinzaDe = c => comunes.pinzas[c] ||= def({ color: c, roughness: .4 }, 'negro');
   return comunes;
 }
 
 let serie = 0;
 export function crearCocheMalla(R, id, pintura, { calidad = 2 } = {}) {
   const G = geometrias(R.B, id), P = PINTURAS[pintura], I = G.info, M = materiales(), raiz = new Group(), chasis = new Group(), Ru = cache.get('rueda');
+  const V = VINILO[id], neonC = new Color(NEON[id]), uNeon = { value: 0 };
   const pint = material({ color: P.base, metalness: P.metal, roughness: .38, envMapIntensity: 1.1, ...(calidad ? { clearcoat: 1, clearcoatRoughness: .025 } : {}) }, {
-    tipo: calidad ? 'fis' : 'std', ...faros, clave: 'pintura', uniforms: { uPerla: { value: new Color(P.perla) } },
+    tipo: calidad ? 'fis' : 'std', ...faros, clave: 'pintura', uniforms: { uPerla: { value: new Color(P.perla) }, uVin: { value: V ? TIPOS.indexOf(V.tipo) : 0 }, uAncho: { value: I.medio - .035 }, uV1: { value: new Color(V?.a) }, uV2: { value: new Color(V?.b) }, uNeonC: { value: neonC }, uNeon },
     parches: {
-      ...O, fPars: OF + ' uniform vec3 uPerla;', reflejo: REFLEJO, emision: LUZ, albedo: 'gAO *= vO2; gSol *= 1. - uTunel; float polvo = smoothstep(.62,.18, vPos.y) * (.35 + .65 * texture2D(uRuido, vPos.zy * .9).g) * smoothstep(-.2,.6, abs(vPos.z));',
+      ...O, fPars: OF + ' uniform vec3 uPerla, uNeonC; uniform float uNeon;' + GLSL_VINILO, reflejo: REFLEJO, emision: LUZ + ' if (uNeon > .01) totalEmissiveRadiance += uNeonC * uNeon * (.03 + diffuseColor.rgb) * .9 * smoothstep(.42, .12, vPos.y);', albedo: 'if (uVin > .5) { vec2 vi = vinilo(vPos); diffuseColor.rgb = mix(mix(diffuseColor.rgb, uV1, vi.x), uV2, vi.y); } gAO *= vO2; gSol *= 1. - uTunel; float polvo = smoothstep(.62,.18, vPos.y) * (.35 + .65 * texture2D(uRuido, vPos.zy * .9).g) * smoothstep(-.2,.6, abs(vPos.z));',
       rugosidad: `roughnessFactor = mix(${calidad ? '.38' : '.16'}, .8, polvo * .45);`,
       // Escamas metálicas y tono perlado de refilón
       normal: 'float ref2 = 1. - abs(dot(normalize(vViewPosition), normal)); vec3 es = texture2D(uRuido, vPos.xz * 9. + vPos.y * 7.).rgb; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .35 + uPerla * .42, pow(ref2, 2.2) * .65 + smoothstep(.72,1.,es.b) * .10); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.30,.225,.15), polvo * .22);',
@@ -73,21 +82,25 @@ export function crearCocheMalla(R, id, pintura, { calidad = 2 } = {}) {
   });
   if (G.p.placa0) { const q = serie++ % 12, mt = material({ map: matricula(`${1200 + (q * 737) % 8000} ${['CLM', 'JBL', 'TGS'][q % 3]}`), roughness: .5 }, { ...faros, clave: 'placa', parches: { fPars: LAMP, emision: LUZ, albedo: 'gSol *= 1. - uTunel;' } }); for (const k of [0, 1]) niveles[k].add(new Mesh(G.p.placa0, mt)); }
   raiz.add(chasis);
-  const ruedas = [], esc = I.radio / .38;
+  const ruedas = [], esc = I.radio / .38, [dis, metal, pz] = RUEDA[id], Mll = M.llantas[metal], Mpz = M.pinzaDe(pz);
   for (const [e, z] of I.ejes.entries()) for (const s of [1, -1]) {
     const giro = new Group(), eje = new Group(), lado = new Group(), fijo = new Group(), cerca = [], lejos = [];
-    const pon = (k, m, donde, l) => { if (!Ru[k]) return; const o = new Mesh(Ru[k], m); o.castShadow = k.startsWith('goma'); donde.add(o); l.push(o); };
-    pon('goma0', M.goma, lado, cerca); pon('llanta0', M.llanta, lado, cerca); pon('disco0', M.disco, lado, cerca); pon('pinza0', M.pinza, fijo, cerca); pon('goma1', M.goma, lado, lejos); pon('llanta1', M.llanta, lado, lejos); pon('disco1', M.disco, lado, lejos);
-    for (const o of lejos) o.visible = false; for (const q of [lado, fijo]) { q.scale.setScalar(esc); if (s < 0) q.rotation.y = Math.PI; }
-    eje.add(lado); giro.add(eje, fijo); giro.position.set(s * I.via[e], I.radio, z); raiz.add(giro); ruedas.push({ giro, eje, delante: e === 0, lado: s, cerca, lejos });
+    const pon = (k, m, donde, l) => { const o = new Mesh(k.startsWith('llanta') ? llanta(dis, k === 'llanta1') : Ru[k], m); o.castShadow = k.startsWith('goma'); donde.add(o); l.push(o); };
+    pon('goma0', M.goma, lado, cerca); pon('llanta0', Mll, lado, cerca); pon('disco0', M.disco, lado, cerca); pon('pinza0', Mpz, fijo, cerca); pon('goma1', M.goma, lado, lejos); pon('llanta1', Mll, lado, lejos); pon('disco1', M.disco, lado, lejos);
+    for (const o of lejos) o.visible = false; for (const q of [lado, fijo]) { q.scale.set(esc * (e ? 1.12 : 1.04), esc, esc); if (s < 0) q.rotation.y = Math.PI; }
+    eje.add(lado); giro.add(eje, fijo); giro.position.set(s * I.via[e], I.radio, z); if (id !== 'tabaiba') giro.rotation.z = s * (e ? .030 : .018); // caída: apoyo abierto y rueda metida arriba
+    raiz.add(giro); ruedas.push({ giro, eje, delante: e === 0, lado: s, cerca, lejos });
   }
   const plano = (w, l, col, op, sumar) => {
     const m = new Mesh(new PlaneGeometry(w, l).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: G.contacto ||= texturaContacto(I.ejes, I.largo), color: col, opacity: op, transparent: true, depthWrite: false, fog: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: SrcAlphaFactor, blendDst: sumar ? OneFactor : OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     m.renderOrder = 2; raiz.add(m); return m;
   };
   plano(2.35, I.largo * 1.16, 0x05060a, .92, false).position.y = .02; // contacto con el suelo
+  // Luz bajo el chasis: solo se enciende con poca luz
+  const neon = new Mesh(new PlaneGeometry(4.3, I.largo * 1.52).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: G.neon ||= texturaNeon(), color: neonC, transparent: true, depthWrite: false, fog: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: SrcAlphaFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); neon.position.set(0, .03, (I.zMin + I.zMax) / 2); neon.renderOrder = 2; neon.visible = false; raiz.add(neon);
   let nivel = 0;
   return {
+    alumbrar(f) { neon.visible = f > .01; neon.material.opacity = f; uNeon.value = f; },
     raiz, chasis, ruedas, luzT, pint, spec: I, radio: I.radio, escapes: I.escapes,
     detalle(d, sinBase) { const n = Math.max(d < (calidad ? 16 : 9) ? 0 : d < (calidad ? 55 : 32) ? 1 : 2, sinBase ? 1 : 0); if (n === nivel) return; nivel = n; niveles.forEach((g, i) => { g.visible = i === n; }); for (const r of ruedas) { for (const o of r.cerca) o.visible = n === 0; for (const o of r.lejos) o.visible = n > 0; } },
     liberar() { pint.dispose(); luzT.dispose(); raiz.traverse(o => { if (o.renderOrder === 2 && o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); },

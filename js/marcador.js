@@ -8,7 +8,8 @@ export function plano(t, margen = 90) {
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, d = '';
   for (let i = 0; i < t.n; i++) { x0 = Math.min(x0, t.x[i]); x1 = Math.max(x1, t.x[i]); z0 = Math.min(z0, t.z[i]); z1 = Math.max(z1, t.z[i]); }
   for (let i = 0; i < t.n; i += 8) d += `${i ? 'L' : 'M'}${t.x[i].toFixed(0)} ${t.z[i].toFixed(0)}`;
-  return { caja: `${x0 - margen} ${z0 - margen} ${x1 - x0 + 2 * margen} ${z1 - z0 + 2 * margen}`, d: d + 'Z' };
+  const atajos = t.atajos.map(a => { let v = ''; for (let i = 0; i < a.n; i += 6) v += `${i ? 'L' : 'M'}${a.x[i].toFixed(0)} ${a.z[i].toFixed(0)}`; return v; }).join('');
+  return { atajos, caja: `${x0 - margen} ${z0 - margen} ${x1 - x0 + 2 * margen} ${z1 - z0 + 2 * margen}`, d: d + 'Z' };
 }
 
 export function crearMarcador() {
@@ -17,7 +18,7 @@ export function crearMarcador() {
   let puntos = [], fin = 0, g = null;
   return {
     preparar(e) {
-      const P = plano(e.t); el.plano.setAttribute('viewBox', P.caja); el.plano.innerHTML = `<path class="borde" d="${P.d}"/><path class="via" d="${P.d}"/><g></g>`; g = el.plano.querySelector('g');
+      const P = plano(e.t); el.plano.setAttribute('viewBox', P.caja); el.plano.innerHTML = `<path class="borde" d="${P.d}"/><path class="atajo" d="${P.atajos}"/><path class="via" d="${P.d}"/><g></g>`; g = el.plano.querySelector('g');
       el.cajaPuesto.hidden = el.cajaVuelta.hidden = e.modo !== 'circuito'; el.cajaPuntos.hidden = e.modo === 'circuito'; el.total.textContent = e.coches.length; el.aviso.textContent = ''; el.cuenta.textContent = '';
       g.innerHTML = e.coches.map(c => `<circle r="${c.esJugador ? 42 : 27}" class="${c.esJugador ? 'yo' : ''}"/>`).join(''); puntos = [...g.children];
       e.coches.forEach((c, i) => c.esJugador && g.append(puntos[i]));

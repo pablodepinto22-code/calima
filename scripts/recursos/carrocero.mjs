@@ -62,6 +62,21 @@ function partir(M, f) {
   return [D, F, aristas];
 }
 
+// Parte las aristas largas cercanas a f = 0 para que el corte salga limpio. Se decide por arista: los triángulos vecinos siempre casan
+function afinar(M, f, min) {
+  for (let vuelta = 0; vuelta < 5; vuelta++) {
+    const d = M.V.map(f), m = new Map(), I = []; let hay = false;
+    const medio = (a, b) => { const k = a < b ? a * 1048576 + b : b * 1048576 + a; if (m.has(k)) return m.get(k); const p = M.V[a], q = M.V[b], L = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); let i = -1; if (L > min && Math.min(Math.abs(d[a]), Math.abs(d[b])) < L * 1.1) { const v = p.map((x, j) => (x + q[j]) / 2), l = Math.hypot(v[3], v[4], v[5]) || 1; for (let j = 3; j < 6; j++) v[j] /= l; i = M.V.length; M.V.push(v); hay = true; } m.set(k, i); return i; };
+    for (const [a, b, c] of M.I) {
+      const x = medio(a, b), y = medio(b, c), z = medio(c, a), n = (x >= 0) + (y >= 0) + (z >= 0);
+      if (!n) I.push([a, b, c]); else if (n === 3) I.push([a, x, z], [x, b, y], [z, y, c], [x, y, z]);
+      else { let [A, B, C, X, Y, Z] = [a, b, c, x, y, z]; while (n === 1 ? X < 0 : Z >= 0) [A, B, C, X, Y, Z] = [B, C, A, Y, Z, X]; if (n === 1) I.push([A, X, C], [X, B, C]); else I.push([X, B, Y], [A, X, Y], [A, Y, C]); }
+    }
+    M.I = I; if (!hay) break;
+  }
+  return M;
+}
+
 class Taller {
   constructor() { this.c = {}; }
   de(k) { return this.c[k] ||= { p: [], n: [], o: [], i: [] }; }
@@ -70,7 +85,13 @@ class Taller {
     const d = this.de(k); for (const s of espejo ? [1, -1] : [1]) { const b = d.p.length / 3; for (const v of M.V) { d.p.push((v[0] - v[3] * mete) * s, v[1] - v[4] * mete, v[2] - v[5] * mete); d.n.push(v[3] * s, v[4], v[5]); d.o.push(luz ? luz(v) : 1); } for (const t of M.I) s > 0 ? d.i.push(b + t[0], b + t[1], b + t[2]) : d.i.push(b + t[0], b + t[2], b + t[1]); }
   }
   // Pared entre el borde del corte y la pieza hundida
-  pared(k, aristas, mete) { const M = { V: [], I: [] }; for (const [a, b] of aristas) { const q = v => [v[0] - v[3] * mete, v[1] - v[4] * mete, v[2] - v[5] * mete], c = q(a), e = q(b), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n) || 1, N = n.map(v => v / l), i = M.V.length; for (const v of [a, b, e, c]) M.V.push([v[0], v[1], v[2], ...N, 0, 0]); M.I.push([i, i + 1, i + 2], [i, i + 2, i + 3], [i, i + 2, i + 1], [i, i + 3, i + 2]); } this.malla('hondo', M, { luz: () => .4 }); void k; }
+  pared(k, aristas, mete) {
+    const M = { V: [], I: [] }, m = new Map(), q = v => [v[0] - v[3] * mete, v[1] - v[4] * mete, v[2] - v[5] * mete];
+    // Vértices compartidos entre aristas vecinas; dos juegos, uno por cara
+    const de = (v, cara, N) => { const c = `${cara}|${Math.round(v[0] * 2e4)}|${Math.round(v[1] * 2e4)}|${Math.round(v[2] * 2e4)}`; let i = m.get(c); if (i === undefined) { i = M.V.length; m.set(c, i); M.V.push([v[0], v[1], v[2], 0, 0, 0, 0, 0]); } for (let j = 0; j < 3; j++) M.V[i][3 + j] += N[j] * (cara ? -1 : 1); return i; };
+    for (const [a, b] of aristas) { const c = q(a), e = q(b), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n); if (l < 1e-10) continue; const N = n.map(v => v / l); for (const cara of [0, 1]) { const [i, j, g, h] = [a, b, e, c].map(v => de(v, cara, N)); M.I.push(...(cara ? [[i, g, j], [i, h, g]] : [[i, j, g], [i, g, h]])); } }
+    for (const v of M.V) { const l = Math.hypot(v[3], v[4], v[5]) || 1; for (let j = 3; j < 6; j++) v[j] /= l; } this.malla('hondo', M, { luz: () => .4 }); void k;
+  }
   // Caja redondeada girada sobre el eje x (cabeceo) y opcionalmente repetida al otro lado
   bloque(k, x, y, z, a, b, c, { r = .02, cabeceo = 0, espejo = x !== 0, luz = 1, n = 4 } = {}) {
     const M = { V: [], I: [] }, h = [a / 2 - r, b / 2 - r, c / 2 - r].map(v => Math.max(v, 0)), co = Math.cos(cabeceo), se = Math.sin(cabeceo);
@@ -100,7 +121,7 @@ export function construir(F) {
   const morro = curva(F.morro), zaga = curva(F.zaga), costado = curva(F.costado || [[0, .055], [.14, .018], [.46, 0], [.62, .003], [.70, .018], [1, .040]]), planta = curva(F.planta || [[F.cola, .965], [zE[1], 1], [0, .985], [zE[0], 1], [F.frente, .955]]);
   // --- Cuerpo ---
   const filas = [], NV = 40, r = F.canto || .055;
-  const fila = (v, vv, dentro, alza) => { const o = contorno(W, F.frente - morro(v), F.cola + zaga(v), F.nf || 4.4, F.nr || 5); return { v: vv, p: o.map(([x, z]) => { const y0 = Bz(z), y1 = S(z) - r, y = y0 + (y1 - y0) * v + alza, k = (x / W) ** 3; let q = x * planta(z) - costado(v) * k; for (const e of zE) { const d = Math.hypot(z - e, y - rueda); q += k * (F.aleta || .03) * Math.exp(-(((d - paso) / .17) ** 2)) * sua(paso - .1, paso, d); } q -= k * (F.hueca ?? .03) * Math.exp(-(((y - (F.bajo + .26)) / .13) ** 2)) * sua(zE[1] + .25, zE[1] + 1.1, z) * sua(zE[0] - .25, zE[0] - 1.1, z); const zc = (F.frente + F.cola) / 2; return [Math.max(0, q - dentro * (x / W)), y, z - dentro * Math.sign(z - zc) * aco(Math.abs(z - zc) / ((F.frente - F.cola) / 2), 0, 1) ** 6]; }) }; };
+  const fila = (v, vv, dentro, alza) => { const o = contorno(W, F.frente - morro(v), F.cola + zaga(v), F.nf || 4.4, F.nr || 5); return { v: vv, p: o.map(([x, z]) => { const y0 = Bz(z), y1 = S(z) - r, y = y0 + (y1 - y0) * v + alza, k = (x / W) ** 3; let q = x * planta(z) - costado(v) * k; for (const e of zE) { const d = Math.hypot(z - e, Math.max(0, y - rueda)); q += k * (F.aleta || .03) * Math.exp(-(((d - paso) / .17) ** 2)) * sua(paso - .1, paso, d); } q -= k * (F.hueca ?? .03) * Math.exp(-(((y - (F.bajo + .26)) / .13) ** 2)) * sua(zE[1] + .25, zE[1] + 1.1, z) * sua(zE[0] - .25, zE[0] - 1.1, z); const zc = (F.frente + F.cola) / 2; return [Math.max(0, q - dentro * (x / W)), y, z - dentro * Math.sign(z - zc) * aco(Math.abs(z - zc) / ((F.frente - F.cola) / 2), 0, 1) ** 6]; }) }; };
   for (let i = 0; i <= NV; i++) filas.push(fila(i / NV, i / NV, 0, 0)); remate(filas, S);
   const borde = filas.at(-1).p, corona = curva(F.corona || [[F.cola, .015], [0, .02], [zE[0], .05], [F.frente, .02]]), bulto = F.bulto || (() => 0);
   for (let i = 1; i <= 16; i++) { const w = i / 16; filas.push({ v: 2 + w, p: borde.map(([x, y, z]) => { const zz = mez(z, aco(z, F.cola + .5, F.frente - .5), w), xx = x * (1 - w); return [xx, S(zz) + (y - S(z)) * (1 - w) ** 2 + corona(zz) * (1 - (1 - w) ** 2) + bulto(xx, zz) * sua(0, .3, w), zz]; }) }); }
@@ -108,26 +129,34 @@ export function construir(F) {
   const arco0 = C.arco.slice(), copia = C.V;
   const luzC = v => mez(.45, 1, sua(F.bajo - .02, F.bajo + .32, v[1]));
   const lado = v => v[6] > C.arco[NQ[0]] * .62 && v[6] < P - (P - C.arco[NQ[0] + NQ[1]]) * .62;
-  const cortar = (k, f, { mete = 0, junta = null, pared = 'negro', luz = luzC } = {}) => { const [d, f2, a] = partir(C, f); C.V = f2.V; C.I = f2.I; if (k && d.I.length) { T.malla(k, d, { mete, luz }); if (mete) T.pared(pared, a, mete); } if (junta) { const [j, g] = partir(C, v => f(v) - junta); C.V = g.V; C.I = g.I; T.malla('negro', j, { luz: () => .35 }); } };
+  const cortar = (k, f, { mete = 0, junta = null, pared = 'negro', luz = luzC, fino = k === 'faro' || k === 'piloto' ? .006 : .014 } = {}) => { if (k) C = afinar(C, f, fino); const [d, f2, a] = partir(C, f); C.V = f2.V; C.I = f2.I; if (k && d.I.length) { T.malla(k, d, { mete, luz }); if (mete) T.pared(pared, a, mete); } if (junta) { const [j, g] = partir(C, v => f(v) - junta); C.V = g.V; C.I = g.I; T.malla('negro', j, { luz: () => .35 }); } };
   // Pasos de rueda: hueco, labio y fondo oscuro
   const piel = (z, y) => { let m = 0; for (const t of C.I) { const [a, b, c] = t.map(i => C.V[i]), x0 = a[2] - z, y0 = a[1] - y, x1 = b[2] - z, y1 = b[1] - y, x2 = c[2] - z, y2 = c[1] - y, w2 = x0 * y1 - x1 * y0, w0 = x1 * y2 - x2 * y1, w1 = x2 * y0 - x0 * y2; if ((w0 >= 0 && w1 >= 0 && w2 >= 0) || (w0 <= 0 && w1 <= 0 && w2 <= 0)) { const s = w0 + w1 + w2; if (Math.abs(s) > 1e-12) m = Math.max(m, (w0 * a[0] + w1 * b[0] + w2 * c[0]) / s); } } return m; };
-  const arcos = zE.map(e => { const o = []; for (let i = 0; i <= 28; i++) { const g = (-.10 + 1.20 * i / 28) * Math.PI, y = rueda + Math.sin(g) * paso, z = e + Math.cos(g) * paso; if (y < Bz(z) + .004) continue; o.push([piel(z, y), y, z, Math.cos(g), Math.sin(g)]); } return o; });
-  const via = zE.map(e => { let m = 9; for (const g of [.25, .5, .75]) m = Math.min(m, piel(e + Math.cos(g * Math.PI) * (paso + .02), rueda + Math.sin(g * Math.PI) * (paso + .02))); return m - .14 * rueda / .38 - .006; });
-  for (const e of zE) cortar(null, v => lado(v) && v[7] <= 1.01 ? Math.hypot(v[2] - e, v[1] - rueda) - paso : 1);
-  for (const o of arcos) { const M = { V: [], I: [] }, N = { V: [], I: [] }; o.forEach(([x, y, z, c, s], i) => { M.V.push([x, y, z, 0, -s, -c, 0, 0], [x - .05, y + s * .004, z + c * .004, 0, -s, -c, 0, 0]); N.V.push([x - .05, y + s * .02, z + c * .02, 0, -s, -c, 0, 0], [.42, y + s * .02, z + c * .02, 0, -s, -c, 0, 0]); if (i) { const k = i * 2; for (const Q of [M, N]) Q.I.push([k - 2, k - 1, k + 1], [k - 2, k + 1, k]); } }); T.malla(F.faldon ? 'negro' : 'pintura', M, { luz: () => .55 }); T.malla('negro', N, { luz: () => .18 }); }
-  if (F.faldon) { for (const e of zE) cortar('negro', v => lado(v) && v[7] <= 1.01 ? Math.hypot(v[2] - e, v[1] - rueda) - paso - .075 : 1, { mete: -.012 }); cortar('negro', v => v[7] <= 1 ? v[1] - F.faldon : 1, { mete: -.010 }); }
+  const dR = (v, e) => Math.hypot(v[2] - e, Math.max(0, v[1] - rueda)) - paso;
+  const arcos = zE.map(e => { const o = [], pie = s => Array.from({ length: 5 }, (_, i) => { const z = e + s * paso, y = mez(Bz(z) + .004, rueda, i / 5); return [piel(z, y), y, z, s, 0]; }); o.push(...pie(1)); for (let i = 0; i <= 28; i++) { const g = i / 28 * Math.PI, y = rueda + Math.sin(g) * paso, z = e + Math.cos(g) * paso; o.push([piel(z, y), y, z, Math.cos(g), Math.sin(g)]); } o.push(...pie(-1).reverse()); return o; });
+  const via = zE.map(e => { let m = 9; for (const g of [.25, .5, .75]) m = Math.min(m, piel(e + Math.cos(g * Math.PI) * (paso + .02), rueda + Math.sin(g * Math.PI) * (paso + .02))); return m - .14 * rueda / .38 - .002 + (F.aletin?.s || 0) * .7; });
+  for (const e of zE) cortar(null, v => lado(v) && v[7] <= 1.01 ? dR(v, e) : 1);
+  const al = F.aletin; for (const o of arcos) { const M = { V: [], I: [] }, N = { V: [], I: [] }; o.forEach(([x, y, z, c, s], i) => { M.V.push([x + (al ? al.s : 0), y, z, 0, -s, -c, 0, 0], [x - .05, y + s * .004, z + c * .004, 0, -s, -c, 0, 0]); N.V.push([x - .05, y + s * .02, z + c * .02, 0, -s, -c, 0, 0], [.42, y + s * .02, z + c * .02, 0, -s, -c, 0, 0]); if (i) { const k = i * 2; for (const Q of [M, N]) Q.I.push([k - 2, k - 1, k + 1], [k - 2, k + 1, k]); } }); T.malla(F.faldon ? 'negro' : al ? al.k : 'pintura', M, { luz: () => .55 }); T.malla('negro', N, { luz: () => .18 }); }
+  if (al) for (const e of zE) cortar(al.k, v => lado(v) && v[7] <= 1.01 ? dR(v, e) - al.g : 1, { mete: -al.s });
+  if (F.faldon) { for (const e of zE) cortar('negro', v => lado(v) && v[7] <= 1.01 ? dR(v, e) - .075 : 1, { mete: -.012 }); cortar('negro', v => v[7] <= 1 ? v[1] - F.faldon : 1, { mete: -.010 }); }
   else cortar('negro', v => v[7] <= 1 ? v[1] - Bz(v[2]) - .055 : 1, { mete: .004 });
   // --- Cabina ---
-  const K = F.cabina, base = (z) => S(z) - .03, fg = [], NG = 22, rg = K.canto || .06, comba = K.comba || .025;
+  const K = F.cabina, base = (z) => S(z) - .03 - (K.hunde || 0), fg = [], NG = 22, rg = K.canto || .06, comba = K.comba || .025;
   const filaG = (v, vv, dentro, alza) => { const zf = mez(K.frente[0], K.frente[1], v) + comba * Math.sin(Math.PI * v), zr = mez(K.cola[0], K.cola[1], v) - (K.combaCola ?? comba) * Math.sin(Math.PI * v), w = mez(K.ancho[0], K.ancho[1], v) + .018 * Math.sin(Math.PI * v), zc = (zf + zr) / 2, L = (zf - zr) / 2; return { v: vv, p: contorno(w, zf, zr, K.nf || 4, K.nr || 5).map(([x, z]) => { const yb = base(z), yt = R(z) - rg; return [Math.max(0, x - dentro * (x / w)), mez(yb, yt, v) + alza, z - dentro * Math.sign(z - zc) * (Math.abs(z - zc) / L) ** 6]; }) }; };
   for (let i = 0; i <= NG; i++) fg.push(filaG(i / NG, i / NG, 0, 0)); remate(fg, R);
   const bg = fg.at(-1).p; for (let i = 1; i <= 10; i++) { const w = i / 10; fg.push({ v: 2 + w, p: bg.map(([x, y, z]) => { const zz = mez(z, aco(z, K.cola[1] + .3, K.frente[1] - .3), w); return [x * (1 - w), R(zz) + (y - R(z)) * (1 - w) ** 2 + (K.corona || .025) * (1 - (1 - w) ** 2), zz]; }) }); }
   // Hueco del cuerpo bajo la cabina
   const zgB = z => { const zc = (K.frente[0] + K.cola[0]) / 2, L = (K.frente[0] - K.cola[0]) / 2 - .03, n = z > zc ? (K.nf || 4) : (K.nr || 5), q = Math.min(1, Math.abs(z - zc) / L); return (K.ancho[0] - .03) * (1 - q ** n) ** (1 / n); };
-  cortar(null, v => v[7] > 1.5 ? Math.max(v[0] - zgB(v[2]), v[2] - K.frente[0] + .03, K.cola[0] + .03 - v[2]) : 1);
+  const boca = v => v[7] > 1.5 ? Math.max(v[0] - zgB(v[2]), v[2] - K.frente[0] + .03, K.cola[0] + .03 - v[2]) : 1;
+  if (K.abierta) { // el borde de la bañera baja hacia dentro y se ve por las dos caras
+    const M = { V: [], I: [] }; for (const [a, b] of partir(C, boca)[2]) { const n = [-Math.sign(a[0]) * .9, 0, .43 * Math.sign((K.frente[0] + K.cola[0]) / 2 - a[2])], i = M.V.length; for (const v of [a, b]) M.V.push([v[0], v[1], v[2], ...n, 0, 0], [v[0] * .985, v[1] - .20, v[2], ...n, 0, 0]); M.I.push([i, i + 1, i + 3], [i, i + 3, i + 2], [i, i + 3, i + 1], [i, i + 2, i + 3]); } T.malla('interior', M, { luz: () => .7 });
+  }
+  cortar(null, boca);
   const cuerpo = C, G = rejilla(fg, 1.0), aF = G.arco[NQ[0]], aT = G.arco[NQ[0] + NQ[1]], PG = G.largo, H = z => R(z) - S(z);
   C = G; const luna = (a0, a1, v0, v1, rr, { goma = .016, clase = 'cristal' } = {}) => { const am = (a0 + a1) / 2, ha = (a1 - a0) / 2, h = K.altura || .40, f = v => v[7] <= 1.001 ? caja(v[6] - am, (v[7] - (v0 + v1) / 2) * h, ha, (v1 - v0) / 2 * h, rr) : 1; cortar(clase, f, { mete: .007, junta: goma, luz: () => 1 }); };
+  if (K.abierta) { const lim = v => Math.max(v[6] - aF - .02, v[7] - 1.5); C = partir(C, lim)[0]; }
   for (const l of K.lunas({ aF, aT, fin: PG })) luna(...l);
+  if (K.abierta) { const rev = M => ({ V: M.V.map(v => [v[0] - v[3] * .022, v[1] - v[4] * .022, v[2] - v[5] * .022, -v[3], -v[4], -v[5], v[6], v[7]]), I: M.I.map(t => [t[0], t[2], t[1]]) }); T.malla('negro', rev(C), { luz: () => .7 }); }
   if (K.techoNegro) cortar('carbono', v => v[7] >= 1.4 ? Math.max(-1, 1.4 - v[7]) : 1.4 - v[7], { luz: () => 1 });
   if (K.montantes) cortar('negro', v => v[7] <= 1 && K.montantes(v, { aF, aT, fin: PG }) ? -1 : 1, { luz: () => 1 });
   T.malla('pintura', C, { luz: v => mez(.8, 1, sua(0, .2, v[7])) }); C = cuerpo;
@@ -146,16 +175,17 @@ export function construir(F) {
   // Foco redondo sobre la chapa
   const foco = (a, y, r, { k = 'faro', aro = 'cromo', sale = .002, hunde = .02 } = {}) => { const v = en(a, y), n = v.slice(3, 6), p = d => [0, 1, 2].map(q => v[q] + n[q] * d); T.tubo(aro, [p(-hunde), p(sale)], r, { espejo: true, N: 20 }); T.tapa(k, p(sale - .004), n, r * .88); };
   const capo = (x, z0, z1, rr = .10) => cortar('pintura', v => v[7] > 1.3 ? caja(v[0], v[2] - (z0 + z1) / 2, x, (z1 - z0) / 2, rr) : 1, { junta: .007, luz: () => 1 });
-  const E = { labio, foco, capo, T, F, cortar, caja, poli, P, S, R, Bz, en, sua, mez, curva, zE, zf: F.frente, zr: F.cola, atras: v => P - v[6] };
+  const ladoEn = (z, y) => { let m = 0, d = 9; for (let c = 0; c <= NCOL; c++) { const p = perfil(c, y), q = Math.abs(p[2] - z); if (q < d) { d = q; m = p[0]; } } return m; };
+  const E = { ladoEn, lado, paso, rueda, labio, foco, capo, T, F, cortar, caja, poli, P, S, R, Bz, en, sua, mez, curva, zE, zf: F.frente, zr: F.cola, atras: v => P - v[6] };
   F.detalles(E);
   // Suelo, interior y retrovisores
   T.bloque('negro', 0, F.bajo + .05, (zE[0] + zE[1]) / 2, W * 1.55, .05, zE[0] - zE[1] - paso * 2, { luz: .2 }); T.bloque('negro', 0, F.bajo + .10, zE[0], .80, .05, paso * 2 + .5, { luz: .15 }); T.bloque('negro', 0, F.bajo + .10, zE[1], .80, .05, paso * 2 + .5, { luz: .15 });
-  const y0 = S(0), zA = K.asiento ?? -.15, yA = y0 - .36, claro = .8;
-  for (const [z, x] of K.detras ? [[zA, .36], [zA - .78, .36]] : [[zA, .36]]) { T.bloque('cuero', x, yA, z + .14, .46, .16, .50, { r: .06, luz: claro * .7 }); T.bloque('cuero', x, yA + .34, z - .14, .46, .62, .15, { r: .06, cabeceo: -.20, luz: claro }); T.bloque('cuero', x, yA + .70, z - .21, .24, .16, .09, { r: .04, cabeceo: -.15, luz: claro }); }
+  const y0 = S(0), zA = K.asiento ?? F.asiento ?? -.15, yA = K.abierta ? y0 - .52 : Math.min(y0 - .36, R(zA - .2) - .87), xA = F.asientoX || .36, claro = .8;
+  for (const [z, x] of F.detras ? [[zA, xA], [zA - .78, xA]] : [[zA, xA]]) { T.bloque('cuero', x, yA, z + .14, .46, .16, .50, { r: .06, luz: claro * .7 }); T.bloque('cuero', x, yA + .34, z - .14, .46, .62, .15, { r: .06, cabeceo: -.20, luz: claro }); T.bloque('cuero', x, yA + .70, z - .21, .24, .16, .09, { r: .04, cabeceo: -.15, luz: claro }); }
   T.bloque('interior', 0, y0 - .075, K.frente[0] - .50, K.ancho[0] * 1.55, .15, .40, { r: .05, luz: .8 }); T.bloque('interior', 0, yA - .05, zA + .35, .20, .24, 1.3, { r: .04, luz: .5 }); T.bloque('interior', K.ancho[0] - .05, y0 - .20, (K.frente[0] + K.cola[0]) / 2, .04, .40, (K.frente[0] - K.cola[0]) * .50, { r: .015, luz: .5 });
   T.bloque('interior', 0, F.bajo + .12, (K.frente[0] + K.cola[0]) / 2, W * 1.35, .05, zE[0] - zE[1] - paso * 2, { luz: .25 }); T.bloque('interior', 0, y0 - .10, K.cola[0] + .46, K.ancho[0] * 1.45, .04, .50, { luz: .5 });
-  { const Q = []; for (let i = 0; i <= 20; i++) { const g = i / 20 * Math.PI * 2; Q.push([.36 + Math.cos(g) * .175, y0 + .02 + Math.sin(g) * .165, zA + .62 + Math.sin(g) * .07]); } T.tubo('interior', Q, .016, { N: 6 }); T.bloque('interior', .36, y0 + .01, zA + .66, .26, .05, .05, { espejo: false, luz: .8 }); }
-  if (F.retrovisor !== false) { const z = K.frente[0] - .36, y = S(z) + .085, x = K.ancho[0] + .13; T.bloque('negro', x - .10, y - .045, z, .14, .025, .06, { r: .01 }); T.bloque('pintura', x + .02, y, z, .19, .115, .11, { r: .045 }); T.bloque('cromo', x + .02, y, z - .052, .155, .085, .012, { r: .006 }); }
+  { const Q = []; for (let i = 0; i <= 20; i++) { const g = i / 20 * Math.PI * 2; Q.push([xA + Math.cos(g) * .175, y0 + .02 + Math.sin(g) * .165, zA + .62 + Math.sin(g) * .07]); } T.tubo('interior', Q, .016, { N: 6 }); T.bloque('interior', xA, y0 + .01, zA + .66, .26, .05, .05, { espejo: false, luz: .8 }); }
+  if (F.retrovisor !== false) { const z = K.frente[0] - .36, y = S(z) + .085, x = K.ancho[0] + .13; T.tubo('negro', [[K.ancho[0] - .03, S(z) - .02, z + .03], [x - .06, y - .045, z + .01], [x, y - .02, z]], .016, { espejo: true, N: 8 }); T.bloque('pintura', x + .02, y, z, .19, .115, .11, { r: .045 }); T.bloque('cromo', x + .02, y, z - .052, .155, .085, .012, { r: .006 }); }
   T.malla('pintura', cuerpo, { luz: luzC });
   return { clases: T.c, via, T };
 }

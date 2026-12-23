@@ -49,7 +49,7 @@ legend { padding: 0; margin-bottom: 6px; color: var(--polvo); }
 .dato span { display: block; font-size: 17px; line-height: 1; color: var(--polvo); } .dato b { font-size: 32px; line-height: 1; font-weight: 700; }
 .redondo { position: absolute; top: calc(16px + var(--sa)); right: calc(20px + var(--sd)); width: 46px; height: 46px; border-radius: 50%; background: rgba(16, 25, 29, .5); padding: 11px; } .redondo svg { fill: currentColor; display: block; }
 #plano { position: absolute; left: calc(20px + var(--si)); bottom: calc(18px + var(--sb)); width: clamp(120px, 15vw, 210px); fill: none; stroke-linejoin: round; }
-#plano .borde { stroke: rgba(16, 25, 29, .7); stroke-width: 62; } #plano .via { stroke: var(--arena); stroke-width: 20; opacity: .85; }
+#plano .borde { stroke: rgba(16, 25, 29, .7); stroke-width: 62; } #plano .via { stroke: var(--arena); stroke-width: 20; opacity: .85; } #plano .atajo { stroke: #f2a11f; stroke-width: 15; opacity: .9; }
 #plano circle { fill: #ff3b5f; } #plano circle.yo { fill: var(--marea); stroke: var(--noche); stroke-width: 12; }
 .reloj { position: absolute; right: calc(28px + var(--sd)); bottom: calc(24px + var(--sb)); width: clamp(180px, 20vw, 260px); }
 .cifras { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; } .cifras b { font: italic 800 clamp(76px, 9vw, 116px)/.78 var(--letra); } .cifras span { color: var(--polvo); }

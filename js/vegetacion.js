@@ -116,7 +116,7 @@ export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces 
     const z = zonaEn(t, i), n = K.matas[z] || 0;
     for (let k = 0; k < n; k++) {
       if (n - k < 1 && r() > n - k) continue;
-      const e = 1.6 + r() ** 1.7 * 13, P = punto(t, i, lado * (t.ancho[i] / 2 + e)); P[0] += (r() - .5) * 2; P[2] += (r() - .5) * 2; if (z === 'ciudad' && e < 6) continue; const y = suelo.altura(P[0], P[2]); if (y < 1.5) continue;
+      const e = 1.6 + r() ** 1.7 * 13, P = punto(t, i, lado * (t.ancho[i] / 2 + e)); P[0] += (r() - .5) * 2; P[2] += (r() - .5) * 2; if (z === 'ciudad' && e < 6 || t.junto(P[0], P[2], .4)) continue; const y = suelo.altura(P[0], P[2]); if (y < 1.5) continue;
       const m = ruido(P[0] / 12, P[2] / 12), c = K.dibujo(z, m, r()), s = [1.35, 1.6, 1.25, 1.25, .9, 1.1, 1.0, .95][c] * (.7 + r() * .7);
       trozos[Math.floor(i / t.n * NSH)].push({ x: P[0], y: y - .04, z: P[2], s, c, rot: r() * 3.14, tin: .8 + r() * .45, o: r(), lu: luces ? luces.hornear([P[0], y + .5, P[2]], [0, 1, 0])[0] / 255 * 8 : 0 });
     }

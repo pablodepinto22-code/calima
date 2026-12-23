@@ -1,6 +1,8 @@
 // Los circuitos de CALIMA. Todos son inventados. Se corren con el interior a la izquierda.
 // puntos: x, altura, z, ancho y zona desde ese punto (metros; x este, z sur).
 // cebras, vallas [metro, lado], muelle [desde, hasta], gruas, faro y bajada se miden desde el origen del trazado.
+// atajos: metro de salida y de entrada, lado por el que nacen (y por el que vuelven, si es otro), ancho y firme.
+// derrumbes: estructuras que caen a la calzada al golpear uno de sus apoyos, y en qué metro están.
 // rasgos: cambios del relieve por zona sobre los de terreno.js.
 
 export const CIRCUITOS = {
@@ -8,6 +10,12 @@ export const CIRCUITOS = {
     nombre: 'Vuelta a la isla', texto: 'Puerto, cumbre y costa en una tarde de sol', ambiente: 'tarde', paisaje: 'pinar', vueltas: 2,
     cebras: [330, 760, 905, 1130], vallas: [[1480, 1], [2480, -1], [3560, -1], [4300, -1]], muelle: [330, 640], gruas: [390, 500, 600], faro: 5190, bajada: 3020,
     volcan: { x: 60, z: -2650, radio: 1700, alto: 690, humo: true },
+    derrumbes: [{ s: 1310, tipo: 'andamio' }, { s: 780, tipo: 'deposito' }, { s: 2160, tipo: 'troncos' }],
+    atajos: [
+      { nombre: 'Callejón de la Marea', de: 960, a: 1240, lado: 1, ancho: 10, firme: 'cemento' },
+      { nombre: 'Vereda del Pinar', de: 2300, a: 2700, lado: -1, ancho: 10, firme: 'tierra' },
+      { nombre: 'Barranco Hondo', de: 3600, a: 4140, lado: -1, ladoFin: 1, ancho: 10, firme: 'tierra' },
+    ],
     puntos: [
     [-430, 4, 318, 17, 'puerto'], [-200, 4, 322, 17, 'puerto'], [20, 4, 306, 17, 'puerto'],
     [220, 4, 300, 17, 'puerto'], [385, 5, 268, 16, 'ciudad'], [470, 8, 165, 16, 'ciudad'],
@@ -28,6 +36,11 @@ export const CIRCUITOS = {
     cebras: [170], vallas: [[980, 1], [2350, -1], [3900, 1]], faro: 640, bajada: 2900, caserio: 40,
     volcan: { x: -520, z: -2350, radio: 1500, alto: 520, humo: true },
     rasgos: { montana: { sube: 0, d0: 150, d1: 330, roca: .62, dentro: .8 }, lava: { sube: .1, d0: 170, d1: 340, roca: .34, dentro: .32 }, tunel: { sube: 14, d0: 220, d1: 420, roca: .5, dentro: .7 }, ciudad: { sube: 0, d0: 90, d1: 200, roca: .1, dentro: .3 } },
+    derrumbes: [{ s: 1500, tipo: 'tolva' }, { s: 4700, tipo: 'deposito' }],
+    atajos: [
+      { nombre: 'Camino del Picón', de: 2040, a: 2520, lado: -1, ladoFin: 1, ancho: 11, firme: 'tierra' },
+      { nombre: 'Paso de la Colada', de: 3060, a: 3660, lado: 1, ancho: 11, firme: 'tierra' },
+    ],
     puntos: [
       [-420, 8, 300, 17, 'ciudad'], [-200, 8, 318, 17, 'ciudad'], [20, 8, 330, 17, 'costa'], [240, 9, 322, 17, 'costa'], [460, 10, 290, 17, 'costa'], [680, 12, 262, 17, 'lava'],
       [880, 15, 205, 17, 'lava'], [1010, 20, 70, 17, 'lava'], [1000, 27, -110, 17, 'lava'], [860, 35, -225, 17, 'lava'], [680, 43, -215, 16, 'montana'], [540, 50, -130, 16, 'montana'],
@@ -40,6 +53,11 @@ export const CIRCUITOS = {
     nombre: 'Laurisilva', texto: 'Horquillas estrechas en un bosque mojado y con niebla', ambiente: 'bruma', paisaje: 'niebla', vueltas: 2,
     cebras: [], vallas: [[260, -1], [2700, 1]], bajada: 2420, caserio: 14,
     rasgos: { montana: { sube: 0, d0: 240, d1: 560, roca: 1.05, dentro: .75 }, puente: { fijo: 62, d0: 200, d1: 460, roca: .5, dentro: 0 }, ciudad: { sube: 0, d0: 160, d1: 420, roca: .2, dentro: .4 } },
+    derrumbes: [{ s: 600, tipo: 'troncos' }, { s: 2400, tipo: 'troncos' }],
+    atajos: [
+      { nombre: 'Atajo del Leñador', de: 1100, a: 1440, lado: 1, ancho: 9, firme: 'tierra' },
+      { nombre: 'Pista Vieja', de: 3660, a: 4080, lado: -1, ancho: 9, firme: 'tierra' },
+    ],
     puntos: [
       [-300, 92, 330, 15, 'montana'], [-130, 92, 345, 15, 'montana'], [50, 93, 325, 15, 'montana'], [230, 95, 335, 15, 'montana'], [395, 98, 290, 14, 'montana'], [440, 102, 165, 14, 'montana'],
       [350, 107, 85, 14, 'montana'], [215, 111, 95, 14, 'montana'], [115, 115, 30, 14, 'montana'], [170, 120, -70, 14, 'montana'], [300, 124, -75, 14, 'puente'], [430, 128, -95, 14, 'montana'],
@@ -52,6 +70,12 @@ export const CIRCUITOS = {
     nombre: 'Puerto de noche', texto: 'Avenidas, muelle y túnel bajo las farolas', ambiente: 'noche', paisaje: 'pinar', vueltas: 3,
     cebras: [180, 520, 1060, 1500, 1980, 2760, 3120, 3480], vallas: [[640, 1], [1240, -1], [1830, 1], [2900, -1]], muelle: [80, 420], gruas: [120, 230, 340], faro: 4080, bajada: 2660, caserio: 60, lejos: 5000, centro: [0, 9999],
     rasgos: { tunel: { sube: 20, d0: 160, d1: 380, roca: .6, dentro: .9 }, ciudad: { sube: 0, d0: 190, d1: 420, roca: .02, dentro: .15 } },
+    derrumbes: [{ s: 480, tipo: 'contenedores' }, { s: 1950, tipo: 'deposito' }, { s: 2700, tipo: 'andamio' }],
+    atajos: [
+      { nombre: 'Calle de las Redes', de: 880, a: 1300, lado: -1, ancho: 10, firme: 'cemento' },
+      { nombre: 'Patio de Almacenes', de: 1700, a: 2100, lado: -1, ancho: 10, firme: 'cemento' },
+      { nombre: 'Bajada del Farero', de: 3180, a: 3660, lado: -1, ancho: 10, firme: 'cemento' },
+    ],
     puntos: [
       [-420, 4, 300, 19, 'puerto'], [-180, 4, 300, 19, 'puerto'], [60, 4, 300, 19, 'puerto'], [300, 4, 300, 19, 'puerto'], [500, 4, 296, 19, 'puerto'], [575, 5, 235, 18, 'ciudad'],
       [580, 7, 110, 18, 'ciudad'], [545, 9, 45, 18, 'ciudad'], [420, 10, 30, 18, 'ciudad'], [355, 11, -30, 18, 'ciudad'], [360, 13, -160, 18, 'ciudad'], [425, 15, -215, 18, 'ciudad'],

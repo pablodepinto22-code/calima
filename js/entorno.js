@@ -2,8 +2,9 @@
 import { BufferAttribute, BufferGeometry, DataTexture, DoubleSide, LinearFilter, Mesh, PlaneGeometry, RedFormat, ShaderMaterial, SphereGeometry, Vector4 } from './three.min.js';
 import { GLSL_CIELO, GLSL_FOTO, material, uniformes } from './materiales.js';
 import { Malla } from './malla.js';
+import { localizar } from './trazado.js';
 import { azar, cresta, fbm, suave } from './ruido.js';
-import { extruir, FAROLAS, punto, zonaEn } from './carretera.js';
+import { extruir, FAROLAS, libreDe, punto, zonaEn } from './carretera.js';
 import { ROTULOS, texturaRotulos, texturaVallas, VALLAS } from './texturas.js';
 
 const por = (c, k) => [c[0] * k, c[1] * k, c[2] * k, c[3] || 0];
@@ -15,21 +16,28 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
   const sectores = Array.from({ length: NS }, () => Object.fromEntries(CAPAS.map(k => [k, new Malla()])));
   const sec = i => sectores[Math.floor((((i % t.n) + t.n) % t.n) / t.n * NS)];
   const cada = (metros, fn) => { const p = Math.round(metros / t.paso); for (let i = 0, k = 0; i < t.n - p * .5; i += p, k++) fn(i, k); };
-  const rumbo = i => { const k = ((i % t.n) + t.n) % t.n; return Math.atan2(t.tx[k], t.tz[k]); };
+  const rumbo = (i, v = t) => { const k = libreDe(v, i); return Math.atan2(v.tx[k], v.tz[k]); };
+  const secDe = (v, i) => v === t ? sec(i) : sec(Math.round(v.sm[libreDe(v, i)] / t.paso)); // un atajo reparte sus piezas entre los sectores de la pista
+  const enAtajo = (P, margen) => !!t.junto(P[0], P[2], margen);
+  // Tramos de borde sin desvíos entre dos índices
+  const cerrados = (v, lado, a, b, que = 'barrera') => { const O = v.abierto[que][lado], sal = []; let ini = -1; for (let i = a; i <= b; i++) { const abre = O[libreDe(v, i)]; if (!abre && ini < 0) ini = i; if ((abre || i === b) && ini >= 0) { const f = abre ? i - 1 : i; if (f > ini) sal.push([ini, f]); ini = -1; } } return sal; };
   const huella = []; // discos ocupados
   const cabe = (x, z, rad, margen = 2.5) => {
     for (const j of t.cercanos(x, z, rad + 22)) if (Math.hypot(t.x[j] - x, t.z[j] - z) < rad + t.ancho[j] / 2 + margen) return false;
+    if (t.junto(x, z, rad + Math.min(margen, 1.6))) return false;
     for (const h of huella) if (Math.hypot(h[0] - x, h[1] - z) < rad + h[2]) return false;
     return true;
   };
 
+  const lz = {}, enPista = P => { localizar(t, P[0], P[2], -1, lz); return Math.abs(lz.d) < t.ancho[lz.i] / 2 + 1.1; };
+
   // --- Farolas y postes de la luz ---------------------------------------
-  function farola(i, lado, { alto = 8.6, brazo = 3 } = {}) {
-    const w = t.ancho[((i % t.n) + t.n) % t.n] / 2, m = sec(i).gen, G = [.30, .32, .33, .7], a = rumbo(i);
-    const pie = punto(t, i, lado * (w + 1.5), -.3), cima = [pie[0], pie[1] + alto, pie[2]], ext = punto(t, i, lado * (w + 1.5 - brazo), 0); ext[1] = cima[1] + .55;
+  function farola(i, lado, { alto = 8.6, brazo = 3, v = t, fuerza = 1 } = {}) {
+    const w = v.ancho[libreDe(v, i)] / 2, m = secDe(v, i).gen, G = [.30, .32, .33, .7], a = rumbo(i, v);
+    const pie = punto(v, i, lado * (w + 1.5), -.3), cima = [pie[0], pie[1] + alto, pie[2]], ext = punto(v, i, lado * (w + 1.5 - brazo), 0); if (v === t && enAtajo(pie, .8)) return; ext[1] = cima[1] + .55;
     m.tubo(pie, [pie[0], pie[1] + 1.2, pie[2]], .16, .15, 8, G); m.tubo(pie, cima, .11, .075, 8, G); m.tubo(cima, ext, .06, .045, 6, G);
     m.caja(ext[0], ext[1] - .1, ext[2], .8, .13, .34, a, G, { base: true });
-    if (noche) { m.caja(ext[0], ext[1] - .15, ext[2], .62, .05, .28, a, [0, 0, 0], { emi: [15 * noche, 10 * noche, 5.4 * noche], base: true }); luces.poner(ext[0], ext[1] - .2, ext[2], 620 * noche, 410 * noche, 220 * noche, { alcance: 46 }); lamparas.push([ext[0], ext[1] - .2, ext[2]]); }
+    if (noche) { m.caja(ext[0], ext[1] - .15, ext[2], .62, .05, .28, a, [0, 0, 0], { emi: [15 * noche, 10 * noche, 5.4 * noche], base: true }); luces.poner(ext[0], ext[1] - .2, ext[2], 620 * noche * fuerza, 410 * noche * fuerza, 220 * noche * fuerza, { alcance: 46 }); lamparas.push([ext[0], ext[1] - .2, ext[2]]); }
   }
   cada(FAROLAS, (i, k) => {
     const z = zonaEn(t, i), lado = k % 2 ? 1 : -1;
@@ -39,7 +47,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
   cada(44, i => { // tendido de madera por el monte
     const z = zonaEn(t, i), w = t.ancho[i] / 2;
     if (z !== 'montana' && z !== 'costa') { ultimo = null; return; }
-    const P = punto(t, i, -(w + 5.5)); P[1] = suelo.altura(P[0], P[2]) - .3; const m = sec(i).gen, a = rumbo(i), C = [P[0], P[1] + 8.4, P[2]], M = [.20, .145, .10];
+    const P = punto(t, i, -(w + 5.5)); if (enAtajo(P, 1)) return; P[1] = suelo.altura(P[0], P[2]) - .3; const m = sec(i).gen, a = rumbo(i), C = [P[0], P[1] + 8.4, P[2]], M = [.20, .145, .10];
     m.tubo(P, C, .15, .11, 7, M); m.caja(C[0], C[1] - .7, C[2], 1.7, .12, .12, a, M, { base: true });
     const pu = [-.75, 0, .75].map(d => [C[0] + Math.cos(a) * d, C[1] - .42, C[2] - Math.sin(a) * d]);
     for (const p of pu) m.tubo([p[0], p[1] - .16, p[2]], p, .045, .06, 5, [.55, .57, .55]);
@@ -51,10 +59,11 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
   const tramos = [];
   for (let i = 0, ini = 0; i <= t.n; i++) if (i === t.n || t.zona[i] !== t.zona[ini]) { tramos.push([ini, i, zonaEn(t, ini)]); ini = i; }
   const jersey = [[.02, 0], [.06, .28], [.24, .5], [.28, .86], [.48, .86], [.52, 0]];
-  for (const [a, b, z] of tramos) for (const lado of [-1, 1]) for (let q = a; q < b; q += 60) {
-    const f = Math.min(b, q + 60), S = sec(q), m = S.gen;
+  const JERSEY = (i, k) => k === 2 && Math.floor(i * t.paso / 6) % 2 ? CORAL : k < 2 ? por(HORMIGON, .82) : HORMIGON;
+  for (const [a, b, z] of tramos) for (const lado of [-1, 1]) for (let q0 = a; q0 < b; q0 += 60) if (z === 'puerto' || z === 'ciudad') for (const [q, f] of cerrados(t, lado, q0, Math.min(b, q0 + 60))) extruir(sec(q0).gen, t, q, f, lado, jersey, JERSEY);
+  for (const [a, b, z] of tramos) for (const lado of [-1, 1]) for (let q0 = a; q0 < b; q0 += 60) for (const [q, f] of cerrados(t, lado, q0, Math.min(b, q0 + 60), z === 'puerto' || z === 'ciudad' ? 'acera' : 'barrera')) {
+    const S = sec(q0), m = S.gen;
     if (z === 'puerto' || z === 'ciudad') {
-      extruir(m, t, q, f, lado, jersey, (i, k) => k === 2 && Math.floor(i * t.paso / 6) % 2 ? CORAL : k < 2 ? por(HORMIGON, .82) : HORMIGON);
       extruir(S.ace, t, q, f, lado, [[.5, .13], [z === 'puerto' && lado > 0 ? 12.6 : 7.6, .16]], [1, 1, 1]);
       if (z === 'puerto' && lado > 0) { extruir(m, t, q, f, lado, [[12.6, .16], [12.6, .34], [13.5, .34], [13.5, -5]], por(HORMIGON, 1.1)); extruir(m, t, q, f, -lado, [[-t.ancho[q] - 13.5, .34], [-t.ancho[q] - 13.5, -5]], por(HORMIGON, .8)); }
       else extruir(m, t, q, f, lado, [[7.6, .16], [7.6, -.5]], HORMIGON);
@@ -71,7 +80,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
   cada(4, (i, k) => {
     const z = zonaEn(t, i);
     for (const lado of [-1, 1]) {
-      const w = t.ancho[i] / 2, m = sec(i).gen;
+      if (t.abierto.barrera[lado][i]) continue; const w = t.ancho[i] / 2, m = sec(i).gen;
       if (z === 'montana' || z === 'costa') m.caja(...punto(t, i, lado * (w + .2), -.4), .11, 1.14, .13, rumbo(i), por(ACERO, .7));
       if (z === 'lava') m.caja(...punto(t, i, lado * (w + .34), .3), .42, .52, .62, rumbo(i) + Math.sin(i) * .1, [.74, .72, .67]);
       if (z === 'puente') m.caja(...punto(t, i, lado * (w + .2), .7), .08, .62, .1, rumbo(i), ACERO);
@@ -82,12 +91,36 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
   // Paneles de curva: verde azulado si es rápida, coral si hay que frenar
   cada(11, i => {
     const c = t.curva[i], z = zonaEn(t, i); if (Math.abs(c) < 1 / 175 || z === 'tunel') return;
-    const lado = c > 0 ? -1 : 1, col = Math.abs(c) > 1 / 95 ? CORAL : VERDE, m = sec(i).gen, w = t.ancho[i] / 2, a = rumbo(i), P = punto(t, i, lado * (w + .85), 1.0), g = a + lado * -.35;
+    const lado = c > 0 ? -1 : 1, col = Math.abs(c) > 1 / 95 ? CORAL : VERDE, m = sec(i).gen, w = t.ancho[i] / 2, a = rumbo(i), P = punto(t, i, lado * (w + .85), 1.0), g = a + lado * -.35; if (enAtajo(P, 1.2)) return;
     m.caja(P[0], P[1] - .1, P[2], 1.5, 1.15, .05, g, BLANCO, { base: true });
     for (const o of [-.5, .5]) { const q = [P[0] + Math.cos(g) * o, 0, P[2] - Math.sin(g) * o]; m.tubo([q[0], P[1] - 1.8, q[2]], [q[0], P[1] + .8, q[2]], .035, .035, 6, ACERO); }
     const cp = Math.cos(g), sp = Math.sin(g), dir = c > 0 ? -1 : 1, en = (u, v) => [P[0] + cp * u - sp * .034, P[1] + v, P[2] - sp * u - cp * .034];
     for (const o of [-.42, .02]) for (const [v0, v1, u0, u1] of [[.02, .47, 0, .34], [.47, .92, .34, 0]]) { const x0 = o + u0, x1 = o + u1, gr = .24, pts = [en(dir * x0, v0), en(dir * (x0 + gr), v0), en(dir * (x1 + gr), v1), en(dir * x1, v1)]; m.cara(...(dir > 0 ? pts.reverse() : pts), col); }
   });
+
+  // --- Atajos: barreras propias, remates en las bocas y flecha de aviso ---
+  const MADERA = [.30, .20, .12], AMBAR = [.86, .47, .05];
+  for (const A of t.atajos) {
+    const urbano = !A.tierra, lava = F.paisaje === 'malpais';
+    for (const lado of [-1, 1]) for (const [q, f] of cerrados(A, lado, 0, A.n - 1)) {
+      const m = secDe(A, q).gen;
+      if (urbano) { extruir(m, A, q, f, lado, [[.05, -.3], [.05, 1.15], [.32, 1.15], [.32, -.3]], por(HORMIGON, .9), { paso: 2 }); extruir(m, A, q, f, lado, [[.03, .84], [.03, .98]], AMBAR, { paso: 2 }); }
+      else if (lava) extruir(m, A, q, f, lado, [[.10, -.4], [.14, .62], [.30, .72], [.58, .62], [.70, -.4]], i => por([.085, .074, .070], .8 + .5 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * .53))), { paso: 1 });
+      else for (let i = q; i <= f; i += 1) { // talanquera de troncos
+        const P = punto(A, i, lado * (A.ancho[i] / 2 + .25), -.5), k = .75 + .4 * Math.abs(Math.sin(i * 3.1)); if (i % 2 === q % 2 || i === f) m.tubo(P, [P[0], P[1] + 1.62, P[2]], .11, .10, 7, por(MADERA, k));
+        if (i < f) for (const h of [.42, .92]) m.tubo(punto(A, i, lado * (A.ancho[i] / 2 + .22), h), punto(A, i + 1, lado * (A.ancho[i + 1] / 2 + .22), h), .075, .075, 6, por(MADERA, k * 1.15));
+      }
+      for (const i of [q, f]) { const P = punto(A, i, lado * (A.ancho[i] / 2 + .3), -.4); if (i > 3 && i < A.n - 4) { m.caja(...P, .62, 1.75, .62, rumbo(i, A), urbano ? AMBAR : lava ? [.70, .68, .63] : por(MADERA, 1.2)); } }
+    }
+    for (const lado of [-1, 1]) for (const [q, f] of cerrados(t, lado, 0, t.n - 1)) for (const [i, d] of [[q, -1], [f, 1]]) if (i > 1 && i < t.n - 2) { const P = punto(t, i, lado * (t.ancho[i] / 2 + .3), -.3); if (enAtajo(P, 5)) sec(i).gen.caja(...P, .7, 1.55, .7, rumbo(i), AMBAR); }
+    // Flecha luminosa donde se separan las dos vías
+    let k = A.entra; const l = A.lado; while (k < A.sale && enPista(punto(A, k, -l * (A.ancho[0] / 2 + 1.4)))) k++;
+    const P = punto(A, k, -l * (A.ancho[0] / 2 + 1.3), 0), a = rumbo(Math.max(0, k - 14), A) + Math.PI, m = secDe(A, k).gen, c = Math.cos(a), s = Math.sin(a), en = (u, v, w = .07) => [P[0] + c * u + s * w, P[1] + v, P[2] - s * u + c * w], di = l > 0 ? -1 : 1;
+    for (const u of [-.8, .8]) { const p = en(u, 0, -.05); m.tubo([p[0], p[1] - .6, p[2]], [p[0], p[1] + 2.9, p[2]], .055, .055, 7, ACERO); }
+    m.caja(P[0], P[1] + 1.2, P[2], 2.3, 1.7, .1, a, [.035, .036, .04], { base: true });
+    for (const o of [-.75, -.05]) for (const [v0, v1, u0, u1] of [[1.4, 2.05, 0, .5], [2.05, 2.7, .5, 0]]) { const p = [en(di * (o + u0), v0), en(di * (o + u0 + .34), v0), en(di * (o + u1 + .34), v1), en(di * (o + u1), v1)]; m.cara(...(di > 0 ? p : p.reverse()), AMBAR, { emi: [2.6, 1.25, .12] }); }
+    if (noche && urbano) for (let i = Math.round(14 / A.paso), n = 0; i < A.n - 6; i += Math.round(30 / A.paso), n++) if (i > A.entra - 6 && i < A.sale + 6) farola(i, n % 2 ? 1 : -1, { alto: 6.4, brazo: 2.2, v: A, fuerza: .42 });
+  }
 
   // --- Pueblo y puerto ---------------------------------------------------
   const PINTURA = blanco ? [[.80, .79, .76], [.84, .82, .78], [.78, .76, .71], [.82, .78, .70]] : [[.80, .74, .62], [.74, .42, .24], [.80, .60, .27], [.42, .56, .60], [.74, .46, .38], [.82, .80, .75], [.55, .62, .48], [.68, .28, .18], [.85, .78, .66]];
@@ -147,6 +180,10 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
     if (r() < .75) enFila(i, -1, 76 + r() * 26, 4 + Math.floor(r() * (centro ? 9 : 5)), r() < .35 ? 2 : 1);
     if (z === 'ciudad') { enFila(i, 1, 14 + r() * 2.5, 2 + Math.floor(r() * 3), bajos()); if (r() < .7) enFila(i, 1, 42 + r() * 14, 2 + Math.floor(r() * 4), Math.floor(r() * 2)); }
   });
+  for (const A of t.atajos) if (!A.tierra) for (let i = A.entra; i < A.sale; i += Math.round(15 / A.paso)) for (const lado of [-1, 1]) {
+    const nx = 3 + Math.floor(r() * 2), nz = 3, P = punto(A, i, lado * (A.ancho[i] / 2 + 1.2 + nz * VANO / 2 + r() * 1.5)); if (!cabe(P[0], P[2], nz * VANO * .5 - 1.2, 1)) continue;
+    edificio(Math.round(A.sm[i] / t.paso) % t.n, P[0], P[2], rumbo(i, A) + (lado > 0 ? -Math.PI / 2 : Math.PI / 2), nx, nz, 2 + Math.floor(r() * 3), Math.floor(r() * 2), { base: A.y[i] + .1 });
+  }
   for (let k = 0; k < (F.caserio ?? 170); k++) { // caserío disperso en las laderas
     const i = Math.floor(r() * t.n), z = zonaEn(t, i); if (z === 'puerto' || z === 'ciudad') continue;
     const P = punto(t, i, -(50 + r() * 250)), h = suelo.altura(P[0], P[2]); if (h < 3 || !cabe(P[0], P[2], 9)) continue;
@@ -180,7 +217,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
 
   // Palmeras en el paseo y la costa
   function palmera(i, lado, sep) {
-    const S = sec(i), P = punto(t, i, lado * (t.ancho[i] / 2 + sep)), y0 = suelo.altura(P[0], P[2]) - .3, alto = 6.5 + r() * 3.5, ix = (r() - .5) * 1.8, iz = (r() - .5) * 1.8; if (y0 < .3) return; let q = [P[0], y0, P[2]];
+    const S = sec(i), P = punto(t, i, lado * (t.ancho[i] / 2 + sep)), y0 = suelo.altura(P[0], P[2]) - .3, alto = 6.5 + r() * 3.5, ix = (r() - .5) * 1.8, iz = (r() - .5) * 1.8; if (y0 < .3 || enAtajo(P, 1)) return; let q = [P[0], y0, P[2]];
     for (let k = 1; k <= 4; k++) { const f = k / 4, p = [P[0] + ix * f * f, y0 + alto * f, P[2] + iz * f * f]; S.tro.tubo(q, p, .27 - f * .06, .23 - f * .06, 9, [1, 1, 1]); q = p; }
     for (let v = 1; v < S.tro.uv.length; v += 2) S.tro.uv[v] = (S.tro.p[(v - 1) / 2 * 3 + 1] - y0) / 1.7;
     for (let k = 0; k < 17; k++) {
@@ -202,7 +239,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
   // Salinas en la costa
   const agua = new Malla();
   for (const [a, b, z] of tramos) if (z === 'costa') for (let i = a + 60; i < b - 50; i += 11) for (let f = 0; f < 4; f++) {
-    const d = t.ancho[i] / 2 + 16 + f * 17, q = punto(t, i, d), m = sec(i).gen, g = rumbo(i), y = Math.max(.6, suelo.altura(q[0], q[2])) + .25; if (t.y[i] > 13) continue;
+    const d = t.ancho[i] / 2 + 16 + f * 17, q = punto(t, i, d), m = sec(i).gen, g = rumbo(i), y = Math.max(.6, suelo.altura(q[0], q[2])) + .25; if (t.y[i] > 13 || enAtajo(q, 14)) continue;
     m.caja(q[0], y - 3, q[2], 16.6, 3.1, 21.6, g, [.55, .49, .44]); agua.caja(q[0], y - 2, q[2], 14.6, 2.16, 19.6, g, [1, .8, .8]); huella.push([q[0], q[2], 12]);
     if (r() < .5) for (let k = 0; k < 3; k++) { const e = punto(t, i + Math.round((r() - .5) * 8), d + 7.9); m.tubo([e[0], y, e[2]], [e[0], y + 1, e[2]], .9, .05, 9, [.88, .87, .86]); }
   }

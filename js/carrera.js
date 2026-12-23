@@ -1,5 +1,6 @@
 // Reglas de la carrera: parrilla, salida, vueltas, posiciones, derrape y llegada. Sin gráficos.
 import { avanzarCoche, chocar, crearCoche, recolocar } from './fisica.js';
+import { crearDestrozos } from './destruccion.js';
 import { crearPiloto, decidir } from './piloto.js';
 import { crearTrazada, nombreZona } from './trazado.js';
 
@@ -52,7 +53,8 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
     vueltas: M.vueltas, sucesos: [], contramano: 0, orden: coches.slice(),
     derrape: { total: 0, cadena: 0, mult: 1, activo: false, pausa: 0, mejor: 0, tiempo: 0 },
   };
-  e.meta = M.vueltas * L;
+  e.meta = M.vueltas * L; e.destrozos = crearDestrozos(t, linea);
+  for (const p of pilotos) if (p) p.grandes = e.destrozos.grandes;
   const suceso = (tipo, datos) => e.sucesos.push({ tipo, ...datos });
 
   // Devuelve un coche a la pista, en la trazada o en el hueco libre más cercano a ella
@@ -111,7 +113,8 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
         if (ds > 4 && ds < 26 && Math.abs(o.d - c.d) < 1.8 && c.vel > 30) reb = 1;
       }
       c.rebufo += (reb - c.rebufo) * Math.min(1, 3 * dt);
-      avanzarCoche(c, m, dt, t, bloqueado);
+      const antesVia = c.via; avanzarCoche(c, m, dt, t, bloqueado);
+      if (c.via && c.via !== antesVia) suceso('atajo', { coche: c, atajo: c.via });
       if (!bloqueado) c.nitro = Math.min(1, c.nitro + dt * (.014 + (c.esJugador ? 0 : .012) + c.rebufo * .05));
       if (c.golpe > 1.2) suceso('muro', { coche: c, fuerza: c.golpe, lado: c.golpeLado });
       if (c.aterriza > 2) suceso('aterriza', { coche: c, fuerza: c.aterriza });
@@ -120,6 +123,8 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
       const f = chocar(coches[a], coches[b]);
       if (f > 1) suceso('choque', { a: coches[a], b: coches[b], fuerza: f });
     }
+
+    if (!bloqueado) e.destrozos.paso(coches, dt, suceso);
 
     for (const c of coches) {
       let ds = c.s - c.sPrev;
@@ -149,7 +154,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
     });
     if (e.estado === 'carrera') {
       puntuarDerrape(dt);
-      const avance = jugador.vx * t.tx[jugador.i] + jugador.vz * t.tz[jugador.i];
+      const v = jugador.via || t, i = jugador.via ? jugador.iv : jugador.i, avance = jugador.vx * v.tx[i] + jugador.vz * v.tz[i];
       e.contramano = avance < -4 ? e.contramano + dt : 0;
     }
   }
@@ -164,7 +169,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
     e.alfa = e.resto / PASO;
   };
   e.reponer = () => reponer(jugador);
-  e.zona = () => nombreZona(t, jugador.s);
+  e.zona = () => jugador.via ? nombreZona(jugador.via, jugador.sv) : nombreZona(t, jugador.s);
   coches.forEach(fijar);
   return e;
 }

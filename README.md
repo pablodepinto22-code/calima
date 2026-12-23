@@ -1,6 +1,6 @@
 # CALIMA
 
-Juego original de carreras por islas volcánicas, para móvil y navegador: cuatro circuitos, ocho coches y tres modos. HTML, CSS y ES Modules con Three.js, sin proceso de build. La aplicación de Android lleva dentro los mismos archivos.
+Juego original de carreras por islas volcánicas, para móvil y navegador: cuatro circuitos con atajos y objetos que se rompen, ocho coches y tres modos. HTML, CSS y ES Modules con Three.js, sin proceso de build. La aplicación de Android lleva dentro los mismos archivos.
 
 ```
 npm start      # http://localhost:8080
@@ -10,8 +10,9 @@ npm run lint && npm test
 ## Estructura
 
 - **Lógica, sin gráficos** (se prueba con Node):
-  - `js/circuitos.js`: ficha de cada circuito (`CIRCUITOS`): puntos, vueltas, ambiente, paisaje y marcas. Se corren con el interior a la izquierda.
+  - `js/circuitos.js`: ficha de cada circuito (`CIRCUITOS`): puntos, vueltas, ambiente, paisaje, marcas, atajos (`atajos`) y estructuras que se derrumban (`derrumbes`). Se corren con el interior a la izquierda.
   - `js/trazado.js`: calzada a partir de la ficha, consultas geométricas y trazada ideal.
+  - `js/destruccion.js`: objetos que se rompen (`PIEZAS`, `CONJUNTOS`) y estructuras grandes (`DERRUMBES`): reparto, golpes y caída.
   - `js/fisica.js`: conducción, derrape, nitro, muros y choques. Incluye las fichas de los coches.
   - `js/piloto.js`: rivales. Conducen con los mismos mandos y la misma física que el jugador.
   - `js/carrera.js`: modos, salida, vueltas, posiciones y puntuación de derrape.
@@ -20,7 +21,9 @@ npm run lint && npm test
   - `js/ambientes.js`: hora y tiempo (`AMBIENTES`): tarde, ocaso, bruma y noche.
   - `js/recursos.js`: carga lo común, el paisaje de cada circuito y los coches cuando hacen falta.
   - `js/terreno.js`, `js/carretera.js`, `js/entorno.js`, `js/vegetacion.js`, `js/rocas.js`: relieve, calzada, pueblo, puerto, túnel, puente, mar, cielo, volcán, árboles y peñascos. Se colocan por código con semilla fija.
-  - `js/coche-malla.js`: carrocerías y pinturas (`PINTURAS`).
+  - `js/coche-malla.js`: carrocerías, pinturas (`PINTURAS`) y luz bajo el chasis (`NEON`).
+  - `js/vinilos.js`, `js/llantas.js`: vinilos (`VINILO`) y llantas, dibujados por código.
+  - `js/destrozos-malla.js`: aspecto de los objetos, por lotes alrededor de la cámara.
   - `js/materiales.js`, `js/sol.js`, `js/luces.js`, `js/texturas.js`: cielo, calima, materiales, sombra lejana y lámparas horneadas por vértice, rótulos.
   - `js/posproceso.js`: resplandor, desenfoque de movimiento y tono.
   - `js/efectos.js`, `js/camara.js`: humo, huellas, chispas, polvo y cámaras.
@@ -53,7 +56,7 @@ La versión `debug` sirve para probar. Para publicarla hace falta `assembleRelea
 
 ## Recursos
 
-Lo que hay en `recursos/` ya está preparado; `scripts/recursos/` guarda cómo se hizo a partir de los originales. Los coches de diseño propio se dibujan en `modelos.mjs`, se construyen con `carrocero.mjs` y se generan con `node propios.mjs <carpeta>`. Autores y licencias en [`CREDITOS.md`](./CREDITOS.md).
+Lo que hay en `recursos/` ya está preparado; `scripts/recursos/` guarda cómo se hizo a partir de los originales. Los coches se dibujan en `modelos.mjs`, se construyen con `carrocero.mjs` y se generan con `node propios.mjs <carpeta>`. Autores y licencias en [`CREDITOS.md`](./CREDITOS.md).
 
 ## Estado
 
@@ -61,5 +64,6 @@ Lo que hay en `recursos/` ya está preparado; `scripts/recursos/` guarda cómo s
 - [x] Luz de día, materiales fotográficos, mandos táctiles y aplicación de Android.
 - [x] Cuatro circuitos, ocho coches, árboles y rocas escaneados, ajustes del joystick.
 - [x] Cuatro carrocerías de diseño propio, salida ordenada y menú con todos los coches a la vista.
+- [x] Ocho carrocerías propias con vinilos y llantas, atajos y escenario que se rompe.
 - [ ] Fase 2: interfaz definitiva, garaje y personalización.
 - [ ] Fase 3: historia, personajes y música.

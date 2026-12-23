@@ -46,7 +46,7 @@ const cargando = si => { $('#carga').hidden = !si; $('#opciones').hidden = si; $
 // Levanta el circuito elegido si no es el que ya está en pantalla
 async function prepararCircuito() {
   const c = trazado(op.circuito); if (c.t === t) return;
-  avance(.02, c.t.ficha.nombre); await new Promise(r => setTimeout(r, 30)); c.linea ||= crearTrazada(c.t); await escena.montar(c.t, avance); t = c.t; linea = c.linea;
+  avance(.02, c.t.ficha.nombre); await new Promise(r => setTimeout(r, 30)); c.linea ||= crearTrazada(c.t); await escena.montar(c.t, avance, c.linea); t = c.t; linea = c.linea;
 }
 let turno = 0;
 async function verCoche() { const n = ++turno; await escena.traerCoches([op.coche]); if (n === turno && estado === 'menu') posar(); }
@@ -88,12 +88,14 @@ function abrir(titulo, cuerpo, conSeguir, conAjustes = conSeguir) { $('#ajustes'
 function pausar() { estado = 'pausa'; entrada.activa = false; abrir('Pausa', [], true); }
 function seguir() { cerrar(); estado = 'juego'; entrada.activa = true; escena.pos.olvidar(); }
 const nodo = (et, txt, clase) => { const n = document.createElement(et); if (txt !== undefined) n.textContent = txt; if (clase) n.className = clase; return n; };
+let ultimoRoce = 0;
+const roto = () => { const { cuenta: n, caidas: d } = carrera.destrozos; return `Destrozos: ${n}${d ? `, y ${d === 1 ? 'una estructura' : d + ' estructuras'} al suelo` : ''}.`; };
 function resultado() {
   const c = carrera.jugador, D = carrera.derrape;
-  if (carrera.modo === 'derrape') return abrir('Abajo', [nodo('b', miles(D.total), 'grande'), nodo('p', `puntos en ${tiempo(c.tiempoFin)}. Mejor derrape: ${miles(D.mejor)}.`)], false);
+  if (carrera.modo === 'derrape') return abrir('Abajo', [nodo('b', miles(D.total), 'grande'), nodo('p', `puntos en ${tiempo(c.tiempoFin)}. Mejor derrape: ${miles(D.mejor)}.`), nodo('p', roto())], false);
   const ol = nodo('ol');
   carrera.orden.forEach((o, i) => { const li = nodo('li', undefined, o.esJugador ? 'yo' : ''); li.append(nodo('b', i + 1), nodo('span', o.nombre), nodo('span', o.tiempoFin ? tiempo(o.tiempoFin) : 'en pista')); ol.append(li); });
-  abrir(c.puesto === 1 ? 'Primero' : `Puesto ${c.puesto}`, [ol, nodo('p', `Mejor vuelta: ${tiempo(c.mejorVuelta)}`)], false);
+  abrir(c.puesto === 1 ? 'Primero' : `Puesto ${c.puesto}`, [ol, nodo('p', `Mejor vuelta: ${tiempo(c.mejorVuelta)}. ${roto()}`)], false);
 }
 panel.addEventListener('cancel', e => { e.preventDefault(); if (estado === 'pausa') seguir(); else if (estado === 'menu') cerrar(); });
 $('#panelListo').onclick = cerrar; $('#botonAjustes').onclick = () => abrir('Ajustes', [], false, true);
@@ -110,6 +112,10 @@ function atender(x) {
   if (x.tipo === 'muro' && x.coche.esJugador && x.fuerza > 2) { sonido.golpe(x.fuerza / 14); vibrar(Math.min(90, 14 + x.fuerza * 6)); }
   if (x.tipo === 'choque' && (x.a.esJugador || x.b.esJugador)) { sonido.golpe(x.fuerza / 12, 130); vibrar(30); }
   if (x.tipo === 'aterriza' && x.coche.esJugador) sonido.golpe(x.fuerza / 12, 70);
+  if (x.tipo === 'rompe' && x.coche.esJugador) { sonido.romper(x.clase, Math.min(1, .25 + x.fuerza / 55)); vibrar(Math.min(60, 10 + x.piezas * 4)); }
+  if (x.tipo === 'roza' && carrera.tiempo - ultimoRoce > .12) { ultimoRoce = carrera.tiempo; sonido.romper(x.clase, Math.min(.7, x.fuerza / 40)); }
+  if (x.tipo === 'derrumbe') { const c = carrera.jugador, d = Math.hypot(x.x - c.x, x.z - c.z); if (d < 150) sonido.derrumbe(1 / (1 + d * .02)); if (x.coche.esJugador) { marcador.avisar(`${x.nombre} al suelo`, '', 2000); vibrar([60, 40, 120]); } }
+  if (x.tipo === 'atajo' && x.coche.esJugador) marcador.avisar(x.atajo.nombre, '', 1800);
   if (x.tipo === 'fin') { finEn = 2.4; sonido.pitido(660, .9, .25); }
 }
 

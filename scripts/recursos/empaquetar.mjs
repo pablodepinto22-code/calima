@@ -1,4 +1,4 @@
-// Reducción de mallas y formato .bin de los coches, común a coches.mjs y propios.mjs.
+// Reducción de mallas y formato .bin de los coches, común a rueda.mjs y propios.mjs.
 import { writeFileSync } from 'node:fs';
 import { MeshoptSimplifier as S } from 'meshoptimizer';
 await S.ready;

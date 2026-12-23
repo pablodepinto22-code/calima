@@ -23,6 +23,7 @@ export function crearCoche(idModelo, t, s, d) {
     modelo: m, ...sal, vx: 0, vy: 0, vz: 0, giroVel: 0, vF: 0, vL: 0, vel: 0, angulo: 0,
     derrapando: false, enSuelo: true, nitro: .5, usandoNitro: false, marcha: 1, rpm: 1000, corte: 0,
     aLong: 0, aLat: 0, volante: 0, gas: 0, freno: 0, mano: false, rebufo: 0, golpe: 0, golpeLado: 0, roce: 0, aterriza: 0,
+    via: null, sv: 0, dv: 0, iv: 0, // atajo por el que va, y su posición dentro de él
   };
 }
 
@@ -33,14 +34,34 @@ function localizarInicial(t, s, d) {
 }
 
 export function recolocar(c, t, s = c.s, d = 0) {
-  Object.assign(c, localizarInicial(t, s, d), { vx: 0, vy: 0, vz: 0, giroVel: 0, vF: 0, vL: 0, vel: 0, derrapando: false, angulo: 0 });
+  Object.assign(c, localizarInicial(t, s, d), { vx: 0, vy: 0, vz: 0, giroVel: 0, vF: 0, vL: 0, vel: 0, derrapando: false, angulo: 0, via: null });
 }
 
-const loc = {};
+const loc = {}, aux = {};
+
+// Un coche puede ir por la pista o por un atajo: vale cualquier punto que caiga dentro de uno de los dos.
+// Deja en `loc` la posición en la vía que ocupa y devuelve esa vía.
+function ubicar(c, t) {
+  const limite = (v, i) => v.ancho[i] / 2 - ANCHO_COCHE;
+  localizar(t, c.x, c.z, c.i, loc);
+  if (Math.abs(loc.d) <= limite(t, loc.i)) { c.via = null; return t; }
+  if (c.via) {
+    const a = c.via; localizar(a, c.x, c.z, c.iv, aux);
+    if (aux.i > 0 && aux.i < a.n - 1) { const fuera = Math.abs(aux.d) - limite(a, aux.i), pista = Math.abs(loc.d) - limite(t, loc.i); if (fuera <= 0 || aux.i > a.entra && aux.i < a.sale || fuera < pista) { Object.assign(loc, aux); return a; } }
+    c.via = null; return t;
+  }
+  for (const a of t.atajos) {
+    let ds = loc.s - a.de; if (ds < -t.largo / 2) ds += t.largo; else if (ds > t.largo / 2) ds -= t.largo;
+    if (ds < -10 || ds > a.sm[a.n - 1] - a.de + 10) continue;
+    localizar(a, c.x, c.z, -1, aux);
+    if (aux.i > 0 && aux.i < a.n - 1 && Math.abs(aux.d) <= limite(a, aux.i)) { c.via = a; Object.assign(loc, aux); return a; }
+  }
+  return t;
+}
 
 // mandos: gas 0..1, freno 0..1, giro -1..1 (derecha positivo), mano, nitro
 export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
-  const m = c.modelo;
+  const m = c.modelo, via = c.via || t, sVia = c.via ? c.sv : c.s, iVia = c.via ? c.iv : c.i, tierra = c.via && c.via.tierra ? 1 : 0;
   const gas = bloqueado ? 0 : acotar(mandos.gas || 0, 0, 1), freno = bloqueado ? 1 : acotar(mandos.freno || 0, 0, 1);
   const mano = !bloqueado && !!mandos.mano;
   c.gas = bloqueado ? acotar(mandos.gas || 0, 0, 1) : gas; c.freno = freno; c.mano = mano;
@@ -75,10 +96,10 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
     if (gas > 0 && vF <= -1) a += gas * m.frenada;
     if (mano && vF > 1) a -= 4.2;
     if (!gas && !freno && Math.abs(vF) > .1) a -= Math.sign(vF) * 1.5;
-    const pendiente = valor(t, 'pend', c.s) * (sen * valor(t, 'tx', c.s) + cos * valor(t, 'tz', c.s));
+    const pendiente = valor(via, 'pend', sVia) * (sen * valor(via, 'tx', sVia) + cos * valor(via, 'tz', sVia));
     a -= G * pendiente * .75;
   }
-  a -= resist * vF * Math.abs(vF);
+  a -= resist * vF * Math.abs(vF) * (1 + tierra * .35);
   vF += a * dt;
   if (bloqueado && Math.abs(vF) < .4) vF = 0;
   if (!gas && !freno && Math.abs(vF) < .05) vF = 0;
@@ -95,7 +116,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   }
 
   // Agarre lateral: el neumático anula la velocidad lateral hasta su límite.
-  const total = (m.agarre + Math.min(5, vF * vF * .0011)) * (c.enSuelo ? 1 : .04);
+  const total = (m.agarre + Math.min(5, vF * vF * .0011)) * (c.enSuelo ? 1 - tierra * .14 : .04);
   const agarre = c.derrapando ? total * (.74 + .52 * Math.min(Math.abs(ang), .8)) * m.derrape * (mano ? .82 : 1) : total * 1.12;
   // Cada fotograma el giro del morro convierte parte del avance en velocidad lateral; esto la corrige.
   const quita = acotar(-vL, -agarre * dt, agarre * dt);
@@ -121,8 +142,8 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
     // Si aún hay deslizamiento, el coche tiende a alinearse con su trayectoria.
     objetivo -= ang * 2.2;
     if (mandos.ayuda && c.enSuelo && vF > 6) { // acompaña la curva y endereza con el volante suelto
-      const dif = envolver(Math.atan2(t.tx[c.i], t.tz[c.i]) - c.rumbo), suelto = 1 - Math.min(1, curva * 1.6);
-      if (Math.abs(dif) < .9) objetivo += mandos.ayuda * (acotar(t.curva[c.i] * vF, -limite, limite) * (.25 + .5 * suelto) - dif * 1.5 * suelto);
+      const dif = envolver(Math.atan2(via.tx[iVia], via.tz[iVia]) - c.rumbo), suelto = 1 - Math.min(1, curva * 1.6);
+      if (Math.abs(dif) < .9) objetivo += mandos.ayuda * (acotar(via.curva[iVia] * vF, -limite, limite) * (.25 + .5 * suelto) - dif * 1.5 * suelto);
     }
     c.giroVel += (objetivo - c.giroVel) * Math.min(1, 10 * dt);
   }
@@ -130,12 +151,10 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
 
   // Traslación y suelo
   c.x += c.vx * dt; c.z += c.vz * dt;
-  localizar(t, c.x, c.z, c.i, loc);
-  c.i = loc.i;
-  const lim = t.ancho[loc.i] / 2 - ANCHO_COCHE;
+  const T = ubicar(c, t), lim = T.ancho[loc.i] / 2 - ANCHO_COCHE;
   c.golpe = 0; c.roce = Math.max(0, c.roce - dt * 6);
   if (Math.abs(loc.d) > lim) {
-    const lado = Math.sign(loc.d), nx = -t.tz[loc.i] * lado, nz = t.tx[loc.i] * lado, exceso = Math.abs(loc.d) - lim;
+    const lado = Math.sign(loc.d), nx = -T.tz[loc.i] * lado, nz = T.tx[loc.i] * lado, exceso = Math.abs(loc.d) - lim;
     c.x -= nx * exceso; c.z -= nz * exceso; loc.d = lado * lim;
     const vn = c.vx * nx + c.vz * nz;
     if (vn > 0) {
@@ -144,14 +163,16 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
       if (vn > 1.2) { c.vx *= roza; c.vz *= roza; c.golpe = vn; c.golpeLado = lado; }
       c.roce = 1; c.golpeLado = lado;
       // Endereza el morro hacia la marcha para que el muro nunca atrape al coche.
-      const recto = Math.atan2(t.tx[loc.i], t.tz[loc.i]), dif = envolver(recto - c.rumbo);
+      const recto = Math.atan2(T.tx[loc.i], T.tz[loc.i]), dif = envolver(recto - c.rumbo);
       if (Math.abs(dif) < 1.5) c.rumbo += dif * Math.min(1, .1 + vn * .03);
       if (vn > 5) c.derrapando = false;
     }
   }
-  c.s = loc.s; c.d = loc.d;
+  if (T === t) { c.i = loc.i; c.s = loc.s; c.d = loc.d; } else { // en el atajo, `s` es el metro equivalente del circuito y `d` queda fuera de la pista
+    c.iv = loc.i; c.sv = loc.s; c.dv = loc.d; const s = valor(T, 'sm', loc.s); c.s = ((s % t.largo) + t.largo) % t.largo; c.i = Math.floor(c.s / t.paso) % t.n; c.d = T.lado * 60 + loc.d;
+  }
 
-  const suelo = alturaEn(t, c.s, c.d), prev = c.y;
+  const suelo = alturaEn(T, loc.s, loc.d), prev = c.y;
   const balistica = c.y + c.vy * dt - .5 * G * 1.7 * dt * dt;
   c.aterriza = 0;
   if (c.enSuelo ? balistica > suelo + .012 && vel1 > 28 && c.vy > .5 : balistica > suelo) {

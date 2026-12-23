@@ -1,6 +1,6 @@
 // Hora y tiempo de cada circuito. Colores lineales.
 // sol: elevación y azimut (este, sur). u: dónde está el sol en la fotografía del cielo. lejos/cerca: color del horizonte de espaldas y de cara al sol.
-// suelo/cielo: luz que rebota y luz que cae. foto: multiplicador del cielo. sat: saturación. dens: niebla. expo: exposición. faros, mojado, farolas y noche (ventanas encendidas): de 0 a 1.
+// suelo/cielo: luz que rebota y luz que cae. foto: multiplicador del cielo. sat: saturación. dens: niebla. expo: exposición. faros, mojado, farolas y noche (ventanas encendidas) y neon (luz bajo los coches): de 0 a 1.
 export const AMBIENTES = {
   tarde: {
     cielo: 'cielo_tarde', elev: 47.86, az: [-.62, .7846], u: .5951, color: [1, .90, .74], fuerza: 6.4, lejos: [.50, .545, .63], cerca: [1.02, .90, .76],
@@ -8,14 +8,14 @@ export const AMBIENTES = {
   },
   ocaso: {
     cielo: 'cielo_ocaso', elev: 13, az: [-.86, .51], u: .6046, color: [1, .62, .32], fuerza: 5.6, lejos: [.44, .36, .46], cerca: [2.3, 1.22, .55],
-    suelo: [.26, .17, .13], cenit: [.36, .37, .56], foto: [.82, .72, .74], sat: 1.12, dens: .00026, expo: 1.40, disco: .8, faros: .55, mojado: 0, farolas: .55, noche: .35, tono: [1.05, .99, .93], contraste: 1.05,
+    suelo: [.26, .17, .13], cenit: [.36, .37, .56], foto: [.82, .72, .74], sat: 1.12, dens: .00026, expo: 1.40, disco: .8, faros: .55, mojado: 0, farolas: .55, noche: .35, neon: .45, tono: [1.05, .99, .93], contraste: 1.05,
   },
   bruma: {
     cielo: 'cielo_bruma', elev: 52, az: [-.5, .866], u: .6193, color: [.93, .97, 1], fuerza: 1.15, lejos: [.56, .62, .65], cerca: [.74, .78, .78],
-    suelo: [.17, .19, .15], cenit: [.62, .69, .74], foto: [.80, .84, .86], sat: .9, dens: .0036, expo: 1.32, disco: 0, faros: .7, mojado: .85, farolas: 0, noche: 0, tono: [.96, 1.01, 1.0], contraste: 1.04,
+    suelo: [.17, .19, .15], cenit: [.62, .69, .74], foto: [.80, .84, .86], sat: .9, dens: .0036, expo: 1.32, disco: 0, faros: .7, mojado: .85, farolas: 0, noche: 0, neon: .30, tono: [.96, 1.01, 1.0], contraste: 1.04,
   },
   noche: {
     cielo: 'cielo_noche', elev: 40, az: [.55, .835], u: .558, color: [.55, .70, 1], fuerza: .5, lejos: [.036, .038, .058], cerca: [.085, .068, .066],
-    suelo: [.066, .044, .027], cenit: [.050, .058, .092], foto: [.030, .040, .070], sat: 1, dens: .00034, expo: 1.55, disco: 0, faros: 1, mojado: .45, farolas: 1, noche: 1, tono: [1.01, 1, 1.0], contraste: 1.06,
+    suelo: [.066, .044, .027], cenit: [.050, .058, .092], foto: [.030, .040, .070], sat: 1, dens: .00034, expo: 1.55, disco: 0, faros: 1, mojado: .45, farolas: 1, noche: 1, neon: .85, tono: [1.01, 1, 1.0], contraste: 1.06,
   },
 };

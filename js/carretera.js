@@ -2,15 +2,16 @@
 import { BufferAttribute, BufferGeometry, Mesh } from './three.min.js';
 import { material } from './materiales.js';
 import { ruido, suave } from './ruido.js';
-import { ZONAS } from './trazado.js';
+import { localizar, ZONAS } from './trazado.js';
 
+export const libreDe = (v, i) => v.abierta ? Math.max(0, Math.min(v.n - 1, i)) : ((i % v.n) + v.n) % v.n;
 const HOJARASCA = [0, .05, 0, .9, .1, .2, 0]; // agujas y hojas en los bordes, por zona
 const BORDE = { pinar: 'vec3(.255,.195,.130)', niebla: 'vec3(.085,.075,.050)', malpais: 'vec3(.075,.052,.040)' }; // polvo de la cuneta
 export const FAROLAS = 32; // metros entre farolas
-export const zonaEn = (t, i) => ZONAS[t.zona[((i % t.n) + t.n) % t.n]];
+export const zonaEn = (t, i) => ZONAS[t.zona[libreDe(t, i)]];
 
 const punto = (t, i, d, h = 0) => {
-  const k = ((i % t.n) + t.n) % t.n;
+  const k = libreDe(t, i);
   return [t.x[k] - t.tz[k] * d, t.y[k] - d * Math.tan(t.peralte[k]) + h, t.z[k] + t.tx[k] * d];
 };
 export { punto };
@@ -113,23 +114,50 @@ export function materialSuelo(T, { detalle = true } = {}, t) {
   });
 }
 
-export function crearCalzada(t, sol, luces, mat) {
-  const mallas = [], TROZO = 98, COLS = 9;
-  for (let a = 0; a < t.n; a += TROZO) {
-    const filas = Math.min(TROZO, t.n - a) + 1, nv = filas * COLS;
+// Firme de los atajos: pista de tierra con rodadas o losas de cemento. Se recorta donde empieza el asfalto de la pista.
+export function materialAtajo(T, { detalle = true } = {}, t, firme) {
+  const C = TINTES[t.ficha.paisaje], tierra = firme === 'tierra', A = tierra ? T.grava : T.hormigon, B = tierra ? T.bosque : T.asfalto2;
+  return material({ color: 0xffffff, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, {
+    clave: 'atajo' + firme + detalle + t.ficha.paisaje, luz: true, uniforms: { tA: { value: A.c }, tAn: { value: A.n }, tB: { value: B.c }, tH: { value: T.hierba.c } },
+    parches: {
+      vPars: 'attribute vec4 aRuta; attribute vec3 aDir; attribute float aBorde; varying vec4 vRuta; varying vec3 vDir; varying float vBorde;', vFin: 'vRuta = aRuta; vDir = aDir; vBorde = aBorde;',
+      fPars: 'varying vec4 vRuta; varying vec3 vDir; varying float vBorde; uniform sampler2D tA, tAn, tB, tH, uRuido; float gRug; vec2 gNor;',
+      albedo: `vec2 q = vRuta.xy; vec4 r1 = texture2D(uRuido, q * .017), r2 = texture2D(uRuido, q * vec2(.11,.06) + .3); float medio = vRuta.z * .5;
+        if (vBorde < .12 + ${tierra ? '(r2.g - .5) * 1.1' : '0.'}) discard;
+        float carril = abs(abs(q.x) - 1.05), rod = smoothstep(.75, .15, carril + (r2.r - .5) * .35);` + (tierra ? `
+        vec3 a = texture2D(tA, q / 2.1).rgb * vec3(${C.g}), b = texture2D(tB, q / 3.3 + .2).rgb * vec3(${C.b}), h = texture2D(tH, q / 2.6).rgb * vec3(${C.h});
+        vec3 alb = mix(a, b, smoothstep(.40,.70, r1.r + (r2.b - .5) * .5) * .55); float centro = smoothstep(.62, .18, abs(q.x) + (r2.g - .5) * .5), orilla = smoothstep(medio - 1.9, medio - .3, abs(q.x) + (r2.r - .5) * 1.6);
+        alb = mix(alb, h, max(centro * .55 * smoothstep(.42,.6, r1.g), orilla * .8)); alb *= 1. - .34 * rod; alb *= (.80 + .42 * r1.g) * vec3(.82,.76,.70);
+        vec3 n = texture2D(tAn, q / 2.1).rgb; gNor = (n.xy * 2. - 1.) * (1.2 - .5 * rod); gRug = mix(n.z, .95, .6);
+        if (uMojado > .01) { float ch = uMojado * smoothstep(.50,.66, r1.b * .6 + rod * .36); alb *= 1. - .40 * uMojado * (.5 + .5 * ch); gRug = mix(gRug, .06, ch); gNor *= 1. - .94 * ch; }` : `
+        vec3 a = texture2D(tA, q / 2.9).rgb, b = texture2D(tB, q / 3.7).rgb; vec3 alb = mix(a * vec3(.80,.77,.72), b, smoothstep(.52,.70, r1.r) * .8);
+        vec2 lo = abs(fract(q / vec2(3.4, 4.) + vec2(.5, 0.)) - .5) * vec2(3.4, 4.); float junta = smoothstep(.045, .02, min(1.7 - lo.x, 2. - lo.y)); alb *= 1. - .55 * junta; alb *= 1. - .22 * rod; alb *= .74 + .5 * r1.g;
+        alb *= 1. - .16 * smoothstep(.45,.75, r2.g) * smoothstep(.45,.6, r1.b); alb = mix(alb, alb * vec3(.55,.52,.46), smoothstep(medio - 1.1, medio, abs(q.x) + (r2.g - .5)) * .8);
+        vec3 n = texture2D(tAn, q / 2.9).rgb; gNor = n.xy * 2. - 1.; gRug = mix(n.z, .85, .4) - .1 * rod;
+        if (uMojado > .01) { float ch = uMojado * smoothstep(.48,.66, r1.b * .7 + rod * .3); alb *= 1. - .35 * uMojado; gRug = mix(gRug, .06, ch); gNor *= 1. - .9 * ch; }`) + ' diffuseColor.rgb = alb;',
+      rugosidad: 'roughnessFactor = clamp(gRug, .05, 1.);',
+      normal: detalle ? '{ vec3 F = normalize(vec3(vDir.x, 0., vDir.y)), D = vec3(-F.z, 0., F.x); normal = normalize(normal + (viewMatrix * vec4((D * gNor.x + F * gNor.y) * .9, 0.)).xyz); }' : '',
+    },
+  });
+}
+
+export function crearCalzada(t, sol, luces, mat, pista = null) {
+  const mallas = [], TROZO = 98, COLS = 9, aux = {};
+  for (let a = 0; a < t.n - (pista ? 1 : 0); a += TROZO) {
+    const filas = Math.min(TROZO, t.n - a - (pista ? 1 : 0)) + 1, borde = pista && new Float32Array(filas * COLS), nv = filas * COLS;
     const p = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), ruta = new Float32Array(nv * 4), dir = new Float32Array(nv * 3), idx = [];
     for (let f = 0; f < filas; f++) for (let c = 0; c < COLS; c++) {
-      const i = (a + f) % t.n, k = f * COLS + c, tot = t.ancho[i] / 2 + .7, d = (c / (COLS - 1) * 2 - 1) * tot;
-      p.set(punto(t, i, d), k * 3);
+      const i = (a + f) % t.n, k = f * COLS + c, tot = t.ancho[i] / 2 + .7, d = (c / (COLS - 1) * 2 - 1) * tot, P = punto(t, i, d, pista ? .02 : 0);
+      p.set(P, k * 3); if (pista) { localizar(pista, P[0], P[2], -1, aux); borde[k] = Math.abs(aux.d) - pista.ancho[aux.i] / 2; }
       const pe = Math.tan(t.peralte[i]), pd = t.pend[i], nx = -pd * t.tx[i] - pe * t.tz[i], nz = -pd * t.tz[i] + pe * t.tx[i], l = Math.hypot(nx, 1, nz);
       nor.set([nx / l, 1 / l, nz / l], k * 3); dir.set([t.tx[i], t.tz[i], t.curva[i] * 100], k * 3);
-      let ho = 0; for (let j = -20; j <= 20; j += 10) ho += HOJARASCA[t.zona[(i + j + t.n) % t.n]] / 5;
+      let ho = 0; for (let j = -20; j <= 20; j += 10) ho += HOJARASCA[t.zona[libreDe(t, i + j)]] / 5;
       ruta.set([d, (a + f) * t.paso, t.ancho[i], ho], k * 4);
       if (f && c) idx.push(k - COLS - 1, k - 1, k, k - COLS - 1, k, k - COLS);
     }
     const g = new BufferGeometry();
     g.setAttribute('position', new BufferAttribute(p, 3)); g.setAttribute('normal', new BufferAttribute(nor, 3)); g.setAttribute('aRuta', new BufferAttribute(ruta, 4)); g.setAttribute('aDir', new BufferAttribute(dir, 3));
-    g.setAttribute('aSol', new BufferAttribute(sol.hornear(p, nor), 4, true)); g.setAttribute('aLuz', new BufferAttribute(luces.hornear(p, nor), 3, true));
+    g.setAttribute('aSol', new BufferAttribute(sol.hornear(p, nor), 4, true)); g.setAttribute('aLuz', new BufferAttribute(luces.hornear(p, nor), 3, true)); if (pista) g.setAttribute('aBorde', new BufferAttribute(borde, 1));
     g.setIndex(orientar(idx, p)); g.computeBoundingSphere();
     const m = new Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; mallas.push(m);
   }
@@ -160,33 +188,39 @@ const pesos = (zona, info, x, z, h, pe, e, w, c) => {
 
 // Primero calcula alturas (sirven para plantar); `construir` crea las mallas cuando ya se conocen las sombras.
 export function prepararSuelo(t, relieve) {
-  const info = {}, w = [0, 0, 0, 0], c = [0, 0, 0], E = [.0, .5, 1.4, 2.6, 4.2, 6.2, 8.6, 11.5, 15, 19.5, 26], NE = E.length, F = Math.ceil(t.n / 2), TAL = {};
-  for (const lado of [-1, 1]) {
-    const P = new Float32Array(F * NE * 3), W = new Float32Array(F * NE * 4), C = new Float32Array(F * NE * 3);
-    for (let f = 0; f < F; f++) for (let k = 0; k < NE; k++) {
-      const i = f * 2 % t.n, q = punto(t, i, lado * (t.ancho[i] / 2 + .55 + E[k])), v = f * NE + k; let y = q[1] - .06;
-      if (k > 0) y = relieve.altura(q[0], q[2], info); else { info.roca = 0; }
-      if (k === NE - 1) y -= 1.8; if (k === 1) y = Math.min(y, q[1] - .05);
-      P.set([q[0], y, q[2]], v * 3); const pe = k ? Math.abs(y - P[v * 3 - 2]) / (E[k] - E[k - 1]) : 0;
-      if (!k) relieve.altura(q[0], q[2], info); pesos(zonaEn(t, i), info, q[0], q[2], y, pe, E[k], w, c); W.set(w, v * 4); C.set(c, v * 3);
+  const info = {}, w = [0, 0, 0, 0], c = [0, 0, 0], E = [.0, .5, 1.4, 2.6, 4.2, 6.2, 8.6, 11.5, 15, 19.5, 26], NE = E.length;
+  // Dos franjas de tierra por vía. Cada una se hunde al acercarse más a otra vía que a la suya, para no taparla
+  const vias = [t, ...t.atajos].map(v => {
+    const F = Math.ceil(v.n / 2), TAL = {};
+    for (const lado of [-1, 1]) {
+      const P = new Float32Array(F * NE * 3), W = new Float32Array(F * NE * 4), C = new Float32Array(F * NE * 3);
+      for (let f = 0; f < F; f++) for (let k = 0; k < NE; k++) {
+        const i = v.abierta ? Math.min(v.n - 1, f * 2) : f * 2 % v.n, q = punto(v, i, lado * (v.ancho[i] / 2 + .55 + E[k])), p = f * NE + k, h = relieve.altura(q[0], q[2], info); let y = q[1] - .06;
+        if (k > 0) y = h; const otra = v === t ? info.eb : info.e, propia = E[k] + .55;
+        if (k === NE - 1) y -= 1.8; if (k === 1 && otra > propia) y = Math.min(y, q[1] - .05); if (otra < propia) y -= Math.min(4, .06 + (propia - otra) * .9);
+        P.set([q[0], y, q[2]], p * 3); const pe = k ? Math.abs(y - P[p * 3 - 2]) / (E[k] - E[k - 1]) : 0, roca = info.roca; if (!k) info.roca = 0;
+        pesos(zonaEn(v, i), info, q[0], q[2], y, otra < propia ? 0 : pe, Math.min(E[k], Math.max(0, otra)), w, c); info.roca = roca; W.set(w, p * 4); C.set(c, p * 3);
+      }
+      TAL[lado] = { P, W, C };
     }
-    TAL[lado] = { P, W, C };
-  }
+    return { v, F, TAL };
+  });
   const { X0, X1, Z0, Z1 } = relieve.caja, P = 11, nx = Math.round((X1 - X0) / P), nz = Math.round((Z1 - Z0) / P), N = (nx + 1) * (nz + 1);
   const H = new Float32Array(N), HV = new Float32Array(N), zonas = [], ES = new Float32Array(N), hueco = new Uint8Array(N), RO = new Float32Array(N);
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const x = X0 + i * P, z = Z0 + j * P, k = j * (nx + 1) + i, h = relieve.altura(x, z, info), zona = info.zona;
     if (info.cerca && info.cerca.dist < 24) hueco[k] = zona === 'tunel' ? 2 : 1;
-    HV[k] = h; ES[k] = info.e; RO[k] = info.roca; zonas[k] = zona; H[k] = zona && zona !== 'puente' && zona !== 'tunel' ? h - 2.8 * (1 - suave(17, 29, info.e)) : h;
+    HV[k] = h; ES[k] = Math.min(info.e, Math.max(0, info.eb)); RO[k] = info.roca; zonas[k] = zona; H[k] = zona && zona !== 'puente' && zona !== 'tunel' ? h - 2.8 * (1 - suave(17, 29, Math.min(info.e, info.eb))) : info.eb < 29 ? h - 2.8 * (1 - suave(17, 29, info.eb)) : h;
   }
   // Altura rápida: la misma superficie que se dibuja
   function altura(x, z) {
     const q = relieve.cercano(x, z, 48);
-    if (q) {
-      const e = q.dist - t.ancho[q.i] / 2 - .55, zo = q.zona;
-      if (e < 24 && zo !== 'puente' && zo !== 'tunel') { const T = TAL[q.d < 0 ? -1 : 1].P, f = Math.floor(q.i / 2) % F, g = Math.max(0, e); let k = 0; while (k < NE - 2 && E[k + 1] < g) k++; const a = (g - E[k]) / (E[k + 1] - E[k]), v = (f * NE + k) * 3 + 1; return T[v] + (T[v + 3] - T[v]) * a; }
+    const b = t.junto(x, z, 24);
+    if (q || b) {
+      let e = q ? q.dist - t.ancho[q.i] / 2 - .55 : 99, zo = q?.zona, i = q?.i, d = q?.d, V = vias[0]; if (b && b.e - .55 < e) { e = b.e - .55; zo = zonaEn(b.a, b.i); i = b.i; d = b.d; V = vias[1 + b.a.indice]; if (zo === 'puente' || zo === 'tunel') zo = 'montana'; }
+      if (e < 24 && zo !== 'puente' && zo !== 'tunel') { const T = V.TAL[d < 0 ? -1 : 1].P, f = Math.floor(i / 2) % V.F, g = Math.max(0, e); let k = 0; while (k < NE - 2 && E[k + 1] < g) k++; const a = (g - E[k]) / (E[k + 1] - E[k]), v = (f * NE + k) * 3 + 1; return T[v] + (T[v + 3] - T[v]) * a; }
     }
-    const a = Math.max(0, Math.min(nx - 1.001, (x - X0) / P)), b = Math.max(0, Math.min(nz - 1.001, (z - Z0) / P)), i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, k = j * (nx + 1) + i;
+    const gx = Math.max(0, Math.min(nx - 1.001, (x - X0) / P)), gz = Math.max(0, Math.min(nz - 1.001, (z - Z0) / P)), i = Math.floor(gx), j = Math.floor(gz), u = gx - i, v = gz - j, k = j * (nx + 1) + i;
     return u > v ? H[k] + (H[k + 1] - H[k]) * u + (H[k + nx + 2] - H[k + 1]) * v : H[k] + (H[k + nx + 1] - H[k]) * v + (H[k + nx + 2] - H[k + nx + 1]) * u;
   }
   function construir(sol, luces, mat) {
@@ -196,11 +230,11 @@ export function prepararSuelo(t, relieve) {
       const n = g.attributes.normal.array; g.setAttribute('aSol', new BufferAttribute(sol.hornear(p, n, { arboles }), 4, true)); g.setAttribute('aLuz', new BufferAttribute(luces.hornear(p, n), 3, true));
       const m = new Mesh(g, mat); m.matrixAutoUpdate = false; m.receiveShadow = true; mallas.push(m);
     };
-    for (const lado of [-1, 1]) for (let a = 0; a < F; a += TROZO) {
-      const T = TAL[lado], p = [], wv = [], cv = [], idx = [], filas = Math.min(TROZO, F - a) + 1;
+    for (const { v: via, F, TAL } of vias) for (const lado of [-1, 1]) for (let a = 0; a < F; a += TROZO) {
+      const T = TAL[lado], p = [], wv = [], cv = [], idx = [], filas = Math.min(TROZO, F - a) + (via.abierta && a + TROZO >= F ? 0 : 1);
       for (let f = 0; f < filas; f++) for (let k = 0; k < NE; k++) {
         const v = ((a + f) % F) * NE + k; p.push(T.P[v * 3], T.P[v * 3 + 1], T.P[v * 3 + 2]); wv.push(T.W[v * 4], T.W[v * 4 + 1], T.W[v * 4 + 2], T.W[v * 4 + 3]); cv.push(T.C[v * 3], T.C[v * 3 + 1], T.C[v * 3 + 2]);
-        if (f && k) { const i = (a + f) * 2 % t.n; if (![zonaEn(t, i), zonaEn(t, i - 2)].some(z => z === 'puente' || z === 'tunel')) { const q = f * NE + k; idx.push(q - NE - 1, q - 1, q, q - NE - 1, q, q - NE); } }
+        if (f && k) { const i = via.abierta ? (a + f) * 2 : (a + f) * 2 % via.n; if (via.abierta || ![zonaEn(via, i), zonaEn(via, i - 2)].some(z => z === 'puente' || z === 'tunel')) { const q = f * NE + k; idx.push(q - NE - 1, q - 1, q, q - NE - 1, q, q - NE); } }
       }
       if (idx.length) malla(p, wv, cv, idx, true);
     }
@@ -231,7 +265,7 @@ export function extruir(malla, t, a, b, lado, perfil, col, { paso = 3, emi = nul
     const nE = -dh / l, nH = de / l;
     let prev = -1;
     for (let i = a; ; i = Math.min(b, i + paso)) {
-      const k = ((i % t.n) + t.n) % t.n, w = t.ancho[k] / 2 + base;
+      const k = libreDe(t, i), w = t.ancho[k] / 2 + base;
       const P0 = punto(t, i, lado * (w + e0), h0), P1 = punto(t, i, lado * (w + e1), h1);
       const nx = -t.tz[k] * lado * nE, nz = t.tx[k] * lado * nE;
       const c = typeof col === 'function' ? col(i, q) : col, m = typeof emi === 'function' ? emi(i, q) : emi;
