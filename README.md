@@ -5,7 +5,14 @@ Juego original de carreras por islas volcánicas, para móvil y navegador: la co
 ```
 npm start      # http://localhost:8080
 npm run lint && npm test
+npm run portatil   # genera CALIMA.html con todo lo necesario para jugar sin red
 ```
+
+## Gráficos y conducción
+
+El HTML portátil funciona en navegadores modernos con WebGL 2, aceleración gráfica y soporte de mapas de importación. Puedes elegir **Alta** o **Máxima** en los ajustes para ver los reflejos en la pintura, las sombras de contacto y los rayos de sol. En **Media** se conserva el relieve de los materiales y se reducen las muestras de sombras y reflejos. En **Baja** se usan solo las fotografías y los materiales básicos. Esta opción evita decodificar las cuatro capas adicionales. El HTML portátil incluye los datos de todas las calidades.
+
+La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla, centro de gravedad y reparto de par. Frenar en plena curva deja menos agarre para girar. Con lluvia, las rodadas acumulan agua y el coche pierde adherencia a alta velocidad. En tierra, la tracción integral ayuda a salir de las curvas. Al saltar se conserva el impulso y el nitro queda suspendido hasta tocar el suelo.
 
 ## Estructura
 
@@ -13,7 +20,8 @@ npm run lint && npm test
   - `js/circuitos.js`: ficha de cada circuito (`CIRCUITOS`): puntos, vueltas, ambiente, paisaje, marcas, atajos (`atajos`) y estructuras que se derrumban (`derrumbes`). Se corren con el interior a la izquierda.
   - `js/trazado.js`: calzada a partir de la ficha, consultas geométricas y trazada ideal.
   - `js/destruccion.js`: objetos que se rompen (`PIEZAS`, `CONJUNTOS`) y estructuras grandes (`DERRUMBES`): reparto, golpes y caída.
-  - `js/fisica.js`: conducción, derrape, nitro, muros y choques. Incluye las fichas de los coches.
+  - `js/firme.js` comparte entre física y dibujo la distribución de charcos en coordenadas de la pista.
+  - `js/fisica.js` contiene las fichas de los coches, la adherencia por eje, suspensión, saltos, derrape, nitro y choques.
   - `js/piloto.js`: rivales. Conducen con los mismos mandos y la misma física que el jugador.
   - `js/carrera.js`: modos, salida, vueltas, posiciones, puntuación de derrape, eliminación, duelo del hilo y ayuda del compañero.
   - `js/conquista.js`: bandas, zonas, influencia, pulsos, compañeros y premios. Cada prueba mueve la influencia de su zona; con 100 es tuya, y con las tres de una banda su jefe acepta el duelo.
@@ -62,6 +70,8 @@ La versión `debug` sirve para probar. Para publicarla hace falta `assembleRelea
 
 Lo que hay en `recursos/` ya está preparado; `scripts/recursos/` guarda cómo se hizo a partir de los originales. Los coches se dibujan en `modelos.mjs`, se construyen con `carrocero.mjs` y se generan con `node propios.mjs <carpeta>`. Autores y licencias en [`CREDITOS.md`](./CREDITOS.md).
 
+Se pueden regenerar las cuatro capas de detalle de 2048 × 2048 con `node scripts/recursos/detalle.mjs` desde la raíz. El generador usa ImageMagick (`convert`) y una semilla fija. No hace falta ejecutarlo para jugar. Las fotos aportan el color de base y las capas añaden el relieve del árido y los poros, las marcas de reparación y fisuras y la textura del barniz. En dispositivos que declaran hasta 3 GB de memoria se decodifican a 1024 × 1024.
+
 ## Estado
 
 - [x] Fase 1: conducción, circuito, rivales, gráficos y sonido.
@@ -70,5 +80,6 @@ Lo que hay en `recursos/` ya está preparado; `scripts/recursos/` guarda cómo s
 - [x] Cuatro carrocerías de diseño propio, salida ordenada y menú con todos los coches a la vista.
 - [x] Ocho carrocerías propias con vinilos y llantas, atajos y escenario que se rompe.
 - [x] Tres barrios de noche, reflejos y luz nuevos, minimapa redondo y conquista de la isla con compañero y duelos.
+- [x] Materiales con detalle 2K, lluvia sobre la calzada, suspensión y choques según la masa y las dimensiones de cada vehículo.
 - [ ] Fase 2: interfaz definitiva, garaje y personalización.
 - [ ] Fase 3: historia, personajes y música.

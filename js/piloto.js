@@ -1,5 +1,6 @@
 // Pilotos rivales: siguen la trazada con los mismos mandos y la misma física que el jugador.
 import { indiceDe, localizar, valor } from './trazado.js';
+import { humedad } from './firme.js';
 
 const acotar = (v, a, b) => Math.min(b, Math.max(a, v));
 const envolver = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -22,18 +23,20 @@ const lejos = (t, s, s0) => { let q = (s - s0) % t.largo; if (q < -t.largo / 2) 
 
 // ventaja: metros que lleva sobre el jugador (negativo si va por detrás)
 export function decidir(p, c, coches, t, linea, ventaja, dt) {
-  const n = t.n, vel = Math.max(c.vel, 1), i = indiceDe(t, c.s);
+  const n = t.n, vel = Math.max(c.vel, 1), i = indiceDe(t, c.s), mojado = humedad(t);
 
   // Adelantamientos: si hay un coche lento delante, cambia de lado.
   let meta = 0, tope = Infinity, min = -Infinity, max = Infinity;
   for (const o of coches) {
     if (o === c || o.fuera) continue;
-    let ds = o.s - c.s;
+    // En el desvío, s mide el progreso equivalente, no la separación física.
+    if (o.via !== c.via) continue;
+    let ds = c.via ? o.sv - c.sv : o.s - c.s;
     if (ds < -t.largo / 2) ds += t.largo; else if (ds > t.largo / 2) ds -= t.largo;
     const dd = o.d - c.d;
     // Al lado: no se cierra sobre él. Justo delante: no lo embiste
     if (Math.abs(ds) < 5.6 && Math.abs(dd) > 1.2) { if (dd > 0) max = Math.min(max, o.d - 2.5); else min = Math.max(min, o.d + 2.5); }
-    if (ds > 1.5 && Math.abs(dd) < 1.95 && ds < 5.4 + Math.max(0, c.vel - o.vel) * .8) tope = Math.min(tope, Math.max(3.5, o.vel - (ds < 5 ? 1 : 0)));
+    if (ds > 1.5 && Math.abs(dd) < 2.2 && ds < 6.1 + mojado + Math.max(0, c.vel - o.vel) * (1 + mojado * .32)) tope = Math.min(tope, Math.max(3.5, o.vel - (ds < 6 ? 1.5 : 0)));
     if (ds > -3.5 && ds < 7 + vel * .45 && Math.abs(dd) < 2.7 && (o.vel < c.vel + 1.5 || ds < 6)) {
       const lim = t.ancho[i] / 2 - 2, derecha = lim - o.d, izquierda = o.d + lim;
       const lado = Math.abs(dd) > .5 ? -Math.sign(dd) : derecha > izquierda ? 1 : -1;
@@ -47,7 +50,7 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
   // Punto de persecución sobre la trazada
   // En la salida guarda su carril de parrilla y se acerca a la trazada poco a poco
   const S = p.salida, k = S ? acotar((c.recorrido - S.desde - 35) / 150, 0, 1) : 1, f = k * k * (3 - 2 * k); if (k >= 1) p.salida = null;
-  const mira = 7 + vel * .42 + 9 * (1 - f), j = indiceDe(t, c.s + mira), lim = t.ancho[j] / 2 - 1.7;
+  const mira = 7 + vel * .42 + 9 * (1 - f), j = indiceDe(t, c.s + mira), lim = t.ancho[j] / 2 - 2.25;
   let d = acotar((S ? S.d + (linea.d[j] - S.d) * f : linea.d[j]) + p.desvio * (S ? Math.max(f, Math.min(1, Math.abs(meta))) : 1), -lim, lim);
   for (const G of p.grandes) if (!G.roto) { // no se acerca a una estructura en pie
     const libre = t.ancho[i] / 2 - 4; for (const [s, l] of [[G.s, G.lado], [G.ancla, G.ladoAncla]]) { const ds = -lejos(t, c.s, s); if (ds < -4 || ds > 50) continue; if (l >= 0) max = Math.min(max, libre); if (l <= 0) min = Math.max(min, -libre); }
@@ -60,21 +63,29 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
     const u = c.via ? c.sv : falta > 0 ? -falta : PROBAR.s, q = u + mira;
     if (q >= 0) { const k = indiceDe(A, q), l = acotar(p.desvio * .4, -A.ancho[k] / 2 + 1.7, A.ancho[k] / 2 - 1.7); x = A.x[k] - A.tz[k] * l; z = A.z[k] + A.tx[k] * l; if (q > A.largo) { x += A.tx[k] * (q - A.largo); z += A.tz[k] * (q - A.largo); } }
     else { const g = acotar(1 + q / 110, 0, 1), dd = d + (A.d0 - d) * g * g * (3 - 2 * g); x = t.x[j] - t.tz[j] * dd; z = t.z[j] + t.tx[j] * dd; }
-    vAtajo = u >= 0 ? A.v[indiceDe(A, u + vel * .12)] : Math.sqrt(A.v[0] ** 2 + 2 * 10 * -u);
+    vAtajo = u >= 0 ? A.v[indiceDe(A, u + vel * .16)] * .91 : Math.sqrt((A.v[0] * .91) ** 2 + 2 * 9 * -u);
   }
   const error = -envolver(Math.atan2(x - c.x, z - c.z) - c.rumbo);
-  const giro = acotar(error * (2.2 + vel * .035), -1, 1);
+  const giro = acotar(error * (2.25 + vel * .035) / Math.max(.74, c.adherencia), -1, 1);
 
   // Ritmo: destreza propia más una goma suave respecto al jugador
   const goma = p.elastico ? acotar(1 - ventaja / 520, .90, 1.10) : acotar(1 - ventaja / 1500, .93, 1.07); // en un duelo nadie se escapa del todo
-  const ritmo = p.destreza * goma * (p.extra ?? 1);
-  const adelante = Math.round((vel * .12) / t.paso);
+  // En mojado anticipa la frenada y deja un margen para girar sin bloquear ruedas.
+  const precaucion = 1 - .11 * mojado;
+  const ritmo = p.destreza * goma * (p.extra ?? 1) * precaucion;
+  const adelante = Math.round((vel * (.21 + .12 * mojado)) / t.paso);
   let vMeta = Math.min((A && falta < 0 ? 90 : linea.v[(i + adelante) % n]), vAtajo) * ritmo;
+  if (!A) {
+    // Mira además la curva siguiente: la velocidad en el vértice no debe
+    // depender de que el coche pueda frenar y girar al máximo a la vez.
+    const cerca = (i + Math.round(vel * .68 / t.paso)) % n;
+    vMeta = Math.min(vMeta, Math.sqrt((linea.v[cerca] * ritmo) ** 2 + 2 * 8.5 * vel * .48));
+  }
   if (!A && Math.abs(c.d - linea.d[i]) > 3.5) vMeta *= .97;
   vMeta = Math.min(vMeta, tope);
   const exceso = c.vel - vMeta;
   const m = p.mandos;
-  m.giro = giro; m.gas = exceso > .8 ? 0 : 1; m.freno = exceso > 1.5 ? acotar(exceso / 5, .15, 1) : 0; m.mano = false;
+  m.giro = giro; m.gas = acotar((1 - exceso) * .55, 0, 1) * (1 - .45 * giro ** 4); m.freno = exceso > 1.5 ? acotar(exceso / 5, .15, 1 - .42 * giro ** 4) : 0; m.mano = false;
 
   // Nitro solo en zonas rápidas y con el coche recto
   const recta = !A && linea.v[(i + Math.round(vel * 2.2 / t.paso)) % n] > vel * 1.05;

@@ -78,11 +78,11 @@ export function crearPosproceso(renderer) {
       #endif
       col = aces(col * uExp * .86);
       // Etalonaje: sombras frescas, luces de miel y el tono de cada ambiente
-      float L = dot(col, vec3(.2126,.7152,.0722)); col = mix(vec3(L), col, 1.08); col *= uTono; col = mix(col, col * col * (3. - 2. * col), clamp((uContraste - 1.) * 2., 0., 1.));
-      col += vec3(-.002,.001,.006) * (1. - smoothstep(0.,.30,L)); col *= mix(vec3(1.), vec3(1.025,1.,.96), smoothstep(.30,.9,L));
+      float L = dot(col, vec3(.2126,.7152,.0722)); col = mix(vec3(L), col, 1.045); col *= uTono; col = mix(col, col * col * (3. - 2. * col), clamp((uContraste - 1.) * 2., 0., 1.));
+      col += vec3(.002,.003,.005) * (1. - smoothstep(0.,.30,L)); col *= mix(vec3(1.), vec3(1.025,1.,.96), smoothstep(.30,.9,L));
       col *= 1. - smoothstep(.14,.72,r2) * (.22 + .14 * uVel);
       col = mix(col * 12.92, 1.055 * pow(max(col, 1e-5), vec3(1. / 2.4)) - .055, step(.0031308, col));
-      col += (az(gl_FragCoord.xy + fract(uTiempo * 13.) * 91.) - .5) * .010;
+      col += (az(gl_FragCoord.xy + fract(uTiempo * 13.) * 91.) - .5) * .005;
       gl_FragColor = vec4(col * uFundido, 1.);
     }`, {
     tEsc: { value: null }, tBlo: { value: null }, uMov: { value: 0 }, uTiempo: { value: 0 }, uVel: { value: 0 }, uNitro: { value: 0 }, uExp: { value: 1 }, uFundido: { value: 1 },
@@ -106,7 +106,7 @@ export function crearPosproceso(renderer) {
   return {
     tamano, u: mFinal.uniforms, get objetivo() { return rt; }, olvidar() { hayPrev = false; },
     dibujar(escena, camara, tiempo, dt) {
-      const U = uniformes, espejo = otro && hayPrev && U.uMojado.value > .01;
+      const U = uniformes, espejo = otro && hayPrev && (nivel.reflejo >= 16 || U.uMojado.value > .01);
       if (otro) { [rt, otro] = [otro, rt]; U.uPrevC.value = otro.texture; U.uPrevZ.value = otro.depthTexture; U.uPrevVP.value.copy(vpPrev); } U.uPrevI.value.set(camara.near, camara.far, espejo ? nivel.reflejo : 0, nivel.reflejo > 16 ? .26 : .42); comun.tProf.value = rt.depthTexture;
       renderer.setRenderTarget(rt); renderer.render(escena, camara);
       comun.uProyInv.value.copy(camara.projectionMatrixInverse); comun.uCerca.value.set(camara.near, camara.far);

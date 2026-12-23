@@ -19,10 +19,10 @@ export const GLSL_CIUDAD = /* glsl */`
 
 export function materialFachada(T) {
   return material({ vertexColors: true, roughness: .8 }, {
-    clave: 'ciudad', luz: true, uniforms: { tR: { value: T.revoco.c }, tH: { value: T.hormigon.c } },
+    clave: 'ciudad', luz: true, uniforms: { tR: { value: T.revoco.c }, tH: { value: T.hormigon.c }, tRn: { value: T.revoco.n } },
     parches: {
       vPars: 'varying vec2 vMe; varying vec3 vNorM;', vFin: 'vMe = uv; vNorM = normal;',
-      fPars: `varying vec2 vMe; varying vec3 vNorM; uniform sampler2D tR, tH, uRuido; float gVid = 0., gRu = .85, gMe = 0.; vec3 gNo = vec3(0.); ${GLSL_FOTO} ${GLSL_CIUDAD}
+      fPars: `varying vec2 vMe; varying vec3 vNorM; uniform sampler2D tR, tH, tRn, uRuido; float gVid = 0., gRu = .85, gMe = 0.; vec3 gNo = vec3(0.); ${GLSL_FOTO} ${GLSL_CIUDAD}
         float franja(float x, float a, float b, float w){ return smoothstep(a - w, a + w, x) * (1. - smoothstep(b - w, b + w, x)); }`,
       albedo: `
         vec3 Ng = normalize(vNorM), Vg = normalize(vCalima), Tg = normalize(cross(vec3(0.,1.,0.), Ng) + 1e-5);
@@ -42,6 +42,14 @@ export function materialFachada(T) {
         if (tipo > 3.5 && tipo < 4.5) { float o = vMe.x * 6.2832 / .32, v = clamp(1. - fwidth(o) * .35, 0., 1.); pared *= 1. + .22 * sin(o) * v; gNo = Tg * cos(o) * .55 * v; gRu = .48; gMe = .45; pared = mix(pared, vec3(.62,.26,.11), smoothstep(.60,.78, ma.g + mug * .2) * .75); }
         if (tipo > 5.5 && tipo < 6.5) { pared *= f.x < .30 ? 1.08 : .6; gNo = Tg * (franja(f.x, -.02, .05, .02) - franja(f.x, .25, .31, .02)) * -.7 * (1. - lej); }
         pared *= 1. - .45 * smoothstep(.10, 0., f.y - Hu.w) * step(Hu.w, f.y) * step(Hu.x, f.x) * step(f.x, Hu.y) * (1. - lej); // sombra del dintel
+        if (uDetalle > .5) {
+          vec3 poro = texture2D(uPoro, ur / 1.39).rgb;
+          vec2 d = mix(poro.xy, texture2D(tRn, ur / 3.1).xy, pint) - .5;
+          float moja = uMojado * smoothstep(.34,.7,mug + ma.g * .45);
+          pared *= (1. + (poro.z - .5) * .74) * (1. - .24 * moja);
+          gNo += (Tg * d.x + vec3(0.,d.y,0.)) * (1.4 - gMe);
+          gRu = max(.22, gRu - .33 * moja);
+        }
         diffuseColor.rgb = pared;
         if (hueco > .004) {
           // Habitación: se cruza el rayo con una caja detrás del cristal
@@ -74,6 +82,9 @@ export function materialFachada(T) {
           vec3 em = (col * en * uNoche * 1.25 + dia * (1. - uNoche * .96)) * (1. - rf) + cie * (rf + (tipo < .5 ? .16 : .05)) * vSol.y;
           diffuseColor.rgb = mix(pared, mix(vec3(.006), ci > .5 ? chapa : vec3(.035, .034, .033), max(marco, ci)), hueco);
           totalEmissiveRadiance += em * hueco * (1. - marco) * (1. - ci); gVid = hueco * (1. - ci); gNo *= 1. - hueco;
+          // Biseles del hueco y perfil metálico visto de canto.
+          vec2 bisel = exp(-abs(f - Hu.xz) * 62.) - exp(-abs(f - Hu.yw) * 62.);
+          gNo += (Tg * bisel.x + vec3(0.,bisel.y,0.)) * .72 * (1. - lej);
         }`,
       rugosidad: 'roughnessFactor = mix(gRu, .5, gVid);', metal: 'metalnessFactor = gMe * (1. - gVid);',
       normal: 'normal = normalize(normal + (viewMatrix * vec4(gNo, 0.)).xyz);',

@@ -61,7 +61,7 @@ function opciones(id, nombre, datos, texto) {
     Object.assign(i, { type: 'radio', name: nombre, value: k, id: `${nombre}-${k}`, checked: op[nombre] === k }); s.textContent = d.nombre || k[0].toUpperCase() + k.slice(1); l.prepend(i); (l.querySelector('i') || l).append(s); caja.append(l);
   }
   const pon = () => { const d = datos[op[nombre]]; if (texto) $('#' + texto).textContent = nombre === 'circuito' ? `${(trazado(op.circuito).t.largo / 1000).toFixed(1).replace('.', ',')} km. ${d.texto}` : d.texto || d.tipo; };
-  caja.addEventListener('change', e => { op[nombre] = e.target.value; pon(); guardar(); if (nombre === 'coche') verCoche().catch(fallo); if (nombre === 'direccion' || nombre === 'ayuda') ajustar(); if (nombre === 'calidad') { op.fijada = true; guardar(); escena.ponerCalidad(op.calidad); } });
+  caja.addEventListener('change', e => { op[nombre] = e.target.value; pon(); guardar(); if (nombre === 'coche') verCoche().catch(fallo); if (nombre === 'direccion' || nombre === 'ayuda') ajustar(); if (nombre === 'calidad') { op.fijada = true; guardar(); escena.ponerCalidad(op.calidad); if (estado === 'menu') posar(); } });
   pon();
 }
 // Zona de la pantalla que el menú deja libre: ahí se enseña el coche

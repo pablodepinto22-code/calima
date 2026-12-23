@@ -31,7 +31,7 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
   for (let i = 0; i < chispas; i++) ck.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
   gc.setAttribute('position', cp); gc.setAttribute('aV', ca); gc.setIndex(ck);
   const mc = new Mesh(gc, new ShaderMaterial({
-    ...suma, side: DoubleSide, vertexShader: 'attribute float aV; varying float v; void main(){ v = aV; gl_Position = projectionMatrix * viewMatrix * vec4(position,1.); }',
+    ...suma, side: DoubleSide, vertexShader: 'attribute float aV; varying float v, lado; void main(){ v = aV; int i = gl_VertexID % 4; lado = (i == 0 || i == 3) ? -1. : 1.; gl_Position = projectionMatrix * viewMatrix * vec4(position,1.); }',
     fragmentShader: 'varying float v; void main(){ gl_FragColor = vec4(mix(vec3(9.,1.6,.2), vec3(22.,13.,6.), v), min(1., v * 2.)); }',
   }));
   mc.frustumCulled = false; mc.renderOrder = 9; escena.add(mc);
@@ -63,8 +63,13 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
   gs.setAttribute('position', sp); gs.setAttribute('aV', sa); gs.setIndex(sk); let si = 0;
   const ms = new Mesh(gs, new ShaderMaterial({
     ...mezclaAlfa, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-    vertexShader: 'attribute float aV; varying float v; void main(){ v = aV; gl_Position = projectionMatrix * viewMatrix * vec4(position,1.); }',
-    fragmentShader: 'varying float v; void main(){ gl_FragColor = vec4(.004,.004,.005, v); }',
+    vertexShader: 'attribute float aV; varying float v, lado; void main(){ v = aV; int i = gl_VertexID % 4; lado = (i == 0 || i == 3) ? -1. : 1.; gl_Position = projectionMatrix * viewMatrix * vec4(position,1.); }',
+    fragmentShader: `varying float v, lado;
+      void main(){
+        float x = abs(lado), cerca = 1. - smoothstep(.08, .35, fwidth(lado));
+        float surcos = 1. - .54 * cerca * (1. - smoothstep(.025,.11,abs(x - .42)));
+        gl_FragColor = vec4(.004,.004,.005, v * surcos * (1. - smoothstep(.81,1.,x)));
+      }`,
   }));
   ms.frustumCulled = false; ms.renderOrder = 1; escena.add(ms);
   const huella = (a, b, op) => { // a y b: { x, y, z, lx, lz }
@@ -78,7 +83,7 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
     for (let i = 0; i < humo; i++) {
       const p = H[i];
       if (p.v <= 0) { hp.setW(i, 0); hc.setW(i, 0); continue; }
-      p.v -= dt; const f = 1 - p.v / p.vida, fr = Math.exp(-1.7 * dt); p.vx *= fr; p.vz *= fr; p.vy = p.vy * fr + .35 * dt;
+      p.v -= dt; const f = Math.min(1, 1 - p.v / p.vida), fr = Math.exp(-1.7 * dt); p.vx *= fr; p.vz *= fr; p.vy = p.vy * fr + .35 * dt;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       hp.setXYZW(i, p.x, p.y, p.z, p.tam * (.5 + 2.6 * Math.sqrt(f))); hc.setXYZW(i, p.r, p.g, p.b, Math.max(0, p.op * Math.min(1, f * 9) * (1 - f) ** 1.4));
     }

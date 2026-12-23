@@ -22,7 +22,12 @@ export function crearRocas(t, suelo, sol, luces, R, cabe) {
     fPars: 'varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tR, tRn, tB, uRuido; vec3 gN; float gRug;',
     albedo: `vec3 Nm = normalize(vNorM), w = pow(abs(Nm), vec3(4.)); w /= w.x + w.y + w.z; vec3 q = vMundo / 2.6; vec4 m = texture2D(uRuido, vMundo.xz * .09);
       diffuseColor.rgb *= texture2D(tR, q.zy).rgb * w.x + texture2D(tR, q.xz).rgb * w.y + texture2D(tR, q.xy).rgb * w.z; vec3 a = texture2D(tRn, q.zy).rgb, b = texture2D(tRn, q.xz).rgb, c = texture2D(tRn, q.xy).rgb;
-      gRug = mix(a.z * w.x + b.z * w.y + c.z * w.z, .4, uMojado * .5); gN = vec3(0., a.y - .5, a.x - .5) * w.x + vec3(b.x - .5, 0., .5 - b.y) * w.y + vec3(c.x - .5, c.y - .5, 0.) * w.z;
+      gRug = mix(a.z * w.x + b.z * w.y + c.z * w.z, .4, uMojado * .5); gN = vec3(0., a.y - .5, a.x - .5) * w.x + vec3(b.x - .5, 0., b.y - .5) * w.y + vec3(c.x - .5, c.y - .5, 0.) * w.z;
+      if (uDetalle > .5) {
+        vec3 grano = texture2D(uArido, q.xz * 1.8 + q.y * vec2(.8,1.3)).rgb;
+        diffuseColor.rgb *= (1. + .73 * (grano.b - .5)) * (1. - .28 * uMojado);
+        gN += vec3(grano.x - .5, grano.y - .5, grano.x - .5) * .22;
+      }
       diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(tB, vMundo.xz / 2.1).rgb, smoothstep(.55,.95, Nm.y + (m.g - .5) * .7) * .55);`,
     rugosidad: 'roughnessFactor = gRug;', normal: 'normal = normalize(normal + (viewMatrix * vec4(gN * 2., 0.)).xyz);',
   } });

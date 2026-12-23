@@ -141,7 +141,7 @@ export function crearDestrozos(t, linea) {
       const mayor = T.cil ? 1 : T.hx >= T.hy && T.hx >= T.hz ? 0 : T.hy > T.hz ? 1 : 2, ml = [T.hx, T.hy, T.hz][mayor], gordo = T.cil ? Math.min(T.r, .7) : Math.min(.8, [T.hx, T.hy, T.hz].filter((_, k) => k !== mayor).sort((a, b) => b - a)[0]), u = eje(p.q, mayor), n = ml > gordo * 1.6 ? 2 : 0;
       for (let k = -n; k <= n; k++) {
         const f = n ? k / n * (ml - gordo * .5) : 0, X = dx + u[0] * f, Y = p.y + u[1] * f - c.y, Z = dz + u[2] * f, av = X * sn + Z * co, lat = -X * co + Z * sn;
-        if (Math.abs(av) > 2.12 + gordo || Math.abs(lat) > .95 + gordo || Y - gordo > 1.2 || Y + gordo < .02) continue;
+        if (Math.abs(av) > c.modelo.largo * .5 + gordo || Math.abs(lat) > c.modelo.semi + gordo || Y - gordo > c.modelo.alto || Y + gordo < .02) continue;
         // Solo cuenta si se acercan
         const rv = (c.vx - p.vx) * (av > 0 ? sn : -sn) + (c.vz - p.vz) * (av > 0 ? co : -co); if (c.vel < 1.2 && p.estado === QUIETA || (rv < .6 && p.estado === SUELTA && Y < 1)) break;
         const G = p.g, suelta = p.estado === SUELTA, dura = Math.min(1, .35 + c.vel / 45); quita = Math.max(quita, T.masa * dura) + Math.min(quita, T.masa * dura) * .35; choca ||= p; golpear(p, c, lat);
@@ -153,7 +153,7 @@ export function crearDestrozos(t, linea) {
         break;
       }
     } }
-    if (quita) { const q = 1 - Math.min(.45, quita); c.vx *= q; c.vz *= q; if (c.esJugador) c.nitro = Math.min(1, c.nitro + .012); }
+    if (quita) { const q = 1 - Math.min(.45, quita * 1370 / c.modelo.masa); c.vx *= q; c.vz *= q; if (c.esJugador) c.nitro = Math.min(1, c.nitro + .012); }
   }
 
   function mover(p, dt) {
