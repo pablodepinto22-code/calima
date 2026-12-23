@@ -23,7 +23,7 @@ export function crearMarcador(t) {
     cuenta(txt) { el.cuenta.textContent = txt; el.cuenta.classList.remove('late'); void el.cuenta.offsetWidth; if (txt) el.cuenta.classList.add('late'); },
     pintar(e) {
       const c = e.jugador, D = e.derrape;
-      texto('vel', String(Math.round(c.vel * 3.6))); texto('marcha', e.estado === 'cuenta' ? 'N' : c.vF < -.5 ? 'R' : String(c.marcha)); texto('puesto', String(c.puesto)); texto('crono', tiempo(e.tiempo));
+      texto('vel', String(Math.round(c.vel * 3.6))); texto('marcha', e.estado === 'cuenta' ? 'N' : c.vF < -.5 ? 'R' : String(c.marcha)); texto('puesto', String(c.puesto)); texto('crono', tiempo(c.tiempoFin || e.tiempo));
       texto('vuelta', `${Math.min(Math.max(0, c.vuelta) + 1, e.vueltas)}/${e.vueltas}`); texto('puntos', miles(D.total));
       const cad = D.cadena > 40 ? `+${miles(D.cadena)}${D.mult > 1 ? '  ×' + D.mult : ''}` : ''; if (previo.cadena !== cad) { texto('cadena', cad); el.cadena.classList.toggle('ver', !!cad); }
       el.rpm.style.transform = `scaleX(${Math.min(1, c.rpm / 8200).toFixed(3)})`; el.rpm.classList.toggle('corte', c.rpm > 7500); el.nitro.style.transform = `scaleX(${c.nitro.toFixed(3)})`;

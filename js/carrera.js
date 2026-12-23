@@ -14,11 +14,11 @@ export const MODOS = {
 };
 
 export const RIVALES = [
-  { nombre: 'Nira', coche: 'malpais', destreza: .985, arrojo: .9 },
-  { nombre: 'Doramas', coche: 'perenquen', destreza: .965, arrojo: .6 },
-  { nombre: 'Yaiza', coche: 'guirre', destreza: .945, arrojo: .7 },
-  { nombre: 'Tino', coche: 'malpais', destreza: .92, arrojo: .4 },
-  { nombre: 'Guaci', coche: 'perenquen', destreza: .9, arrojo: .3 },
+  { nombre: 'Nira', coche: 'malpais', destreza: .97, arrojo: .9 },
+  { nombre: 'Doramas', coche: 'perenquen', destreza: .945, arrojo: .6 },
+  { nombre: 'Yaiza', coche: 'guirre', destreza: .92, arrojo: .7 },
+  { nombre: 'Tino', coche: 'malpais', destreza: .895, arrojo: .4 },
+  { nombre: 'Guaci', coche: 'perenquen', destreza: .87, arrojo: .3 },
 ];
 
 export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = crearTrazada(t), piloto = null } = {}) {
@@ -76,7 +76,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
       if (e.reloj >= 0) { e.estado = 'carrera'; suceso('salida'); }
     }
     const bloqueado = e.estado === 'cuenta';
-    if (e.estado === 'carrera') e.tiempo += dt;
+    if (!bloqueado) e.tiempo += dt; // sigue corriendo tras la meta para cronometrar al resto
 
     for (let k = 0; k < coches.length; k++) {
       const c = coches[k];

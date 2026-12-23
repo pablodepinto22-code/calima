@@ -74,5 +74,9 @@ dialog p { margin: 0 0 18px; font-size: 22px; } #panelCuerpo b.grande { display:
   .arriba { gap: 16px; left: calc(16px + var(--si)); } .puesto { font-size: 58px; } .puesto span { font-size: 24px; } .dato b { font-size: 25px; }
   .tactil .reloj { top: calc(92px + var(--sa)); right: auto; left: calc(16px + var(--si)); transform: none; } #tactil button { width: 74px; height: 74px; } .giros, .pedales { gap: 8px; }
 }
-@media (max-height: 560px) { #menu { justify-content: flex-start; } h1 { font-size: 72px; } fieldset { margin-bottom: 8px; } }
+@media (max-height: 560px) {
+  h1 { font-size: 64px; } #menu { gap: 6px; padding-top: calc(12px + var(--sa)); padding-bottom: 0; } fieldset { margin-bottom: 6px; } .nota { display: none; } legend { margin-bottom: 2px; }
+  #correr { position: sticky; bottom: 0; min-height: 54px; } #opciones { padding-bottom: calc(10px + var(--sb)); }
+  dialog { padding: 14px 20px; } h2 { font-size: 40px; margin-bottom: 6px; } dialog ol { font-size: 19px; margin-bottom: 8px; } dialog li { padding: 1px 8px; } dialog p { margin-bottom: 8px; font-size: 18px; }
+}
 @media (prefers-reduced-motion: reduce) { .cuenta.late { animation: none; opacity: 1; } }

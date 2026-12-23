@@ -188,7 +188,7 @@ function geometrias(id) {
   parche(M, -1, -.235, .235, c(bz + .25), c(bz + .35), [.62, .60, .55], [.10, .09, .08], .016, 8);
   parche(M, -1, -.17, .17, c(bz + .282), c(bz + .318), [.02, .02, .03], null, .020, 6);
   for (const s of [-1, 1]) parche(M, -1, s * .66, s * .80, c(bz + .235), c(bz + .275), [.25, .02, .02], [.5, .03, .02], .012, 4);
-  for (let k = -3; k <= 3; k++) M.caja(k * .16, bz - .085, -L2 + .13, .016, .15, .30, 0, [.05, .05, .054]);
+  for (let k = -3; k <= 3; k++) M.caja(k * .16, bz - .035, -L2 + .11, .016, .12, .28, 0, [.05, .05, .054]);
   const esc = id === 'perenquen' ? [-.07, .07] : [-.50, -.36, .36, .50];
   for (const x of esc) { const z = -L2 - .02, y = bz + .095; M.tubo([x, y, z + .3], [x, y, z], .052, .052, 12, [.34, .33, .33]); M.tubo([x, y, z], [x, y, z + .25], .042, .040, 12, [.01, .01, .01]); }
   // Splitter, faldones, bajos y pasos de rueda

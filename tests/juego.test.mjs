@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { alturaEn, crearTrazada, crearTrazado, localizar, posicionEn, ZONAS } from '../js/trazado.js';
 import { avanzarCoche, chocar, COCHES, crearCoche } from '../js/fisica.js';
 import { crearCarrera, META, MODOS, PASO, RIVALES } from '../js/carrera.js';
-import { crearPiloto } from '../js/piloto.js';
+import { crearPiloto, decidir } from '../js/piloto.js';
 
 const t = crearTrazado(), linea = crearTrazada(t);
 const largar = e => { while (e.estado === 'cuenta') e.avanzar(PASO * 4, {}); };
@@ -84,6 +84,8 @@ test('una carrera completa termina con todos clasificados y sin rozar muros', ()
   assert.ok(muros < 12, `muros: ${muros}`);
   assert.deepEqual(e.orden.map(c => c.puesto), [1, 2, 3, 4, 5, 6]);
   assert.equal(new Set(e.coches.map(c => c.nombre)).size, RIVALES.length + 1);
+  const tiempos = e.orden.map(c => c.tiempoFin);
+  for (let i = 1; i < tiempos.length; i++) assert.ok(tiempos[i] > tiempos[i - 1], 'cada coche tiene su propio tiempo');
 });
 
 test('nadie se mueve antes de la salida y el nitro nunca sale de su rango', () => {
@@ -104,4 +106,29 @@ test('la bajada empieza en la cumbre y acaba en la meta del puerto', () => {
   for (; e.estado !== 'fin' && T < 200; T += PASO * 4) e.avanzar(PASO * 4 + 1e-9, {});
   assert.equal(e.estado, 'fin');
   assert.ok(Math.abs(e.jugador.s - META) < 25);
+});
+
+// Conduce como lo haría una persona: tira del freno de mano al entrar y sostiene el ángulo con el volante.
+function conducirDerrapando(e, guia, dt) {
+  const c = e.jugador, m = { ...decidir(guia, c, e.coches, t, linea, 0, dt), firme: false, nitro: false };
+  const k = t.curva[(c.i + Math.round(c.vel * .35 / t.paso)) % t.n];
+  if (c.derrapando) {
+    const j = (c.i + Math.round((8 + c.vel * .5) / t.paso)) % t.n, x = t.x[j] - t.tz[j] * linea.d[j], z = t.z[j] + t.tx[j] * linea.d[j];
+    const falta = Math.atan2(c.vx, c.vz) - Math.atan2(x - c.x, z - c.z), lado = c.ladoDerrape;
+    m.giro = lado * Math.max(-1, Math.min(1, .15 + Math.atan2(Math.sin(falta), Math.cos(falta)) * lado * 5)); m.gas = 1; m.freno = 0; m.mano = false;
+  } else if (Math.abs(k) > .0075 && c.vel > 18) { m.mano = true; m.giro = Math.sign(k); }
+  return m;
+}
+
+test('derrapar en las curvas de la bajada suma puntos y recarga nitro', () => {
+  const e = crearCarrera(t, { linea, modo: 'derrape' }), guia = crearPiloto(.86), c = e.jugador;
+  largar(e); c.nitro = 0;
+  let golpes = 0, max = 0;
+  for (let T = 0; T < 120 && e.estado === 'carrera'; T += PASO * 4) {
+    e.avanzar(PASO * 4 + 1e-9, conducirDerrapando(e, guia, PASO * 4));
+    golpes += e.sucesos.filter(s => s.tipo === 'muro' && s.fuerza > 5).length; e.sucesos.length = 0; max = Math.max(max, c.nitro);
+  }
+  assert.equal(e.estado, 'fin');
+  assert.ok(e.derrape.total > 1500, `puntos: ${e.derrape.total}, golpes: ${golpes}`);
+  assert.ok(max > .6, `nitro: ${max}`);
 });

@@ -3,7 +3,6 @@ import { crearTrazada, crearTrazado } from './trazado.js';
 import { COCHES } from './fisica.js';
 import { crearCarrera, MODOS } from './carrera.js';
 import { CALIDADES, crearEscena } from './escena.js';
-import { PINTURAS } from './coche-malla.js';
 import { crearEntrada } from './entrada.js';
 import { crearSonido } from './sonido.js';
 import { crearMarcador, miles, tiempo } from './marcador.js';
@@ -101,7 +100,10 @@ function bucle(ahora) {
     if (carrera.contramano > 1.2) marcador.avisar('Sentido contrario', 'mal', 500);
     if (finEn > 0 && (finEn -= dt) <= 0) { estado = 'final'; entrada.activa = false; resultado(); }
     vigilar(ms);
-  } else if (estado === 'final') { carrera.avanzar(dt, {}); carrera.sucesos.length = 0; }
+  } else if (estado === 'final') {
+    const antes = carrera.coches.filter(c => c.tiempoFin).length; carrera.avanzar(dt, {}); carrera.sucesos.length = 0;
+    if (carrera.modo === 'circuito' && carrera.coches.filter(c => c.tiempoFin).length !== antes) resultado();
+  }
   escena.dibujar(carrera, estado === 'pausa' ? 0 : dt, { presentacion: estado === 'menu' || estado === 'final', movimiento: estado === 'juego' || estado === 'final' });
   sonido.actualizar(estado === 'juego' || estado === 'final', carrera.zona(), escena.camaraJuego);
 }
@@ -110,7 +112,7 @@ try {
   escena = await crearEscena($('#lienzo'), t, { calidad: op.calidad, calma, progreso: (f, txt) => { $('#cargaBarra').style.width = f * 100 + '%'; $('#cargaTexto').textContent = txt; } });
   opciones('modos', 'modo', MODOS, 'modoTexto'); opciones('coches', 'coche', COCHES, 'cocheTexto'); opciones('calidades', 'calidad', CALIDADES);
   montarCarrera('libre'); addEventListener('resize', () => { escena.tamano(); escena.pos.olvidar(); });
-  $('#carga').hidden = true; $('#opciones').hidden = false; estado = 'menu'; void PINTURAS;
+  $('#carga').hidden = true; $('#opciones').hidden = false; estado = 'menu';
   requestAnimationFrame(a => { previo = a; bucle(a); });
   globalThis.calima = { escena, t, linea, get carrera() { return carrera; }, get estado() { return estado; }, correr };
 } catch (e) {

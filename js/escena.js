@@ -119,7 +119,7 @@ export async function crearEscena(lienzo, t, { calidad = 'alta', calma = false, 
     k.giro += c.vF * dt / m.radio;
     for (const w of m.ruedas) { w.eje.rotation.x = !w.delante && c.mano ? w.eje.rotation.x : k.giro; if (w.delante) w.giro.rotation.y = -(c.volante * .42 * (1 - Math.min(.65, c.vel / 110)) - (c.derrapando ? c.angulo * .8 : 0)); }
     const frena = c.freno > .05 || c.mano ? 1 : 0;
-    m.luzT.color.setScalar(3.2 + frena * 13); m.roja.material.opacity = .20 + frena * .45;
+    m.luzT.color.setScalar(3.2 + frena * 13); m.roja.material.opacity = .11 + frena * .40;
     for (const l of k.llamas) { l.visible = c.usandoNitro || c.corte > .06; l.material.uniforms.uF.value = c.usandoNitro ? 1 : .55; }
     // Humo, huellas y chispas
     if (dt > 0 && camara.position.distanceToSquared(r.position) < 200 * 200) {
