@@ -7,6 +7,8 @@ npm start      # http://localhost:8080
 npm run lint && npm test
 ```
 
+La historia del proyecto, versión a versión, está en [`APUNTES.md`](./APUNTES.md).
+
 ## Estructura
 
 - **Lógica, sin gráficos** (se prueba con Node):

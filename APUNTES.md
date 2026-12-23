@@ -1,0 +1,100 @@
+# Apuntes de CALIMA
+
+Qué se ha hecho, por qué y qué falta. El [README](./README.md) explica cómo está organizado el código; esto es la historia del proyecto. Al cerrar una versión, añade aquí su apartado.
+
+CALIMA es un juego original: isla, circuitos, coches, bandas, nombres, letreros, sonido y piezas del garaje son propios. Comparte con otros juegos de carreras el género y algunas ideas de funcionamiento, nunca su contenido. Los recursos de otras personas tienen licencia libre y están en [`CREDITOS.md`](./CREDITOS.md).
+
+## Versiones
+
+Todas son de diciembre de 2026.
+
+### 0.7: garaje y fluidez (`6b3f730`)
+- **Garaje:** 24 colores, 6 acabados, 12 vinilos, 9 llantas, luz bajo el chasis, lunas, capó, alerón, bajos, altura, caída de las ruedas, matrícula y puesta a punto. Cada coche guarda su estilo en el dispositivo.
+- **Puesta a punto:** cambio, tacto y turbo. Lo que se gana por un lado se pierde por el otro, y una prueba vigila que ningún extremo cambie el tiempo de carrera más de un 6 %.
+- **Fluidez:** la resolución baja lo justo para llegar a las imágenes por segundo elegidas y se recupera cuando sobra. El nivel de calidad solo cambia si el jugador no lo ha elegido a mano.
+- **Ajustes nuevos:** 30, 60 o sin tope, y contador de FPS.
+
+### 0.6: conquista de la isla (`a91b515`)
+- **Conquista:** cuatro bandas (Los Alisios, Bajamar, Risco Vivo y Picón) y doce zonas. Con 100 de influencia la zona es tuya, las bandas intentan recuperarla y, con las tres de una banda, su jefe acepta el duelo.
+- **Compañero** que ayuda en carrera, y modos nuevos: último fuera, contrarreloj e hilo.
+- **Barrios de noche:** Las Torres, Los Riscos y La Dársena, que rehace el antiguo Puerto de noche.
+- **Imagen:** reflejos en suelo mojado, sombra de contacto, rayos de sol y calidad Máxima.
+- **Minimapa redondo** que gira con el coche.
+
+### 0.5: atajos y destrozos (`86f56ed`)
+- Las ocho carrocerías pasan a ser de diseño propio, con vinilos, llantas y luz bajo el chasis.
+- Diez atajos, que también toman los rivales. Con los barrios de la 0.6 son dieciséis.
+- Objetos que saltan al golpearlos y estructuras que caen a la pista.
+
+### 0.4: salida ordenada (`bbc9e9b`)
+- Los rivales esperan rectos y arrancan por su carril.
+- Cuatro carrocerías nuevas y menú con los ocho coches a la vista.
+
+### 0.3: más circuitos y coches (`b968972`)
+- Cuatro circuitos y ocho coches. Árboles y rocas a partir de modelos escaneados.
+- Joystick y botones corregidos; ajustes de dirección y de ayuda en las curvas.
+
+### 0.2: aplicación móvil (`b0a7967`)
+- Mandos táctiles, luz de día, materiales fotográficos y aplicación de Android.
+
+### 0.1: base del juego (`1a234d0` a `e383bc6`)
+- Física con derrape, primer circuito, rivales, reglas de carrera, sonido y marcador.
+
+## Contenido actual
+
+| Circuito | Ambiente | Longitud | Vueltas | Atajos | Estructuras que caen |
+| --- | --- | --- | --- | --- | --- |
+| Vuelta a la isla | Tarde | 5,5 km | 2 | 3 | 3 |
+| Mar de lava | Ocaso | 4,9 km | 2 | 2 | 2 |
+| Laurisilva | Bruma | 4,2 km | 2 | 2 | 2 |
+| La Dársena | Noche | 4,3 km | 3 | 3 | 3 |
+| Las Torres | Lluvia | 3,0 km | 3 | 3 | 3 |
+| Los Riscos | Noche | 3,2 km | 2 | 3 | 3 |
+
+- **Coches:** Guirre GT, Perenquén RS, Malpaís V8, Cernícalo 16, Tabaiba 4x4, Alisio LM, Jameo Spyder y Mencey GT.
+- **Modos:** carrera, bajada, último fuera, contrarreloj, hilo y libre.
+
+## Decisiones
+
+- **Sin proceso de build.** El navegador carga los módulos tal cual y la aplicación de Android lleva dentro los mismos archivos.
+- **Lógica separada del dibujo.** Física, carrera, conquista, garaje y ritmo se prueban con Node, sin gráficos.
+- **Los rivales conducen con las reglas del jugador:** mismos mandos y misma física.
+- **Lo guardado se revisa siempre al leerlo.** Un dato roto vuelve a su valor de serie.
+- **Las piezas del garaje se adaptan a cada coche** midiendo su chapa, así una sola pieza sirve para los ocho.
+
+## Fallos resueltos que conviene recordar
+
+| Qué se veía | Causa | Versión |
+| --- | --- | --- |
+| El coche giraba solo al apoyar el pulgar | El centro del joystick no era el punto de apoyo | 0.3 |
+| Los rivales aparecían en otro sitio al salir | El juego los daba por atascados y los recolocaba | 0.4 |
+| Minimapa deformado | La regla general de `canvas` en el CSS: todo lienzo nuevo debe fijar su posición y su tamaño | 0.6 |
+| Rayas oscuras en el asfalto | La sombra de contacto leía la profundidad en la frontera entre dos píxeles | 0.7 |
+| Moteado en los reflejos de la chapa | Ventanas reflejadas más pequeñas que un píxel; ahora se funden en su brillo medio | 0.7 |
+
+## Rendimiento
+
+Un fotograma en calidad Alta, medido en el mismo punto con la 0.6 y la 0.7. Las cifras salen de un ordenador sin tarjeta gráfica: sirven para comparar versiones, no para saber los FPS de un móvil.
+
+| Punto | Órdenes de dibujo | Triángulos | Tiempo |
+| --- | --- | --- | --- |
+| Las Torres | 275 → 136 | 814 000 → 324 000 | −28 % |
+| Vuelta a la isla, pinar | 164 → 117 | 475 000 → 378 000 | −10 % |
+
+## Qué está comprobado y qué no
+
+- **Comprobado en la 0.7:** 48 pruebas automáticas, una partida completa en cada circuito y los mandos táctiles en un móvil simulado. La aplicación de Android compila y contiene los mismos archivos que el repositorio.
+- **Sin comprobar:** FPS, sonido y tacto de los mandos en un móvil real. La dificultad de la conquista está ajustada con un piloto automático.
+
+## Al sacar una versión
+
+1. Pasa `npm run lint && npm test`.
+2. Sube el número en `package.json` y en `android/app/build.gradle` (`versionCode` y `versionName`), y el nombre de la copia en `trabajador.js`.
+3. Genera la aplicación. La versión de prueba se firma con la clave `debug` del equipo que la compila, que no está en el repositorio. Con otra clave, Android obliga a desinstalar la anterior y se pierde la partida guardada.
+
+## Pendiente
+
+- [ ] Probar en móviles reales y ajustar calidad y dificultad.
+- [ ] Historia de las bandas, personajes y música.
+- [ ] Interfaz definitiva.
+- [ ] Clave de firma propia para publicar la aplicación.
