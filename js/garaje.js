@@ -42,6 +42,8 @@ export const SERIE = {
   tabaiba: S('tierra', 'estratos', 'picon', 'atardecer', 'campo', 'grafito', 'miel', 'ambar'), alisio: S('salitre', 'viento', 'marea', 'retama', 'disco', 'negro', 'amarillo', 'cielo'),
   jameo: S('tajinaste', 'ondas', 'picon', 'flamenco', 'estrella', 'plata', 'rojo', 'rosa'), mencey: S('laurel', 'drago', 'oro', 'arena', 'estrella', 'bronce', 'negro', 'menta'),
 };
+// Cómo está el primer coche hasta que lo restauras: no se elige, es lo que hay
+export const GASTADO = { color: 'arena', acabado: 'gastado', vinilo: 'oxido', va: 'cobre', vb: 'basalto', llanta: 'campo', tinte: 'negro', talla: 'serie', pinza: 'negro', neon: 'no', lunas: 'claras', capo: 'serie', ala: 'serie', bajos: 'serie', altura: 'alta', caida: 'recta' };
 export const CON_ALA = ['guirre', 'perenquen', 'alisio', 'cernicalo']; // los que ya salen de fábrica con alerón
 const VALE = { color: COLORES, acabado: ACABADOS, vinilo: VINILOS, va: COLORES, vb: COLORES, llanta: LLANTAS, tinte: TINTES, talla: TALLAS, pinza: PINZAS, neon: NEONES, lunas: LUNAS, capo: CAPOS, ala: ALAS, bajos: BAJOS, altura: ALTURAS, caida: CAIDAS };
 

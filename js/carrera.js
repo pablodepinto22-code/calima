@@ -2,6 +2,7 @@
 import { avanzarCoche, chocar, crearCoche, recolocar } from './fisica.js';
 import { crearDestrozos } from './destruccion.js';
 import { afinar } from './garaje.js';
+import { mejorar } from './economia.js';
 import { crearPiloto, decidir } from './piloto.js';
 import { crearTrazada, nombreZona } from './trazado.js';
 
@@ -18,12 +19,19 @@ export const MODOS = {
   libre: { nombre: 'Libre', texto: 'La carretera para ti, sin crono', rivales: 0, vueltas: Infinity },
 };
 
+// Lo duros que son los rivales. k: ritmo. espera y vuela: cuánto aflojan si van por delante y cuánto aprietan si van por detrás. pago: premios
+export const DUREZAS = {
+  normal: { nombre: 'Normal', texto: 'Perdonan algún fallo', k: .955, espera: .955, vuela: 1.05, pago: .8 },
+  dificil: { nombre: 'Difícil', texto: 'Aprietan y apenas esperan', k: 1, espera: .985, vuela: 1.07, pago: 1 },
+  leyenda: { nombre: 'Leyenda', texto: 'No esperan a nadie', k: 1.03, espera: 1, vuela: 1.09, pago: 1.3 },
+};
+
 export const RIVALES = [
-  { nombre: 'Nira', coche: 'alisio', otro: 'malpais', destreza: .97, arrojo: .9 },
-  { nombre: 'Doramas', coche: 'perenquen', otro: 'jameo', destreza: .945, arrojo: .6 },
-  { nombre: 'Yaiza', coche: 'mencey', otro: 'guirre', destreza: .92, arrojo: .7 },
-  { nombre: 'Tino', coche: 'tabaiba', otro: 'malpais', destreza: .895, arrojo: .4 },
-  { nombre: 'Guaci', coche: 'cernicalo', otro: 'guirre', destreza: .87, arrojo: .3 },
+  { nombre: 'Nira', coche: 'alisio', otro: 'malpais', destreza: .99, arrojo: .9 },
+  { nombre: 'Doramas', coche: 'perenquen', otro: 'jameo', destreza: .975, arrojo: .6 },
+  { nombre: 'Yaiza', coche: 'mencey', otro: 'guirre', destreza: .96, arrojo: .7 },
+  { nombre: 'Tino', coche: 'tabaiba', otro: 'malpais', destreza: .945, arrojo: .4 },
+  { nombre: 'Guaci', coche: 'cernicalo', otro: 'guirre', destreza: .93, arrojo: .3 },
 ];
 
 // Los rivales llevan coches distintos al del jugador siempre que se puede
@@ -32,10 +40,11 @@ export const cochesDe = (modo, modelo) => MODOS[modo].rivales ? RIVALES.slice(0,
 // Posición del paso anterior: el dibujo interpola entre las dos
 const fijar = c => { c.xa = c.x; c.ya = c.y; c.za = c.z; c.ra = c.rumbo; };
 
-export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = crearTrazada(t), piloto = null, elenco = null, aliado = null, vueltas = null, puesta = null } = {}) {
+export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = crearTrazada(t), piloto = null, elenco = null, aliado = null, vueltas = null, puesta = null, mejoras = null, dureza = 'dificil' } = {}) {
   // elenco: rivales propios de la prueba. aliado: compañero con su oficio
   const L = t.largo, M = { ...MODOS[modo], vueltas: vueltas ?? MODOS[modo].vueltas ?? t.ficha.vueltas }; if (elenco) M.rivales = elenco.length + (aliado ? 1 : 0);
   const gente = elenco ? [...elenco, ...(aliado ? [{ ...aliado, equipo: true }] : [])] : RIVALES;
+  if (t.plano && M.baja) { M.baja = false; M.vueltas = vueltas || t.ficha.largos || 1; } // en la ciudad se corre la vuelta entera
   const inicio = M.baja ? t.ficha.bajada : META;
   const coches = [], pilotos = [];
   const total = M.rivales + 1;
@@ -45,14 +54,14 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
   for (let p = 0; p < total; p++) {
     const esJugador = p === puestoJugador, ficha = esJugador ? null : gente[r++];
     const c = crearCoche(esJugador ? modelo : otros[r - 1], t, inicio - 9 - p * 8.5, total === 1 ? 0 : (p % 2 ? 3 : -3));
-    if (esJugador) c.modelo = afinar(c.modelo, puesta); c.nombre = esJugador ? 'Tú' : ficha.nombre; c.esJugador = esJugador; c.equipo = esJugador || !!ficha.equipo; c.pintura = ficha?.pintura; c.fuera = 0;
+    c.modelo = esJugador ? afinar(mejorar(c.modelo, mejoras), puesta) : mejorar(c.modelo, ficha.mejoras); c.nombre = esJugador ? 'Tú' : ficha.nombre; c.esJugador = esJugador; c.equipo = esJugador || !!ficha.equipo; c.pintura = ficha?.pintura; c.fuera = 0;
     c.vuelta = 0; c.progreso = 0; c.tiempoFin = 0; c.mejorVuelta = 0; c.inicioVuelta = 0; c.puesto = p + 1;
     c.sPrev = c.s; c.recorrido = inicio - 9 - p * 8.5 - META;
     if (M.baja) c.recorrido -= L;
     coches.push(c);
     pilotos.push(esJugador ? piloto : crearPiloto(ficha.destreza, p % 2 ? .8 : -.8, ficha.arrojo));
   }
-  if (M.hilo) for (const p of pilotos) if (p) p.elastico = true;
+  const dura = DUREZAS[dureza] || DUREZAS.dificil; for (const p of pilotos) if (p && p !== piloto) { p.dura = dura; if (M.hilo) p.elastico = true; }
   const jugador = coches[puestoJugador], amigo = coches.find(c => c.equipo && !c.esJugador) || null, suPiloto = amigo && pilotos[coches.indexOf(amigo)];
 
   const e = {
@@ -138,7 +147,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
           p.salida = { d: c.d, desde: c.recorrido }; p.atasco = 0;
         } else {
           m = decidir(p, c, coches, t, linea, c.esJugador ? 0 : c.recorrido - jugador.recorrido, dt);
-          if (p.atasco > 2 && !c.fuera) { reponer(c); p.atasco = 0; }
+          p.perdido = t.plano && c.d === 60 ? (p.perdido || 0) + dt : 0; if ((p.atasco > 2 || p.perdido > 2.5) && !c.fuera) { reponer(c); p.atasco = p.perdido = 0; }
           if (c.fuera) { m.gas = 0; m.nitro = false; m.freno = .7; }
         }
       }
@@ -153,6 +162,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
       const antesVia = c.via; avanzarCoche(c, m, dt, t, bloqueado);
       if (c.via && c.via !== antesVia) { suceso('atajo', { coche: c, atajo: c.via }); if (c.esJugador && e.apoyo?.activo > 0 && e.apoyo.rol === 'baquiano') c.nitro = 1; }
       if (!bloqueado) c.nitro = Math.min(1, c.nitro + dt * (.014 + (c.esJugador ? 0 : .012) + c.rebufo * .05));
+      if (c.caido) { suceso('agua', { coche: c, x: c.x, y: c.y, z: c.z }); reponer(c); }
       if (c.golpe > 1.2) suceso('muro', { coche: c, fuerza: c.golpe, lado: c.golpeLado });
       if (c.aterriza > 2) suceso('aterriza', { coche: c, fuerza: c.aterriza });
     }
@@ -192,7 +202,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
     if (e.estado === 'carrera') {
       puntuarDerrape(dt);
       const v = jugador.via || t, i = jugador.via ? jugador.iv : jugador.i, avance = jugador.vx * v.tx[i] + jugador.vz * v.tz[i];
-      e.contramano = avance < -4 ? e.contramano + dt : 0;
+      e.contramano = avance < -4 && jugador.d !== 60 ? e.contramano + dt : 0;
     }
   }
 

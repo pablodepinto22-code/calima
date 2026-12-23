@@ -50,13 +50,13 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
   // Punto de persecución sobre la trazada
   // En la salida guarda su carril de parrilla y se acerca a la trazada poco a poco
   const S = p.salida, k = S ? acotar((c.recorrido - S.desde - 35) / 150, 0, 1) : 1, f = k * k * (3 - 2 * k); if (k >= 1) p.salida = null;
-  const mira = 7 + vel * .42 + 9 * (1 - f), j = indiceDe(t, c.s + mira), lim = t.ancho[j] / 2 - 2.25;
-  let d = acotar((S ? S.d + (linea.d[j] - S.d) * f : linea.d[j]) + p.desvio * (S ? Math.max(f, Math.min(1, Math.abs(meta))) : 1), -lim, lim);
+  const mira = 7 + vel * .42 + 9 * (1 - f), j = indiceDe(t, c.s + mira), tI = Math.min(0, 2.25 - t.izq[j]), tD = Math.max(0, t.der[j] - 2.25);
+  let d = acotar((S ? S.d + (linea.d[j] - S.d) * f : linea.d[j]) + p.desvio * (S ? Math.max(f, Math.min(1, Math.abs(meta))) : 1), tI, tD);
   for (const G of p.grandes) if (!G.roto) { // no se acerca a una estructura en pie
     const libre = t.ancho[i] / 2 - 4; for (const [s, l] of [[G.s, G.lado], [G.ancla, G.ladoAncla]]) { const ds = -lejos(t, c.s, s); if (ds < -4 || ds > 50) continue; if (l >= 0) max = Math.min(max, libre); if (l <= 0) min = Math.max(min, -libre); }
   }
-  if (p.dMeta !== undefined && !A) d = acotar(p.dMeta, -lim, lim); // el compañero se coloca donde hace falta
-  if (min <= max) d = acotar(acotar(d, min, max), -lim, lim);
+  if (p.dMeta !== undefined && !A) d = acotar(p.dMeta, tI, tD); // el compañero se coloca donde hace falta
+  if (min <= max) d = acotar(acotar(d, min, max), tI, tD);
   let x = t.x[j] - t.tz[j] * d, z = t.z[j] + t.tx[j] * d, vAtajo = Infinity;
   if (A) { // en un atajo persigue su eje; antes de entrar se arrima a la boca
     if (!c.via && falta <= 0) { localizar(A, c.x, c.z, p.ia, PROBAR); p.ia = PROBAR.i; } else p.ia = c.via ? c.iv : -1;
@@ -69,10 +69,10 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
   const giro = acotar(error * (2.25 + vel * .035) / Math.max(.74, c.adherencia), -1, 1);
 
   // Ritmo: destreza propia más una goma suave respecto al jugador
-  const goma = p.elastico ? acotar(1 - ventaja / 520, .90, 1.10) : acotar(1 - ventaja / 1500, .93, 1.07); // en un duelo nadie se escapa del todo
+  const goma = p.elastico ? acotar(1 - ventaja / 520, .90, 1.10) : acotar(1 - ventaja / 1500, p.dura?.espera ?? .93, p.dura?.vuela ?? 1.07); // en un duelo nadie se escapa del todo
   // En mojado anticipa la frenada y deja un margen para girar sin bloquear ruedas.
   const precaucion = 1 - .11 * mojado;
-  const ritmo = p.destreza * goma * (p.extra ?? 1) * precaucion;
+  const ritmo = p.destreza * (p.dura?.k ?? 1) * goma * (p.extra ?? 1) * precaucion;
   const adelante = Math.round((vel * (.21 + .12 * mojado)) / t.paso);
   let vMeta = Math.min((A && falta < 0 ? 90 : linea.v[(i + adelante) % n]), vAtajo) * ritmo;
   if (!A) {

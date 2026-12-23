@@ -90,13 +90,13 @@ test('el choque conserva el momento, desplaza más al ligero y transmite giro si
   function par(z) {
     const a = crearCoche('cernicalo', t, 0, 0), b = crearCoche('tabaiba', t, 0, 0);
     Object.assign(a, { x: 0, z: 0, rumbo: 0, vx: 10 });
-    Object.assign(b, { x: 2, z, rumbo: 0 });
+    Object.assign(b, { x: 1.8, z, rumbo: 0 });
     return [a, b];
   }
   const [a, b] = par(0);
   assert.equal(chocar(a, b), 10);
   assert.ok(Math.abs(a.vx * a.modelo.masa + b.vx * b.modelo.masa - 10 * a.modelo.masa) < 1e-7);
-  assert.ok(10 - a.vx > b.vx && -a.x > b.x - 2);
+  assert.ok(10 - a.vx > b.vx && -a.x > b.x - 1.8);
   assert.equal(a.giroVel, 0);
   assert.equal(chocar(a, b), 0);
   const [c, d] = par(1);

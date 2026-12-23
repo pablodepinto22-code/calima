@@ -7,7 +7,7 @@ const C = (r, alto, masa, clase) => ({ cil: true, r, medio: alto / 2, hx: r, hy:
 const B = (x, y, z, masa, clase) => ({ hx: x / 2, hy: y / 2, hz: z / 2, masa, clase });
 // Medidas de cada pieza. Los cilindros tienen el eje en vertical (y). masa: parte de la velocidad que quita a un coche
 export const PIEZAS = {
-  cono: C(.20, .70, .003, 'goma'), cable: C(.02, 1, 0, 'metal'), ancla: B(.78, .62, .78, .028, 'piedra'), bidon: C(.30, .92, .020, 'metal'), deposito: C(1.35, 2.3, .22, 'metal'), tronco: C(.27, 4.6, .085, 'madera'), poste: C(.055, 2.3, .006, 'madera'), tubo: C(.045, 3, .010, 'metal'), fruta: C(.085, .16, 0, 'fruta'), sombrilla: C(1.25, .5, .006, 'tela'),
+  farola: C(.11, 8.6, .030, 'metal'), cono: C(.20, .70, .003, 'goma'), cable: C(.02, 1, 0, 'metal'), ancla: B(.78, .62, .78, .028, 'piedra'), bidon: C(.30, .92, .020, 'metal'), deposito: C(1.35, 2.3, .22, 'metal'), tronco: C(.27, 4.6, .085, 'madera'), poste: C(.055, 2.3, .006, 'madera'), tubo: C(.045, 3, .010, 'metal'), fruta: C(.085, .16, 0, 'fruta'), sombrilla: C(1.25, .5, .006, 'tela'),
   tablon: B(2.4, .24, .05, .006, 'madera'), viejo: B(4.4, .22, .05, .010, 'madera'), pata: B(.09, 1.05, .55, .005, 'madera'), caja: B(.82, .72, .82, .016, 'madera'), cesta: B(.62, .30, .44, .005, 'madera'), pale: B(1.2, .15, 1.0, .012, 'madera'), toldo: B(2.7, .07, 2.0, .008, 'tela'), mostrador: B(2.4, .08, .8, .012, 'madera'),
   mesa: B(.75, .74, .75, .009, 'metal'), silla: B(.46, .86, .46, .005, 'metal'), fardo: B(1.25, .62, .62, .024, 'paja'), piedra: B(.62, .46, .55, .050, 'piedra'), andamio: B(2.5, .06, .9, .022, 'metal'), viga: B(5.6, .26, .16, .050, 'metal'), lona: B(4.2, 1.5, .04, .008, 'tela'), contenedor: B(2.3, 2.3, 4.6, .30, 'metal'), pilar: B(.22, 3.4, .22, .040, 'metal'),
 };
@@ -52,8 +52,8 @@ export const DERRUMBES = {
   contenedores: { nombre: 'Contenedores', lado: true, de: r => [['contenedor', .1, 1.15, 0, .03, 0, 0, r()], ['contenedor', -.25, 3.47, .3, -.06, 0, 0, r()], ['pale', -1.7, .08, 2.6], ['bidon', -1.6, .46, -2.8, 0, 0, 0, r()], ['bidon', -1.0, .46, -3.1, 0, 0, 0, r()]] },
 };
 
-const MUEBLES = { puerto: ['cajas', 'puesto', 'bidones', 'pales', 'conos', 'terraza'], ciudad: ['conos', 'puesto', 'terraza', 'cajas', 'vallas', 'bidones'], costa: ['cajas', 'bidones', 'conos', 'pales', 'terraza'], montana: ['fardos', 'vallas', 'conos', 'lenos'], lava: ['piedras', 'bidones', 'vallas', 'conos'] };
-const EN_ATAJO = { tierra: ['fardos', 'cajas', 'lenos', 'bidones', 'vallas'], cemento: ['cajas', 'puesto', 'pales', 'bidones', 'terraza'] };
+const MUEBLES = { puerto: ['cajas', 'puesto', 'bidones', 'pales', 'conos', 'terraza'], ciudad: ['conos', 'puesto', 'terraza', 'cajas', 'conos', 'bidones'], costa: ['cajas', 'bidones', 'conos', 'pales', 'terraza'], montana: ['fardos', 'vallas', 'conos', 'lenos'], lava: ['piedras', 'bidones', 'vallas', 'conos'] };
+const EN_ATAJO = { tierra: ['fardos', 'cajas', 'lenos', 'bidones', 'conos'], cemento: ['cajas', 'puesto', 'pales', 'bidones', 'terraza'] };
 
 // Cuaterniones [x, y, z, w]
 const mult = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
@@ -105,8 +105,23 @@ export function repartir(t, linea) {
   return { grupos, piezas };
 }
 
+// En la ciudad abierta los trastos están en las aceras y las farolas también se tumban
+let deCiudad = null;
+export function repartirCiudad(plano) {
+  if (deCiudad) return deCiudad; const r = azar(6060), grupos = [], piezas = [];
+  const poner = (x, z, a, lista) => {
+    const sn = Math.sin(a), co = Math.cos(a), G = { id: grupos.length, piezas: [], x, y: plano.altura(x, z), z, derrumbe: null, hacia: [0, 0] };
+    for (const [tipo, u, y, v, gy = 0, gx = 0, gz = 0, tinte = .5] of lista) { const px = x - co * u + sn * v, pz = z + sn * u + co * v, p = { tipo, T: PIEZAS[tipo], g: G, via: null, i: 0, x0: px, y0: sueloDe(plano, px, pz) + y, z0: pz, q0: mult(mult(giro(0, 1, 0, a + gy), giro(1, 0, 0, gx)), giro(0, 0, 1, gz)), tinte, k: piezas.length }; piezas.push(p); G.piezas.push(p); }
+    grupos.push(G);
+  };
+  for (const f of plano.farolas) poner(f.x, f.z, f.rumbo + (f.lado > 0 ? 0 : Math.PI), [['farola', 0, 4.3, 0, 0, 0, 0, f.floja ? 0 : 1]]);
+  for (const m of plano.muebles) { if (m.que === 'conos') { for (let k = 0; k < 4; k++) poner(m.x + m.tx * k * 1.5, m.z + m.tz * k * 1.5, r() * 6, CONJUNTOS.cono()); continue; } poner(m.x, m.z, m.rumbo + (m.que === 'puesto' ? m.lado * L90 : (r() - .5) * .4), CONJUNTOS[m.que](r)); }
+  return deCiudad = { grupos, piezas };
+}
+const sueloDe = (plano, x, z) => plano.altura(x, z) + (plano.en(x, z) > 1 ? .15 : 0);
+
 export function crearDestrozos(t, linea) {
-  const { grupos, piezas } = repartir(t, linea), celdas = new Map(), activas = new Set(), loc = {};
+  const plano = t.plano, { grupos, piezas } = plano ? repartirCiudad(plano) : repartir(t, linea), celdas = new Map(), activas = new Set(), loc = {};
   const clave = (x, z) => Math.floor(x / CELDA) * 8192 + Math.floor(z / CELDA);
   const entrar = p => { p.c = clave(p.x, p.z); let l = celdas.get(p.c); if (!l) celdas.set(p.c, l = new Set()); l.add(p); }, salir = p => celdas.get(p.c)?.delete(p);
   const E = { grupos, piezas, grandes: grupos.filter(G => G.derrumbe), activas, cuenta: 0, caidas: 0, reloj: 0, mitad: 0 };
@@ -160,7 +175,7 @@ export function crearDestrozos(t, linea) {
     if (p.tregua > 0) p.tregua -= dt; if (p.espera > 0) { p.espera -= dt; return; }
     const T = p.T; p.vida += dt; p.vy -= 9.81 * 1.25 * dt; salir(p); p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
     const w = Math.hypot(p.wx, p.wy, p.wz); if (w > .001) { p.q = mult(giro(p.wx / w, p.wy / w, p.wz / w, w * dt), p.q); const m = Math.hypot(...p.q); for (let k = 0; k < 4; k++) p.q[k] /= m; }
-    localizar(p.via, p.x, p.z, p.i, loc); p.i = loc.i; const u = arriba(p.q), h = altoDe(T, u), suelo = alturaEn(p.via, loc.s, acotar(loc.d, -14, 14));
+    let suelo; if (plano) suelo = plano.en(p.x, p.z) ? sueloDe(plano, p.x, p.z) : -40; else { localizar(p.via, p.x, p.z, p.i, loc); p.i = loc.i; suelo = alturaEn(p.via, loc.s, acotar(loc.d, -14, 14)); } const u = arriba(p.q), h = altoDe(T, u);
     if (p.y - h < suelo) {
       p.y = suelo + h; const golpe = -p.vy; p.vy = golpe > 1.2 ? golpe * (T.clase === 'goma' ? .45 : T.clase === 'fruta' ? .4 : .22) : 0;
       const tumbado = T.cil && Math.abs(u[1]) < .55, fr = Math.exp(-(tumbado ? .75 : 2.6) * dt), a = Math.exp(-(tumbado ? 1 : 3.4) * dt); p.vx *= fr; p.vz *= fr; p.wx *= a; p.wy *= a; p.wz *= a;

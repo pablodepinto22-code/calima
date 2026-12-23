@@ -62,7 +62,7 @@ export function crearDestrozosMalla(t, D, luces) {
     rugosidad: 'roughnessFactor = clamp(gR * .8, .25, 1.);', metal: 'metalnessFactor = vMetal * .8;' } });
   const matLona = material({ map: telaLona(), roughness: .8 }, { sol: false, clave: 'lona', parches: { ...VERT, ...comun, emision: comun.emision + ' totalEmissiveRadiance += diffuseColor.rgb * uFarolas * .10;' } });
   const lotes = {}, mallas = [], M = new Matrix4(), P = new Vector3(), Q = new Quaternion(), UNO = new Vector3(1, 1, 1), col = new Color();
-  const porTipo = {}; for (const p of D.piezas) (porTipo[p.tipo] ||= []).push(p);
+  const porTipo = {}; for (const p of D.piezas) if (p.tipo !== 'farola') (porTipo[p.tipo] ||= []).push(p); // las farolas las dibuja la ciudad
   for (const [tipo, l] of Object.entries(porTipo)) {
     const m = new Malla(), g = new BufferGeometry(); FORMA[tipo](m); const A = (n, v, k) => g.setAttribute(n, new Float32BufferAttribute(v, k)); A('position', m.p, 3); A('normal', m.n, 3); A('uv', m.uv, 2); A('color', m.c, 3); A('aMarca', m.e, 3); A('aMetal', m.m, 1); g.setIndex(m.k);
     const tope = Math.min(l.length, 200), lu = new InstancedBufferAttribute(new Float32Array(tope), 1).setUsage(DynamicDrawUsage), ti = new InstancedBufferAttribute(new Float32Array(tope * 3), 3).setUsage(DynamicDrawUsage); g.setAttribute('aLu', lu); g.setAttribute('aTinte', ti);
@@ -77,7 +77,7 @@ export function crearDestrozosMalla(t, D, luces) {
     actualizar(E, camara, radio) {
       for (const k in lotes) lotes[k].n = 0; camara.getWorldDirection(dir); const cx = camara.position.x, cz = camara.position.z, R2 = radio * radio;
       for (const p of E.piezas) {
-        const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz; if (d2 > R2 || p.estado === 2 || dx * dir.x + dz * dir.z < -14 || (d2 > 3600 && p.tipo === 'fruta')) continue;
+        const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz; if (d2 > R2 || p.tipo === 'farola' || p.estado === 2 || dx * dir.x + dz * dir.z < -14 || (d2 > 3600 && p.tipo === 'fruta')) continue;
         const L = lotes[p.tipo]; if (L.n >= L.tope) continue; const d = datos[p.k], i = L.n++; if (d.x !== p.x + p.z && (p.estado !== SUELTA || Number.isNaN(d.x) || i % 3 === 0)) iluminar(p, d);
         M.compose(P.set(p.x, p.y, p.z), Q.set(p.q[0], p.q[1], p.q[2], p.q[3]), UNO.set(1, p.largo || 1, 1)); M.toArray(L.I.instanceMatrix.array, i * 16); L.lu.array[i] = d.lu; L.ti.array.set(d.c, i * 3);
       }
@@ -85,4 +85,4 @@ export function crearDestrozosMalla(t, D, luces) {
     },
   };
 }
-export const TIPOS_CON_FORMA = Object.keys(FORMA), TIPOS = Object.keys(PIEZAS);
+export const TIPOS_CON_FORMA = Object.keys(FORMA), TIPOS = Object.keys(PIEZAS).filter(k => k !== 'farola');

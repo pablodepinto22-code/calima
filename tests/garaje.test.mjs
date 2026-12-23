@@ -19,7 +19,7 @@ test('lo guardado en el garaje se revisa y lo que no vale vuelve a como sale de 
 });
 
 test('cada vinilo y cada llanta del garaje existe en el dibujo', async () => {
-  assert.deepEqual(Object.keys(VINILOS), TIPOS); const l = await readFile(new URL('../js/llantas.js', import.meta.url), 'utf8'); for (const k of Object.keys(LLANTAS)) assert.match(l, new RegExp(`^  ${k}: \\{ n: `, 'm'), k);
+  assert.deepEqual([...Object.keys(VINILOS), 'oxido'], TIPOS); /* el óxido no se vende: es como llega el primer coche */ const l = await readFile(new URL('../js/llantas.js', import.meta.url), 'utf8'); for (const k of Object.keys(LLANTAS)) assert.match(l, new RegExp(`^  ${k}: \\{ n: `, 'm'), k);
   for (const [id, e] of Object.entries(SERIE)) assert.deepEqual(revisarEstilo(id, e), deSerie(id), id);
 });
 

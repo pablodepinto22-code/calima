@@ -1,6 +1,6 @@
 // Vinilos propios de CALIMA, dibujados en el sombreador sobre la chapa: grietas de lava, alisio, drago, pintaderas...
 // Coordenadas del dibujo: z a lo largo del coche y c subiendo por el costado y siguiendo por el capó hasta el centro.
-export const TIPOS = ['liso', 'grietas', 'viento', 'drago', 'franjas', 'pintadera', 'estratos', 'plumas', 'ondas', 'rofe', 'tuneras', 'bruma', 'isobaras'];
+export const TIPOS = ['liso', 'grietas', 'viento', 'drago', 'franjas', 'pintadera', 'estratos', 'plumas', 'ondas', 'rofe', 'tuneras', 'bruma', 'isobaras', 'oxido'];
 export const GLSL_VINILO = /* glsl */`
   uniform float uVin, uAncho; uniform vec3 uV1, uV2;
   float bordeV(float d){ float w = max(fwidth(d) * .75, 1e-4); return smoothstep(w, -w, d); }
@@ -34,8 +34,11 @@ export const GLSL_VINILO = /* glsl */`
       for (int i = 0; i < 9; i++) { float k = float(i); vec2 o = vec2(-1.55 + k * .33, .52 + .24 * sin(k * 2.1) + .02 * k), q = vec2(z, c) - o; float g = .5 * sin(k * 1.7), l = .20 - .010 * k; q = mat2(cos(g), sin(g), -sin(g), cos(g)) * q; float d = (length(q / vec2(.72, 1.)) - l); m.x = max(m.x, bordeV(d)); vec2 p = fract(q * 13.) - .5; m.y = max(m.y, bordeV((length(p) - .16) / 13.) * step(d, -.03)); m.x *= 1. - bordeV(abs(d + .012) - .004) * step(k, 8.) * .0; }
     } else if (uVin < 11.5) { // bruma: la cola se deshace en trama de puntos
       float a = 1.047; vec2 q = mat2(cos(a), sin(a), -sin(a), cos(a)) * vec2(z, c) * 17., f = fract(q) - .5; float t = smoothstep(.75, -1.75, z + (c - .6) * .35); m.x = max(bordeV((length(f) - t * .78) / 17.), step(.985, t)); m.y = bordeV(abs(z + (c - .6) * .35 - .92) - .018);
-    } else { // isobaras: curvas de nivel del parte del tiempo
+    } else if (uVin < 12.5) { // isobaras: curvas de nivel del parte del tiempo
       float h = sin(z * 1.35 + 1.1) * .55 + sin(c * 3.1 - z * .8) * .45 + sin(z * 2.7 + c * 2.2) * .22, g = h * 4.6, w = fwidth(g) * .75 + 1e-4, k = floor(g + .5), d = abs(g - k); m.x = smoothstep(.13 + w, .13 - w, d); m.y = m.x * step(abs(mod(k, 3.)), .1);
+    } else { // óxido: chapa vieja, comida por los bajos y los bordes, con una puerta de otro color
+      vec2 q = vec2(z, c); float n = 0., a = .5; for (int i = 0; i < 5; i++) { vec2 g = q * 2.6 * pow(2.1, float(i)) + 3.1 + sign(P.x) * 5., k = floor(g), f = fract(g); f *= f * (3. - 2. * f); n += a * mix(mix(azarV(k).x, azarV(k + vec2(1.,0.)).x, f.x), mix(azarV(k + vec2(0.,1.)).x, azarV(k + 1.).x, f.x), f.y); a *= .5; }
+      float bajo = smoothstep(.72, .22, P.y), t = .67 - .26 * bajo - .07 * smoothstep(1.2, 1.9, abs(z)); m.x = smoothstep(t, t + .045, n) * .92; float puerta = step(-.42, z) * step(z, .48) * step(P.y, .80) * step(0., P.x) * step(uAncho * .80, ax); m.y = max(puerta * .80 * (1. - m.x), smoothstep(t + .10, t + .15, n) * .6);
     }
     return m;
   }`;

@@ -6,7 +6,7 @@ import { azar, ruido } from './ruido.js';
 import { punto, zonaEn } from './carretera.js';
 
 const LUZ = 'totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.68,.38) * vLu * 1.3;';
-const NS = 22, RUIDO_PANTALLA = 'float tramado(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056,.00583715)))); }';
+const NS = 22, RUIDO_PANTALLA = 'float tramado(vec2 p){ return fract(52.9829189 * fract(dot(p + uFase, vec2(.06711056,.00583715)))); }';
 
 // Cada paisaje trae cinco especies: dos altas (0, 1), dos medianas (2, 3) y un arbusto (4).
 // veces: plantas por cada 4 m de orilla y zona. lejos: árboles de las laderas. especie: reparto. matas: por metro y zona. dibujo: qué mata sale.

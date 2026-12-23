@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ALIADOS, aliadosDe, BANDAS, cochesDe, dueloListo, medalla, nueva, prueba, PULSO, resolver, revisar, terminada, ZONAS_MAPA, zonasDe } from '../js/conquista.js';
 import { crearCarrera, MODOS, PASO } from '../js/carrera.js';
-import { CIRCUITOS } from '../js/circuitos.js';
+import { RUTAS } from '../js/rutas.js';
 import { COCHES } from '../js/fisica.js';
 import { crearPiloto } from '../js/piloto.js';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
@@ -14,8 +14,8 @@ const lanzar = (P, coche, destreza) => { const { t, linea } = montar(P.circuito)
 const hasta = (e, max, mandos = () => ({})) => { let T = 0; for (; e.estado !== 'fin' && T < max; T += PASO * 4) e.avanzar(PASO * 4 + 1e-9, mandos(e)); return T; };
 
 test('cada banda tiene tres zonas y todo apunta a circuitos, coches y modos que existen', () => {
-  for (const [b, B] of Object.entries(BANDAS)) { assert.equal(zonasDe(b).length, 3, b); assert.ok(COCHES[B.coche] && CIRCUITOS[B.duelo], b); for (const [, c] of B.gente) assert.ok(COCHES[c], c); }
-  for (const [z, Z] of Object.entries(ZONAS_MAPA)) assert.ok(CIRCUITOS[Z.circuito] && MODOS[Z.modo], z);
+  for (const [b, B] of Object.entries(BANDAS)) { assert.equal(zonasDe(b).length, 3, b); assert.ok(COCHES[B.coche] && RUTAS[B.duelo], b); for (const [, c] of B.gente) assert.ok(COCHES[c], c); }
+  for (const [z, Z] of Object.entries(ZONAS_MAPA)) assert.ok(RUTAS[Z.circuito] && MODOS[Z.modo], z);
   for (const A of Object.values(ALIADOS)) assert.ok(COCHES[A.coche] && COCHES[A.otro] && A.coche !== A.otro);
 });
 test('dos victorias toman una zona; perder resta y nunca se sale de 0 a 100', () => {
@@ -34,12 +34,12 @@ test('un pulso sin defender devuelve la zona a su banda; defendido, se queda', (
 });
 test('la isla se puede terminar, y una partida guardada se recupera igual aunque llegue rota', () => {
   const e = nueva(3); let n = 0; while (!terminada(e) && n++ < 200) { const b = Object.keys(BANDAS).find(q => dueloListo(e, q)); gana(e, e.pulso?.zona || (b ? 'duelo:' + b : Object.keys(ZONAS_MAPA).find(z => !e.mias.includes(z)))); }
-  assert.ok(terminada(e), `${n} pruebas`); assert.ok(n >= 28 && n < 60, `${n} pruebas`); assert.equal(cochesDe(e).length, 8); assert.equal(new Set(cochesDe(e)).size, 8); assert.deepEqual(revisar(JSON.parse(JSON.stringify(e))), e);
+  assert.ok(terminada(e), `${n} pruebas`); assert.ok(n >= 28 && n < 60, `${n} pruebas`); assert.deepEqual([...cochesDe(e)].sort(), ['cernicalo', ...Object.values(BANDAS).map(B => B.coche)].sort()); assert.deepEqual(revisar(JSON.parse(JSON.stringify(e))), e);
   for (const mala of [null, {}, { v: 9 }, { v: 1, mias: 'x', influencia: { flores: 'a', otra: 5 }, aliado: 'nadie', coche: 'alisio', pulso: { zona: 'no' } }]) { const q = revisar(mala); assert.deepEqual(q.mias, []); assert.equal(q.coche, 'cernicalo'); assert.equal(q.aliado, 'guaci'); assert.equal(q.pulso, null); }
 });
 test('no hay dos coches iguales en ninguna prueba de la conquista', () => {
   const e = nueva(); e.rendidas = Object.keys(BANDAS); e.mias = Object.keys(ZONAS_MAPA);
-  for (const c of cochesDe(e)) for (const a of Object.keys(ALIADOS)) { e.coche = c; e.aliado = a; e.rendidas = []; for (const z of Object.keys(ZONAS_MAPA)) { const P = prueba(e, z), l = [...P.elenco.map(q => q.coche), ...(P.aliado ? [P.aliado.coche] : [])]; assert.equal(new Set([c, ...l]).size, l.length + 1, `${z} ${c} ${a}: ${l}`); } }
+  for (const c of Object.keys(COCHES)) for (const a of Object.keys(ALIADOS)) { e.coche = c; e.aliado = a; e.rendidas = []; for (const z of Object.keys(ZONAS_MAPA)) { const P = prueba(e, z), l = [...P.elenco.map(q => q.coche), ...(P.aliado ? [P.aliado.coche] : [])]; assert.equal(new Set([c, ...l]).size, l.length + 1, `${z} ${c} ${a}: ${l}`); } }
 });
 test('último fuera: caen de uno en uno y gana quien aguanta', () => {
   const e = nueva(), P = prueba(e, 'escaleras'), k = lanzar(P, 'cernicalo', .99); let caidos = []; const T = hasta(k, 200, q => { caidos.push(...q.sucesos.filter(s => s.tipo === 'eliminado').map(s => s.nombre)); q.sucesos.length = 0; return {}; }); caidos.push(...k.sucesos.filter(s => s.tipo === 'eliminado').map(s => s.nombre));

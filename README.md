@@ -1,6 +1,6 @@
 # CALIMA
 
-Juego original de carreras por islas volcánicas, para móvil y navegador: la conquista de una isla barrio a barrio, seis circuitos con atajos y objetos que se rompen, ocho coches que se personalizan en el garaje y seis modos. Nombres, bandas, barrios, coches, mapa y arte son propios. HTML, CSS y ES Modules con Three.js, sin proceso de build. La aplicación de Android lleva dentro los mismos archivos.
+Juego original de carreras por islas volcánicas, para móvil y navegador: una ciudad abierta que se conquista barrio a barrio, diecinueve circuitos con objetos que se rompen, ocho deportivos que se compran, se mejoran y se personalizan, y seis modos. Nombres, bandas, barrios, coches, mapa y arte son propios. HTML, CSS y ES Modules con Three.js, sin proceso de build. La aplicación de Android lleva dentro los mismos archivos.
 
 ```
 npm start      # http://localhost:8080
@@ -12,7 +12,7 @@ La historia del proyecto, versión a versión, está en [`APUNTES.md`](./APUNTES
 
 ## Gráficos y conducción
 
-El HTML portátil funciona en navegadores modernos con WebGL 2, aceleración gráfica y soporte de mapas de importación. Puedes elegir **Alta** o **Máxima** en los ajustes para ver los reflejos en la pintura, las sombras de contacto y los rayos de sol. En **Media** se conserva el relieve de los materiales y se reducen las muestras de sombras y reflejos. En **Baja** se usan solo las fotografías y los materiales básicos. Esta opción evita decodificar las cuatro capas adicionales. El HTML portátil incluye los datos de todas las calidades.
+El HTML portátil funciona en navegadores modernos con WebGL 2, aceleración gráfica y soporte de mapas de importación. Puedes elegir **Alta** o **Máxima** en los ajustes para ver los reflejos en la pintura, las sombras de contacto y los rayos de sol. En **Media** se conservan el relieve de los materiales y la acumulación temporal, y se quitan la oclusión y el desenfoque. En **Baja** se usan solo las fotografías y los materiales básicos. Esta opción evita decodificar las cuatro capas adicionales. El HTML portátil incluye los datos de todas las calidades.
 
 La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla, centro de gravedad y reparto de par. Frenar en plena curva deja menos agarre para girar. Con lluvia, las rodadas acumulan agua y el coche pierde adherencia a alta velocidad. En tierra, la tracción integral ayuda a salir de las curvas. Al saltar se conserva el impulso y el nitro queda suspendido hasta tocar el suelo.
 
@@ -20,6 +20,9 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
 
 - **Lógica, sin gráficos** (se prueba con Node):
   - `js/circuitos.js`: ficha de cada circuito (`CIRCUITOS`): puntos, vueltas, ambiente, paisaje, marcas, atajos (`atajos`) y estructuras que se derrumban (`derrumbes`). Se corren con el interior a la izquierda.
+  - `js/callejero.js`, `js/rutas.js`: calles, cruces, manzanas y edificios de la ciudad abierta, y las rutas de carrera que la recorren.
+  - `js/paseo.js`: conducir libremente por la ciudad, con tráfico y guiado hasta la siguiente prueba.
+  - `js/economia.js`: dinero, precios, mejoras, premios y paso de las partidas antiguas.
   - `js/trazado.js`: calzada a partir de la ficha, consultas geométricas y trazada ideal.
   - `js/destruccion.js`: objetos que se rompen (`PIEZAS`, `CONJUNTOS`) y estructuras grandes (`DERRUMBES`): reparto, golpes y caída.
   - `js/firme.js` comparte entre física y dibujo la distribución de charcos en coordenadas de la pista.
@@ -34,6 +37,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/ambientes.js`: hora y tiempo (`AMBIENTES`): tarde, ocaso, bruma, noche y lluvia.
   - `js/recursos.js`: carga lo común, el paisaje de cada circuito y los coches cuando hacen falta.
   - `js/terreno.js`, `js/carretera.js`, `js/entorno.js`, `js/vegetacion.js`, `js/rocas.js`: relieve, calzada, pueblo, puerto, túnel, puente, mar, cielo, volcán, árboles y peñascos. Se colocan por código con semilla fija.
+  - `js/urbe.js`: levanta la ciudad abierta por trozos y pone encima las señales de cada ruta.
   - `js/ciudad.js`, `js/fachadas.js`: los tres barrios de noche (`ESTILOS`): fachadas con interiores, letreros, pantallas, puerto y tranvía. Todo se genera por código.
   - `js/aparcados.js`, `js/lluvia.js`: coches junto a la acera y lluvia.
   - `js/coche-malla.js`: monta cada coche con su estilo en pocas mallas (chapa, resto unido, lunas, ruedas y una silueta sencilla para la sombra).
@@ -41,7 +45,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/vinilos.js`, `js/llantas.js`: vinilos y llantas, dibujados por código.
   - `js/destrozos-malla.js`: aspecto de los objetos, por lotes alrededor de la cámara.
   - `js/materiales.js`, `js/sol.js`, `js/luces.js`, `js/texturas.js`: cielo, calima, materiales, sombra lejana y lámparas horneadas por vértice, rótulos.
-  - `js/posproceso.js`: reflejos en el suelo mojado, sombra de contacto, rayos de sol, resplandor, desenfoque de movimiento, nitidez y tono.
+  - `js/posproceso.js`: acumulación temporal con reconstrucción, oclusión y sombra de contacto, reflejos, rayos de sol, resplandor, exposición, desenfoque por velocidad, nitidez y tono.
   - `js/efectos.js`, `js/camara.js`: humo, huellas, chispas, polvo y cámaras.
 - **Partida**: `js/principal.js` (menú y bucle), `js/entrada.js` (teclado, mando y táctil), `js/sonido.js` (sintetizado), `js/marcador.js`, `js/minimapa.js` (redondo, gira con el coche), `js/mapa-isla.js` (pantalla de la conquista) y `js/garaje-panel.js` (pantalla del garaje).
 - `js/three.min.js`: Three.js 0.187 (licencia MIT en `js/three-LICENSE.txt`) recortado con `scripts/three-entrada.js`.
@@ -87,5 +91,6 @@ Se pueden regenerar las cuatro capas de detalle de 2048 × 2048 con `node script
 - [x] Tres barrios de noche, reflejos y luz nuevos, minimapa redondo y conquista de la isla con compañero y duelos.
 - [x] Garaje para personalizar los ocho coches y dibujo más ligero, con resolución que se adapta al equipo.
 - [x] Materiales con detalle 2K, lluvia sobre la calzada, suspensión y choques según la masa y las dimensiones de cada vehículo.
+- [x] Ciudad abierta con trece rutas, economía, deportivos de peor a mejor, rivales más duros e imagen con acumulación temporal.
 - [ ] Fase 2: interfaz definitiva.
 - [ ] Fase 3: historia, personajes y música.

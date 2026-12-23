@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Calima</title>
-<meta name="claude:search" content="Juego de carreras en 3D por islas volcánicas. Conquista de la isla barrio a barrio contra cuatro bandas, con compañero de equipo y duelos cuesta abajo. Seis circuitos (tarde de sol, mar de lava, bosque con niebla y tres barrios de noche: rascacielos con lluvia, puerto y casas de colores), ocho coches y seis modos y se conduce con joystick y botones táctiles, teclado o mando, con derrape y turbo. Aspecto: asfalto, pinar, pueblo de fachadas de color, puente, túnel y mar. Género arcade de coches, racing, drift, para móvil y ordenador.">
+<meta name="claude:search" content="Juego de carreras en 3D. Ciudad abierta de noche: conduce entre carreras, conquista cinco barrios contra cuatro bandas, gana dinero, compra deportivos y mejóralos. Trece circuitos urbanos llenos de curvas y seis por la isla (tarde de sol, mar de lava, bosque con niebla). Ocho coches y seis modos. Se conduce con joystick y botones táctiles, teclado o mando, con derrape y turbo. Género arcade de coches, racing, drift, para móvil y ordenador.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="description" content="Carreras arcade por una isla volcánica.">
+<meta name="description" content="Carreras arcade por una ciudad abierta y una isla volcánica.">
 <meta name="theme-color" content="#10191d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,6 +24,9 @@
     <div id="cajaPuntos" class="dato" hidden><span>Derrape</span><b id="puntos">0</b></div>
     <div id="cajaVuelta" class="dato"><span>Vuelta</span><b id="vuelta">1/2</b></div>
     <div id="cajaCorte" class="dato corte" hidden><span>Cae uno en</span><b id="corte">30</b></div>
+    <div id="cajaBarrio" class="dato barrio" hidden><span>Estás en</span><b id="barrio"></b></div>
+    <div id="cajaFalta" class="dato" hidden><span>Faltan</span><b id="falta"></b></div>
+    <div id="cajaBolsa" class="dato" hidden><span>Dinero</span><b id="bolsa">0</b></div>
     <div class="dato"><span>Tiempo</span><b id="crono">0:00.00</b></div>
   </div>
   <button id="botonPausa" class="redondo" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
@@ -31,6 +34,7 @@
   <p id="fps" class="fps" aria-hidden="true" hidden></p>
   <div id="hilo" class="hilo" hidden><span id="hiloRival">Rival</span><i><b id="hiloNudo"></b></i><span>Tú</span></div>
   <div id="socio" class="socio" hidden><b>Guaci</b><i></i><span class="teclas">F</span></div>
+  <button id="invita" type="button" class="invita" hidden><span>Correr</span><b></b><em class="teclas">F</em></button>
   <p id="cadena" class="cadena"></p>
   <p id="aviso" class="aviso" role="status"></p>
   <p id="cuenta" class="cuenta" aria-live="assertive"></p>
@@ -52,8 +56,8 @@
 <main id="menu">
   <h1>Calima</h1>
   <p id="carga" class="carga" role="status"><span id="cargaTexto">Preparando</span><i><b id="cargaBarra"></b></i></p>
-  <nav id="pestanas" class="fila" hidden><button type="button" data-vista="conquista">Conquista</button><button type="button" data-vista="rapida">Carrera rápida</button><button type="button" data-vista="garaje">Garaje</button><button type="button" id="ajustesArriba">Ajustes</button></nav>
-  <section id="conquista" aria-label="Conquista de la isla" hidden></section>
+  <nav id="pestanas" class="fila" hidden><button type="button" data-vista="conquista">Ciudad</button><button type="button" data-vista="rapida">Carrera rápida</button><button type="button" data-vista="garaje">Garaje</button><button type="button" id="ajustesArriba">Ajustes</button><p id="dinero" class="dinero" hidden><span>Dinero</span> <b>0</b></p></nav>
+  <section id="conquista" aria-label="Conquista de la ciudad" hidden></section>
   <section id="garaje" aria-label="Garaje" hidden></section>
   <form id="opciones" hidden>
     <fieldset><legend>Circuito</legend><div id="circuitos" class="fila cuatro"></div><p id="circuitoTexto" class="nota"></p></fieldset>
@@ -70,13 +74,14 @@
   <h2 id="panelTitulo">Pausa</h2>
   <div id="panelCuerpo"></div>
   <div id="ajustes">
+    <fieldset><legend>Rivales</legend><div id="durezas" class="fila"></div><p id="durezaTexto" class="nota ver"></p></fieldset>
     <fieldset><legend>Dirección del joystick</legend><div id="direcciones" class="fila"></div></fieldset>
     <fieldset><legend>Ayuda en las curvas</legend><div id="ayudas" class="fila"></div></fieldset>
     <fieldset><legend>Gráficos</legend><div id="calidades" class="fila"></div></fieldset>
     <fieldset><legend>Imágenes por segundo</legend><div id="fluideces" class="fila"></div></fieldset>
     <fieldset><legend>Enseñar los FPS al correr</legend><div id="contadores" class="fila"></div></fieldset>
   </div>
-  <div class="fila acciones"><button id="panelListo">Listo</button><button id="panelSeguir">Seguir</button><button id="panelRepetir">Repetir</button><button id="panelMenu">Salir al menú</button></div>
+  <div class="fila acciones"><button id="panelListo">Listo</button><button id="panelSeguir">Seguir</button><button id="panelPasear">Seguir conduciendo</button><button id="panelGaraje">Garaje</button><button id="panelRepetir">Repetir</button><button id="panelMenu">Salir al menú</button></div>
 </dialog>
 <script type="module" src="js/principal.js"></script>
 </body>

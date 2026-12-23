@@ -1,0 +1,188 @@
+// Dibuja la ciudad abierta entera: calles, cruces, aceras, edificios, parques, muelles y lo que se ve a lo lejos.
+// Se monta una vez; cada carrera solo añade encima su salida y las flechas de luz de su ruta.
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, AdditiveBlending, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, Quaternion, ShaderMaterial, Vector3 } from './three.min.js';
+import { material, uniformes } from './materiales.js';
+import { Malla } from './malla.js';
+import { Luces } from './luces.js';
+import { FACHADA as F, crearResplandores } from './fachadas.js';
+import { crearObra, ESTILOS } from './ciudad.js';
+import { crearMar, materialesEntorno, materialSalida } from './entorno.js';
+import { materialCalzada } from './carretera.js';
+import { crearVegetacion } from './vegetacion.js';
+import { barrioDe, caja, dentroDe, paralela, BORDILLO, NX, NZ } from './callejero.js';
+import { repartirCiudad } from './destruccion.js';
+import { texturaMeta } from './texturas.js';
+import { azar, fbm, ruido, suave } from './ruido.js';
+
+const elige = (l, r) => { let s = 0; for (const [, p] of l) s += p; let q = r * s; for (const [k, p] of l) if ((q -= p) <= 0) return k; return l[0][0]; };
+const lin = c => { const q = new Color(c); return [q.r, q.g, q.b]; }, por = (c, k) => [c[0] * k, c[1] * k, c[2] * k, c[3] || 0];
+const NEGRO = [.035, .036, .04, .4], HORMIGON = [.34, .33, .31], ACERO = [.30, .31, .33, .8], TROZO = 130;
+// Hasta dónde se dibuja cada capa: la silueta se ve de lejos, el detalle no hace falta
+const LEJOS = { edi: 1100, gen: 380, neo: 620, ace: 700, verde: 520, via: 800, halos: 1e9, lamp: 420 };
+export const FICHA_CIUDAD = { nombre: 'ciudad', ciudad: true, estilo: 'torres', paisaje: 'pinar', cebras: [] };
+const respiro = () => new Promise(r => setTimeout(r));
+
+// Sol y cielo de noche: entre casas la luna apenas llega. Sirve al acumulador de geometría
+const solNoche = {
+  edificio() {}, arbol() {}, visible: () => .3, cielo: () => .8,
+  hornear(p, n, { extra = null } = {}) { const nv = p.length / 3, o = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { o[i * 4] = 78; o[i * 4 + 1] = 215 * (extra ? extra(i) : 1); o[i * 4 + 2] = o[i * 4 + 3] = 255; } return o; },
+};
+
+export async function crearUrbe(plano, P, Q, avance = () => {}) {
+  const T = P.T, r = azar(909), grupo = new Group(), luces = new Luces(), halos = [], lamparas = [], trozos = new Map(), partes = [];
+  const G = {}, normal = (x, z) => { plano.gradiente(x, z, G); const l = Math.hypot(G.x, 1, G.z); return [-G.x / l, 1 / l, -G.z / l]; }, Y = (x, z, h = 0) => [x, plano.altura(x, z) + h, z];
+  const trozo = (x, z) => { const k = Math.floor(x / TROZO) + ',' + Math.floor(z / TROZO); if (!trozos.has(k)) trozos.set(k, { edi: new Malla(), gen: new Malla(), neo: new Malla(), ace: new Malla(), verde: new Malla(), via: { p: [], n: [], ruta: [], dir: [], k: [] } }); return trozos.get(k); };
+  const luzDe = (x, y, z, c, f, alcance = 26) => luces.poner(x, y, z, c[0] * f, c[1] * f, c[2] * f, { alcance }), halo = (x, y, z, rad, c, f, cae = 0) => halos.push([x, y, z, rad, c[0] * f, c[1] * f, c[2] * f, cae]);
+
+  // --- Farolas: la luz se hornea; el poste es de los que se tumban ----------------
+  for (const f of plano.farolas) { const br = f.brazo, x = f.x + f.tz * br * f.lado, z = f.z - f.tx * br * f.lado, y = plano.altura(f.x, f.z) + 8.9, k = f.floja ? .5 : 1; luces.poner(x, y, z, 640 * k, 420 * k, 225 * k, { alcance: 46 }); lamparas.push([x, y, z]); }
+
+  // --- Calles: tiras con su pintura y sus rodadas, y un parche liso en cada cruce --------
+  const vert = (V, x, y, z, ruta, dir) => { V.p.push(x, y, z); V.n.push(...normal(x, z)); V.ruta.push(...ruta); V.dir.push(...dir); return V.p.length / 3 - 1; };
+  plano.calles.forEach((c, nc) => {
+    const a = c.callejon ? c.corte[0] - 1 : c.corte[0], b = c.largo - (c.callejon ? c.corte[1] - 1 : c.corte[1]), n = Math.max(2, Math.ceil((b - a) / 3)), C = c.w > 15 ? 8 : 6, w = c.w / 2 + .1, base = 64 * (nc % 40); let ant = null, V = null;
+    for (let i = 0; i <= n; i++) {
+      const s = a + (b - a) * i / n, p = plano.puntoCalle(c, s), W = trozo(p.x, p.z).via, fila = V2 => Array.from({ length: C + 1 }, (_, k) => { const d = (k / C * 2 - 1) * w, x = p.x - p.tz * d, z = p.z + p.tx * d; return vert(V2, ...Y(x, z), [d, base + s - c.corte[0], c.w, c.callejon ? 99 : Math.min(s - a, b - s)], [p.tx, p.tz, 0]); });
+      const f = fila(V || W); if (ant) for (let k = 0; k < C; k++) V.k.push(ant[k], ant[k + 1], f[k + 1], ant[k], f[k + 1], f[k]); ant = f; if (!V || W !== V && i < n) { if (V) ant = fila(W); V = W; }
+    }
+  });
+  for (const N of plano.nodos.values()) {
+    const v = N.vecinos.find(q => !q.calle.callejon) || N.vecinos[0]; if (!v) continue; const w = Math.max(...N.vecinos.map(q => q.calle.w)), R = w / 2 + 12.5, m = 10, a = Math.atan2(v.P[1][0] - v.P[0][0], v.P[1][1] - v.P[0][1]), tx = Math.sin(a), tz = Math.cos(a), V = trozo(N.x, N.z).via, ids = [];
+    for (let i = 0; i <= m; i++) for (let k = 0; k <= m; k++) { const e = (i / m * 2 - 1) * R, d = (k / m * 2 - 1) * R, x = N.x + tx * e - tz * d, z = N.z + tz * e + tx * d; ids.push(vert(V, ...Y(x, z, -.035), [d + 90, 500 + e, 1000, 99], [tx, tz, 0])); }
+    for (let i = 0; i < m; i++) for (let k = 0; k < m; k++) { const q = i * (m + 1) + k; V.k.push(ids[q], ids[q + 1], ids[q + m + 2], ids[q], ids[q + m + 2], ids[q + m + 1]); }
+  }
+
+  // --- Aceras, plazas, parques y muelles ----------------------------------------
+  const TIERRA = [1, 1, 1];
+  for (const m of plano.manzanas) {
+    const { P: E, solar: S } = m, n = E.length, D = trozo(m.x, m.z), A = D.ace, fuera = m.orla;
+    const uv = (x, z) => [x + 4000, z + 4000], tri = (M, a, b, c) => { const i = M.p.length / 3; for (const q of [a, b, c]) M.vertice(q[0], q[1], q[2], ...normal(q[0], q[2]), ...uv(q[0], q[2]), TIERRA, null); M.k.push(i, i + 1, i + 2); }, cua = (M, a, b, c, d) => { tri(M, a, b, c); tri(M, a, c, d); };
+    // Bordillo y, en los bordes de la ciudad, el muro de contención
+    for (let i = 0; i < n; i++) { const p = E[i], q = E[(i + 1) % n], a = Y(...p, BORDILLO), b = Y(...q, BORDILLO), hondo = fuera ? (m.uso === 'muelle' ? 11 : 4) : .3; D.gen.cara([b[0], b[1] - hondo, b[2]], [a[0], a[1] - hondo, a[2]], a, b, HORMIGON); }
+    const dentro = m.uso === 'muelle' || m.uso === 'casas' ? [.72, .36, 0] : [.86, .72, .58, .44, .30, .15, 0], M2 = m.uso === 'parque' ? D.verde : A; let ant = E.map(p => Y(...p, BORDILLO)), sig = S.map((p, i) => dentroDe(E, ...p) ? Y(...p, BORDILLO) : ant[i]);
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; cua(A, ant[j], ant[i], sig[i], sig[j]); }
+    for (const k of dentro) { ant = sig; sig = ant.map((_, i) => Y(m.x + (S[i][0] - m.x) * k, m.z + (S[i][1] - m.z) * k, BORDILLO)); for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (k) cua(M2, ant[j], ant[i], sig[i], sig[j]); else tri(M2, ant[j], ant[i], sig[0]); } }
+  }
+  avance(.12); await respiro();
+
+  // --- Edificios ------------------------------------------------------------------
+  const obra = { E: ESTILOS.torres, r, sol: solNoche, luzDe, halo, noche: 1 }, { edificio, rotular } = crearObra(obra); let hechos = 0;
+  for (const b of plano.edificios) {
+    const E = obra.E = ESTILOS[b.barrio], S = trozo(b.x, b.z); let lo = Infinity, hi = -Infinity; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const y = plano.altura(b.x + u * b.hx * b.c + v * b.hz * b.s, b.z - u * b.hx * b.s + v * b.hz * b.c); lo = Math.min(lo, y); hi = Math.max(hi, y); }
+    const y0 = hi + BORDILLO, bajo = hi - lo + .8;
+    if (b.frente) { const tipo = elige(E.frente, r()), n = E.plantas[0] + Math.floor(r() ** 1.4 * (E.plantas[1] - E.plantas[0] + 1)), pl = tipo === F.nave ? 1 + Math.floor(r() * 1.6) : tipo === F.garaje ? Math.min(5, n) : n, D = edificio(S, b, y0, pl, tipo, { tienda: tipo !== F.nave && tipo !== F.garaje && r() < E.tienda, bajo, ligero: true }); D.y0 = y0; rotular(S, b, D, pl, tipo); }
+    else { const centro = Math.max(0, 1 - Math.hypot(b.x + 20, b.z + 20) / 420), n = E.detras[0] + Math.floor(r() ** (b.barrio === 'torres' ? 1.1 : 2) * (E.detras[1] - E.detras[0]) * (b.barrio === 'torres' ? .45 + .75 * centro : 1)); edificio(S, b, y0, n, elige(E.fondo, r()), { cerca: 1, bajo }); }
+    if (++hechos % 260 === 0) { avance(.12 + .3 * hechos / plano.edificios.length); await respiro(); }
+  }
+
+  // --- Muelle: grúas, cargueros y contenedores al otro lado de la acera; bolardos en el borde -----
+  puerto();
+  function puerto() {
+    const LONA = [[.52, .13, .07], [.06, .24, .34], [.55, .33, .06], [.10, .30, .22], [.44, .43, .40], [.30, .10, .18]].map(c => [...c, .25]), ROJO = [.52, .08, .04, .3], AZUL = [.10, .28, .38, .3], BL = [.60, .59, .56, .2];
+    const cont = (S, x, y, z, g, c) => { S.caja(x, y, z, 2.44, 2.55, 12, g, c, { base: true }); const dx = Math.sin(g), dz = Math.cos(g); for (const q of [-5.95, -2, 2, 5.95]) S.caja(x + dx * q, y + .02, z + dz * q, 2.56, 2.58, .16, g, por(c, .55)); };
+    // Sitio del muelle: u columna del plano, sale metros desde el eje de la calle hacia el mar
+    const muelle = u => { const a = plano.base(u - .02, NZ), b = plano.base(u + .02, NZ), l = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l, p = plano.base(u, NZ); return { g: Math.atan2(tx, tz), en: (d, v, h) => [p[0] - tz * d + tx * v, h, p[1] + tx * d + tz * v] }; };
+    for (const [n, u] of [5.4, 6.6, 7.8, 9.4, 10.6].entries()) {
+      const { g, en } = muelle(u), c = n % 2 ? ROJO : AZUL, B = 5.4, H = 36, S = trozo(en(18, 0)[0], en(18, 0)[2]).gen, k = (d, v, h) => en(d, v, B + h);
+      for (const d of [19, 27]) for (const v of [-8, 8]) { S.tubo(k(d, v, -12), k(d, v * .8, H), .75, .6, 6, c); S.tubo(k(d, v, 9), k(d, -v * .9, 20), .22, .22, 5, c); } for (const d of [19, 27]) for (const h of [9, 20, H]) S.tubo(k(d, -7.6, h), k(d, 7.6, h), .5, .5, 6, c); for (const v of [-6.6, 6.6]) for (const h of [20, H]) S.tubo(k(19, v, h), k(27, v, h), .45, .45, 6, c);
+      for (const v of [-2.4, 2.4]) { S.tubo(k(4, v, H), k(72, v, H + 1), .55, .42, 6, c); S.tubo(k(24, v * .5, H + 15), k(66, v, H + 1.4), .14, .14, 4, ACERO); S.tubo(k(24, v * .5, H + 15), k(6, v, H + .5), .14, .14, 4, ACERO); S.tubo(k(27, v, H), k(24, v * .4, H + 15.4), .35, .28, 5, c); } for (let d = 8; d < 68; d += 6) S.tubo(k(d, -2.4, H + .2), k(d + 3, 2.4, H + .2), .12, .12, 4, c);
+      S.caja(...k(37, 0, H - 4.2), 3, 2.7, 2.6, g, BL, { base: true }); cont(S, ...k(46, 0, H - 15), g, LONA[n]); for (const v of [-4, 4]) S.tubo(k(46, v, H - 12.4), k(46, v * .4, H), .05, .05, 3, NEGRO); for (const [d, v, h] of [[19, -7, H - 1], [19, 7, H - 1], [40, 0, H - 1]]) { S.caja(...k(d, v, h), .9, .3, .9, g, [0, 0, 0], { emi: [16, 14, 10], base: true }); halo(...k(d, v, h), 5, [1, .86, .62], .8); } luzDe(...k(6, 0, 16), [1, .84, .60], 1400, 46); halo(...k(24, 0, H + 16), 4, [1, .06, .03], 1.3);
+    }
+    for (const [n, u] of [1.2, 3.1, 6, 8.6, 11.2].entries()) { // cargueros
+      const { g, en: en0 } = muelle(u), M = 11, L = 150, S = trozo(en0(46, 0)[0], en0(46, 0)[2]), casco = [[.30, .05, .03, .2], [.03, .10, .15, .2], [.05, .13, .09, .2]][n % 3], en = (d, v, h) => en0(46 + d, v, h);
+      const perfil = [[-L / 2, M * .82], [-L / 2 + 12, M], [L / 2 - 34, M], [L / 2 - 14, M * .62], [L / 2, .3]], linea = (h, k) => perfil.map(([v, m]) => [v + (v > L / 2 - 20 ? h * .45 : 0), m * k]);
+      const banda = (h0, k0, h1, k1, c) => { const A = linea(h0, k0), B = linea(h1, k1); for (let q = 0; q < A.length - 1; q++) for (const l of [-1, 1]) { const Z = [en(l * A[q][1], A[q][0], h0), en(l * A[q + 1][1], A[q + 1][0], h0), en(l * B[q + 1][1], B[q + 1][0], h1), en(l * B[q][1], B[q][0], h1)]; if (l > 0) S.gen.cara(Z[1], Z[0], Z[3], Z[2], c); else S.gen.cara(Z[0], Z[1], Z[2], Z[3], c); } }; banda(-2, .82, 1.4, .94, [.30, .06, .04, .1]); banda(1.4, .94, 10.5, 1, casco);
+      const A = linea(10.6, 1); for (let q = 0; q < A.length - 1; q++) S.gen.cara(en(-A[q + 1][1], A[q + 1][0], 10.6), en(A[q + 1][1], A[q + 1][0], 10.6), en(A[q][1], A[q][0], 10.6), en(-A[q][1], A[q][0], 10.6), [.14, .16, .15]);
+      for (let v = -L / 2 + 36; v < L / 2 - 30; v += 12.7) for (let d = -M + 2; d < M - 1; d += 2.62) { const nn = 2 + Math.floor(r() * 4); for (let q = 0; q < nn; q++) if (Math.abs(d) > M - 4 || q === nn - 1) cont(S.gen, ...en(d, v, 10.7 + q * 2.6), g, LONA[Math.floor(r() * 6)]); }
+      const p = en(0, -L / 2 + 20, 0), b = caja(p[0], p[2], g, M * 1.75, 12); obra.E = ESTILOS.darsena; edificio(S, b, 10.7, 6, F.bandas, { cerca: 0, bajo: 0 }); S.gen.caja(p[0], 32.6, p[2], M * 2.3, 2.8, 5, g, BL, { base: true }); S.gen.caja(p[0], 33.4, p[2], M * 2.32, 1.2, 5.1, g, [0, 0, 0], { emi: [1.6, 2.2, 2.2] });
+      for (let v = -L / 2 + 30; v < L / 2 - 16; v += 17) { const q = en(-M + .3, v, 13.4); S.gen.caja(...q, .3, .3, .3, g, [0, 0, 0], { emi: [15, 12, 7], base: true }); halo(...q, 3.4, [1, .80, .50], .75); } luzDe(...en(-M - 8, 0, 16), [1, .78, .5], 1500, 60);
+    }
+    for (let u = -.4; u < NX + .4; u += .062) { const { g, en } = muelle(u), p = en(26, 0, 0); if (plano.en(p[0], p[2]) < 2) continue; const y = plano.altura(p[0], p[2]) + BORDILLO, S = trozo(p[0], p[2]).gen; S.tubo([p[0], y, p[2]], [p[0], y + .5, p[2]], .17, .13, 7, NEGRO); S.tubo([p[0], y + .5, p[2]], [p[0], y + .62, p[2]], .22, .2, 7, NEGRO); void g; }
+  }
+
+  // --- Plazas: fuente de luz en el centro. Arcos de luz sobre las avenidas -------------
+  for (const m of plano.manzanas) if (m.uso === 'plaza') { const S = trozo(m.x, m.z), y = plano.altura(m.x, m.z) + BORDILLO, c = lin(ESTILOS[m.barrio].linea); for (let k = 0; k < 3; k++) S.gen.tubo([m.x, y + k * .5, m.z], [m.x, y + k * .5 + .5, m.z], 4.4 - k * 1.3, 4.2 - k * 1.3, 20, por(HORMIGON, .8)); for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283, x = m.x + Math.cos(a) * 1.2, z = m.z + Math.sin(a) * 1.2; S.gen.tubo([x, y + 1.4, z], [m.x + Math.cos(a) * .2, y + 11 + (k % 2) * 3, m.z + Math.sin(a) * .2], .16, .05, 5, [0, 0, 0], por(c, 7)); } luzDe(m.x, y + 6, m.z, c, 1500, 44); halo(m.x, y + 7, m.z, 11, c, .35); }
+  const arcos = [['v', 6], ['h', 5]]; // las dos avenidas grandes se cruzan en el centro
+  for (const [tipo, q] of arcos) for (const c of plano.calles) if (c.tipo === tipo && (tipo === 'v' ? c.i : c.j) === q && c.barrio === 'torres') for (const s of [c.largo * .33, c.largo * .67]) {
+    const p = plano.puntoCalle(c, s), g = p.rumbo, w = c.w / 2 + .6, S = trozo(p.x, p.z).gen, col = lin(Math.round(s) % 2 ? '#1fd8ff' : '#ff3d8a'), e = por(col, 7), y = plano.altura(p.x, p.z), en = (d, h) => { const o = plano.puntoCalle(c, s, d); return [o.x, y + h, o.z]; };
+    for (const l of [-1, 1]) { S.caja(...en(l * w, 0), .4, 7.6, .4, g, NEGRO); S.caja(...en(l * (w - .23), .5), .05, 6.8, .14, g, [0, 0, 0], { emi: e }); luzDe(...en(l * (w - 1.6), 3.6), col, 190, 24); } S.caja(...en(0, 7.3), w * 2 + .4, .4, .4, g, NEGRO, { base: true }); S.caja(...en(0, 7.24), w * 2 - .6, .05, .16, g, [0, 0, 0], { emi: e, base: true });
+  }
+  // Guirnaldas de bombillas de casa a casa en el risco y en los callejones
+  for (const c of plano.calles) if (c.barrio === 'riscos' && c.w < 15 || c.callejon) for (let s = c.corte[0] + 8; s < c.largo - c.corte[1]; s += 23) {
+    const w = c.w / 2 + 4.6, p = plano.puntoCalle(c, s, -w), q = plano.puntoCalle(c, s + 3, w), h = 6.8 + r() * 1.4, A = Y(p.x, p.z, h), B = Y(q.x, q.z, h), S = trozo(p.x, p.z).gen; let u = A;
+    for (let j = 1; j <= 12; j++) { const f = j / 12, v = [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f - Math.sin(f * Math.PI) * 1.3, A[2] + (B[2] - A[2]) * f], k = [[1, .55, .20], [1, .30, .12], [.30, .9, .8], [1, .75, .4]][j % 4]; S.tubo(u, v, .015, .015, 3, NEGRO); if (j < 12) S.caja(v[0], v[1] - .24, v[2], .15, .2, .15, 0, [0, 0, 0], { emi: por(k, 11), base: true }); u = v; } const m = plano.puntoCalle(c, s); luzDe(...Y(m.x, m.z, 6), [1, .55, .24], 200, 24);
+  }
+
+  // --- Lo de fuera: laderas oscuras con casas y, al otro lado del agua, más luces ---------
+  const { X0, X1, Z0, Z1 } = plano.limites, lejanos = new Malla(), monte = new Malla(), hFuera = (x, z) => { const dx = Math.max(X0 + 40 - x, 0, x - X1 + 40), dz = Math.max(Z0 + 40 - z, 0), d = Math.hypot(dx, dz), sur = suave(Z1 - 60, Z1 + 25, z); const tierra = plano.altura(Math.max(X0, Math.min(X1, x)), Math.max(Z0, Math.min(Z1 - 30, z))) - 1.6 + suave(0, 900, d) * (90 + 150 * fbm(x / 420 + 7, z / 420, 4)) + suave(0, 120, d) * 9 * ruido(x / 60, z / 60); return tierra * (1 - sur) - 14 * sur - 14 * suave(330, 620, z) * suave(0, 260, dx) + 19 * suave(990, 1040, z); };
+  { const n = 72, L = 3900, cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2 - 90, V = (i, k) => { const x = cx + (i / n - .5) * L, z = cz + (k / n - .5) * L; return [x, hFuera(x, z), z]; }; for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) { const q = [V(i, k + 1), V(i + 1, k + 1), V(i + 1, k), V(i, k)]; if (q.every(p => p[1] < -8)) continue; monte.cara(...q, [.5, .5, .5], { uv: [q[0][0] / 2, q[0][2] / 2, q[2][0] / 2, q[2][2] / 2] }); } }
+  obra.E = ESTILOS.ensanche; for (let k = 0; k < 800; k++) { const a = r() * 6.283, R = 760 + r() * 760, x = Math.cos(a) * R * 1.12, z = Math.sin(a) * R - 60; if (x > X0 - 25 && x < X1 + 25 && z > Z0 - 25 && z < Z1 + 420) continue; const orilla = z > Z1 + 100, y = orilla ? 5 : hFuera(x, z); if (!orilla && y < 3) continue; if (orilla && z < 1050) continue; const w = 12 + r() * (orilla ? 40 : 14), alto = orilla ? 3 + Math.floor(r() ** 2 * 34) : 1 + Math.floor(r() * 5); edificio({ edi: lejanos }, caja(x, z, a, w, w * .8), y - 3, alto, elige(ESTILOS.ensanche.fondo, r()), { cerca: 0, bajo: 0 }); }
+
+  // --- Árboles de plazas, parques y avenidas ----------------------------------------
+  const arboles = plano.macizos.filter(m => m.arbol).map(m => { const parque = plano.manzanas[m.m]?.uso === 'parque', sp = parque ? Math.floor(r() * 3) : 1; return { sp, x: m.x, y: plano.altura(m.x, m.z) + .1, z: m.z, s: (parque ? .8 + r() * .4 : .62 + r() * .14), rot: r() * 6.283, tinte: .82 + r() * .36, sec: Math.max(0, Math.min(21, Math.floor((m.x - X0) / (X1 - X0) * 11) + (m.z > 0 ? 11 : 0))) }; });
+  avance(.45); await respiro();
+
+  // --- Mallas -------------------------------------------------------------------------
+  const M = materialesEntorno(T, true), monteM = material({ roughness: 1 }, { clave: 'laderas', luz: false, uniforms: { tA: { value: T.bosque.c } }, parches: { vPars: 'varying vec2 vU2;', vFin: 'vU2 = uv;', fPars: 'varying vec2 vU2; uniform sampler2D tA;', albedo: 'diffuseColor.rgb = texture2D(tA, vU2 / 3.).rgb * .5;' } });
+  const verde = material({ roughness: 1 }, { clave: 'cesped', luz: true, uniforms: { tA: { value: T.hierba.c }, tAn: { value: T.hierba.n } }, parches: { vPars: 'varying vec2 vU2;', vFin: 'vU2 = uv;', fPars: 'varying vec2 vU2; uniform sampler2D tA, tAn, uRuido;', albedo: 'diffuseColor.rgb = texture2D(tA, vU2 / 2.4).rgb * vec3(.85,1.,.7) * (.7 + .6 * texture2D(uRuido, vU2 * .031).r);', rugosidad: 'roughnessFactor = .95 - .3 * uMojado;', normal: 'vec2 da = texture2D(tAn, vU2 / 2.4).xy - .5; normal = normalize(normal + mat3(viewMatrix) * vec3(da.x,0.,da.y));' } });
+  const poner = (geo, mat, capa, orden) => { const m = new Mesh(geo, mat); m.matrixAutoUpdate = false; m.receiveShadow = true; if (orden) m.renderOrder = orden; grupo.add(m); const e = geo.boundingSphere; partes.push({ m, x: e.center.x, z: e.center.z, r: e.radius, lejos: LEJOS[capa] }); return m; };
+  let calzada = materialCalzada(T, Q, { ficha: FICHA_CIUDAD, paso: 1 }), n = 0; const vias = [];
+  for (const S of trozos.values()) {
+    if (S.via.k.length) { const g = new BufferGeometry(), p = new Float32Array(S.via.p), no = new Float32Array(S.via.n); g.setAttribute('position', new BufferAttribute(p, 3)); g.setAttribute('normal', new BufferAttribute(no, 3)); g.setAttribute('aRuta', new Float32BufferAttribute(S.via.ruta, 4)); g.setAttribute('aDir', new Float32BufferAttribute(S.via.dir, 3)); g.setAttribute('aSol', new BufferAttribute(solNoche.hornear(p, no), 4, true)); g.setAttribute('aLuz', new BufferAttribute(luces.hornear(p, no), 3, true)); g.setIndex(S.via.k); g.computeBoundingSphere(); vias.push(poner(g, calzada, 'via')); }
+    for (const [k, mat] of [['edi', M.edi], ['gen', M.gen], ['neo', M.neo], ['ace', M.ace], ['verde', verde]]) if (!S[k].vacia) poner(S[k].geometria(solNoche, { luces: k === 'neo' ? null : luces, emi: k === 'gen' }), mat, k, k === 'edi' ? -1 : 0);
+    if (++n % 8 === 0) { avance(.45 + .4 * n / trozos.size); await respiro(); }
+  }
+  for (const [m, mat, lz] of [[monte, monteM, null], [lejanos, M.edi, luces]]) { const o = new Mesh(m.geometria(solNoche, { luces: lz }), mat); o.matrixAutoUpdate = false; grupo.add(o); }
+  { const sod = [1, .62, .30], h = crearResplandores([...halos, ...lamparas.flatMap(([x, y, z]) => [[x, y, z, 2.6, ...sod.map(v => v * 1.5), 0], [x, y, z, 4.6, ...sod.map(v => v * .30), 8.4]])]); grupo.add(h); }
+  const suelo = { altura: hFuera, caja: { X0: X0 - 900, X1: X1 + 900, Z0: Z0 - 700, Z1: Z1 + 900 } }; grupo.add(crearMar(suelo));
+  const veg = crearVegetacion({ ficha: FICHA_CIUDAD, n: 0, x: [], z: [] }, suelo, solNoche, P, arboles, { luces }); grupo.add(...veg.mallas);
+
+  // --- Postes de farola: un lote por zona. Los tumbados se mueven con su pieza ------------
+  const D = repartirCiudad(plano), postes = D.piezas.filter(p => p.tipo === 'farola'), lotes = new Map(), fm = new Malla(); formaFarola(fm); const fg = fm.geometria(solNoche, { emi: true }); fg.setAttribute('aLuz', new BufferAttribute(new Uint8Array(fm.p.length).fill(3), 3, true));
+  for (const p of postes) { const k = Math.floor(p.x0 / 260) + ',' + Math.floor(p.z0 / 260); if (!lotes.has(k)) lotes.set(k, []); lotes.get(k).push(p); }
+  const M4 = new Matrix4(), V3 = new Vector3(), QT = new Quaternion(), UNO = new Vector3(1, 1, 1), sitioDe = new Map(), conPos = (p, x, y, z, q) => M4.compose(V3.set(x, y, z), QT.set(q[0], q[1], q[2], q[3]), UNO);
+  for (const l of lotes.values()) { const I = new InstancedMesh(fg, M.gen, l.length); I.instanceMatrix.setUsage(DynamicDrawUsage); I.matrixAutoUpdate = false; I.receiveShadow = false; l.forEach((p, i) => { I.setMatrixAt(i, conPos(p, p.x0, p.y0, p.z0, p.q0)); sitioDe.set(p.k, { I, i }); }); I.computeBoundingSphere(); I.boundingSphere.radius += 20; grupo.add(I); partes.push({ m: I, x: I.boundingSphere.center.x, z: I.boundingSphere.center.z, r: I.boundingSphere.radius, lejos: LEJOS.lamp }); }
+  const movidas = new Set(); let destrozos = null, ult = [1e9, 0];
+
+  // --- Lo propio de cada carrera: salida, meta y flechas de luz en las esquinas --------------
+  let ruta = null; const flecha = new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, uniforms: { uTiempo: uniformes.uTiempo }, vertexShader: 'varying vec2 vU; varying float vD; void main(){ vU = uv; vec4 p = modelViewMatrix * vec4(position, 1.); vD = -p.z; gl_Position = projectionMatrix * p; }',
+    fragmentShader: 'uniform float uTiempo; varying vec2 vU; varying float vD; void main(){ vec2 u = vec2(vU.x * 11. - uTiempo * 1.6, vU.y); float v = abs(u.y - .5), x = fract(u.x + v * .9), a = smoothstep(.0,.05,x) * smoothstep(.46,.40,x), b = smoothstep(.0,.08,vU.y) * smoothstep(1.,.92,vU.y) * smoothstep(0.,.03,vU.x) * smoothstep(1.,.97,vU.x), l = .10 + .05 * step(.5, fract(gl_FragCoord.y * .25)); gl_FragColor = vec4(mix(vec3(1.,.22,.04), vec3(1.,.62,.12), vU.y) * (a * 2.6 + l) * b, 1.) * smoothstep(3., 12., vD); }' });
+  function ponerRuta(t) {
+    if (ruta) { grupo.remove(ruta); ruta.traverse(o => { o.geometry?.dispose(); if (o.material && o.material !== flecha && o.material !== M.gen) { o.material.map?.dispose(); o.material.dispose(); } }); ruta = null; } if (!t || t.paseo) return;
+    ruta = new Group(); const g = new Malla(), s = new Malla(), lona = new Malla(), f = new Malla(), at = (i, d, h = 0) => { const k = ((i % t.n) + t.n) % t.n, x = t.x[k] - t.tz[k] * d, z = t.z[k] + t.tx[k] * d; return Y(x, z, h); };
+    // Línea ajedrezada y pórtico con semáforo
+    const m = Math.round(60 / t.paso), w = t.ancho[m] / 2, rb = Math.atan2(t.tx[m], t.tz[m]), y = plano.altura(t.x[m], t.z[m]), en = (d, v, h) => [t.x[m] - t.tz[m] * d + t.tx[m] * v, y + h, t.z[m] + t.tx[m] * d + t.tz[m] * v];
+    const sobre = (d, v) => { const p = en(d, v, 0); return Y(p[0], p[2], .025); }; for (let a = 0; a < 4; a++) for (let k = 0; k < Math.floor(w * 2 / .8); k++) { const d = -w + k * .8, v = a * .8 - 1.6; g.cara(sobre(d + .8, v), sobre(d, v), sobre(d, v + .8), sobre(d + .8, v + .8), (a + k) % 2 ? [.02, .02, .02] : [.62, .61, .58]); }
+    for (const l of [-1, 1]) for (const v of [-.6, .6]) { g.caja(...en(l * (w + .7), v, -.4), .3, 8.4, .3, rb, NEGRO); for (let k = 0; k < 6; k++) if (v > 0) g.tubo(en(l * (w + .7), k % 2 ? -.6 : .6, k + 1), en(l * (w + .7), k % 2 ? .6 : -.6, k + 2), .06, .06, 5, ACERO); }
+    g.caja(...en(0, 0, 6.1), 2 * w + 1.8, 1.84, 1.38, rb, NEGRO, { base: true }); lona.cara(en(-w, -.72, 6.1), en(w, -.72, 6.1), en(w, -.72, 7.94), en(-w, -.72, 7.94), [.72, .70, .66]); g.caja(...en(0, -.46, 5.19), 3.32, .78, .65, rb, NEGRO, { base: true });
+    for (let j = 0; j < 3; j++) for (const h of [5.43, 5.75]) s.caja(...en((j - 1) * 1.06, -.82, h - .094), .75, .188, .08, rb, [j, 0, 0], { base: true });
+    // Flechas de luz: por fuera de cada esquina, miran a quien llega. No son macizas
+    for (let i = 0; i < t.n; i++) { let a = 0; for (let q = 0; q < 20; q++) a += t.curva[(i + q) % t.n] * t.paso; if (Math.abs(a) < 1.05) continue; const lado = -Math.sign(a), j = i + 10, c = Math.max(6, Math.round(15 / t.paso)); // lado de fuera
+      let ant = null; const N = 10; for (let k = 0; k <= N; k++) { const e = (k / N - .5) * 2, q = j + Math.round(e * c), d = lado * ((t.ancho[((q % t.n) + t.n) % t.n]) / 2 + 3.5), p = at(q, d), fila = [[p[0], p[1] + .9, p[2]], [p[0], p[1] + 2.5, p[2]], k / N]; if (ant) f.cara(ant[0], fila[0], fila[1], ant[1], [1, 1, 1], { uv: [ant[2], 0, fila[2], 1] }); ant = fila; } i += 24; }
+    ruta.add(new Mesh(g.geometria(solNoche, { luces, emi: true }), M.gen), new Mesh(s.geometria(solNoche), materialSalida()), new Mesh(lona.geometria(solNoche), material({ map: texturaMeta(t.ficha.nombre), roughness: .68 }, { clave: 'meta', parches: { emision: 'totalEmissiveRadiance += diffuseColor.rgb * (.23 + 1.6 * uNoche);' } })), new Mesh(f.geometria(solNoche), flecha)); ruta.children[3].renderOrder = 6; grupo.add(ruta);
+  }
+
+  return {
+    grupo, lamparas, luces, plano, ponerRuta, aparcados: plano.aparcados.map((a, k) => ({ ...a, y: plano.altura(a.x, a.z) + BORDILLO, k })),
+    calidad(Q2, regen) { veg.calidad(Q2.hierba); if (regen) { const v = calzada; calzada = materialCalzada(T, Q2, { ficha: FICHA_CIUDAD, paso: 1 }); for (const m of vias) m.material = calzada; v.dispose(); } },
+    actualizar(camara, E, Q2) {
+      const { x, z } = camara.position; if ((x - ult[0]) ** 2 + (z - ult[1]) ** 2 > 100) { ult = [x, z]; for (const p of partes) p.m.visible = Math.hypot(p.x - x, p.z - z) - p.r < p.lejos * (Q2.lejos || 1); }
+      if (E !== destrozos) { for (const k of movidas) { const p = D.piezas[k], s = sitioDe.get(k); s.I.setMatrixAt(s.i, conPos(p, p.x0, p.y0, p.z0, p.q0)); s.I.instanceMatrix.needsUpdate = true; } movidas.clear(); destrozos = E; }
+      if (E) for (const p of E.activas) if (p.tipo === 'farola') movidas.add(p.k); for (const k of movidas) { const p = E.piezas[k], s = sitioDe.get(k); if (p.estado === 0 && !E.activas.has(p) && s.quieta === E) continue; s.quieta = p.estado === 0 ? E : null; s.I.setMatrixAt(s.i, p.estado === 2 ? M4.makeScale(0, 0, 0) : conPos(p, p.x, p.y, p.z, p.q)); s.I.instanceMatrix.needsUpdate = true; }
+      veg.actualizar(camara, Q2.cerca); veg.visibles(camara);
+    },
+  };
+}
+
+// Poste centrado en su eje; el brazo sale hacia +x, sobre la calzada
+function formaFarola(m) {
+  const G = [.30, .32, .33, .7]; m.tubo([0, -4.4, 0], [0, -3.1, 0], .16, .15, 8, G); m.tubo([0, -4.4, 0], [0, 4.3, 0], .11, .075, 8, G); m.tubo([0, 4.3, 0], [3, 4.85, 0], .06, .045, 6, G); m.caja(3, 4.75, 0, .8, .13, .34, 0, G, { base: true }); m.caja(3, 4.70, 0, .62, .05, .28, 0, [0, 0, 0], { emi: [15, 10, 5.4], base: true });
+}
+
+// Columna de luz que marca un sitio: carreras, taller, concesionario
+export function crearFaro(color, { alto = 60, radio = 5 } = {}) {
+  const g = new BufferGeometry(), n = 28, po = [], uv = [], ix = [], c = new Color(color); for (let i = 0; i <= n; i++) for (const h of [0, 1]) { const a = i / n * Math.PI * 2; po.push(Math.cos(a) * radio, h * alto, Math.sin(a) * radio); uv.push(i / n, h); if (i && h) ix.push(i * 2 - 2, i * 2, i * 2 + 1, i * 2 - 2, i * 2 + 1, i * 2 - 1); }
+  g.setAttribute('position', new Float32BufferAttribute(po, 3)); g.setAttribute('uv', new Float32BufferAttribute(uv, 2)); g.setIndex(ix); const m = new Mesh(g, new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, uniforms: { uTiempo: uniformes.uTiempo, uC: { value: new Vector3(c.r, c.g, c.b) } },
+    vertexShader: 'varying vec2 vU; varying float vD; varying float vJ; void main(){ vU = uv; vec4 p = modelViewMatrix * vec4(position,1.); vD = length(p.xyz); vJ = smoothstep(9., 30., distance(cameraPosition.xz, modelMatrix[3].xz)); /* de cerca se apaga entera: dentro teñiría el cielo */ gl_Position = projectionMatrix * p; }', fragmentShader: 'uniform float uTiempo; uniform vec3 uC; varying vec2 vU; varying float vD; varying float vJ; void main(){ float h = vU.y, a = pow(1. - h, 3.) * .20 + smoothstep(.02,.0,abs(h - .012)) * 1.4 + smoothstep(.006,.0,abs(fract(h * 14. - uTiempo * .5) - .5) - .47) * pow(1. - h, 6.) * .5; gl_FragColor = vec4(uC * a * 1.1 * smoothstep(900., 400., vD) * smoothstep(7., 26., vD) * vJ, 1.); }' }));
+  m.renderOrder = 6; return m;
+}

@@ -128,10 +128,10 @@ const liso = (op, clave = 'liso') => material(op, { ...faros, clave, parches: { 
 // Para los coches aparcados: chapa que toma el color de cada copia, y el resto unido con las ruedas y las lunas
 export function mallasAparcado(R, id) {
   const { info: I, bin: B } = geometrias(R, id), saca = k => pieza(B, I.partes[k], 4), de = k => PZ.indexOf(k), tapa = { p: [], n: [], o: [], i: [] };
-  for (let r = 0; r < 5; r++) { const a = r / 5 * 6.2832, b = tapa.p.length / 3, P = (g, l) => [.100, Math.sin(g) * l, Math.cos(g) * l]; for (const q of [P(a, .02), P(a + .34, .10), P(a + .20, .275), P(a - .20, .275), P(a - .34, .10)]) { tapa.p.push(q[0] + .02, q[1], q[2]); tapa.n.push(1, 0, 0); tapa.o.push(255); } tapa.i.push(b, b + 2, b + 1, b, b + 3, b + 2, b, b + 4, b + 3); }
+  for (let r = 0; r < 5; r++) { const a = r / 5 * 6.2832, b = tapa.p.length / 3, P = (g, l) => [.100, Math.sin(g) * l, Math.cos(g) * l]; for (const q of [P(a, .02), P(a + .34, .10), P(a + .20, .275), P(a - .20, .275), P(a - .34, .10)]) { tapa.p.push(q[0] + .02, q[1], q[2]); tapa.n.push(1, 0, 0); tapa.o.push(255); } tapa.i.push(b, b + 1, b + 2, b, b + 2, b + 3, b, b + 3, b + 4); }
   // Neumático de pocos lados: banda de rodadura y flanco
   const aro = { p: [], n: [], o: [], i: [] }, N = 14; for (const [x, r, nx, nr] of [[-.11, .38, 0, 1], [.09, .38, 0, 1], [.09, .38, 1, 0], [.115, .27, 1, 0], [.115, .27, 1, 0], [.04, .0, 1, 0]]) for (let j = 0; j <= N; j++) { const a = j / N * Math.PI * 2; aro.p.push(x, Math.sin(a) * r, Math.cos(a) * r); aro.n.push(nx, Math.sin(a) * nr, Math.cos(a) * nr); aro.o.push(255); }
-  for (const b of [0, 2, 4]) for (let j = 0; j < N; j++) { const q = b * (N + 1) + j, w = q + N + 1; aro.i.push(q, q + 1, w + 1, q, w + 1, w); }
+  for (const b of [0, 2, 4]) for (let j = 0; j < N; j++) { const q = b * (N + 1) + j, w = q + N + 1; aro.i.push(q, w + 1, q + 1, q, w, w + 1); }
   const W = LADOS.flatMap(([e, s]) => { const m = encaje(I, e, s).setPosition(s * I.via[e], I.radio, I.ejes[e]); return [{ q: aro, pz: de('goma'), m }, { q: tapa, pz: de('llanta'), m }]; });
   return { chapa: aGeometria(saca('pintura2')), resto: unir([...['negro', 'carbono', 'piloto', 'faro'].filter(k => I.partes[k + '2']?.ni).map(k => ({ q: saca(k + '2'), pz: de(k) })), { q: saca('cristal2'), pz: de('interior') }, ...W]) };
 }
@@ -139,7 +139,7 @@ export const materialesAparcado = () => ({ chapa: liso({ color: 0xffffff, roughn
 
 // Chapa: escamas, tono perlado, vinilo, polvo y luz del suelo. Lejos se dibuja sin barniz
 function chapa(e, I, uNeonC, uNeon) {
-  const P = COLORES[e.color], F = ACABADOS[e.acabado], metalness = F.metal ?? P.metal, uniforms = { uPerla: { value: new Color(P.perla) }, uPerlaF: { value: F.perla }, uVin: { value: TIPOS.indexOf(e.vinilo) }, uAncho: { value: I.medio - .035 }, uV1: { value: new Color(COLORES[e.va].base) }, uV2: { value: new Color(COLORES[e.vb].base) }, uNeonC: { value: uNeonC }, uNeon };
+  const P = COLORES[e.color], F = ACABADOS[e.acabado] || { metal: 0, rugosidad: .74, barniz: 0, perla: .05 }, metalness = F.metal ?? P.metal, uniforms = { uPerla: { value: new Color(P.perla) }, uPerlaF: { value: F.perla }, uVin: { value: TIPOS.indexOf(e.vinilo) }, uAncho: { value: I.medio - .035 }, uV1: { value: new Color(COLORES[e.va].base) }, uV2: { value: new Color(COLORES[e.vb].base) }, uNeonC: { value: uNeonC }, uNeon };
   const hacer = barniz => material({ color: P.base, metalness, roughness: barniz ? F.rugosidad : F.barniz > .5 ? .16 : F.rugosidad, envMapIntensity: barniz ? 1.35 : 1.2, ...(barniz ? { clearcoat: Math.max(F.barniz, 1e-4), clearcoatRoughness: F.barniz > .5 ? .025 : .3 } : {}) }, {
     tipo: barniz ? 'fis' : 'std', ...faros, clave: 'pintura', uniforms,
     parches: {
@@ -170,7 +170,7 @@ export function crearCocheMalla(R, id, estilo, { calidad = 2, yo = false } = {})
   let placa = null; if (G.placa) { const q = serie++ % 12, rotulo = e.placa ? matricula(e.placa, false) : matricula(`${1200 + (q * 737) % 8000} ${['CLM', 'JBL', 'TGS'][q % 3]}`), mt = material({ map: rotulo, roughness: .5 }, { ...faros, clave: 'placa', parches: { fPars: LAMP, emision: LUZ, albedo: 'gSol *= 1. - uTunel;' } }); propios.push(mt); if (e.placa) propios.push(rotulo); placa = malla(G.placa, mt, chasis); }
   const sombra = new Mesh(G.sombra[yo ? 0 : 1], resto); sombra.castShadow = true; sombra.layers.set(CAPA_SOMBRA); chasis.add(sombra); raiz.add(chasis);
   // Las cuatro ruedas son copias de una malla; la pinza va aparte porque no gira
-  const deRueda = [0, 1].map(l => ruedaDe(R, e.llanta, e.talla, l)), gomas = new InstancedMesh(deRueda[0], resto, 4), pinzas = new InstancedMesh(pinzaDe(R), mPinza, 4), K = LADOS.map(([q, s]) => encaje(I, q, s)), abre = e.caida === 'abierta' ? .012 : 0, caida = id === 'tabaiba' && e.caida === 'serie' ? 0 : CAIDAS[e.caida].k;
+  const deRueda = [0, 1].map(l => ruedaDe(R, e.llanta, e.talla, l)), gomas = new InstancedMesh(deRueda[0], resto, 4), pinzas = new InstancedMesh(pinzaDe(R), mPinza, 4), K = LADOS.map(([q, s]) => encaje(I, q, s)), abre = e.caida === 'abierta' ? .012 : 0, caida = CAIDAS[e.caida].k;
   for (const o of [gomas, pinzas]) { o.frustumCulled = false; raiz.add(o); }
   const M = new Matrix4(), M2 = new Matrix4(), eu = new Euler(), giros = [0, 0, 0, 0]; let apoya = true;
   // Cada rueda gira a su ritmo: la de fuera de la curva recorre más y la que patina se adelanta. Las de delante, con dirección Ackermann

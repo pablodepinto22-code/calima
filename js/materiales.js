@@ -6,6 +6,7 @@ const v3 = (x = 0, y = 0, z = 0) => ({ value: new Vector3(x, y, z) });
 export const uniformes = {
   uArido: { value: null }, uPoro: { value: null }, uFisuras: { value: null }, uLaca: { value: null },
   uDetalle: { value: 0 }, uLluvia: { value: 0 }, uFreno: { value: 0 }, uCuenta: { value: -4 },
+  uFase: { value: 0 }, // desplaza el grano en cada fotograma para que la acumulación temporal lo promedie
   uTiempo: { value: 0 }, uTunel: { value: 0 }, uSol: { value: SOL }, uCielo: { value: null }, uRuido: { value: null }, uDens: { value: .00019 },
   uSombra: { value: new Vector4(0, 0, 0, 60) }, // centro y radio de la zona con sombras dibujadas
   uFaroPos: v3(), uFaroDir: v3(0, 0, 1), uBosque: { value: 0 }, uYo: v3(),
@@ -39,7 +40,7 @@ export const GLSL_REFLEJO = /* glsl */`
   uniform sampler2D uPrevC; uniform mat4 uPrevVP; uniform vec4 uPrevI; uniform vec2 uPrevV;
   float prevDist(vec2 u){ return texelFetch(uPrevC, ivec2(u * uPrevV * vec2(textureSize(uPrevC, 0))), 0).a; }
   vec4 reflejoPantalla(vec3 P, vec3 R, float rugoso){
-    float az = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), t = .49 + .07 * az, ant = 0., paso = .55; vec4 q; vec2 u = vec2(0.); bool toca = false;
+    float az = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uFase, vec2(.06711056, .00583715)))), t = .49 + .07 * az, ant = 0., paso = .55; vec4 q; vec2 u = vec2(0.); bool toca = false;
     for (int i = 0; i < 26; i++) {
       if (float(i) >= uPrevI.z) break; q = uPrevVP * vec4(P + R * t, 1.); if (q.w < uPrevI.x) break; u = q.xy / q.w * .5 + .5; if (u.x < 0. || u.x > 1. || u.y > 1. || u.y < 0.) break;
       float d = q.w - prevDist(u); if (d > 0. && d < paso * 1.6 + .5) { toca = true; break; } ant = t; paso = max(.55, t * uPrevI.w); t += paso;
@@ -49,6 +50,10 @@ export const GLSL_REFLEJO = /* glsl */`
     vec2 o = min(u, 1. - u); return vec4(min(textureLod(uPrevC, u * uPrevV, clamp(log2(1. + rugoso * b * 1.25) - .6, 0., 3.5)).rgb, vec3(14.)), smoothstep(0., .07, o.x) * smoothstep(0., .10, o.y) * smoothstep(170., 90., b));
   }`;
 
+ShaderChunk.common += '\nuniform float uFase;';
+ShaderChunk.shadowmap_pars_fragment = ShaderChunk.shadowmap_pars_fragment.replace('fract( 52.9829189 * fract( dot( position,', 'fract( 52.9829189 * fract( dot( position + uFase,');
+// Los brillos se ensanchan donde el relieve cambia más deprisa que los píxeles: así no chispean a lo lejos
+ShaderChunk.lights_physical_fragment = ShaderChunk.lights_physical_fragment.replace('material.roughness += geometryRoughness;', 'material.roughness += geometryRoughness; { vec3 rx = dFdx(normal), ry = dFdy(normal); float r2 = material.roughness * material.roughness; material.roughness = sqrt(sqrt(clamp(r2 * r2 + min(.5 * (dot(rx, rx) + dot(ry, ry)), .16), 0., 1.))); }');
 ShaderChunk.fog_pars_vertex = `
 #ifdef USE_FOG
   varying vec3 vCalima;
@@ -66,12 +71,17 @@ ShaderChunk.fog_pars_fragment = `
   float factorCalima(vec3 v){
     float dist = length(v), y0 = cameraPosition.y, dy = v.y;
     float k = .0045, caida = abs(dy) < .01 ? 1. : (1. - exp(-k * dy)) / (k * dy);
-    return 1. - exp(-pow(dist * fogDensity * exp(-k * max(y0, 0.) * .5) * clamp(caida, 0., 3.), 1.15));
+    return pow(dist * fogDensity * exp(-k * max(y0, 0.) * .5) * clamp(caida, 0., 3.), 1.15);
+  }
+  // Perspectiva aérea: el azul se dispersa antes que el rojo, y mirando al sol el aire se enciende
+  vec3 enElAire(vec3 c, vec3 v){
+    vec2 h = normalize(v.xz + 1e-5); float e = factorCalima(v), a = max(dot(h, uAz), 0.);
+    vec3 f = 1. - exp(-e * vec3(.84, 1., 1.24)); return mix(c, horizonte(h) * fogColor * (1. + .30 * pow(a, 24.) * (1. - f)), f);
   }
 #endif`;
 ShaderChunk.fog_fragment = `
 #ifdef USE_FOG
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, horizonte(normalize(vCalima.xz + 1e-5)) * fogColor, factorCalima(vCalima));
+  gl_FragColor.rgb = enElAire(gl_FragColor.rgb, vCalima);
 #endif`;
 
 // El sol se multiplica por la sombra horneada (lejos) y por el techo (túnel). Las hojas además dejan pasar luz.

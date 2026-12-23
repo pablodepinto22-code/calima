@@ -1,0 +1,79 @@
+// Ciudad abierta sin carrera: conduces por donde quieras, con algo de tráfico y sitios marcados a los que ir.
+// Se maneja igual que una carrera (coches, jugador, avanzar, sucesos), así que el dibujo y el sonido no notan la diferencia.
+import { avanzarCoche, chocar, crearCoche } from './fisica.js';
+import { crearDestrozos } from './destruccion.js';
+import { afinar } from './garaje.js';
+import { mejorar } from './economia.js';
+import { azar } from './ruido.js';
+import { BARRIOS } from './rutas.js';
+import { crearTrazado } from './trazado.js';
+import { PASO } from './carrera.js';
+
+const acotar = (v, a, b) => Math.min(b, Math.max(a, v)), envolver = a => Math.atan2(Math.sin(a), Math.cos(a));
+export const TRAFICO = ['jameo', 'mencey', 'perenquen', 'guirre', 'cernicalo'], CERCA = 13;
+let base = null;
+/** Trazado que sirve de soporte al paseo: el plano es el que manda */
+export function trazadoPaseo(ambiente = 'noche') { base ||= crearTrazado('entera'); return { ...base, paseo: true, ficha: { ...base.ficha, nombre: 'Calima', ambiente } }; }
+
+/** sitio: { x, z, rumbo } donde aparece. sitios: [{ id, x, z, tipo }] marcados en la calle */
+export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = null, sitio = null, sitios = [], trafico = 5, semilla = 3 } = {}) {
+  const P = t.plano, r = azar(semilla), coches = [], modos = [], calle = {}, fijar = c => { c.xa = c.x; c.ya = c.y; c.za = c.z; c.ra = c.rumbo; };
+  const colocar = (c, x, z, rumbo) => { const m = c.modelo, n = c.nitro; Object.assign(c, crearCoche(m.id, t, 0, 0), { modelo: m, nitro: n, x, z, y: P.altura(x, z), rumbo }); fijar(c); };
+  // Deja un coche en su carril de la calle más cercana
+  const enCarril = (c, x, z, rumbo) => { const q = P.calleEn(x, z, calle) || P.calleEn(0, 0, calle), sg = q.tx * Math.sin(rumbo) + q.tz * Math.cos(rumbo) < 0 ? -1 : 1, d = q.calle.w * .23; colocar(c, q.x - q.tz * sg * d, q.z + q.tx * sg * d, Math.atan2(q.tx * sg, q.tz * sg)); };
+  const poner = (id, yo) => { const c = crearCoche(id, t, 0, 0); c.esJugador = yo; c.equipo = yo; c.nombre = yo ? 'Tú' : 'Tráfico'; c.fuera = 0; c.tiempoFin = c.vuelta = c.progreso = c.recorrido = 0; c.puesto = 1; c.nitro = 1; coches.push(c); return c; };
+  const jugador = poner(modelo, true); jugador.modelo = afinar(mejorar(jugador.modelo, mejoras), puesta);
+  const S = sitio && P.en(sitio.x, sitio.z) ? sitio : { x: t.x[20], z: t.z[20], rumbo: Math.atan2(t.tx[20], t.tz[20]) }; if (P.en(S.x, S.z) === 1 && S.exacto) colocar(jugador, S.x, S.z, S.rumbo); else enCarril(jugador, S.x, S.z, S.rumbo);
+  const e = {
+    t, linea: null, modo: 'paseo', modoInfo: {}, coches, pilotos: [], jugador, estado: 'carrera', reloj: 99, tiempo: 0, resto: 0, alfa: 0, vueltas: Infinity, sucesos: [], contramano: 0, orden: coches,
+    amigo: null, apoyo: null, hilo: 0, corte: 0, derrape: { total: 0, cadena: 0, mult: 1, activo: false, pausa: 0, mejor: 0, tiempo: 0 }, destrozos: crearDestrozos(t, null), sitios, junto: null, destino: null, guia: [], falta: 0,
+  };
+  const suceso = (tipo, datos) => e.sucesos.push({ tipo, ...datos });
+
+  // --- Tráfico: cada coche sigue su carril y en cada cruce elige por dónde seguir -------------
+  const nodos = [...P.nodos.values()].filter(n => !n.id.startsWith('m'));
+  const tramo = (n, v) => ({ v, P: v.P, k: 0, de: n });
+  function nacer(m, lejos) {
+    for (let q = 0; q < 40; q++) {
+      const n = nodos[Math.floor(r() * nodos.length)], d = Math.hypot(n.x - jugador.x, n.z - jugador.z); if (d < lejos || d > 290) continue; const salidas = n.vecinos.filter(v => !v.calle.callejon && v.l > 60); if (!salidas.length) continue; const T = tramo(n, salidas[Math.floor(r() * salidas.length)]), k = Math.floor(T.P.length * .45), a = T.P[k], b = T.P[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l, w = T.v.calle.w * .23;
+      const x = a[0] - tz * w, z = a[1] + tx * w; if (Math.hypot(x - jugador.x, z - jugador.z) < lejos || coches.some(o => o !== m.c && Math.hypot(o.x - x, o.z - z) < 16)) continue; T.k = k; m.T = T; m.quieto = 0; colocar(m.c, x, z, Math.atan2(tx, tz)); m.c.vx = tx * 9; m.c.vz = tz * 9; return;
+    }
+  }
+  for (let k = 0; k < trafico; k++) { const c = poner(TRAFICO[k % 5], false), m = { c, T: null, quieto: 0, crucero: 10.5 + r() * 3.5, mandos: { gas: 0, freno: 0, giro: 0, mano: false, nitro: false, firme: true } }; modos.push(m); c.pintura = ['plata', 'salitre', 'noche', 'basalto', 'tierra'][k]; nacer(m, 70); }
+  function conducir(m, dt) {
+    const c = m.c, M = m.mandos; if (!m.T) { nacer(m, 130); if (!m.T) return M; } if (Math.hypot(c.x - jugador.x, c.z - jugador.z) > 330 || m.quieto > 6) { m.T = null; nacer(m, 140); if (!m.T) return M; }
+    const mira = 6 + c.vel * .55; let T = m.T, tope = m.crucero;
+    for (let v = 0; v < 60; v++) { // avanza por la línea hasta dejar atrás lo que ya ha pasado
+      if (T.k >= T.P.length - 2) { const n = T.v.a, op = n.vecinos.filter(q => q.a !== T.de && !q.calle.callejon), sig = op.length ? op[Math.floor(r() * op.length)] : n.vecinos[0]; T = m.T = tramo(n, sig); continue; }
+      const a = T.P[T.k + 1], b = T.P[Math.min(T.P.length - 1, T.k + 2)]; if ((a[0] - c.x) * (b[0] - a[0]) + (a[1] - c.z) * (b[1] - a[1]) < mira * Math.hypot(b[0] - a[0], b[1] - a[1])) T.k++; else break;
+    }
+    const a = T.P[Math.min(T.P.length - 1, T.k + 1)], b = T.P[Math.min(T.P.length - 1, T.k + 2)], p = T.P[T.k], ux = b === a ? a[0] - p[0] : b[0] - a[0], uz = b === a ? a[1] - p[1] : b[1] - a[1], l = Math.hypot(ux, uz) || 1, w = T.v.calle.w * .23, x = a[0] - uz / l * w, z = a[1] + ux / l * w;
+    const error = -envolver(Math.atan2(x - c.x, z - c.z) - c.rumbo), sn = Math.sin(c.rumbo), co = Math.cos(c.rumbo); if (Math.abs(error) > .22) tope = 6.5; if (T.k > T.P.length - 6 || T.k < 3) tope = Math.min(tope, 8.5);
+    for (const o of coches) if (o !== c) { const dx = o.x - c.x, dz = o.z - c.z, av = dx * sn + dz * co, la = Math.abs(-dx * co + dz * sn); if (av > 0 && av < 7 + c.vel * 1.1 && la < 2.2) tope = Math.min(tope, Math.max(0, (o.vx * sn + o.vz * co)) * (av < 8 ? .5 : .95)); }
+    const ex = c.vel - tope; M.giro = acotar(error * 2.4, -1, 1); M.gas = ex < 0 ? acotar(-ex * .3, .08, .55) : 0; M.freno = ex > 1 ? acotar(ex / 6, .1, .8) : tope < .5 && c.vel < 2 ? .3 : 0; m.quieto = c.vel < 1 ? m.quieto + dt : 0; return M;
+  }
+
+  // --- A dónde ir ---------------------------------------------------------------
+  let reloj = 0; e.ir = s => { e.destino = s; reloj = 0; if (!s) e.guia = []; };
+  function guiar(dt) {
+    if ((reloj -= dt) > 0) return; reloj = .5; const d = e.destino; e.junto = null; let m = CERCA; for (const s of sitios) { const q = Math.hypot(s.x - jugador.x, s.z - jugador.z); if (q < m) { m = q; e.junto = s; } }
+    if (d) { e.guia = P.camino(jugador.x, jugador.z, d.x, d.z); let l = 0; for (let i = 1; i < e.guia.length; i++) l += Math.hypot(e.guia[i][0] - e.guia[i - 1][0], e.guia[i][1] - e.guia[i - 1][1]); e.falta = l; }
+  }
+  function derrapar(dt) { const c = jugador, D = e.derrape; if (c.derrapando && Math.abs(c.angulo) > .14 && c.vel > 14) { c.nitro = Math.min(1, c.nitro + dt * Math.min(.17, Math.abs(c.angulo) * c.vel * .0065)); D.activo = true; } else D.activo = false; }
+
+  function paso(mandos) {
+    const dt = PASO; e.tiempo += dt; guiar(dt);
+    for (const c of coches) {
+      const m = c.esJugador ? mandos : conducir(modos.find(q => q.c === c), dt); avanzarCoche(c, m, dt, t, false); if (c.esJugador) c.nitro = Math.min(1, c.nitro + dt * .03);
+      if (c.caido) { suceso('agua', { coche: c, x: c.x, y: c.y, z: c.z }); if (c.esJugador) enCarril(c, c.x, c.z, c.rumbo); else modos.find(q => q.c === c).T = null; }
+      if (c.golpe > 1.2) suceso('muro', { coche: c, fuerza: c.golpe, lado: c.golpeLado }); if (c.aterriza > 2) suceso('aterriza', { coche: c, fuerza: c.aterriza });
+    }
+    for (let a = 0; a < coches.length; a++) for (let b = a + 1; b < coches.length; b++) { if (Math.abs(coches[a].x - coches[b].x) > 8 || Math.abs(coches[a].z - coches[b].z) > 8) continue; const f = chocar(coches[a], coches[b]); if (f > 1) suceso('choque', { a: coches[a], b: coches[b], fuerza: f }); }
+    e.destrozos.paso(coches, dt, suceso); derrapar(dt);
+  }
+  e.avanzar = (dt, mandos) => { e.resto += Math.min(dt, .1); while (e.resto >= PASO) { coches.forEach(fijar); paso(mandos); e.resto -= PASO; } e.alfa = e.resto / PASO; };
+  e.reponer = () => enCarril(jugador, jugador.x, jugador.z, jugador.rumbo);
+  e.barrio = () => BARRIOS[P.calleEn(jugador.x, jugador.z, calle)?.calle.barrio] || 'Calima';
+  e.zona = () => 'ciudad';
+  return e;
+}

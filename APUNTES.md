@@ -8,6 +8,19 @@ CALIMA es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.9: ciudad abierta, economía e imagen nueva
+- **Ciudad abierta:** un callejero de calles, cruces y manzanas (`js/callejero.js`) que se levanta una vez (`js/urbe.js`) y sirve para trece rutas nuevas (`js/rutas.js`) y para conducir libremente entre carreras (`js/paseo.js`), con tráfico, guiado en el minimapa y un punto de luz en cada prueba. La conquista se corre ahora en estas calles.
+- **Economía** (`js/economia.js`): se empieza con 600 monedas y un Cernícalo 16 viejo y oxidado. Las carreras pagan, y con eso se compran coches, mejoras de motor, turbo, frenos y neumáticos, y piezas. Las partidas de antes conservan sus coches y lo que llevaban puesto, y reciben dinero por cada zona.
+- **Todo deportivos:** Cernícalo 16 y Tabaiba (ahora Tabaiba GT4) tienen carrocería nueva. Los ocho van ordenados de peor a mejor.
+- **Más difícil:** rivales más rápidos, distintos en cada banda, y ajuste Normal, Difícil o Leyenda.
+- **Más curvas y sin vallas:** los seis circuitos primeros ganan eses en las rectas; quitamiedos y cercas pasan a bordillos y taludes bajos. El puente conserva su pretil.
+- **Imagen** (`js/posproceso.js`, `js/materiales.js`):
+  - Acumulación temporal: la escena se dibuja al 77 % (Alta) u 80 % (Media) de lado, con un temblor de menos de un píxel, y se reconstruye a tamaño completo sumando fotogramas. Sustituye al suavizado por muestras.
+  - Velocidad por píxel: los coches llevan su propia caja con su movimiento, así el desenfoque y la acumulación los siguen a ellos y no al suelo.
+  - Sombra de contacto hacia la luz que manda: el sol de día y la farola más cercana de noche.
+  - Perspectiva aérea (el azul se dispersa antes que el rojo), exposición que se adapta, resplandor sin umbral que no añade energía y brillos que se ensanchan cuando el relieve es más fino que un píxel.
+  - Ya estaban y se mantienen: cielos HDRI que iluminan y se reflejan, materiales físicos con relieve y rugosidad, reflejos en pantalla, rayos de sol y curva ACES.
+
 ### 0.8: fusión con la rama `work`
 La rama `work` (`5e65fdc`), hecha con ChatGPT, partía de la 0.6 y no tenía el garaje ni la mejora de fluidez. Esta versión junta las dos sin quitar nada.
 - **De `work`:** física con masas, agarre por eje, suspensión y choques según el tamaño; charcos que restan agarre (`js/firme.js`); cuatro capas de detalle a 2K; grietas, rejillas, ondas de lluvia, gotas en la chapa, neumáticos con relieve, discos perforados, faros de dos haces, palmeras y puente de salida con semáforo.
@@ -58,7 +71,9 @@ La rama `work` (`5e65fdc`), hecha con ChatGPT, partía de la 0.6 y no tenía el 
 | Las Torres | Lluvia | 3,0 km | 3 | 3 | 3 |
 | Los Riscos | Noche | 3,2 km | 2 | 3 | 3 |
 
-- **Coches:** Guirre GT, Perenquén RS, Malpaís V8, Cernícalo 16, Tabaiba 4x4, Alisio LM, Jameo Spyder y Mencey GT.
+Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, Línea Alta, Muelle Viejo, Las Naves, La Bocana, Cuesta de las Flores, Mirador Alto, Las Escaleras, Colada Negra, Cono Norte, El Jable y La Ciudad Entera.
+
+- **Coches:** Guirre GT, Perenquén RS, Malpaís V8, Cernícalo 16, Tabaiba GT4, Alisio LM, Jameo Spyder y Mencey GT.
 - **Modos:** carrera, bajada, último fuera, contrarreloj, hilo y libre.
 
 ## Decisiones
@@ -78,6 +93,8 @@ La rama `work` (`5e65fdc`), hecha con ChatGPT, partía de la 0.6 y no tenía el 
 | Minimapa deformado | La regla general de `canvas` en el CSS: todo lienzo nuevo debe fijar su posición y su tamaño | 0.6 |
 | Rayas oscuras en el asfalto | La sombra de contacto leía la profundidad en la frontera entre dos píxeles | 0.7 |
 | Moteado en los reflejos de la chapa | Ventanas reflejadas más pequeñas que un píxel; ahora se funden en su brillo medio | 0.7 |
+| Asfalto sin dibujar al rizar los circuitos | Una marca con decimales llegaba al material como `904.7.`: los números que se escriben en un sombreador, siempre con `toFixed` | 0.9 |
+| Coches aparcados sin ruedas | Los triángulos de la rueda sencilla estaban al revés y solo se veían desde dentro | 0.9 |
 
 ## Rendimiento
 
@@ -90,10 +107,12 @@ Un fotograma en calidad Alta, medido en el mismo punto con la 0.6 y la 0.7. Las 
 
 La 0.8 tarda más por fotograma que la 0.7 a cambio del detalle nuevo: un 26 % en Las Torres y un 17 % en el pinar, con los coches colocados en el mismo sitio y también en Alta. La resolución automática lo compensa si el equipo no llega.
 
+La 0.9 dibuja menos píxeles y reconstruye el resto: con la misma medida, un fotograma cuesta un 39 % menos que en la 0.8 en el pinar y un 42 % menos en Las Torres, y la ciudad abierta queda por debajo de las dos.
+
 ## Qué está comprobado y qué no
 
-- **Comprobado en la 0.8:** 56 pruebas automáticas, una partida completa en cada circuito y los mandos táctiles en un móvil simulado. La aplicación de Android compila y contiene los mismos archivos que el repositorio.
-- **Sin comprobar:** FPS, sonido y tacto de los mandos en un móvil real. La dificultad de la conquista está ajustada con un piloto automático.
+- **Comprobado en la 0.9:** 69 pruebas automáticas, partidas completas simuladas en los seis circuitos primeros y en parte de las rutas (las demás, sin gráficos) y los mandos táctiles en un móvil simulado. La aplicación de Android compila y contiene los mismos archivos que el repositorio.
+- **Sin comprobar:** FPS, sonido y tacto de los mandos en un móvil real. La dificultad y el ritmo de la economía están ajustados con un piloto automático.
 
 ## Al sacar una versión
 

@@ -1,37 +1,47 @@
-// Pantalla de la conquista: el mapa de la isla con sus zonas, la ficha de cada prueba, el compañero y el coche.
+// Pantalla de la conquista: el plano de la ciudad con sus zonas, la ficha de cada prueba, el compañero y el coche.
+import { crearCallejero } from './callejero.js';
+import { crearTrazado } from './trazado.js';
+import { DUREZAS } from './carrera.js';
+import { premio } from './economia.js';
+import { RUTAS } from './rutas.js';
 import { ALIADOS, aliadosDe, BANDAS, cochesDe, dueloListo, dueno, medalla, prueba, ROLES, terminada, ZONAS_MAPA, zonasDe } from './conquista.js';
-import { CIRCUITOS } from './circuitos.js';
 import { COCHES } from './fisica.js';
 import { MODOS } from './carrera.js';
 import { miles, tiempo } from './marcador.js';
 
 const TUYO = '#3fe6d2', nodo = (et, txt, clase) => { const n = document.createElement(et); if (txt !== undefined) n.textContent = txt; if (clase) n.className = clase; return n; };
-// Costa, montes y límites de los barrios, dibujados para esta isla
-const ISLA = 'M14 47C10 38 14 27 23 23 29 20 33 13 42 14 50 15 53 20 61 17 70 13 81 15 86 24 90 32 85 39 88 47 92 56 89 68 82 76 75 83 66 79 58 82 48 86 40 79 33 74 25 71 23 64 19 59 16 55 16 52 14 47Z';
-const PARTES = { picon: '0,0 47,0 41,38 35,50 32,100 0,100', alisios: '47,0 100,0 100,50 58,50 53,37 41,38', bajamar: '58,50 100,50 100,100 59,100', risco: '41,38 53,37 58,50 59,100 32,100 35,50' };
+// Plano dibujado del propio callejero: manzanas del color de quien manda y calles encima
+const trazo = P => P.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(0)} ${q[1].toFixed(0)}`).join('');
+let hecho = null;
+function planoCiudad() {
+  if (hecho) return hecho; const C = crearCallejero(); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const c of C.calles) for (const [x, z] of c.P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } const m = 45; x0 -= m; z0 -= m; x1 += m; z1 += m;
+  const barrios = {}; for (const b of C.manzanas) (barrios[b.barrio] ||= []).push(trazo(b.P) + 'Z'); const pista = {}; for (const id of Object.keys(RUTAS)) { const t = crearTrazado(id); let d = ''; for (let i = 0; i < t.n; i += 5) d += `${i ? 'L' : 'M'}${t.x[i].toFixed(0)} ${t.z[i].toFixed(0)}`; const k = Math.round(60 / t.paso); pista[id] = { d: d + 'Z', x: (t.x[k] - x0) / (x1 - x0) * 100, y: (t.z[k] - z0) / (z1 - z0) * 100, largo: t.largo }; }
+  return hecho = { caja: `${x0.toFixed(0)} ${z0.toFixed(0)} ${(x1 - x0).toFixed(0)} ${(z1 - z0).toFixed(0)}`, calles: ['a', 'n', 'c'].map(k => C.calles.filter(c => (c.callejon ? 'c' : c.w > 15 ? 'a' : 'n') === k).map(c => trazo(c.P)).join('')), barrios, pista };
+}
+const MANDA = { torres: 'alisios', darsena: 'bajamar', riscos: 'risco', picon: 'picon' };
 const ICONO = { circuito: 'M4 12a8 5 0 1 0 16 0a8 5 0 1 0-16 0', eliminacion: 'M6 6l12 12M18 6L6 18', crono: 'M12 7v5l4 3M12 3a9 9 0 1 0 .01 0', derrape: 'M4 17c5 0 5-10 10-10M14 17c3 0 3-6 6-6', duelo: 'M7 3l5 7 5-7M7 21l5-7 5 7' };
 const icono = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONO[k]}"/></svg>`;
 const colorDe = d => d === 'tu' ? TUYO : BANDAS[d].color;
-const PREMIO_TXT = { circuito: 'Primero, +50. Segundo, +30. Tercero, +15.', eliminacion: 'Si aguantas hasta el final, +50. Cuenta a cuántos rivales ves caer.' };
+const PREMIO_TXT = { circuito: 'Influencia: +50 al primero, +30 al segundo y +15 al tercero.', eliminacion: 'Influencia: +50 si aguantas hasta el final. Cuenta a cuántos rivales ves caer.' };
 
-export function crearMapaIsla(raiz, { alCorrer, alCambiar }) {
+export function crearMapaIsla(raiz, { alCorrer, alIr, alCambiar, dureza }) {
   let e = null, sel = null; const mapa = nodo('div', undefined, 'isla'), lado = nodo('div', undefined, 'ficha'); raiz.append(mapa, lado);
   function pintarMapa() {
-    const partes = Object.entries(PARTES).map(([b, p]) => { const n = zonasDe(b).filter(z => dueno(e, z) === 'tu').length, c = e.rendidas.includes(b) ? TUYO : BANDAS[b].color; return `<polygon points="${p}" fill="${c}" fill-opacity="${e.rendidas.includes(b) ? .42 : .26}"/>${n && !e.rendidas.includes(b) ? `<polygon points="${p}" fill="url(#raya)" fill-opacity="${n * .3}"/>` : ''}<polygon points="${p}" fill="none" stroke="#10191d" stroke-width=".9"/>`; }).join('');
-    mapa.innerHTML = `<svg viewBox="4 6 92 84" aria-hidden="true"><defs><clipPath id="costa"><path d="${ISLA}"/></clipPath><pattern id="raya" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V2.4" stroke="${TUYO}" stroke-width="1.6"/></pattern></defs>
-      <path d="${ISLA}" class="agua a3"/><path d="${ISLA}" class="agua a2"/><path d="${ISLA}" class="agua a1"/><path d="${ISLA}" fill="#1b282d"/><g clip-path="url(#costa)">${partes}
-      <g class="cotas"><path d="M22 47c0-9 6-14 11-14s9 5 7 12-6 11-11 11-7-4-7-9z"/><path d="M26 45c0-6 4-9 7-9s5 4 4 8-4 7-7 7-4-3-4-6z"/><path d="M30 43c0-3 2-4 3-4s2 2 2 4-2 3-3 3-2-1-2-3z"/><path d="M43 50c2-5 7-6 10-3s2 9-2 11-10-3-8-8z"/><path d="M46 51c1-3 4-3 5-1s1 4-1 5-5-1-4-4z"/></g></g><path d="${ISLA}" fill="none" stroke="#fff4e2" stroke-width=".55"/></svg>`;
+    const C = planoCiudad(), manzanas = Object.entries(C.barrios).map(([k, d]) => { const b = MANDA[k], mia = b && e.rendidas.includes(b); return `<path d="${d.join('')}" fill="${b ? mia ? TUYO : BANDAS[b].color : '#8a9a9e'}" fill-opacity="${mia ? .46 : b ? .34 : .20}"/>`; }).join('');
+    const ruta = sel.startsWith('duelo:') ? BANDAS[sel.slice(6)].duelo : ZONAS_MAPA[sel].circuito;
+    mapa.innerHTML = `<svg viewBox="${C.caja}" aria-hidden="true">${manzanas}<path d="${C.calles[2]}" class="calle fina"/><path d="${C.calles[1]}" class="calle"/><path d="${C.calles[0]}" class="calle ancha"/><path d="${C.pista[ruta].d}" class="pista sombra"/><path d="${C.pista[ruta].d}" class="pista"/></svg>`;
     for (const [z, Z] of Object.entries(ZONAS_MAPA)) {
-      const d = dueno(e, z), q = e.influencia[z] || 0, b = nodo('button', undefined, `zona${sel === z ? ' puesta' : ''}${e.pulso?.zona === z ? ' pulso' : ''}`); b.type = 'button'; b.style.cssText = `left:${(Z.x - 4) / .92}%;top:${(Z.y - 6) / .84}%;--c:${colorDe(d)};--q:${q}`; b.innerHTML = icono(Z.modo); b.setAttribute('aria-label', `${Z.nombre}, ${d === 'tu' ? 'tuya' : 'de ' + BANDAS[d].nombre}, influencia ${q} de 100`); b.setAttribute('aria-pressed', sel === z); b.onclick = () => { sel = z; pintar(); }; mapa.append(b);
+      const d = dueno(e, z), q = e.influencia[z] || 0, b = nodo('button', undefined, `zona${sel === z ? ' puesta' : ''}${e.pulso?.zona === z ? ' pulso' : ''}`); b.type = 'button'; const S = C.pista[Z.circuito]; b.style.cssText = `left:${S.x}%;top:${S.y}%;--c:${colorDe(d)};--q:${q}`; b.innerHTML = icono(Z.modo); b.setAttribute('aria-label', `${Z.nombre}, ${d === 'tu' ? 'tuya' : 'de ' + BANDAS[d].nombre}, influencia ${q} de 100`); b.setAttribute('aria-pressed', sel === z); b.onclick = () => { sel = z; pintar(); }; mapa.append(b);
     }
   }
   function pintarFicha() {
     const duelo = sel.startsWith('duelo:'), P = prueba(e, sel), B = BANDAS[P.banda], mia = !duelo && dueno(e, sel) === 'tu', q = e.influencia[sel] || 0; lado.replaceChildren(); lado.style.setProperty('--c', mia ? TUYO : B.color);
     const cab = nodo('div', undefined, 'cab'); cab.append(nodo('p', duelo ? `${B.nombre} se ${B.plural ? 'juegan' : 'juega'} ${B.barrio}` : mia ? P.defensa ? `${B.nombre} ${B.plural ? 'quieren' : 'quiere'} recuperarla` : `Tuya. Antes, de ${B.nombre}` : `${B.nombre}, en ${B.barrio}`, 'sobre'), nodo('h2', P.nombre)); lado.append(cab);
-    lado.append(nodo('p', P.modo === 'duelo' ? 'Bajáis los dos solos. Quien va delante tira del hilo: llévatelo entero o llega abajo con más de tu lado.' : `${MODOS[P.modo].nombre} en ${CIRCUITOS[P.circuito].nombre}. ${P.modo === 'circuito' ? `${P.vueltas === 1 ? 'Una vuelta' : P.vueltas + ' vueltas'} contra ${P.elenco.length} rivales.` : MODOS[P.modo].texto + '.'}`));
+    lado.append(nodo('p', P.modo === 'duelo' ? 'Bajáis los dos solos. Quien va delante tira del hilo: llévatelo entero o llega abajo con más de tu lado.' : `${MODOS[P.modo].nombre} de ${(planoCiudad().pista[P.circuito].largo / 1000).toFixed(1).replace('.', ',')} km. ${P.modo === 'circuito' ? `${P.vueltas === 1 ? 'Una vuelta' : P.vueltas + ' vueltas'} contra ${P.elenco.length} rivales.` : MODOS[P.modo].texto + '.'}`));
     if (!duelo && !mia) { const ba = nodo('div', undefined, 'influencia'); ba.append(nodo('span', 'Influencia'), nodo('b', `${q} de 100`)); const i = nodo('i'); i.append(nodo('u')); i.firstChild.style.width = q + '%'; ba.append(i); lado.append(ba); }
     if (P.marcas) { const m = nodo('dl', undefined, 'marcas'); ['Oro, +50', 'Plata, +30', 'Bronce, +15'].forEach((n, i) => { const d = nodo('div'); d.append(nodo('dt', n), nodo('dd', P.modo === 'crono' ? tiempo(P.marcas[i]) : miles(P.marcas[i]))); m.append(d); }); lado.append(m); } else if (!duelo) lado.append(nodo('p', P.defensa ? 'Queda entre los dos primeros y la conservas.' : mia ? 'Puedes repetirla cuando quieras: ya no mueve la influencia.' : PREMIO_TXT[P.modo], 'nota ver'));
-    const co = nodo('button', duelo ? 'Tirar del hilo' : P.defensa ? 'Defender' : 'Correr', 'correr'); co.type = 'button'; co.onclick = () => alCorrer(sel); lado.append(co);
+    const paga = premio(P, 1, { gana: true, dureza: DUREZAS[dureza()].pago, repetida: mia && !P.defensa }), pg = nodo('p', undefined, 'paga'); pg.append(nodo('span', 'Premio al ganar'), nodo('b', miles(paga))); lado.append(pg);
+    const co = nodo('button', duelo ? 'Tirar del hilo' : P.defensa ? 'Defender' : 'Correr', 'correr'); co.type = 'button'; co.onclick = () => alCorrer(sel); const ir = nodo('button', 'Ir conduciendo', 'ir'); ir.type = 'button'; ir.onclick = () => alIr(sel); const sal = nodo('div', undefined, 'sal'); sal.append(co, ir); lado.append(sal);
     // Bandas: cuántas zonas les has quitado y si su jefe ya acepta el duelo
     const bs = nodo('div', undefined, 'bandas'); for (const [b, D] of Object.entries(BANDAS)) { const n = zonasDe(b).filter(z => dueno(e, z) === 'tu').length, listo = dueloListo(e, b), x = nodo('button', undefined, `banda${listo ? ' lista' : ''}${sel === 'duelo:' + b ? ' puesta' : ''}`); x.type = 'button'; x.style.setProperty('--c', e.rendidas.includes(b) ? TUYO : D.color); x.append(nodo('b', D.nombre), nodo('span', e.rendidas.includes(b) ? 'Rendida' : listo ? `Retar a ${D.jefe}` : `${n} de 3 zonas`)); x.disabled = !listo; x.onclick = () => { sel = 'duelo:' + b; pintar(); }; bs.append(x); } lado.append(bs);
     const fila = (tit, ids, act, pon, nombre) => { const f = nodo('fieldset'), c = nodo('div', undefined, 'fila'); f.append(nodo('legend', tit), c); for (const k of ids) { const x = nodo('button', nombre(k)); x.type = 'button'; x.setAttribute('aria-pressed', k === act); x.onclick = () => { pon(k); alCambiar(); pintar(); }; c.append(x); } lado.append(f); };
@@ -47,7 +57,7 @@ export function contar(e, pasa) {
   for (const q of pasa) {
     if (q.tipo === 'influencia') L.push({ barra: [q.antes, q.ahora], txt: `Influencia en ${Z(q.zona)}: ${q.ahora} de 100.` }); if (q.tipo === 'tomada') L.push({ bien: true, txt: `${Z(q.zona)} ya es tuya.` }); if (q.tipo === 'defendida') L.push({ bien: true, txt: `Has defendido ${Z(q.zona)}.` });
     if (q.tipo === 'perdida') L.push({ mal: true, txt: `${BANDAS[q.banda].nombre} ${BANDAS[q.banda].plural ? 'han' : 'ha'} recuperado ${Z(q.zona)}.` }); if (q.tipo === 'pulso') L.push({ mal: true, txt: `${BANDAS[q.banda].nombre} ${BANDAS[q.banda].plural ? 'quieren' : 'quiere'} recuperar ${Z(q.zona)}. Defiéndela antes de dos pruebas.` }); if (q.tipo === 'reto') L.push({ bien: true, txt: `${BANDAS[q.banda].jefe} acepta el duelo del hilo.` });
-    if (q.tipo === 'coche') L.push({ bien: true, txt: `Coche nuevo: ${COCHES[q.coche].nombre}.` }); if (q.tipo === 'rendida') L.push({ bien: true, txt: `${BANDAS[q.banda].nombre} se ${BANDAS[q.banda].plural ? 'rinden' : 'rinde'}. ${ALIADOS[q.aliado].nombre} corre contigo y te deja su ${COCHES[q.coche].nombre}.` }); if (q.tipo === 'dueloPerdido') L.push({ mal: true, txt: `${BANDAS[q.banda].jefe} se queda con el hilo. Puedes volver a retarle.` }); if (q.tipo === 'isla') L.push({ bien: true, txt: 'La isla entera corre bajo tu nombre.' });
+    if (q.tipo === 'rendida') L.push({ bien: true, txt: `${BANDAS[q.banda].nombre} se ${BANDAS[q.banda].plural ? 'rinden' : 'rinde'}. ${ALIADOS[q.aliado].nombre} corre contigo y ${q.dinero ? `te paga ${miles(q.dinero)}, porque ya tienes su coche` : `te deja su ${COCHES[q.coche].nombre}`}.` }); if (q.tipo === 'dueloPerdido') L.push({ mal: true, txt: `${BANDAS[q.banda].jefe} se queda con el hilo. Puedes volver a retarle.` }); if (q.tipo === 'isla') L.push({ bien: true, txt: 'La ciudad entera corre bajo tu nombre.' });
   }
   return L;
 }

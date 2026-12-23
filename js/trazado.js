@@ -2,6 +2,8 @@
 // Ejes: x este, z sur, y arriba. `d` es el desplazamiento lateral, positivo a la derecha de la marcha.
 
 import { CIRCUITOS } from './circuitos.js';
+import { RUTAS } from './rutas.js';
+import { crearCallejero } from './callejero.js';
 
 export const ZONAS = ['puerto', 'ciudad', 'puente', 'montana', 'tunel', 'costa', 'lava'];
 const Z = Object.fromEntries(ZONAS.map((z, i) => [z, i]));
@@ -49,7 +51,7 @@ function remuestrear(cols, n) {
 
 // circuito: una ficha de circuitos.js o su nombre
 export function crearTrazado(circuito = 'isla') {
-  const ficha = typeof circuito === 'string' ? CIRCUITOS[circuito] : circuito, puntos = ficha.puntos;
+  const ficha = typeof circuito === 'string' ? CIRCUITOS[circuito] || RUTAS[circuito] : circuito; if (ficha.ciudad) return trazarRuta(ficha); const puntos = ficha.puntos;
   const N = puntos.length, SUB = 60;
   const c = { x: [], y: [], z: [], ancho: [], zona: [] };
   for (let i = 0; i < N; i++) {
@@ -63,8 +65,46 @@ export function crearTrazado(circuito = 'isla') {
   }
   let r = remuestrear(c);
   for (const [k, v] of [['x', 60], ['z', 60], ['y', 260], ['ancho', 40]]) r.cols[k] = suavizar(r.cols[k], v);
-  r = remuestrear(r.cols);
+  return completar(...serpentear(ficha, r));
+}
+
+// Riza las rectas: donde la carretera va derecha se le añaden eses de unos metros. No toca la salida, las bocas de los atajos, el puente, el túnel ni el muelle.
+// Mientras hay un atajo al lado, la carretera solo se aparta de él.
+// Las marcas de la ficha van en metros, así que se pasan a la medida nueva.
+const ESE = 7.5, ONDA = 185;
+function serpentear(ficha, r) {
+  const { x, z, zona } = r.cols, n = x.length, paso = r.largo / n, L = r.largo, libre = new Float64Array(n).fill(1), quita = (a, b) => { for (let s = a; s <= b; s += paso * .5) libre[mod(Math.round(s / paso), n)] = 0; };
+  quita(-170, 270); const huye = new Float64Array(n), onda = ficha.estilo === 'torres' ? 150 : ficha.estilo ? 172 : ONDA, ese = ficha.estilo === 'torres' ? 8.5 : ficha.estilo ? 6.6 : ESE, boca = ficha.estilo === 'torres' ? 45 : ficha.estilo ? 105 : 70; for (const a of ficha.atajos || []) { const b = a.a > a.de ? a.a : a.a + L; quita(a.de - boca, a.de + boca); quita(b - boca, b + boca); for (let s = a.de; s <= b; s += paso * .5) huye[mod(Math.round(s / paso), n)] = -a.lado; } if (ficha.muelle) quita(ficha.muelle[0] - 40, ficha.muelle[1] + 40); if (ficha.viaducto) quita(ficha.viaducto[0] - 40, ficha.viaducto[1] + 40); for (const a of ficha.arcos || []) quita(a[0] - 20, a[1] + 20); for (const d of ficha.derrumbes || []) quita(d.s - 60, d.s + 60);
+  const tx = new Float64Array(n), tz = new Float64Array(n), m = Math.round(12 / paso); for (let i = 0; i < n; i++) { const a = mod(i - m, n), b = (i + m) % n, l = Math.hypot(x[b] - x[a], z[b] - z[a]); tx[i] = (x[b] - x[a]) / l; tz[i] = (z[b] - z[a]) / l; if (zona[i] === Z.puente || zona[i] === Z.tunel) libre[i] = 0; }
+  for (let i = 0; i < n; i++) { const a = mod(i - m, n), b = (i + m) % n; if (Math.abs(Math.asin(acotar(tx[a] * tz[b] - tz[a] * tx[b], -1, 1))) / (2 * m * paso) > .0085) libre[i] = 0; }
+  const margen = ficha.estilo ? 25 : 60, v = suavizar(libre.map((_, i) => { for (let k = -margen; k <= margen; k += 5) if (!libre[mod(i + Math.round(k / paso), n)]) return 0; return 1; }), ficha.estilo ? 45 : 70), ox = Float64Array.from(x), oz = Float64Array.from(z); let fase = 0;
+  for (let i = 0; i < n; i++) { if (v[i] < .02) { fase = 0; continue; } fase += paso; const g = fase / onda * Math.PI * 2, d = (huye[i] ? huye[i] * .85 * (1 - Math.cos(g)) : Math.sin(g)) * ese * v[i]; x[i] = ox[i] - tz[i] * d; z[i] = oz[i] + tx[i] * d; }
+  const acum = new Float64Array(n + 1); for (let i = 0; i < n; i++) acum[i + 1] = acum[i] + Math.hypot(x[(i + 1) % n] - x[i], z[(i + 1) % n] - z[i]);
+  const M = s => { if (s > 9000 || s < 0) return s; const u = mod(s, L) / paso, i = Math.floor(u) % n; return Math.round((acum[i] + (acum[i + 1] - acum[i]) * (u - Math.floor(u))) * 10) / 10; }, f = { ...ficha };
+  for (const k of ['cebras', 'muelle', 'gruas', 'pasarelas', 'viaducto', 'centro']) if (f[k]) f[k] = f[k].map(M); for (const k of ['vallas', 'porticos', 'cargueros']) if (f[k]) f[k] = f[k].map(q => [M(q[0]), ...q.slice(1)]); if (f.arcos) f.arcos = f.arcos.map(q => q.map(M)); for (const k of ['faro', 'bajada']) if (f[k]) f[k] = M(f[k]); for (const k of ['derrumbes']) if (f[k]) f[k] = f[k].map(q => ({ ...q, s: M(q.s) })); if (f.atajos) f.atajos = f.atajos.map(a => ({ ...a, de: M(a.de), a: M(a.a) }));
+  return [f, remuestrear(r.cols)];
+}
+
+
+// Ruta por las calles de la ciudad: el eje de cada calle, con un arco en cada esquina
+function trazarRuta(ficha) {
+  const plano = crearCallejero(), T = plano.esquinas(ficha.esquinas), N = T.length, CORTE = 22, c = { x: [], z: [], ancho: [] };
+  const largo = P => { const a = [0]; for (let i = 1; i < P.length; i++) a.push(a[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return a; }, en = (P, a, s) => { let i = 0; while (i < P.length - 2 && a[i + 1] < s) i++; const f = (s - a[i]) / (a[i + 1] - a[i]); return [P[i][0] + (P[i + 1][0] - P[i][0]) * f, P[i][1] + (P[i + 1][1] - P[i][1]) * f]; };
+  const poner = (p, w) => { c.x.push(p[0]); c.z.push(p[1]); c.ancho.push(w); };
+  T.forEach((q, k) => {
+    const sig = T[(k + 1) % N], A = largo(q.P), L = A[A.length - 1], a = q.gira ? CORTE : 0, b = sig.gira ? CORTE : 0; for (let s = a; s < L - b - .01; s += 2) poner(en(q.P, A, s), q.calle.w);
+    if (sig.gira) { const S = largo(sig.P), n0 = q.P[q.P.length - 1], p0 = en(q.P, A, L - CORTE), p1 = en(sig.P, S, CORTE), w = Math.min(q.calle.w, sig.calle.w); for (let j = 0; j < 16; j++) { const u = j / 16, m = [0, 1].map(e => (1 - u) ** 3 * p0[e] + 3 * (1 - u) * (1 - u) * u * (p0[e] + (n0[e] - p0[e]) * .58) + 3 * (1 - u) * u * u * (p1[e] + (n0[e] - p1[e]) * .58) + u ** 3 * p1[e]); poner(m, w); } }
+  });
+  let r = remuestrear(c); for (const [k, v] of [['x', 6], ['z', 6], ['ancho', 14]]) r.cols[k] = suavizar(r.cols[k], v);
+  // El origen se adelanta un poco para que la parrilla quede entera en la recta
+  const g = Math.round(16 / (r.largo / r.cols.x.length)); for (const k in r.cols) { const v = Array.from(r.cols[k]); r.cols[k] = Float64Array.from([...v.slice(g), ...v.slice(0, g)]); }
+  r.cols.y = new Float64Array(r.cols.x.length); r.cols.zona = new Float64Array(r.cols.x.length).fill(Z.ciudad);
+  const t = completar(ficha, remuestrear(r.cols), plano); return t;
+}
+
+function completar(ficha, r, plano = null) {
   const { x, y, z, ancho, zona } = r.cols, n = x.length, largo = r.largo, paso = largo / n;
+  if (plano) for (let i = 0; i < n; i++) y[i] = plano.altura(x[i], z[i]);
 
   const tx = new Float64Array(n), tz = new Float64Array(n), pend = new Float64Array(n);
   let curva = new Float64Array(n);
@@ -82,6 +122,7 @@ export function crearTrazado(circuito = 'isla') {
   curva = suavizar(curva, 10);
   let peralte = curva.map((k, i) => acotar(k * 5.5, -.11, .11) * (zona[i] <= Z.ciudad ? .45 : 1));
   peralte = suavizar(peralte, 60);
+  if (plano) for (let i = 0, g = {}; i < n; i++) { plano.gradiente(x[i], z[i], g); peralte[i] = -Math.atan(-g.x * tz[i] + g.z * tx[i]); } // en la ciudad manda la cuesta
 
   // Distancia a otros tramos del circuito: sirve para no invadirlos con taludes ni edificios.
   const holgura = new Float64Array(n).fill(400), hueco = Math.round(90 / paso);
@@ -96,7 +137,11 @@ export function crearTrazado(circuito = 'isla') {
     holgura[i] = m; holgura[(i + 1) % n] = m;
   }
 
-  const t = { ficha, n, paso, largo, x, y, z, tx, tz, curva, pend, peralte, ancho, zona, holgura, indice: null };
+  const t = { ficha, n, paso, largo, x, y, z, tx, tz, curva, pend, peralte, ancho, zona, holgura, indice: null, plano };
+
+  // Sitio a cada lado del eje. En la ciudad se mide hasta el bordillo de verdad: los cruces son más anchos y las esquinas, más estrechas
+  t.izq = ancho.map(a => a / 2); t.der = t.izq;
+  if (plano) for (const [k, l] of [['izq', -1], ['der', 1]]) { const v = new Float64Array(n); for (let i = 0; i < n; i++) { let d = 0; while (d < ancho[i] / 2 + 3 && plano.en(x[i] - tz[i] * l * (d + .4), z[i] + tx[i] * l * (d + .4)) === 1) d += .4; v[i] = d; } t[k] = v.map((_, i) => { let m = Infinity; for (let q = -2; q <= 2; q++) m = Math.min(m, v[mod(i + q, n)]); return m; }); }
 
   // Índice espacial para búsquedas globales.
   const CELDA = 60, celdas = new Map();
@@ -235,9 +280,9 @@ export function crearTrazada(t, { margen = 2.4, lateral = 15.5, frenada = 13, po
   const px = i => t.x[idx(i)] - t.tz[idx(i)] * o[mod(i, m)], pz = i => t.z[idx(i)] + t.tx[idx(i)] * o[mod(i, m)];
   for (const [k, veces] of [[24, 60], [12, 120], [6, 200], [3, 200], [1, 160]]) {
     for (let v = 0; v < veces; v++) for (let i = 0; i < m; i++) {
-      const j = idx(i), lim = t.ancho[j] / 2 - margen;
+      const j = idx(i);
       const mx = (px(i - k) + px(i + k)) / 2 - px(i), mz = (pz(i - k) + pz(i + k)) / 2 - pz(i);
-      o[i] = acotar(o[i] + (-mx * t.tz[j] + mz * t.tx[j]) * .55, -lim, lim);
+      o[i] = acotar(o[i] + (-mx * t.tz[j] + mz * t.tx[j]) * .55, Math.min(0, margen - t.izq[j]), Math.max(0, t.der[j] - margen));
     }
   }
   const des = new Float64Array(t.n);

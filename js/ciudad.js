@@ -22,36 +22,27 @@ export const ESTILOS = {
     frente: [[T.casa, 1]], fondo: [[T.casa, 5], [T.viviendas, 1]], plantas: [2, 5], detras: [2, 5], ancho: [7, 13], fondoM: [8, 12], tienda: .42, letrero: .40, pantalla: 0, hueco: .04,
     tonos: [[.80, .30, .16], [.86, .62, .20], [.18, .46, .50], [.74, .70, .62], [.62, .22, .32], [.26, .48, .34], [.84, .46, .30], [.30, .34, .56]], linea: '#ffb347', denso: .80,
   },
+  // Barrio de piedra negra: talleres y viviendas bajas con zócalos de lava
+  picon: {
+    frente: [[T.viviendas, 5], [T.garaje, 1], [T.nave, 2], [T.bandas, 1], [T.casa, 2]], fondo: [[T.viviendas, 4], [T.nave, 1], [T.bandas, 1]], plantas: [2, 6], detras: [2, 9], ancho: [11, 21], fondoM: [12, 17], tienda: .66, letrero: .62, pantalla: .16, hueco: .05,
+    tonos: [[.13, .115, .11], [.20, .17, .16], [.42, .20, .10], [.32, .28, .25], [.52, .34, .16], [.10, .10, .115]], linea: '#ff5a1e', denso: .80,
+  },
+  ensanche: {
+    frente: [[T.viviendas, 6], [T.bandas, 2], [T.lamas, 1], [T.casa, 1]], fondo: [[T.viviendas, 5], [T.bandas, 2]], plantas: [3, 8], detras: [3, 12], ancho: [11, 19], fondoM: [12, 16], tienda: .82, letrero: .58, pantalla: .12, hueco: .04,
+    tonos: [[.62, .52, .40], [.70, .60, .46], [.46, .30, .22], [.58, .56, .52], [.40, .44, .42], [.66, .42, .30]], linea: '#ff4f93', denso: .85,
+  },
 };
 const elige = (l, r) => { let s = 0; for (const [, p] of l) s += p; let q = r * s; for (const [k, p] of l) if ((q -= p) <= 0) return k; return l[0][0]; };
 
-export function crearCiudad({ t, suelo, luces, sol, sec, rumbo, zonaEn, noche }) {
-  const F = t.ficha, E = ESTILOS[F.estilo], r = azar(F.semilla || 41), halos = [], aparcados = [], ACERA = 8.4, CEL = 48, reja = new Map(), lejanos = Array.from({ length: 12 }, () => new Malla());
-  const luzDe = (x, y, z, c, f, alcance = 26) => { if (noche) luces.poner(x, y, z, c[0] * f, c[1] * f, c[2] * f, { alcance }); };
-  const halo = (x, y, z, rad, c, f, cae = 0) => { if (noche) halos.push([x, y, z, rad, c[0] * f, c[1] * f, c[2] * f, cae]); };
-
-  // --- Sitio libre: cajas orientadas que no pisan la calzada ni a otras -------
-  const vecinas = (b, R) => { const s = new Set(); for (let i = Math.floor((b.x - R) / CEL); i <= Math.floor((b.x + R) / CEL); i++) for (let j = Math.floor((b.z - R) / CEL); j <= Math.floor((b.z + R) / CEL); j++) for (const o of reja.get(i + ',' + j) || []) s.add(o); return s; };
-  const apuntar = b => { const R = Math.hypot(b.hx, b.hz); for (let i = Math.floor((b.x - R) / CEL); i <= Math.floor((b.x + R) / CEL); i++) for (let j = Math.floor((b.z - R) / CEL); j <= Math.floor((b.z + R) / CEL); j++) { const k = i + ',' + j; if (!reja.has(k)) reja.set(k, []); reja.get(k).push(b); } };
-  const pisa = (a, b, m) => { // ejes separadores
-    const dx = b.x - a.x, dz = b.z - a.z; for (const [p, q] of [[a, b], [b, a]]) for (const [ux, uz, h] of [[p.c, -p.s, p.hx], [p.s, p.c, p.hz]]) { const d = Math.abs(dx * ux + dz * uz), e = h + Math.abs(q.c * ux - q.s * uz) * q.hx + Math.abs(q.s * ux + q.c * uz) * q.hz; if (d > e + m) return false; } return true;
-  };
-  function libre(b, margen, junto = .25) {
-    const R = Math.hypot(b.hx, b.hz), fuera = (v, k) => { const x = v.x[k] - b.x, z = v.z[k] - b.z, lx = Math.abs(x * b.c - z * b.s) - b.hx, lz = Math.abs(x * b.s + z * b.c) - b.hz; return Math.hypot(Math.max(0, lx), Math.max(0, lz)) - v.ancho[k] / 2; };
-    for (const k of t.cercanos(b.x, b.z, R + 24)) if (fuera(t, k) < (zonaEn(t, k) === 'tunel' ? 5 : margen)) return false;
-    for (const a of t.atajos) for (let k = 0; k < a.n; k += 2) if (Math.abs(a.x[k] - b.x) < R + 16 && Math.abs(a.z[k] - b.z) < R + 16 && fuera(a, k) < Math.min(margen, 1.5)) return false;
-    for (const o of vecinas(b, R)) if (pisa(b, o, junto)) return false; return true;
-  }
-  const hacer = (x, z, giro, w, d) => ({ x, z, giro, c: Math.cos(giro), s: Math.sin(giro), hx: w / 2, hz: d / 2 });
-  // Cota de apoyo: la más baja y la más alta de las esquinas
-  const apoyo = b => { let lo = Infinity, hi = -Infinity; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]]) { const y = suelo.altura(b.x + u * b.hx * b.c + v * b.hz * b.s, b.z - u * b.hx * b.s + v * b.hz * b.c); lo = Math.min(lo, y); hi = Math.max(hi, y); } return [lo, hi]; };
-
+// Herramientas para levantar edificios y colgarles letreros. `obra.E` es el estilo del barrio y se puede cambiar sobre la marcha
+export function crearObra(obra) {
+  const { r, sol, luzDe, halo, noche } = obra;
   // --- Un edificio ------------------------------------------------------------
   // cerca: 2 en primera línea (con relieve y luz fina), 1 detrás, 0 lejos
-  function edificio(S, b, y0, plantas, tipo, { cerca = 2, tienda = false, col = null, bajo = 7 } = {}) {
-    const se = r(), tono = (col || E.tonos[Math.floor(r() * E.tonos.length)]).map(v => v * (.85 + r() * .3)), alto1 = [3.7, 3.5, 3.1, 5, 7, 3, 3.6, 3][tipo], P = (u, h, v) => [b.x + u * b.c + v * b.s, h, b.z - u * b.s + v * b.c];
+  function edificio(S, b, y0, plantas, tipo, { cerca = 2, tienda = false, col = null, bajo = 7, ligero = false } = {}) {
+    const se = r(), tono = (col || obra.E.tonos[Math.floor(r() * obra.E.tonos.length)]).map(v => v * (.85 + r() * .3)), alto1 = [3.7, 3.5, 3.1, 5, 7, 3, 3.6, 3][tipo], P = (u, h, v) => [b.x + u * b.c + v * b.s, h, b.z - u * b.s + v * b.c];
     const M = S.edi || S, cara = (hx, hz, h0, h1, tp, base0, tn = tono) => [[-hx, hz, hx, hz], [hx, hz, hx, -hz], [hx, -hz, -hx, -hz], [-hx, -hz, -hx, hz]].forEach(([a, e, c, d], n) => {
-      const w = Math.hypot(c - a, d - e), nu = cerca === 2 && n < 2 || cerca === 2 && n === 3 ? Math.max(1, Math.round(w / 5)) : 1, C = [...tn, cifrar(tp, se)], hs = [h0]; if (cerca) for (const q of [4, 9, 18, 34]) if (y0 + q > hs[hs.length - 1] + 1.5 && y0 + q < h1 - 1.5) hs.push(y0 + q); hs.push(h1);
+      const w = Math.hypot(c - a, d - e), nu = ligero ? (n ? 1 : Math.max(1, Math.round(w / 6))) : cerca === 2 && n < 2 || cerca === 2 && n === 3 ? Math.max(1, Math.round(w / 5)) : 1, C = [...tn, cifrar(tp, se)], hs = [h0]; if (cerca) for (const q of ligero && n ? [9] : [4, 9, 18, 34]) if (y0 + q > hs[hs.length - 1] + 1.5 && y0 + q < h1 - 1.5) hs.push(y0 + q); hs.push(h1);
       for (let i = 0; i < hs.length - 1; i++) for (let k = 0; k < nu; k++) { const f0 = k / nu, f1 = (k + 1) / nu, A = f => [a + (c - a) * f, e + (d - e) * f], [p, q] = [A(f0), A(f1)]; M.cara(P(p[0], hs[i], p[1]), P(q[0], hs[i], q[1]), P(q[0], hs[i + 1], q[1]), P(p[0], hs[i + 1], p[1]), C, { uv: [f0 * w + n * 40, hs[i] - base0, f1 * w + n * 40, hs[i + 1] - base0], pie: i === 0 && cerca ? .62 : 1 }); }
     });
     const techo = (hx, hz, h) => M.cara(P(-hx, h, hz), P(hx, h, hz), P(hx, h, -hz), P(-hx, h, -hz), [.16, .155, .15, cifrar(T.garaje, se)], { uv: [0, 0, hx * 2, hz * 2] });
@@ -62,7 +53,7 @@ export function crearCiudad({ t, suelo, luces, sol, sec, rumbo, zonaEn, noche })
       const pl = k === cuerpos - 1 ? q : Math.max(3, Math.round(q * (.45 + r() * .2))), h1 = h + pl * alto1; cara(hx, hz, h, h1, tipo, h); techo(hx, hz, h1); q -= pl;
       if (S.gen) { // peto y remate
         const o = tipo === T.casa ? .18 : .12, al = tipo === T.nave ? .5 : .9, cp = por(tono, tipo === T.casa ? .85 : .7); for (const [u, v, w, d] of [[0, hz, hx * 2 + o * 2, .3], [0, -hz, hx * 2 + o * 2, .3], [hx, 0, .3, hz * 2 + o * 2], [-hx, 0, .3, hz * 2 + o * 2]]) { const p = P(u, 0, v); S.gen.caja(p[0], h1 - .25, p[2], w, al, d, b.giro, cp, { base: true }); }
-        if (noche && cerca && tipo !== T.casa && tipo !== T.nave && k === cuerpos - 1 && r() < .5) { const lc = lin(E.linea); for (const [u, v, w, d] of [[0, hz + .16, hx * 2 + .4, .08], [hx + .16, 0, .08, hz * 2 + .4], [-hx - .16, 0, .08, hz * 2 + .4]]) { const p = P(u, 0, v); S.gen.caja(p[0], h1 + .3, p[2], w, .16, d, b.giro, [0, 0, 0], { emi: por(lc, 5), base: true }); } }
+        if (noche && cerca && tipo !== T.casa && tipo !== T.nave && k === cuerpos - 1 && r() < .5) { const lc = lin(obra.E.linea); for (const [u, v, w, d] of [[0, hz + .16, hx * 2 + .4, .08], [hx + .16, 0, .08, hz * 2 + .4], [-hx - .16, 0, .08, hz * 2 + .4]]) { const p = P(u, 0, v); S.gen.caja(p[0], h1 + .3, p[2], w, .16, d, b.giro, [0, 0, 0], { emi: por(lc, 5), base: true }); } }
       }
       h = h1; if (k < cuerpos - 1) { hx *= .74 + r() * .12; hz *= .74 + r() * .12; }
     }
@@ -86,18 +77,43 @@ export function crearCiudad({ t, suelo, luces, sol, sec, rumbo, zonaEn, noche })
       const w = Math.min(W * .62, 8.5), h = w / 8, y = D.y0 + (D.PB ? 3.82 : 5.2), p = F0(-w / 2 + (r() - .5) * (W - w) * .6, y, .20), c = lin(COLORES.h[k % 12]); panel(S, p, ux, uz, w, h, uvLetrero.h(k), 6.5, r() < .1 ? 1 : 0, r());
       const m = [p[0] + ux * w / 2 + nx * 1.6, y - .2, p[2] + uz * w / 2 + nz * 1.6]; luzDe(...m, c, 150, 20); halo(m[0], y + .4, m[2], w * .55, c, .32);
     }
-    if (r() < E.letrero && plantas > 1 && tipo !== T.nave) { // bandera vertical
+    if (r() < obra.E.letrero && plantas > 1 && tipo !== T.nave) { // bandera vertical
       const casa = tipo === T.casa, h = casa ? 4.4 : 8.5 + r() * 4, w = h / 8, y = D.y0 + (casa ? 3.4 : 6), u = (r() < .5 ? -1 : 1) * (b.hx - .6), p = F0(u, y, .35), c = lin(COLORES.v[k % 8]); if (y + h > D.h + 1) return;
       const a = [p[0] + nx * w, p[1], p[2] + nz * w]; panel(S, a, -nx, -nz, w, h, uvLetrero.v(k), 7, r() < .16 ? 1 : 0, r(), true); S.gen.caja(p[0] + nx * w / 2, y - .1, p[2] + nz * w / 2, .16, h + .2, w + .1, b.giro, NEGRO, { base: true });
       panel(S, [a[0] + ux * .1, a[1], a[2] + uz * .1], -nx, -nz, w, h, uvLetrero.v(k), 7, 0, r()); panel(S, [p[0] - ux * .1, p[1], p[2] - uz * .1], nx, nz, w, h, uvLetrero.v(k), 7, 0, r());
       const m = [p[0] + nx * (w + 1), y + h * .4, p[2] + nz * (w + 1)]; luzDe(...m, c, casa ? 170 : 420, casa ? 20 : 30); halo(m[0], y + h / 2, m[2], h * .55, c, .40);
     }
-    if (r() < E.pantalla && plantas > 3) { // pantalla en la fachada o en la azotea
+    if (r() < obra.E.pantalla && plantas > 3) { // pantalla en la fachada o en la azotea
       const w = Math.min(W * .86, 15 + r() * 5), h = w / 2, arriba = D.h - D.y0 < 26, y = arriba ? D.h + 1.4 : D.y0 + 9 + r() * Math.min(10, D.h - D.y0 - 24), p = F0(-w / 2, y, arriba ? -1.2 : .4), c = lin(COLORES.c[k % 8]);
       panel(S, p, ux, uz, w, h, uvLetrero.c(k), 3.4, .5, r()); const q = F0(0, y - .3, arriba ? -1.55 : .16); S.gen.caja(q[0], y - .3, q[2], w + .6, h + .6, .42, b.giro, NEGRO, { base: true }); if (arriba) for (const u of [-.4, 0, .4]) { const z = F0(u * w, D.h, -2); S.gen.tubo(z, [z[0], y + h * .6, z[2]], .12, .12, 5, ACERO); }
       const m = [p[0] + ux * w / 2 + nx * 3, y + 1, p[2] + uz * w / 2 + nz * 3]; luzDe(...m, c, 1100, 40); halo(m[0], y + h / 2, m[2], w * .8, c, .22);
     }
   }
+  return { edificio, rotular, panel };
+}
+
+export function crearCiudad({ t, suelo, luces, sol, sec, rumbo, zonaEn, noche }) {
+  const F = t.ficha, E = ESTILOS[F.estilo], r = azar(F.semilla || 41), halos = [], aparcados = [], ACERA = 8.4, CEL = 48, reja = new Map(), lejanos = Array.from({ length: 12 }, () => new Malla());
+  const luzDe = (x, y, z, c, f, alcance = 26) => { if (noche) luces.poner(x, y, z, c[0] * f, c[1] * f, c[2] * f, { alcance }); };
+  const halo = (x, y, z, rad, c, f, cae = 0) => { if (noche) halos.push([x, y, z, rad, c[0] * f, c[1] * f, c[2] * f, cae]); };
+
+  // --- Sitio libre: cajas orientadas que no pisan la calzada ni a otras -------
+  const vecinas = (b, R) => { const s = new Set(); for (let i = Math.floor((b.x - R) / CEL); i <= Math.floor((b.x + R) / CEL); i++) for (let j = Math.floor((b.z - R) / CEL); j <= Math.floor((b.z + R) / CEL); j++) for (const o of reja.get(i + ',' + j) || []) s.add(o); return s; };
+  const apuntar = b => { const R = Math.hypot(b.hx, b.hz); for (let i = Math.floor((b.x - R) / CEL); i <= Math.floor((b.x + R) / CEL); i++) for (let j = Math.floor((b.z - R) / CEL); j <= Math.floor((b.z + R) / CEL); j++) { const k = i + ',' + j; if (!reja.has(k)) reja.set(k, []); reja.get(k).push(b); } };
+  const pisa = (a, b, m) => { // ejes separadores
+    const dx = b.x - a.x, dz = b.z - a.z; for (const [p, q] of [[a, b], [b, a]]) for (const [ux, uz, h] of [[p.c, -p.s, p.hx], [p.s, p.c, p.hz]]) { const d = Math.abs(dx * ux + dz * uz), e = h + Math.abs(q.c * ux - q.s * uz) * q.hx + Math.abs(q.s * ux + q.c * uz) * q.hz; if (d > e + m) return false; } return true;
+  };
+  function libre(b, margen, junto = .25) {
+    const R = Math.hypot(b.hx, b.hz), fuera = (v, k) => { const x = v.x[k] - b.x, z = v.z[k] - b.z, lx = Math.abs(x * b.c - z * b.s) - b.hx, lz = Math.abs(x * b.s + z * b.c) - b.hz; return Math.hypot(Math.max(0, lx), Math.max(0, lz)) - v.ancho[k] / 2; };
+    for (const k of t.cercanos(b.x, b.z, R + 24)) if (fuera(t, k) < (zonaEn(t, k) === 'tunel' ? 5 : margen)) return false;
+    for (const a of t.atajos) for (let k = 0; k < a.n; k += 2) if (Math.abs(a.x[k] - b.x) < R + 16 && Math.abs(a.z[k] - b.z) < R + 16 && fuera(a, k) < Math.min(margen, 1.5)) return false;
+    for (const o of vecinas(b, R)) if (pisa(b, o, junto)) return false; return true;
+  }
+  const hacer = (x, z, giro, w, d) => ({ x, z, giro, c: Math.cos(giro), s: Math.sin(giro), hx: w / 2, hz: d / 2 });
+  // Cota de apoyo: la más baja y la más alta de las esquinas
+  const apoyo = b => { let lo = Infinity, hi = -Infinity; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]]) { const y = suelo.altura(b.x + u * b.hx * b.c + v * b.hz * b.s, b.z - u * b.hx * b.s + v * b.hz * b.c); lo = Math.min(lo, y); hi = Math.max(hi, y); } return [lo, hi]; };
+
+  const { edificio, rotular } = crearObra({ E, r, sol, luzDe, halo, noche });
 
   // --- Primera línea, a los dos lados de la calle -------------------------------
   const urbana = i => { const z = zonaEn(t, i); return z === 'ciudad' || z === 'puerto'; };

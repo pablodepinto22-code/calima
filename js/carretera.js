@@ -52,7 +52,7 @@ const LUZ_TRASERA = /* glsl */`
   }`;
 
 export function materialCalzada(T, { detalle = true } = {}, t) {
-  const entre = (Math.round(FAROLAS / t.paso) * t.paso).toFixed(3);
+  const entre = (Math.round(FAROLAS / t.paso) * t.paso).toFixed(3), ficha = t.ficha;
   return material({ color: 0xffffff, roughness: 1, metalness: 0 }, {
     clave: 'calzada' + detalle + t.ficha.nombre, luz: true,
     uniforms: { tA: { value: T.asfalto.c }, tAn: { value: T.asfalto.n }, tB: { value: T.asfalto2.c }, tBn: { value: T.asfalto2.n } },
@@ -105,12 +105,13 @@ export function materialCalzada(T, { detalle = true } = {}, t) {
         brea = max(brea, bor * .8); alb = mix(alb, vec3(.030), brea * .6); gRug = mix(gRug, .42, brea); gNor *= 1. - brea * .7;
         // Bordes: polvo de calima y agujas de pino
         float borde = smoothstep(medio - 1.5, medio + .45, abs(q.x) + (r2.g - .5) * 1.3);
-        alb = mix(alb, ${BORDE[t.ficha.paisaje]}, borde * .55); alb = mix(alb, vec3(.16,.085,.040) * (.6 + r2.r), borde * vRuta.w * smoothstep(.35,.7, r2.b) * .9);
+        alb = mix(alb, ${BORDE[t.ficha.paisaje]}, borde * .55); ${ficha.ciudad ? '' : 'alb = mix(alb, vec3(.16,.085,.040) * (.6 + r2.r), borde * vRuta.w * smoothstep(.35,.7, r2.b) * .9);'}
         // Pintura gastada, con grosor propio
         float gasto = smoothstep(.22,.58, dot(alb, vec3(2.4)) * .54 + r2.g * .48 + .1);
         float bl = linea(abs(q.x) - (medio - .62), .075), ej = linea(q.x, .065) * step(abs(fract(q.y / 12.) - .5) * 2., .42);
-        float meta = (abs(q.y - 60.) < 1.6 && abs(q.x) < medio - .8) ? step(.5, fract((floor(q.x / .8) + floor((q.y - 60.) / .8)) * .5)) : 0.;
-        float ceb = 0.; ${t.ficha.cebras.map(s => `ceb = max(ceb, step(abs(q.y - ${s}.), 2.) * step(abs(q.x), medio - 1.));`).join(' ')} ceb *= step(.5, fract(q.x / 1.1 + .25));
+        ${ficha.ciudad ? '' : 'float meta = (abs(q.y - 60.) < 1.6 && abs(q.x) < medio - .8) ? step(.5, fract((floor(q.x / .8) + floor((q.y - 60.) / .8)) * .5)) : 0.;'}
+        ${ficha.ciudad ? `float meta = 0., fin = vRuta.w; bl *= step(5.6, fin) * step(abs(q.x), 90.); ej *= step(9., fin); if (medio > 7.5) ej = max(ej, max(linea(abs(q.x) - medio * .5, .055) * step(abs(fract(q.y / 9.) - .5) * 2., .34) * step(9., fin), linea(abs(q.x) - .16, .06) * step(9., fin))); bl = max(bl, step(abs(fin - 5.9), .22) * step(.3, abs(q.x)) * step(abs(q.x), medio - .7));` : ''}
+        float ceb = 0.; ${ficha.ciudad ? 'ceb = step(abs(fin - 2.7), 1.6) * step(abs(q.x), medio - .7);' : ''} ${t.ficha.cebras.map(s => `ceb = max(ceb, step(abs(q.y - ${s.toFixed(1)}), 2.) * step(abs(q.x), medio - 1.));`).join(' ')} ceb *= step(.5, fract(q.x / 1.1 + .25));
         gPint = max(max(bl, ej), ceb) * gasto; gPint = max(gPint, meta * .92 * mix(gasto, 1., .5)) * (1. - brea);
         alb = mix(alb, vec3(.70,.69,.65) * (.86 + .28 * r2.g) * (1. - .18 * rod), gPint * .93); gRug = mix(gRug, .55, gPint * .7); gNor *= 1. - .4 * gPint;
         // Rejillas de fundición y juntas de dilatación junto al bordillo.

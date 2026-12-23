@@ -1,17 +1,17 @@
 // Conducción arcade con derrape. Determinista y sin gráficos: metros, segundos y radianes.
-import { leerFirme } from './firme.js';
+import { leerCalle, leerFirme } from './firme.js';
 import { alturaEn, localizar, valor } from './trazado.js';
 
 // kg, metros y fracción del par en el eje delantero. Batallas y anchos según las mallas.
 export const COCHES = {
-  guirre: { id: 'guirre', masa: 1370, largo: 4.2, semi: 1, alto: 1.19, batalla: 2.64, cdg: 0.46, parDel: 0, nombre: 'Guirre GT', tipo: 'Equilibrado', potencia: 238, traccion: 9.8, punta: 77, agarre: 16.4, derrape: 1, frenada: 15 },
-  perenquen: { id: 'perenquen', masa: 1270, largo: 3.88, semi: 1.01, alto: 1.37, batalla: 2.48, cdg: 0.5, parDel: 0.38, integral: true, nombre: 'Perenquén RS', tipo: 'Agarre y derrape', potencia: 222, traccion: 10.6, punta: 74, agarre: 17.6, derrape: 1.12, frenada: 16 },
-  malpais: { id: 'malpais', masa: 1690, largo: 4.54, semi: 1.04, alto: 1.3, batalla: 2.8, cdg: 0.53, parDel: 0, nombre: 'Malpaís V8', tipo: 'Potencia', potencia: 262, traccion: 9.2, punta: 81, agarre: 15.4, derrape: .94, frenada: 14.2 },
-  cernicalo: { id: 'cernicalo', masa: 1040, largo: 3.73, semi: 1.03, alto: 1.47, batalla: 2.44, cdg: 0.52, parDel: 1, nombre: 'Cernícalo 16', tipo: 'Ágil', potencia: 206, traccion: 11.2, punta: 71, agarre: 18.4, derrape: 1.05, frenada: 17 },
-  tabaiba: { id: 'tabaiba', masa: 1930, largo: 4.16, semi: 1.09, alto: 1.96, batalla: 2.66, cdg: 0.68, parDel: 0.5, integral: true, nombre: 'Tabaiba 4x4', tipo: 'Salida y aplomo', potencia: 228, traccion: 12.0, punta: 72, agarre: 16.6, derrape: 1.16, frenada: 14.8 },
-  alisio: { id: 'alisio', masa: 1230, largo: 4.9, semi: 1.025, alto: 1.13, batalla: 2.94, cdg: 0.39, parDel: 0, nombre: 'Alisio LM', tipo: 'Velocidad punta', potencia: 270, traccion: 9.0, punta: 85, agarre: 17.0, derrape: .84, frenada: 16.4 },
-  jameo: { id: 'jameo', masa: 1120, largo: 4, semi: 1, alto: 1.09, batalla: 2.56, cdg: 0.42, parDel: 0, nombre: 'Jameo Spyder', tipo: 'Derrape', potencia: 230, traccion: 10.0, punta: 75, agarre: 16.2, derrape: 1.24, frenada: 15.6 },
-  mencey: { id: 'mencey', masa: 1550, largo: 4.5, semi: 0.995, alto: 1.3, batalla: 2.82, cdg: 0.48, parDel: 0.32, integral: true, nombre: 'Mencey GT', tipo: 'Estable y rápido', potencia: 254, traccion: 9.4, punta: 82, agarre: 16.6, derrape: .90, frenada: 14.8 },
+  guirre: { id: 'guirre', masa: 1370, largo: 4.2, semi: 1, alto: 1.19, batalla: 2.64, cdg: 0.46, parDel: 0, nombre: 'Guirre GT', tipo: 'Equilibrado', potencia: 242, traccion: 9.9, punta: 78, agarre: 17.0, derrape: 1, frenada: 15.8 },
+  perenquen: { id: 'perenquen', masa: 1270, largo: 3.88, semi: 1.01, alto: 1.37, batalla: 2.48, cdg: 0.5, parDel: 0.38, integral: true, nombre: 'Perenquén RS', tipo: 'Agarre y derrape', potencia: 222, traccion: 10.8, punta: 74, agarre: 16.8, derrape: 1.12, frenada: 15.4 },
+  malpais: { id: 'malpais', masa: 1690, largo: 4.54, semi: 1.04, alto: 1.3, batalla: 2.8, cdg: 0.53, parDel: 0, nombre: 'Malpaís V8', tipo: 'Potencia', potencia: 264, traccion: 9.6, punta: 81, agarre: 16.6, derrape: 1.0, frenada: 15.4 },
+  cernicalo: { id: 'cernicalo', masa: 1080, largo: 3.92, semi: 0.87, alto: 1.26, batalla: 2.44, cdg: 0.47, parDel: 0, nombre: 'Cernícalo 16', tipo: 'Viejo y noble', potencia: 178, traccion: 9.0, punta: 63, agarre: 15.4, derrape: 1.12, frenada: 13.8 },
+  tabaiba: { id: 'tabaiba', masa: 1480, largo: 4.16, semi: 1.0, alto: 1.21, batalla: 2.64, cdg: 0.45, parDel: 0.5, integral: true, nombre: 'Tabaiba GT4', tipo: 'Salida y aplomo', potencia: 234, traccion: 11.6, punta: 75, agarre: 16.9, derrape: 1.06, frenada: 15.4 },
+  alisio: { id: 'alisio', masa: 1230, largo: 4.9, semi: 1.025, alto: 1.13, batalla: 2.94, cdg: 0.39, parDel: 0, nombre: 'Alisio LM', tipo: 'Velocidad punta', potencia: 284, traccion: 10.2, punta: 88, agarre: 18.0, derrape: .84, frenada: 17.2 },
+  jameo: { id: 'jameo', masa: 1120, largo: 4, semi: 1, alto: 1.09, batalla: 2.56, cdg: 0.42, parDel: 0, nombre: 'Jameo Spyder', tipo: 'Derrape', potencia: 212, traccion: 9.8, punta: 71, agarre: 16.0, derrape: 1.24, frenada: 15.0 },
+  mencey: { id: 'mencey', masa: 1550, largo: 4.5, semi: 0.995, alto: 1.3, batalla: 2.82, cdg: 0.48, parDel: 0.32, integral: true, nombre: 'Mencey GT', tipo: 'Estable y rápido', potencia: 262, traccion: 10.6, punta: 83, agarre: 17.4, derrape: .90, frenada: 16.0 },
 };
 export const MARCHAS = [0, 13, 23, 34, 46, 60, 90];
 export const RPM_MAX = 8200;
@@ -28,13 +28,14 @@ export function crearCoche(idModelo, t, s, d) {
     agua: 0, adherencia: 1, patina: 0, cargaDel: .5, apoyo: 1,
     balanceo: 0, cabeceo: 0, hunde: 0, vb: 0, vc: 0, vh: 0,
     via: null, sv: 0, dv: 0, iv: 0, // atajo por el que va, y su posición dentro de él
+    alto: 0, gx: 0, gz: 0, lejos: 0, lejos0: 0, caido: false, // en la ciudad: subido a la acera, cuesta, metros fuera de la ruta y si ha caído al agua
   };
 }
 
 function localizarInicial(t, s, d) {
   const q = ((s % t.largo) + t.largo) % t.largo;
   const x = valor(t, 'x', q), z = valor(t, 'z', q), tx = valor(t, 'tx', q), tz = valor(t, 'tz', q);
-  return { x: x - tz * d, z: z + tx * d, y: alturaEn(t, q, d), rumbo: Math.atan2(tx, tz), s: q, d, i: Math.floor(q / t.paso) % t.n };
+  return { x: x - tz * d, z: z + tx * d, y: t.plano ? t.plano.altura(x - tz * d, z + tx * d) : alturaEn(t, q, d), rumbo: Math.atan2(tx, tz), s: q, d, i: Math.floor(q / t.paso) % t.n };
 }
 
 export function recolocar(c, t, s = c.s, d = 0) {
@@ -69,6 +70,37 @@ function ubicar(c, t) {
     if (aux.i > 0 && aux.i < a.n - 1 && Math.abs(aux.d) <= limite(c, a, aux.i)) { c.via = a; Object.assign(loc, aux); return a; }
   }
   return t;
+}
+
+// --- La ciudad abierta: no hay vallas. Para el coche solo lo que de verdad es macizo ---
+const cuesta = {}, delante = {}, detras = {}, calle = {};
+function muros(c, P) {
+  const m = c.modelo, a = m.largo / 2 - m.semi;
+  for (const k of [1, -1, 0]) {
+    const sn = Math.sin(c.rumbo), co = Math.cos(c.rumbo), px = c.x + sn * a * k, pz = c.z + co * a * k, lista = P.cerca(px, pz); if (!lista) continue;
+    for (const b of lista) {
+      const dx = px - b.x, dz = pz - b.z, lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c, qx = acotar(lx, -b.hx, b.hx), qz = acotar(lz, -b.hz, b.hz); let ux = lx - qx, uz = lz - qz, pen; const dist = Math.hypot(ux, uz);
+      if (dist > 1e-6) { if (dist >= m.semi) continue; ux /= dist; uz /= dist; pen = m.semi - dist; } else if (b.hx - Math.abs(lx) < b.hz - Math.abs(lz)) { ux = Math.sign(lx) || 1; uz = 0; pen = b.hx - Math.abs(lx) + m.semi; } else { ux = 0; uz = Math.sign(lz) || 1; pen = b.hz - Math.abs(lz) + m.semi; }
+      const nx = ux * b.c + uz * b.s, nz = -ux * b.s + uz * b.c, vn = -(c.vx * nx + c.vz * nz), lado = -nx * co + nz * sn > 0 ? -1 : 1; c.x += nx * pen; c.z += nz * pen; c.golpeLado = lado; c.roce = 1; if (vn <= 0) break;
+      const rebote = 1 + .26 / (1 + vn * .055), roza = Math.max(.62, 1 - vn * .022); c.vx += nx * vn * rebote; c.vz += nz * vn * rebote; if (vn > 1.2) { c.vx *= roza; c.vz *= roza; c.golpe = Math.max(c.golpe, vn); }
+      // El morro resbala por la pared hacia el lado que ya llevaba, para que nadie se quede clavado
+      const ta = sn * nz - co * nx >= 0 ? 1 : -1, dif = envolver(Math.atan2(nz * ta, -nx * ta) - c.rumbo); if (Math.abs(dif) < 1.5) c.rumbo += dif * Math.min(1, .06 + vn * .03);
+      if (vn > 5) { c.derrapando = false; c.giroVel *= .35; } c.vb += lado * Math.min(.95, vn * .045); break;
+    }
+  }
+}
+// Por dónde va de la ruta. Se puede atajar por cualquier calle, pero al volver solo cuenta un avance acorde a lo recorrido fuera
+const HASTA = 460;
+function seguirRuta(c, t, dt) {
+  let m = Infinity, i0 = c.i; for (let k = -8; k <= 8; k++) { const i = (c.i + k + t.n) % t.n, q = (t.x[i] - c.x) ** 2 + (t.z[i] - c.z) ** 2; if (q < m) { m = q; i0 = i; } }
+  if (Math.sqrt(m) > t.ancho[i0] / 2 + 11) {
+    c.lejos += c.vel * dt; c.lejos0 += dt; if (c.lejos0 > .1) {
+      c.lejos0 = 0; const sn = Math.sin(c.rumbo), co = Math.cos(c.rumbo), fin = Math.round(Math.min(HASTA, 50 + c.lejos * 1.7) / t.paso); let mm = Infinity, j = -1;
+      for (let k = -30; k <= fin; k++) { const i = (c.i + k + t.n) % t.n; if (sn * t.tx[i] + co * t.tz[i] < .2) continue; const q = (t.x[i] - c.x) ** 2 + (t.z[i] - c.z) ** 2; if (q < mm && q < (t.ancho[i] / 2 + 2) ** 2) { mm = q; j = i; } }
+      if (j >= 0) { c.i = j; c.lejos = 0; i0 = j; } else { c.d = 60; return; }
+    } else { c.d = 60; return; }
+  } else c.lejos = 0;
+  const dx = c.x - t.x[i0], dz = c.z - t.z[i0]; c.i = i0; c.s = (i0 * t.paso + acotar(dx * t.tx[i0] + dz * t.tz[i0], -t.paso, t.paso) + t.largo) % t.largo; c.d = -dx * t.tz[i0] + dz * t.tx[i0];
 }
 
 // Se integra a la misma frecuencia que los neumáticos. Los baches se fijan
@@ -122,12 +154,16 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   let vF = c.vx * sen + c.vz * cos, vL = -c.vx * cos + c.vz * sen;
   const vel = Math.hypot(vF, vL), psi0 = vel > .5 ? Math.atan2(c.vx, c.vz) : c.rumbo;
   const vF0 = vF, dVia = c.via ? c.dv : c.d;
-  leerFirme(c, via, iVia, sVia, dVia, vel);
+  const plano = t.plano; if (plano) leerCalle(c, t, vel); else leerFirme(c, via, iVia, sVia, dVia, vel);
   const tx = valor(via, 'tx', sVia), tz = valor(via, 'tz', sVia);
   const alFrente = sen * tx + cos * tz, aDerecha = cos * tx - sen * tz;
   const pe = valor(via, 'pend', sVia), ba = Math.tan(valor(via, 'peralte', sVia));
-  const pendiente = pe * alFrente - ba * aDerecha, caida = pe * aDerecha + ba * alFrente;
-  const cambio = (valor(via, 'pend', sVia + 3) - valor(via, 'pend', sVia - 3)) / 6;
+  let pendiente = pe * alFrente - ba * aDerecha, caida = pe * aDerecha + ba * alFrente;
+  let cambio = (valor(via, 'pend', sVia + 3) - valor(via, 'pend', sVia - 3)) / 6;
+  if (plano) {
+    plano.gradiente(c.x, c.z, cuesta); plano.gradiente(c.x + sen * 3, c.z + cos * 3, delante); plano.gradiente(c.x - sen * 3, c.z - cos * 3, detras); c.gx = cuesta.x; c.gz = cuesta.z;
+    pendiente = cuesta.x * sen + cuesta.z * cos; caida = cuesta.x * cos - cuesta.z * sen; cambio = ((delante.x - detras.x) * sen + (delante.z - detras.z) * cos) / 6;
+  }
   c.apoyo = c.enSuelo ? acotar(1 + cambio * vel * vel / G, .62, 1.32) : 0;
 
   // Nitro
@@ -157,7 +193,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   a = fuerzas.avance - resist * vF * Math.abs(vF);
   if (c.enSuelo) {
     a -= G * pendiente;
-    a -= Math.sign(vF) * (tierra * .85 + c.agua * .00024 * vel * vel);
+    a -= Math.sign(vF) * (tierra * .85 + c.alto * 1.1 + c.agua * .00024 * vel * vel);
     // El peralte empuja al interior y la pendiente tira cuesta abajo.
     vL += G * caida * dt;
   }
@@ -205,8 +241,9 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
     // Si aún hay deslizamiento, el coche tiende a alinearse con su trayectoria.
     objetivo -= ang * 2.2;
     if (mandos.ayuda && c.enSuelo && vF > 6) { // acompaña la curva y endereza con el volante suelto
-      const dif = envolver(Math.atan2(via.tx[iVia], via.tz[iVia]) - c.rumbo), suelto = 1 - Math.min(1, curva * 1.6);
-      if (Math.abs(dif) < .9) objetivo += mandos.ayuda * (acotar(via.curva[iVia] * vF, -limite, limite) * (.25 + .5 * suelto) - dif * 1.5 * suelto);
+      const libre = plano && (t.paseo || c.lejos > 0), Ca = libre ? plano.calleEn(c.x, c.z, calle) : null, sg = Ca && Ca.tx * sen + Ca.tz * cos < 0 ? -1 : 1, enCalle = !libre || Ca && Ca.dist < Ca.calle.w / 2 + 1;
+      const dif = Ca ? envolver(Math.atan2(Ca.tx * sg, Ca.tz * sg) - c.rumbo) : envolver(Math.atan2(via.tx[iVia], via.tz[iVia]) - c.rumbo), suelto = 1 - Math.min(1, curva * 1.6);
+      if (enCalle && Math.abs(dif) < (libre ? .5 : .9)) objetivo += mandos.ayuda * (acotar((libre ? 0 : via.curva[iVia]) * vF, -limite, limite) * (.25 + .5 * suelto) - dif * 1.5 * suelto);
     }
     c.giroVel += (objetivo - c.giroVel) * Math.min(1, 10 * dt * 2.64 / m.batalla);
   }
@@ -214,9 +251,9 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
 
   // Traslación y suelo
   c.x += c.vx * dt; c.z += c.vz * dt;
-  const T = ubicar(c, t), lim = limite(c, T, loc.i);
-  c.golpe = 0; c.roce = Math.max(0, c.roce - dt * 6);
-  if (Math.abs(loc.d) > lim) {
+  c.golpe = 0; c.roce = Math.max(0, c.roce - dt * 6); const T = plano ? t : ubicar(c, t), lim = plano ? Infinity : limite(c, T, loc.i);
+  if (plano) { muros(c, plano); if (!t.paseo) seguirRuta(c, t, dt); }
+  else if (Math.abs(loc.d) > lim) {
     const lado = Math.sign(loc.d), nx = -T.tz[loc.i] * lado, nz = T.tx[loc.i] * lado, exceso = Math.abs(loc.d) - lim;
     c.x -= nx * exceso; c.z -= nz * exceso; loc.d = lado * lim;
     const vn = c.vx * nx + c.vz * nz;
@@ -233,11 +270,15 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
       c.vb += lado * Math.min(.95, vn * .045);
     }
   }
-  if (T === t) { c.i = loc.i; c.s = loc.s; c.d = loc.d; } else { // en el atajo, `s` es el metro equivalente del circuito y `d` queda fuera de la pista
+  if (plano) { /* ya está puesto */ } else if (T === t) { c.i = loc.i; c.s = loc.s; c.d = loc.d; } else { // en el atajo, `s` es el metro equivalente del circuito y `d` queda fuera de la pista
     c.iv = loc.i; c.sv = loc.s; c.dv = loc.d; const s = valor(T, 'sm', loc.s); c.s = ((s % t.largo) + t.largo) % t.largo; c.i = Math.floor(c.s / t.paso) % t.n; c.d = T.lado * 60 + loc.d;
   }
 
-  const suelo = alturaEn(T, loc.s, loc.d), dh = (suelo - c.y) / dt;
+  if (plano) { // el bordillo se sube con un bote
+    const sn = Math.sin(c.rumbo) * 1.3, co = Math.cos(c.rumbo) * 1.3, q0 = plano.en(c.x + sn, c.z + co), q1 = plano.en(c.x - sn, c.z - co), sube = (q0 > 1 ? .5 : 0) + (q1 > 1 ? .5 : 0); c.caido = !q0 && !q1;
+    if (Math.abs(sube - c.alto) > .45 && vel1 > 5 && c.enSuelo) c.vh += .30 * Math.sign(sube - c.alto); c.alto += acotar(sube - c.alto, -dt * 9, dt * 9);
+  }
+  const suelo = plano ? plano.altura(c.x, c.z) + c.alto * .15 : alturaEn(T, loc.s, loc.d), dh = (suelo - c.y) / dt;
   const balistica = c.y + (c.vy - .5 * G * dt) * dt;
   c.aterriza = 0;
   if (c.enSuelo ? vel1 > 24 && cambio * vel1 * vel1 < -G && balistica > suelo : balistica > suelo) {
@@ -257,7 +298,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   c.vel = Math.hypot(c.vx, c.vz);
   c.angulo = c.vel > 3 && c.vF > 0 ? envolver(Math.atan2(c.vx, c.vz) - c.rumbo) : 0;
   c.aLong += ((c.vF - vF0) / dt - c.aLong) * Math.min(1, 8 * dt);
-  suspension(c, dt, T, loc.s);
+  suspension(c, dt, T, plano ? c.x + c.z : loc.s);
   const base = MARCHAS[c.marcha - 1] * .62, frac = acotar((Math.abs(c.vF) - base) / (MARCHAS[c.marcha] - base), 0, 1.04);
   const rpm = bloqueado ? 1100 + c.gas * 5200 : 1000 + frac * (RPM_MAX - 1000) + (c.derrapando ? 500 : 0);
   c.rpm += (Math.min(RPM_MAX, rpm) - c.rpm) * Math.min(1, 13 * dt);

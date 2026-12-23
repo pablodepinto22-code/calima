@@ -1,4 +1,4 @@
-// Todo lo que rodea la carretera: guardarraíles, pueblo, puerto, túnel, puente, palmeras, mar, cielo y volcán.
+// Todo lo que rodea la carretera: bordes, pueblo, puerto, túnel, puente, palmeras, mar, cielo y volcán.
 import { BufferAttribute, BufferGeometry, Color, DataTexture, DoubleSide, LinearFilter, Mesh, PlaneGeometry, RedFormat, ShaderMaterial, SphereGeometry, Vector4 } from './three.min.js';
 import { GLSL_CIELO, GLSL_FOTO, material, uniformes } from './materiales.js';
 import { Malla } from './malla.js';
@@ -12,6 +12,72 @@ import { ROTULOS, texturaMeta, texturaRotulos, texturaVallas, VALLAS } from './t
 const por = (c, k) => [c[0] * k, c[1] * k, c[2] * k, c[3] || 0];
 const HORMIGON = [.40, .385, .355], ACERO = [.50, .51, .52, .85], OSCURO = [.055, .057, .06, .3], BLANCO = [.72, .70, .66], CORAL = [.62, .115, .05], VERDE = [.02, .26, .25];
 const CAPAS = ['gen', 'fac', 'tej', 'ace', 'rot', 'val', 'hoja', 'tro', 'edi', 'neo'];
+
+// Semáforo de salida: cada foco lleva su número en el color
+export const materialSalida = () => material({ vertexColors: true }, {
+  clave: 'salida', parches: {
+    fPars: 'uniform float uCuenta;',
+    emision: `float rojo = step(vColor.r, 3. + uCuenta) * (1. - step(0., uCuenta));
+      float verde = step(0., uCuenta) * (1. - step(4., uCuenta));
+      diffuseColor.rgb = vec3(.015);
+      totalEmissiveRadiance = vec3(9.,.04,.01) * rojo + vec3(.02,6.,1.4) * verde;`,
+  },
+});
+
+// Materiales de lo construido: los comparten los circuitos y la ciudad abierta
+export function materialesEntorno(T, urbe) {
+  const mundo = { vPars: 'varying vec3 vMundo; varying vec3 vNorM;', vFin: 'vMundo = position; vNorM = normal;' };
+  const M = {
+    // Hormigón, pintura y metal: el mismo material con desgaste en proyección triple
+    gen: material({ vertexColors: true, roughness: .8, metalness: 0 }, { clave: 'gen', luz: true, emi: true, uniforms: { tH: { value: T.hormigon.c }, tHn: { value: T.hormigon.n } }, parches: {
+      ...mundo, fPars: 'varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tH, tHn; float gMet, gDes; vec3 gHorm;',
+      albedo: `vec3 an = abs(vNorM); vec2 ug = (an.y > max(an.x, an.z) ? vMundo.xz : an.x > an.z ? vMundo.zy : vMundo.xy) / 2.7; gMet = 1. - vSol.w; float dt = dot(texture2D(tH, ug).rgb, vec3(.333)), d2 = dot(texture2D(tH, ug * .19).rgb, vec3(.333));
+        gDes = dt / .30; diffuseColor.rgb *= mix(clamp(mix(gDes, d2 / .30, .5), .35, 1.6), 1., gMet * .6); vec3 nm = texture2D(tHn, ug).rgb;
+        gDes = nm.z; vec2 gr = nm.xy * 2. - 1.;
+        vec2 ugx = dFdx(ug) * 2.2, ugy = dFdy(ug) * 2.2;
+        if (uDetalle > .5 && length(vCalima) < 50.) {
+          vec3 poro = textureGrad(uPoro, ug * 2.2, ugx, ugy).rgb;
+          float golpe = max(0., .48 - poro.b);
+          diffuseColor.rgb *= 1. + (poro.b - .5) * .78 - golpe * .88;
+          gr += (poro.xy * 2. - 1.) * .62; gDes += golpe;
+        }
+        gr *= 1. - .74 * gMet;
+        gHorm = an.y > max(an.x,an.z) ? vec3(gr.x,0.,gr.y) : an.x > an.z ? vec3(0.,gr.y,gr.x) : vec3(gr.x,gr.y,0.);
+        float humedo = uMojado * (1. - gMet) * vSol.z;
+        diffuseColor.rgb *= 1. - .25 * humedo; gDes -= humedo * .27;`,
+      rugosidad: 'roughnessFactor = mix(clamp(gDes + .05, .45, .95), .30 + .25 * gDes, gMet);', metal: 'metalnessFactor = gMet;',
+      normal: 'normal = normalize(normal + mat3(viewMatrix) * gHorm);',
+    } }),
+    // Fachadas: el alfa separa pared y carpintería; donde la textura es cristal se ve una habitación y el cielo reflejado
+    fac: material({ vertexColors: true, roughness: .8, map: T.fachadas_c }, { clave: 'fac', luz: true, uniforms: { tN: { value: T.fachadas_n }, tR: { value: T.revoco.c }, tRn: { value: T.revoco.n } }, parches: {
+      ...mundo, fPars: `varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tN, tR, tRn, uRuido; vec3 gNf; float gVid = 0.; ${GLSL_FOTO}`,
+      albedo: `vec4 cf = texture2D(map, vMapUv); vec2 uw = vec2(abs(vNorM.x) > .7 ? vMundo.z : vMundo.x, vMundo.y); vec3 rv = texture2D(tR, uw / 3.1).rgb / .62; vec4 ma = texture2D(uRuido, uw * .031);
+        float mugre = smoothstep(.45,.75, texture2D(uRuido, uw * vec2(.11,.012)).g); gNf = texture2D(tN, vMapUv).rgb; gNf.xy += (texture2D(tRn, uw / 3.1).xy - .5) * cf.a; float luzV = fract(vSol.w * 7.31), azV = fract(vSol.w * 3.77);
+        diffuseColor.rgb = mix(cf.rgb, vColor.rgb * mix(rv, vec3(1.), .2) * (.80 + .35 * ma.r) * (1. - .30 * mugre) * (1. - .10 * smoothstep(.55,.7, ma.g)), cf.a);
+        vec3 Ng = normalize(vNorM), Tg = normalize(cross(vec3(0.,1.,0.), Ng)), Vg = normalize(vCalima);
+        float vid = (1. - cf.a) * (1. - smoothstep(.075,.12, gNf.z)) * step(dot(cf.rgb, vec3(.333)), .11), cor = (1. - cf.a) * (1. - smoothstep(.12,.16, gNf.z)) * (1. - step(dot(cf.rgb, vec3(.333)), .11));
+        float enc = step(1. - .52 * uNoche, luzV); vec3 calor = mix(vec3(1.,.62,.28), vec3(.85,.90,1.), step(.8, azV));
+        if (vid > .01) {
+          vec2 c0 = fract(vMapUv * vec2(8.,4.)); vec3 rd = vec3(dot(Vg, Tg) / 3.3, Vg.y / 3.2, max(-dot(Vg, Ng), .04) / 3.6), inv = 1. / (abs(rd) + 1e-4);
+          vec3 q3 = vec3((rd.x > 0. ? 1. - c0.x : c0.x), (rd.y > 0. ? 1. - c0.y : c0.y), 1.) * inv; float tm = min(q3.x, min(q3.y, q3.z)); vec3 h = vec3(c0, 0.) + rd * tm;
+          vec3 par = mix(vec3(.42,.36,.29), vec3(.30,.34,.36), azV), cuarto = tm == q3.y ? (rd.y > 0. ? vec3(.50) : vec3(.20,.12,.07)) : par * (tm == q3.x ? .75 : 1.);
+          if (tm == q3.z) cuarto = mix(cuarto, vec3(.12,.09,.07), step(h.y, .32 + .25 * fract(azV * 9.)) * step(abs(h.x - .3 - .4 * luzV), .24));
+          cuarto *= mix(.16 * exp(-h.z * 1.6), 1., 0.);
+          float rf = .045 + .955 * pow(1. - max(-dot(Vg, Ng), 0.), 5.); vec3 Rg = reflect(Vg, Ng + (Tg * (ma.b - .5) + vec3(0.,ma.a - .5,0.)) * .012);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.004), vid); vec3 amb = cieloDifuso(Ng) * 1.6;
+          totalEmissiveRadiance += vid * (cuarto * amb * (1. - enc) + cuarto * 6. * calor * enc * 1.35 + min(cieloFoto(normalize(vec3(Rg.x, abs(Rg.y) + .03, Rg.z)), 3.), vec3(3.)) * (rf + .07) * vSol.y); gVid = vid;
+        }
+        totalEmissiveRadiance += cor * enc * calor * cf.rgb * .9 * uNoche;`,
+      rugosidad: 'roughnessFactor = mix(clamp(gNf.z, .06, 1.), .9, gVid);', normal: '{ vec3 N = normalize(vNorM), Tt = normalize(cross(vec3(0.,1.,0.), N)); vec2 d = gNf.xy * 2. - 1.; normal = normalize((viewMatrix * vec4(Tt * d.x + vec3(0.,1.,0.) * d.y + N * max(.2, 1. - dot(d,d) * .5), 0.)).xyz); }',
+    } }),
+    tej: material({ map: T.tejas.c, roughness: .85 }, { clave: 'tej', luz: true, uniforms: { tTeja: { value: T.tejas.n } }, parches: { ...mundo, fPars: 'varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D uRuido, tTeja;', normal: 'vec3 nTeja = texture2D(tTeja, vMapUv).rgb; normal = normalize(normal + mat3(viewMatrix) * vec3(nTeja.x - .5, 0., nTeja.y - .5));', rugosidad: 'roughnessFactor = texture2D(tTeja, vMapUv).b * (1. - .42 * uMojado);', albedo: 'diffuseColor.rgb *= vec3(1.05,.92,.84) * (.75 + .5 * texture2D(uRuido, vMundo.xz * .04).g);' } }),
+    ace: material({ roughness: .9 }, { clave: 'ace', luz: true, uniforms: { tA: { value: T.acera.c }, tAn: { value: T.acera.n } }, parches: { vPars: 'varying vec2 vU2;', vFin: 'vU2 = uv;', fPars: 'varying vec2 vU2; uniform sampler2D tA, tAn, uRuido;', albedo: 'diffuseColor.rgb = texture2D(tA, vU2 / 2.6).rgb * (.8 + .4 * texture2D(uRuido, vU2 * .05).r) * (1. - .35 * smoothstep(1.2, .3, vU2.y));', rugosidad: 'roughnessFactor = texture2D(tAn, vU2 / 2.6).z * (1. - .64 * uMojado);', normal: 'vec2 da = texture2D(tAn, vU2 / 2.6).xy - .5; normal = normalize(normal + mat3(viewMatrix) * vec3(da.x,0.,da.y));' } }),
+    rot: material({ map: texturaRotulos(), roughness: .6 }, { clave: 'rot', luz: true }), val: material({ map: texturaVallas(), roughness: .55 }, { clave: 'val', emi: true, parches: { emision: 'totalEmissiveRadiance *= diffuseColor.rgb;' } }),
+    hoja: material({ map: T.hoja, alphaTest: .23, side: DoubleSide, vertexColors: true }, { tipo: 'lam', trasluz: .24, clave: 'palma', luz: true, faros: false, parches: { vFin: 'transformed.xz += sin(uTiempo * 1.7 + position.x * .4 + position.z * .3) * .10 * uv.x;', normal: 'normal = normalize(vNormal);' } }),
+    tro: material({ map: T.palma }, { tipo: 'lam', clave: 'tro', luz: true, faros: false }), ...(urbe ? { edi: materialFachada(T), neo: materialLetreros() } : {}),
+  };
+  return M;
+}
 
 export function crearEntorno(t, suelo, relieve, luces, sol) {
   const NS = 22, r = azar(77), mallas = [], F = t.ficha, noche = uniformes.uFarolas.value, blanco = F.paisaje === 'malpais', lamparas = [], urbe = ESTILOS[F.estilo]; let ciudad = null, tranvia = null;
@@ -60,9 +126,11 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
   // --- Barreras ----------------------------------------------------------
   const tramos = [];
   for (let i = 0, ini = 0; i <= t.n; i++) if (i === t.n || t.zona[i] !== t.zona[ini]) { tramos.push([ini, i, zonaEn(t, ini)]); ini = i; }
-  const jersey = [[.02, 0], [.06, .28], [.24, .5], [.28, .86], [.48, .86], [.52, 0]];
-  const LINEA = urbe && new Color(urbe.linea), JERSEY = urbe ? (i, k) => k === 3 ? [.13, .13, .14] : k < 2 ? [.075, .075, .08] : [.10, .10, .11] : (i, k) => k === 2 && Math.floor(i * t.paso / 6) % 2 ? CORAL : k < 2 ? por(HORMIGON, .82) : HORMIGON;
-  for (const [a, b, z] of tramos) for (const lado of [-1, 1]) for (let q0 = a; q0 < b; q0 += 60) if (z === 'puerto' || z === 'ciudad') for (const [q, f] of cerrados(t, lado, q0, Math.min(b, q0 + 60))) { extruir(sec(q0).gen, t, q, f, lado, jersey, JERSEY); if (urbe) extruir(sec(q0).gen, t, q, f, lado, [[.215, .56], [.235, .62]], [0, 0, 0], { emi: [LINEA.r * 5.5, LINEA.g * 5.5, LINEA.b * 5.5] }); }
+  // Sin guardarraíles: bordillo en los pueblos, pretil de obra en el puente y una mota baja de tierra o de piedra en el monte
+  const bordillo = [[.02, 0], [.05, .15], [.50, .16]], mota = [[0, -.35], [.20, .10], [.55, .25], [.95, .27], [1.5, .12], [2.1, -.6]], TIERRA = blanco ? [.085, .074, .070] : F.paisaje === 'niebla' ? [.085, .075, .045] : [.20, .145, .085];
+  const deTierra = i => por(TIERRA, .72 + .6 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * .53)));
+  const LINEA = urbe && new Color(urbe.linea), JERSEY = urbe ? [.13, .13, .14] : i => Math.floor(i * t.paso / 3) % 2 ? por(HORMIGON, 1.15) : por(HORMIGON, .8);
+  for (const [a, b, z] of tramos) for (const lado of [-1, 1]) for (let q0 = a; q0 < b; q0 += 60) if (z === 'puerto' || z === 'ciudad') for (const [q, f] of cerrados(t, lado, q0, Math.min(b, q0 + 60))) { extruir(sec(q0).gen, t, q, f, lado, bordillo, JERSEY); if (urbe) extruir(sec(q0).gen, t, q, f, lado, [[.07, .164], [.15, .166]], [0, 0, 0], { emi: [LINEA.r * 3.4, LINEA.g * 3.4, LINEA.b * 3.4] }); }
   for (const [a, b, z] of tramos) for (const lado of [-1, 1]) for (let q0 = a; q0 < b; q0 += 60) for (const [q, f] of cerrados(t, lado, q0, Math.min(b, q0 + 60), z === 'puerto' || z === 'ciudad' ? 'acera' : 'barrera')) {
     const S = sec(q0), m = S.gen;
     if (z === 'puerto' || z === 'ciudad') {
@@ -72,21 +140,20 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
     } else if (z === 'puente') {
       extruir(m, t, q, f, lado, [[.02, 0], [.04, .7], [.36, .7], [.4, -1.3]], HORMIGON);
       for (const h of [.98, 1.26]) extruir(m, t, q, f, lado, [[.14, h], [.12, h + .05], [.2, h + .09], [.26, h + .02], [.14, h]], ACERO);
-    } else if (z === 'lava') { // muro seco de piedra volcánica con mojones encalados
-      extruir(m, t, q, f, lado, [[.12, -.35], [.16, .50], [.30, .58], [.52, .52], [.62, -.35]], i => por([.085, .074, .070], .8 + .5 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * .53))), { paso: 1 });
+    } else if (z === 'lava') { // cordón de picón con mojones encalados
+      extruir(m, t, q, f, lado, mota, deTierra, { paso: 1 });
     } else if (z !== 'tunel') {
-      extruir(m, t, q, f, lado, [[.10, .42], [.02, .47], [.10, .56], [.10, .62], [.02, .71], [.10, .78]], ACERO);
-      extruir(m, t, q, f, lado, [[.13, .78], [.05, .71], [.13, .62], [.13, .56], [.05, .47], [.13, .42]], por(ACERO, .7));
+      extruir(m, t, q, f, lado, mota, deTierra, { paso: 1 });
     }
   }
   cada(4, (i, k) => {
     const z = zonaEn(t, i);
     for (const lado of [-1, 1]) {
       if (t.abierto.barrera[lado][i]) continue; const w = t.ancho[i] / 2, m = sec(i).gen;
-      if (z === 'montana' || z === 'costa') m.caja(...punto(t, i, lado * (w + .2), -.4), .11, 1.14, .13, rumbo(i), por(ACERO, .7));
-      if (z === 'lava') m.caja(...punto(t, i, lado * (w + .34), .3), .42, .52, .62, rumbo(i) + Math.sin(i) * .1, [.74, .72, .67]);
+      if ((z === 'montana' || z === 'costa') && k % 5 === 0) m.caja(...punto(t, i, lado * (w + .8), -.3), .12, 1.15, .10, rumbo(i), [.80, .79, .74]); // hitos
+      if (z === 'lava' && k % 3 === 0) m.caja(...punto(t, i, lado * (w + .75), .0), .42, .56, .52, rumbo(i) + Math.sin(i) * .1, [.74, .72, .67]);
       if (z === 'puente') m.caja(...punto(t, i, lado * (w + .2), .7), .08, .62, .1, rumbo(i), ACERO);
-      if (k % 3 === 0 && z !== 'tunel') m.caja(...punto(t, i, lado * (w + .05), z === 'puerto' || z === 'ciudad' ? .7 : .58), .05, .09, .14, rumbo(i), lado < 0 ? [.75, .30, .02] : [.8, .8, .78]);
+      if (k % 5 === 0 && (z === 'montana' || z === 'costa')) m.caja(...punto(t, i, lado * (w + .73), .62), .05, .13, .11, rumbo(i), lado < 0 ? [.75, .30, .02] : [.65, .06, .03]);
     }
   });
 
@@ -106,15 +173,11 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
     const urbano = !A.tierra, lava = F.paisaje === 'malpais';
     for (const lado of [-1, 1]) for (const [q, f] of cerrados(A, lado, 0, A.n - 1)) {
       const m = secDe(A, q).gen;
-      if (urbano) { extruir(m, A, q, f, lado, [[.05, -.3], [.05, 1.15], [.32, 1.15], [.32, -.3]], por(HORMIGON, .9), { paso: 2 }); extruir(m, A, q, f, lado, [[.03, .84], [.03, .98]], AMBAR, { paso: 2 }); }
-      else if (lava) extruir(m, A, q, f, lado, [[.10, -.4], [.14, .62], [.30, .72], [.58, .62], [.70, -.4]], i => por([.085, .074, .070], .8 + .5 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * .53))), { paso: 1 });
-      else for (let i = q; i <= f; i += 1) { // talanquera de troncos
-        const P = punto(A, i, lado * (A.ancho[i] / 2 + .25), -.5), k = .75 + .4 * Math.abs(Math.sin(i * 3.1)); if (i % 2 === q % 2 || i === f) m.tubo(P, [P[0], P[1] + 1.62, P[2]], .11, .10, 7, por(MADERA, k));
-        if (i < f) for (const h of [.42, .92]) m.tubo(punto(A, i, lado * (A.ancho[i] / 2 + .22), h), punto(A, i + 1, lado * (A.ancho[i + 1] / 2 + .22), h), .075, .075, 6, por(MADERA, k * 1.15));
-      }
-      for (const i of [q, f]) { const P = punto(A, i, lado * (A.ancho[i] / 2 + .3), -.4); if (i > 3 && i < A.n - 4) { m.caja(...P, .62, 1.75, .62, rumbo(i, A), urbano ? AMBAR : lava ? [.70, .68, .63] : por(MADERA, 1.2)); } }
+      if (urbano) { extruir(m, A, q, f, lado, [[.03, -.3], [.05, .17], [.42, .18], [.44, -.3]], i => Math.floor(i * A.paso / 3) % 2 ? AMBAR : por(HORMIGON, .9), { paso: 2 }); }
+      else extruir(m, A, q, f, lado, mota.map(([a, b]) => [a * .7, b * 1.1]), deTierra, { paso: 1 });
+      for (const i of [q, f]) { const P = punto(A, i, lado * (A.ancho[i] / 2 + .3), -.4); if (i > 3 && i < A.n - 4) { m.caja(...P, .42, 1.15, .42, rumbo(i, A), urbano ? AMBAR : lava ? [.70, .68, .63] : por(MADERA, 1.2)); } }
     }
-    for (const lado of [-1, 1]) for (const [q, f] of cerrados(t, lado, 0, t.n - 1)) for (const [i, d] of [[q, -1], [f, 1]]) if (i > 1 && i < t.n - 2) { const P = punto(t, i, lado * (t.ancho[i] / 2 + .3), -.3); if (enAtajo(P, 5)) sec(i).gen.caja(...P, .7, 1.55, .7, rumbo(i), AMBAR); }
+    for (const lado of [-1, 1]) for (const [q, f] of cerrados(t, lado, 0, t.n - 1)) for (const [i, d] of [[q, -1], [f, 1]]) if (i > 1 && i < t.n - 2) { const P = punto(t, i, lado * (t.ancho[i] / 2 + .3), -.3); if (enAtajo(P, 5)) sec(i).gen.caja(...P, .42, 1.05, .42, rumbo(i), AMBAR); }
     // Flecha luminosa donde se separan las dos vías
     let k = A.entra; const l = A.lado; while (k < A.sale && enPista(punto(A, k, -l * (A.ancho[0] / 2 + 1.4)))) k++;
     const P = punto(A, k, -l * (A.ancho[0] / 2 + 1.3), 0), a = rumbo(Math.max(0, k - 14), A) + Math.PI, m = secDe(A, k).gen, c = Math.cos(a), s = Math.sin(a), en = (u, v, w = .07) => [P[0] + c * u + s * w, P[1] + v, P[2] - s * u + c * w], di = l > 0 ? -1 : 1;
@@ -329,70 +392,13 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
   return {
     cabe, lamparas, get ciudad() { return ciudad; }, actualizar(tiempo) { tranvia?.actualizar(tiempo); },
     construir(R) {
-      const T = R.T, mundo = { vPars: 'varying vec3 vMundo; varying vec3 vNorM;', vFin: 'vMundo = position; vNorM = normal;' };
-      const M = {
-        // Hormigón, pintura y metal: el mismo material con desgaste en proyección triple
-        gen: material({ vertexColors: true, roughness: .8, metalness: 0 }, { clave: 'gen', luz: true, emi: true, uniforms: { tH: { value: T.hormigon.c }, tHn: { value: T.hormigon.n } }, parches: {
-          ...mundo, fPars: 'varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tH, tHn; float gMet, gDes; vec3 gHorm;',
-          albedo: `vec3 an = abs(vNorM); vec2 ug = (an.y > max(an.x, an.z) ? vMundo.xz : an.x > an.z ? vMundo.zy : vMundo.xy) / 2.7; gMet = 1. - vSol.w; float dt = dot(texture2D(tH, ug).rgb, vec3(.333)), d2 = dot(texture2D(tH, ug * .19).rgb, vec3(.333));
-            gDes = dt / .30; diffuseColor.rgb *= mix(clamp(mix(gDes, d2 / .30, .5), .35, 1.6), 1., gMet * .6); vec3 nm = texture2D(tHn, ug).rgb;
-            gDes = nm.z; vec2 gr = nm.xy * 2. - 1.;
-            vec2 ugx = dFdx(ug) * 2.2, ugy = dFdy(ug) * 2.2;
-            if (uDetalle > .5 && length(vCalima) < 50.) {
-              vec3 poro = textureGrad(uPoro, ug * 2.2, ugx, ugy).rgb;
-              float golpe = max(0., .48 - poro.b);
-              diffuseColor.rgb *= 1. + (poro.b - .5) * .78 - golpe * .88;
-              gr += (poro.xy * 2. - 1.) * .62; gDes += golpe;
-            }
-            gr *= 1. - .74 * gMet;
-            gHorm = an.y > max(an.x,an.z) ? vec3(gr.x,0.,gr.y) : an.x > an.z ? vec3(0.,gr.y,gr.x) : vec3(gr.x,gr.y,0.);
-            float humedo = uMojado * (1. - gMet) * vSol.z;
-            diffuseColor.rgb *= 1. - .25 * humedo; gDes -= humedo * .27;`,
-          rugosidad: 'roughnessFactor = mix(clamp(gDes + .05, .45, .95), .30 + .25 * gDes, gMet);', metal: 'metalnessFactor = gMet;',
-          normal: 'normal = normalize(normal + mat3(viewMatrix) * gHorm);',
-        } }),
-        // Fachadas: el alfa separa pared y carpintería; donde la textura es cristal se ve una habitación y el cielo reflejado
-        fac: material({ vertexColors: true, roughness: .8, map: T.fachadas_c }, { clave: 'fac', luz: true, uniforms: { tN: { value: T.fachadas_n }, tR: { value: T.revoco.c }, tRn: { value: T.revoco.n } }, parches: {
-          ...mundo, fPars: `varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tN, tR, tRn, uRuido; vec3 gNf; float gVid = 0.; ${GLSL_FOTO}`,
-          albedo: `vec4 cf = texture2D(map, vMapUv); vec2 uw = vec2(abs(vNorM.x) > .7 ? vMundo.z : vMundo.x, vMundo.y); vec3 rv = texture2D(tR, uw / 3.1).rgb / .62; vec4 ma = texture2D(uRuido, uw * .031);
-            float mugre = smoothstep(.45,.75, texture2D(uRuido, uw * vec2(.11,.012)).g); gNf = texture2D(tN, vMapUv).rgb; gNf.xy += (texture2D(tRn, uw / 3.1).xy - .5) * cf.a; float luzV = fract(vSol.w * 7.31), azV = fract(vSol.w * 3.77);
-            diffuseColor.rgb = mix(cf.rgb, vColor.rgb * mix(rv, vec3(1.), .2) * (.80 + .35 * ma.r) * (1. - .30 * mugre) * (1. - .10 * smoothstep(.55,.7, ma.g)), cf.a);
-            vec3 Ng = normalize(vNorM), Tg = normalize(cross(vec3(0.,1.,0.), Ng)), Vg = normalize(vCalima);
-            float vid = (1. - cf.a) * (1. - smoothstep(.075,.12, gNf.z)) * step(dot(cf.rgb, vec3(.333)), .11), cor = (1. - cf.a) * (1. - smoothstep(.12,.16, gNf.z)) * (1. - step(dot(cf.rgb, vec3(.333)), .11));
-            float enc = step(1. - .52 * uNoche, luzV); vec3 calor = mix(vec3(1.,.62,.28), vec3(.85,.90,1.), step(.8, azV));
-            if (vid > .01) {
-              vec2 c0 = fract(vMapUv * vec2(8.,4.)); vec3 rd = vec3(dot(Vg, Tg) / 3.3, Vg.y / 3.2, max(-dot(Vg, Ng), .04) / 3.6), inv = 1. / (abs(rd) + 1e-4);
-              vec3 q3 = vec3((rd.x > 0. ? 1. - c0.x : c0.x), (rd.y > 0. ? 1. - c0.y : c0.y), 1.) * inv; float tm = min(q3.x, min(q3.y, q3.z)); vec3 h = vec3(c0, 0.) + rd * tm;
-              vec3 par = mix(vec3(.42,.36,.29), vec3(.30,.34,.36), azV), cuarto = tm == q3.y ? (rd.y > 0. ? vec3(.50) : vec3(.20,.12,.07)) : par * (tm == q3.x ? .75 : 1.);
-              if (tm == q3.z) cuarto = mix(cuarto, vec3(.12,.09,.07), step(h.y, .32 + .25 * fract(azV * 9.)) * step(abs(h.x - .3 - .4 * luzV), .24));
-              cuarto *= mix(.16 * exp(-h.z * 1.6), 1., 0.);
-              float rf = .045 + .955 * pow(1. - max(-dot(Vg, Ng), 0.), 5.); vec3 Rg = reflect(Vg, Ng + (Tg * (ma.b - .5) + vec3(0.,ma.a - .5,0.)) * .012);
-              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.004), vid); vec3 amb = cieloDifuso(Ng) * 1.6;
-              totalEmissiveRadiance += vid * (cuarto * amb * (1. - enc) + cuarto * 6. * calor * enc * 1.35 + min(cieloFoto(normalize(vec3(Rg.x, abs(Rg.y) + .03, Rg.z)), 3.), vec3(3.)) * (rf + .07) * vSol.y); gVid = vid;
-            }
-            totalEmissiveRadiance += cor * enc * calor * cf.rgb * .9 * uNoche;`,
-          rugosidad: 'roughnessFactor = mix(clamp(gNf.z, .06, 1.), .9, gVid);', normal: '{ vec3 N = normalize(vNorM), Tt = normalize(cross(vec3(0.,1.,0.), N)); vec2 d = gNf.xy * 2. - 1.; normal = normalize((viewMatrix * vec4(Tt * d.x + vec3(0.,1.,0.) * d.y + N * max(.2, 1. - dot(d,d) * .5), 0.)).xyz); }',
-        } }),
-        tej: material({ map: T.tejas.c, roughness: .85 }, { clave: 'tej', luz: true, uniforms: { tTeja: { value: T.tejas.n } }, parches: { ...mundo, fPars: 'varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D uRuido, tTeja;', normal: 'vec3 nTeja = texture2D(tTeja, vMapUv).rgb; normal = normalize(normal + mat3(viewMatrix) * vec3(nTeja.x - .5, 0., nTeja.y - .5));', rugosidad: 'roughnessFactor = texture2D(tTeja, vMapUv).b * (1. - .42 * uMojado);', albedo: 'diffuseColor.rgb *= vec3(1.05,.92,.84) * (.75 + .5 * texture2D(uRuido, vMundo.xz * .04).g);' } }),
-        ace: material({ roughness: .9 }, { clave: 'ace', luz: true, uniforms: { tA: { value: T.acera.c }, tAn: { value: T.acera.n } }, parches: { vPars: 'varying vec2 vU2;', vFin: 'vU2 = uv;', fPars: 'varying vec2 vU2; uniform sampler2D tA, tAn, uRuido;', albedo: 'diffuseColor.rgb = texture2D(tA, vU2 / 2.6).rgb * (.8 + .4 * texture2D(uRuido, vU2 * .05).r) * (1. - .35 * smoothstep(1.2, .3, vU2.y));', rugosidad: 'roughnessFactor = texture2D(tAn, vU2 / 2.6).z * (1. - .64 * uMojado);', normal: 'vec2 da = texture2D(tAn, vU2 / 2.6).xy - .5; normal = normalize(normal + mat3(viewMatrix) * vec3(da.x,0.,da.y));' } }),
-        rot: material({ map: texturaRotulos(), roughness: .6 }, { clave: 'rot', luz: true }), val: material({ map: texturaVallas(), roughness: .55 }, { clave: 'val', emi: true, parches: { emision: 'totalEmissiveRadiance *= diffuseColor.rgb;' } }),
-        hoja: material({ map: T.hoja, alphaTest: .23, side: DoubleSide, vertexColors: true }, { tipo: 'lam', trasluz: .24, clave: 'palma', luz: true, faros: false, parches: { vFin: 'transformed.xz += sin(uTiempo * 1.7 + position.x * .4 + position.z * .3) * .10 * uv.x;', normal: 'normal = normalize(vNormal);' } }),
-        tro: material({ map: T.palma }, { tipo: 'lam', clave: 'tro', luz: true, faros: false }), ...(urbe ? { edi: materialFachada(T), neo: materialLetreros() } : {}),
-      };
+      const T = R.T, M = materialesEntorno(T, !!urbe);
       const agregar = (malla, mat, sombra, op) => { if (malla.vacia) return; const m = new Mesh(malla.geometria(sol, op), mat); m.matrixAutoUpdate = false; m.receiveShadow = true; m.castShadow = sombra; if (mat === M.edi) m.renderOrder = -1; mallas.push(m); };
       for (const s of sectores) for (const k of CAPAS) agregar(s[k], M[k], k !== 'ace' && k !== 'rot' && k !== 'neo', { luces: k === 'val' || k === 'neo' ? null : luces, emi: k === 'gen' || k === 'val', arboles: k !== 'hoja' && k !== 'tro' });
       agregar(lona, material({ map: texturaMeta(F.nombre), roughness: .68 }, {
         clave: 'meta', parches: { emision: 'totalEmissiveRadiance += diffuseColor.rgb * (.23 + 1.6 * uNoche);' },
       }), false, {});
-      agregar(semaforos, material({ vertexColors: true }, {
-        clave: 'salida', parches: {
-          fPars: 'uniform float uCuenta;',
-          emision: `float rojo = step(vColor.r, 3. + uCuenta) * (1. - step(0., uCuenta));
-            float verde = step(0., uCuenta) * (1. - step(4., uCuenta));
-            diffuseColor.rgb = vec3(.015);
-            totalEmissiveRadiance = vec3(9.,.04,.01) * rojo + vec3(.02,6.,1.4) * verde;`,
-        },
-      }), false, {});
+      agregar(semaforos, materialSalida(), false, {});
       agregar(agua, materialAgua({ rosa: true }), false, {});
       if (ciudad) {
         for (const m of ciudad.lejanos) agregar(m, M.edi, false, { luces });

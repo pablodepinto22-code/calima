@@ -4,7 +4,7 @@ import { AMBIENTES } from './ambientes.js';
 import { suave } from './ruido.js';
 import { ZONAS } from './trazado.js';
 
-export const humedad = via => AMBIENTES[via.ficha.ambiente].mojado;
+export const humedad = via => via.mojado ?? AMBIENTES[via.ficha.ambiente].mojado;
 export const expuesto = (via, i) => !via.abierta && ZONAS[via.zona[i]] === 'tunel' ? .12 : 1;
 
 export function charco(s, d, ancho) {
@@ -21,6 +21,12 @@ export const GLSL_CHARCO = /* glsl */`
       + .09 * cos(q.y * .13 + q.x * 2.71) + .14 * (1. - smoothstep(0., .65, abs(rodadura)));
     return smoothstep(.51, .79, nivel);
   }`;
+
+// En la ciudad abierta se puede rodar por la acera: resbala algo más y frena un poco
+export function leerCalle(c, t, vel) {
+  const agua = humedad(t), acera = c.alto || 0;
+  c.agua = agua * .62; c.adherencia = (1 - acera * .10) * (1 - agua * (.115 + .035 * suave(12, 65, vel)));
+}
 
 // Coeficiente relativo al asfalto seco. En agua profunda cae más al subir la velocidad.
 export function leerFirme(c, via, i, s, d, vel) {
