@@ -3,6 +3,7 @@
 // cebras, vallas [metro, lado], muelle [desde, hasta], gruas, faro y bajada se miden desde el origen del trazado.
 // atajos: metro de salida y de entrada, lado por el que nacen (y por el que vuelven, si es otro), ancho y firme.
 // derrumbes: estructuras que caen a la calzada al golpear uno de sus apoyos, y en qué metro están.
+// estilo: aspecto de la ciudad (ciudad.js). arcos y viaducto: tramos con pórticos de luz y con tranvía elevado. nucleo: dónde están las torres más altas.
 // rasgos: cambios del relieve por zona sobre los de terreno.js.
 
 export const CIRCUITOS = {
@@ -67,7 +68,7 @@ export const CIRCUITOS = {
     ],
   },
   noche: {
-    nombre: 'Puerto de noche', texto: 'Avenidas, muelle y túnel bajo las farolas', ambiente: 'noche', paisaje: 'pinar', vueltas: 3,
+    nombre: 'La Dársena', texto: 'Muelles, naves y túnel bajo los focos del puerto', ambiente: 'noche', estilo: 'darsena', nucleo: [-250, -200], paisaje: 'pinar', vueltas: 3, pasarelas: [620, 1180, 1620, 2460, 2860, 3440, 3900], porticos: [[70, 1], [205, 1], [345, 1], [3985, 1]], cargueros: [[150, 1, 0], [330, 1, 1]],
     cebras: [180, 520, 1060, 1500, 1980, 2760, 3120, 3480], vallas: [[640, 1], [1240, -1], [1830, 1], [2900, -1]], muelle: [80, 420], gruas: [120, 230, 340], faro: 4080, bajada: 2660, caserio: 60, lejos: 5000, centro: [0, 9999],
     rasgos: { tunel: { sube: 20, d0: 160, d1: 380, roca: .6, dentro: .9 }, ciudad: { sube: 0, d0: 190, d1: 420, roca: .02, dentro: .15 } },
     derrumbes: [{ s: 480, tipo: 'contenedores' }, { s: 1950, tipo: 'deposito' }, { s: 2700, tipo: 'andamio' }],
@@ -82,6 +83,38 @@ export const CIRCUITOS = {
       [560, 17, -225, 18, 'ciudad'], [625, 19, -290, 18, 'ciudad'], [610, 22, -420, 17, 'ciudad'], [520, 25, -480, 17, 'ciudad'], [360, 27, -480, 17, 'tunel'], [190, 28, -475, 17, 'tunel'],
       [60, 27, -430, 17, 'ciudad'], [-60, 25, -350, 17, 'ciudad'], [-190, 23, -310, 17, 'ciudad'], [-330, 21, -330, 17, 'ciudad'], [-460, 19, -400, 17, 'ciudad'], [-600, 16, -390, 17, 'ciudad'],
       [-660, 13, -290, 17, 'ciudad'], [-640, 11, -160, 18, 'ciudad'], [-540, 9, -90, 18, 'ciudad'], [-500, 7, 10, 18, 'ciudad'], [-570, 6, 100, 18, 'costa'], [-640, 5, 190, 19, 'costa'], [-570, 4, 280, 19, 'puerto']
+    ],
+  },
+  torres: {
+    nombre: 'Las Torres', texto: 'Avenidas entre rascacielos, pantallas y suelo mojado', ambiente: 'lluvia', paisaje: 'pinar', vueltas: 3, estilo: 'torres', semilla: 23, nucleo: [-60, -80],
+    cebras: [150, 470, 1010, 1480, 1900, 2450, 2900], vallas: [], bajada: 1500, caserio: 0, lejos: 5000, arcos: [[230, 440]], viaducto: [1650, 2180],
+    rasgos: { ciudad: { sube: 0, d0: 230, d1: 470, roca: 0, dentro: .02 } },
+    derrumbes: [{ s: 560, tipo: 'andamio' }, { s: 1300, tipo: 'contenedores' }, { s: 2860, tipo: 'andamio' }],
+    atajos: [
+      { nombre: 'Pasaje de los Espejos', de: 660, a: 1200, lado: -1, ancho: 11, firme: 'cemento' },
+      { nombre: 'Bajo la Línea', de: 1440, a: 1860, lado: -1, ancho: 11, firme: 'cemento' },
+      { nombre: 'Galería Norte', de: 2220, a: 2760, lado: -1, ancho: 11, firme: 'cemento' },
+    ],
+    puntos: [
+      [-430, 6, 262, 20, 'ciudad'], [-220, 6, 264, 20, 'ciudad'], [0, 6, 262, 20, 'ciudad'], [220, 6, 258, 20, 'ciudad'], [390, 6, 236, 19, 'ciudad'], [452, 7, 150, 18, 'ciudad'], [452, 8, 20, 18, 'ciudad'], [440, 9, -90, 18, 'ciudad'],
+      [355, 10, -152, 18, 'ciudad'], [235, 10, -156, 18, 'ciudad'], [152, 10, -212, 18, 'ciudad'], [140, 11, -320, 18, 'ciudad'], [62, 12, -398, 18, 'ciudad'], [-80, 12, -404, 19, 'ciudad'], [-230, 12, -398, 19, 'ciudad'], [-312, 11, -322, 18, 'ciudad'],
+      [-318, 10, -205, 18, 'ciudad'], [-392, 9, -132, 18, 'ciudad'], [-512, 8, -122, 18, 'ciudad'], [-592, 7, -44, 18, 'ciudad'], [-606, 6, 84, 18, 'ciudad'], [-560, 6, 206, 19, 'ciudad'],
+    ],
+  },
+  riscos: {
+    nombre: 'Los Riscos', texto: 'Cuestas y horquillas entre casas de colores', ambiente: 'noche', paisaje: 'pinar', vueltas: 2, estilo: 'riscos', semilla: 57,
+    cebras: [], vallas: [], bajada: 1760, caserio: 0, lejos: 5000,
+    rasgos: { ciudad: { sube: 0, d0: 130, d1: 330, roca: .10, dentro: .55 } },
+    derrumbes: [{ s: 380, tipo: 'deposito' }, { s: 1330, tipo: 'andamio' }, { s: 2210, tipo: 'deposito' }],
+    atajos: [
+      { nombre: 'Callejón de la Buganvilla', de: 600, a: 1080, lado: -1, ancho: 9, firme: 'cemento' },
+      { nombre: 'Patio de Lavaderos', de: 1620, a: 2040, lado: 1, ancho: 9, firme: 'cemento' },
+      { nombre: 'Bajada del Horno', de: 2400, a: 2760, lado: 1, ancho: 9, firme: 'cemento' },
+    ],
+    puntos: [
+      [-330, 8, 290, 15, 'ciudad'], [-170, 8, 296, 15, 'ciudad'], [0, 9, 290, 15, 'ciudad'], [160, 11, 268, 15, 'ciudad'], [285, 15, 205, 14, 'ciudad'], [330, 20, 90, 14, 'ciudad'], [275, 26, -10, 14, 'ciudad'], [160, 32, -20, 14, 'ciudad'],
+      [70, 37, 45, 14, 'ciudad'], [-35, 43, 90, 14, 'ciudad'], [-130, 49, 40, 14, 'ciudad'], [-120, 55, -65, 14, 'ciudad'], [-10, 61, -125, 14, 'ciudad'], [120, 67, -150, 14, 'ciudad'], [190, 72, -240, 14, 'ciudad'], [130, 76, -335, 14, 'ciudad'],
+      [0, 78, -340, 14, 'ciudad'], [-125, 75, -290, 14, 'ciudad'], [-245, 69, -270, 14, 'ciudad'], [-340, 61, -190, 14, 'ciudad'], [-300, 53, -80, 14, 'ciudad'], [-345, 45, 20, 14, 'ciudad'], [-465, 36, 50, 14, 'ciudad'], [-540, 26, 140, 14, 'ciudad'], [-480, 15, 245, 15, 'ciudad'],
     ],
   },
 };

@@ -21,7 +21,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; -webkit-tap-
   background: linear-gradient(90deg, rgba(16, 25, 29, .9) 0, rgba(16, 25, 29, .62) 38%, transparent 66%); }
 #menu > * { width: min(100%, 560px); flex: none; }
 #menu > :first-child { margin-top: auto; }
-h1 { margin: 0; font: italic 800 clamp(84px, 15vw, 168px)/.78 var(--letra); text-transform: uppercase; letter-spacing: -.01em; }
+h1 { margin: 0; font: italic 800 clamp(64px, 8vw, 112px)/.8 var(--letra); text-transform: uppercase; letter-spacing: -.01em; }
 fieldset { border: 0; margin: 0 0 14px; padding: 0; }
 legend { padding: 0; margin-bottom: 6px; color: var(--polvo); }
 .fila { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -32,10 +32,10 @@ legend { padding: 0; margin-bottom: 6px; color: var(--polvo); }
 .fila button:hover, .fila label:hover span { background: rgb(58, 74, 78); } .fila label:hover input:checked + span { background: var(--arena); }
 .nota { margin: 6px 0 0; color: var(--polvo); font-size: 19px; min-height: 1.3em; } .teclas { font-size: 17px; }
 /* Cuadrícula: todas las opciones a la vista */
-.cuatro { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .cuatro label span { padding-left: 8px; padding-right: 8px; font-size: 20px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cuatro { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } #circuitos { grid-template-columns: repeat(6, 1fr); } #circuitos.cuatro label span { font-size: 18px; line-height: 19px; white-space: normal; padding: 2px 2px 6px; } .cuatro label span { padding-left: 8px; padding-right: 8px; font-size: 20px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #circuitos i { display: block; background: rgba(29, 43, 48, .86); font-style: normal; } #circuitos svg { display: block; width: 100%; height: 84px; padding: 10px 14px 0; fill: none; stroke: currentColor; stroke-width: 34; stroke-linejoin: round; }
 #circuitos span { background: none; padding: 2px 12px 6px; min-height: 0; } #circuitos label:hover i { background: rgb(58, 74, 78); } #circuitos input:checked + i { background: var(--arena); color: var(--noche); } #circuitos input:checked + i svg { stroke: var(--brasa); } #circuitos input:focus-visible + i { outline: 3px solid var(--marea); outline-offset: -3px; }
-.salida { display: flex; gap: 8px; } .salida #botonAjustes { padding: 0 20px; background: rgba(29, 43, 48, .86); font-weight: 700; font-size: 22px; } #botonAjustes:hover { background: rgb(58, 74, 78); }
+.salida { display: flex; gap: 8px; position: sticky; bottom: 0; box-shadow: 0 28px 0 #131d21; }
 #menu.espera { background: rgba(16, 25, 29, .86); }
 #correr { flex: 1; min-height: 64px; background: var(--brasa); color: #1c0a04; font: italic 800 38px/1 var(--letra); text-transform: uppercase; }
 #correr:hover { background: #ff844d; }
@@ -48,9 +48,7 @@ legend { padding: 0; margin-bottom: 6px; color: var(--polvo); }
 .puesto { font: italic 800 84px/.75 var(--letra); } .puesto span { font-size: 34px; color: var(--polvo); } .puesto i { font-style: inherit; }
 .dato span { display: block; font-size: 17px; line-height: 1; color: var(--polvo); } .dato b { font-size: 32px; line-height: 1; font-weight: 700; }
 .redondo { position: absolute; top: calc(16px + var(--sa)); right: calc(20px + var(--sd)); width: 46px; height: 46px; border-radius: 50%; background: rgba(16, 25, 29, .5); padding: 11px; } .redondo svg { fill: currentColor; display: block; }
-#plano { position: absolute; left: calc(20px + var(--si)); bottom: calc(18px + var(--sb)); width: clamp(120px, 15vw, 210px); fill: none; stroke-linejoin: round; }
-#plano .borde { stroke: rgba(16, 25, 29, .7); stroke-width: 62; } #plano .via { stroke: var(--arena); stroke-width: 20; opacity: .85; } #plano .atajo { stroke: #f2a11f; stroke-width: 15; opacity: .9; }
-#plano circle { fill: #ff3b5f; } #plano circle.yo { fill: var(--marea); stroke: var(--noche); stroke-width: 12; }
+#plano { position: absolute; inset: auto auto calc(20px + var(--sb)) calc(22px + var(--si)); width: clamp(150px, 16vw, 216px); height: auto; aspect-ratio: 1 / 1; }
 .reloj { position: absolute; right: calc(28px + var(--sd)); bottom: calc(24px + var(--sb)); width: clamp(180px, 20vw, 260px); }
 .cifras { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; } .cifras b { font: italic 800 clamp(76px, 9vw, 116px)/.78 var(--letra); } .cifras span { color: var(--polvo); }
 .cifras em { order: -1; margin-right: auto; font: italic 800 44px/1 var(--letra); color: var(--brasa); }
@@ -79,8 +77,35 @@ legend { padding: 0; margin-bottom: 6px; color: var(--polvo); }
 #pedales .turbo { right: calc(var(--p) * 1.06); bottom: calc(var(--p) * 1.40); width: calc(var(--p) * 1.04); height: calc(var(--p) * 1.04); color: var(--marea); }
 #pedales .turbo::before { content: ""; position: absolute; inset: -5px; border-radius: 50%; background: conic-gradient(var(--marea) calc(var(--n, 0) * 360deg), rgba(16, 25, 29, .45) 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); }
 #pedales .pulsado { transform: scale(.93); background: var(--arena); color: var(--noche); } #pedales .gas.pulsado { background: var(--brasa); } #pedales .turbo.pulsado { background: var(--marea); }
-.tactil #plano { bottom: auto; top: calc(14px + var(--sa)); left: auto; right: calc(76px + var(--sd)); width: clamp(76px, 12vw, 116px); }
+.tactil #plano { inset: calc(10px + var(--sa)) calc(84px + var(--sd)) auto auto; width: clamp(96px, 32vh, 136px); }
 .tactil .reloj { right: 50%; bottom: calc(12px + var(--sb)); transform: translateX(50%); width: 168px; } .tactil .cifras b { font-size: 62px; } .tactil .barra.nitro { display: none; }
+
+#pedales .equipo { right: calc(var(--p) * .06); bottom: calc(var(--p) * 1.66); width: calc(var(--p) * .84); height: calc(var(--p) * .84); font-size: 14px; color: rgba(255, 244, 226, .75); }
+#pedales .equipo::before { content: ""; position: absolute; inset: -5px; border-radius: 50%; background: conic-gradient(var(--arena) calc(var(--n, 0) * 360deg), rgba(16, 25, 29, .45) 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); }
+#pedales .equipo.lista { color: var(--noche); background: var(--arena); } #pedales .equipo.trabaja { color: var(--noche); background: var(--marea); }
+
+/* Pruebas de la conquista */
+.corte.urge b { color: #ff6d7f; } .aviso.bien { color: var(--marea); }
+.hilo { position: absolute; top: calc(22px + var(--sa)); left: 50%; transform: translateX(-50%); width: min(38vw, 460px); display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 22px; }
+.hilo i { position: relative; flex: 1; height: 4px; background: linear-gradient(90deg, #ff6d7f, rgba(255, 244, 226, .7) 50%, var(--marea)); } .hilo b { position: absolute; top: 50%; left: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; background: var(--arena); transform: rotate(45deg); box-shadow: 0 0 0 3px var(--noche); }
+.socio { position: absolute; left: calc(22px + var(--si)); bottom: calc(32px + clamp(150px, 16vw, 216px) + var(--sb)); display: flex; align-items: center; gap: 10px; color: var(--polvo); } .socio i { width: 84px; height: 6px; background: linear-gradient(90deg, var(--arena) calc(var(--n, 0) * 100%), rgba(255, 244, 226, .22) 0); } .socio span { min-width: 26px; text-align: center; border: 2px solid currentColor; line-height: 22px; } .socio.lista { color: var(--arena); } .socio.trabaja { color: var(--marea); } .tactil .socio { display: none; }
+
+/* Mapa de la isla */
+#pestanas button[aria-pressed="true"], .ficha .fila button[aria-pressed="true"] { background: var(--arena); color: var(--noche); }
+#menu.mapa { background: linear-gradient(90deg, rgba(16, 25, 29, .93), rgba(16, 25, 29, .80) 62%, rgba(16, 25, 29, .58)); } #menu.mapa > * { width: 100%; } #menu.mapa > :first-child { margin-top: 0; } #menu.mapa h1 { font-size: clamp(44px, 6vw, 84px); }
+#conquista { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(300px, 1fr); gap: 28px; align-items: start; flex: 1 0 auto; max-width: 1240px; }
+.isla { position: relative; width: 100%; max-width: 112vh; } .isla svg { display: block; width: 100%; }
+.agua { fill: none; stroke: var(--marea); } .a1 { stroke-width: 2.6; opacity: .26; } .a2 { stroke-width: 5.6; opacity: .13; } .a3 { stroke-width: 9.6; opacity: .08; } .cotas { fill: none; stroke: #10191d; stroke-width: .5; opacity: .6; }
+.zona { position: absolute; width: clamp(40px, 4.6vw, 58px); aspect-ratio: 1; margin: calc(clamp(40px, 4.6vw, 58px) / -2) 0 0 calc(clamp(40px, 4.6vw, 58px) / -2); padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--noche); background: radial-gradient(closest-side, var(--c) calc(100% - 9px), var(--noche) calc(100% - 8px) calc(100% - 6px), transparent calc(100% - 5px)), conic-gradient(#3fe6d2 calc(var(--q) * 1%), rgba(16, 25, 29, .85) 0); }
+.zona svg { width: 50%; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } .zona:hover, .zona.puesta { z-index: 2; box-shadow: 0 0 0 3px var(--arena); } .zona.puesta { transform: scale(1.16); } .zona.pulso { animation: pulso 1.1s infinite; }
+@keyframes pulso { 50% { box-shadow: 0 0 0 9px rgba(255, 74, 95, .75); } }
+.ficha p { margin: 0; } .ficha { display: grid; gap: 12px; } .ficha .sobre { color: var(--c); font-weight: 700; } .ficha h2 { font-size: clamp(38px, 4.4vw, 60px); margin: 2px 0 0; } .ficha .nota.ver { display: block; }
+.influencia { display: grid; grid-template-columns: 1fr auto; } .influencia i, .subida { grid-column: 1 / -1; display: block; height: 10px; margin-top: 5px; background: rgba(255, 244, 226, .2); } .influencia u, .subida u { display: block; height: 100%; background: var(--marea); transition: width .9s .25s cubic-bezier(.2, .8, .2, 1); }
+.marcas { display: flex; gap: 22px; margin: 0; } .marcas dt { color: var(--polvo); font-size: 18px; } .marcas dd { margin: 0; font-weight: 700; font-size: 26px; font-variant-numeric: tabular-nums; }
+.ficha .correr { min-height: 58px; background: var(--brasa); color: #1c0a04; font: italic 800 34px/1 var(--letra); text-transform: uppercase; } .ficha .correr:hover { background: #ff844d; }
+.bandas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .banda { padding: 7px 8px; text-align: left; background: rgba(29, 43, 48, .86); box-shadow: inset 0 4px 0 var(--c); line-height: 1.15; } .banda b { display: block; } .banda span { font-size: 17px; color: var(--polvo); } .banda:disabled { cursor: default; } .banda.lista { background: var(--c); color: var(--noche); } .banda.lista span { color: inherit; font-weight: 700; } .banda.puesta { outline: 3px solid var(--arena); }
+.ficha fieldset { margin: 0; } .ficha .fila { gap: 6px; } .ficha .fila button { min-height: 42px; padding: 5px 12px; font-size: 19px; }
+dialog p.bien { color: var(--marea); } dialog p.mal { color: #ff8b98; } dialog li.eq { color: var(--marea); } dialog .nota.ver { display: block; margin: 0 0 16px; }
 
 /* Panel */
 dialog { border: 0; padding: 26px 28px; width: min(92vw, 520px); max-height: 90vh; overflow: auto; background: rgba(16, 25, 29, .95); color: inherit; touch-action: pan-y; } dialog::backdrop { background: rgba(16, 25, 29, .45); }
@@ -89,7 +114,7 @@ dialog ol { list-style: none; margin: 0 0 20px; padding: 0; font-size: 24px; } d
 dialog p { margin: 0 0 18px; font-size: 22px; } #panelCuerpo b.grande { display: block; font: italic 800 72px/1 var(--letra); color: var(--marea); }
 #panel .acciones button:not([hidden]) { background: var(--brasa); color: #1c0a04; } #panel .acciones button:not([hidden]) ~ button { background: rgba(255, 244, 226, .13); color: inherit; }
 
-@media (max-width: 760px) and (orientation: portrait) { .cuatro { gap: 5px; } .cuatro label span { padding-left: 2px; padding-right: 2px; font-size: 17px; } #circuitos svg { height: 58px; padding: 8px 6px 0; } #circuitos span { padding: 2px 1px 6px; font-size: 15.5px; } }
+@media (max-width: 760px) and (orientation: portrait) { #circuitos { grid-template-columns: repeat(3, 1fr); } .cuatro { gap: 5px; } .cuatro label span { padding-left: 2px; padding-right: 2px; font-size: 17px; } #circuitos svg { height: 58px; padding: 8px 6px 0; } #circuitos span { padding: 2px 1px 6px; font-size: 15.5px; } }
 @media (max-width: 760px) and (max-aspect-ratio: 1/1) {
   #menu { background: linear-gradient(0deg, rgba(16, 25, 29, .92) 45%, rgba(16, 25, 29, .3) 75%, transparent); } h1 { font-size: 92px; } .teclas { display: none; }
   .arriba { gap: 16px; left: calc(16px + var(--si)); } .puesto { font-size: 58px; } .puesto span { font-size: 24px; } .dato b { font-size: 25px; }
@@ -100,6 +125,8 @@ dialog p { margin: 0 0 18px; font-size: 22px; } #panelCuerpo b.grande { display:
   .salida { position: sticky; bottom: 0; } #correr { min-height: 48px; } #opciones { padding-bottom: calc(10px + var(--sb)); }
   dialog { padding: 14px 20px; } h2 { font-size: 40px; margin-bottom: 6px; } dialog ol { font-size: 19px; margin-bottom: 8px; } dialog li { padding: 1px 8px; } dialog p { margin-bottom: 8px; font-size: 18px; }
 }
-@media (prefers-reduced-motion: reduce) { .cuenta.late { animation: none; opacity: 1; } }
+@media (max-width: 760px) and (max-aspect-ratio: 1/1) { #conquista { grid-template-columns: minmax(0, 1fr); gap: 14px; } #menu.mapa { background: rgba(16, 25, 29, .9); } .bandas { grid-template-columns: 1fr 1fr; } .tactil #plano { width: 104px; top: calc(72px + var(--sa)); right: calc(14px + var(--sd)); } .hilo { top: calc(190px + var(--sa)); width: 80vw; } }
+@media (max-height: 560px) { #circuitos.cuatro label span { font-size: 15.5px; line-height: 16px; white-space: normal; padding: 0 2px 4px; } #menu > #pestanas { margin-top: 0; } #menu.mapa { padding-bottom: calc(10px + var(--sb)); } #menu h1, #menu.mapa h1 { position: absolute; right: calc(clamp(16px, 5vw, 72px) + var(--sd)); width: auto; font-size: 40px; } #conquista { gap: 18px; grid-template-columns: minmax(0, 1fr) minmax(300px, 1.08fr); margin-top: 4px; } .isla { max-width: 104vh; position: sticky; top: 0; } .zona { width: 40px; margin: -20px 0 0 -20px; } .ficha { gap: 7px; } .ficha h2 { font-size: 34px; margin: 0; } .ficha p, .ficha legend { font-size: 17px; line-height: 1.2; } .ficha .correr { min-height: 46px; font-size: 28px; } .banda { padding: 6px 5px; font-size: 16px; } .banda span { font-size: 14.5px; } .marcas dd { font-size: 21px; } .marcas dt { font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { .cuenta.late { animation: none; opacity: 1; } .zona.pulso { animation: none; box-shadow: 0 0 0 6px #ff4a5f; } .influencia u, .subida u { transition: none; } }
 @media (max-width: 760px) and (orientation: portrait) { .dedo .girar { display: block; position: fixed; left: 0; right: 0; top: calc(96px + var(--sa)); margin: 0; text-align: center; font-size: 20px; pointer-events: none; text-shadow: 0 1px 8px rgba(16, 25, 29, .8); } #menu:not([hidden]) ~ .girar { display: none; } }
 @media (max-width: 760px) and (min-aspect-ratio: 1/1), (max-height: 480px) { .tactil .reloj { bottom: calc(6px + var(--sb)); width: 140px; } .tactil .cifras b { font-size: 50px; } .arriba { top: calc(12px + var(--sa)); gap: 20px; } .puesto { font-size: 60px; } .puesto span { font-size: 26px; } .dato b { font-size: 26px; } .cadena { top: 17%; font-size: 36px; } }

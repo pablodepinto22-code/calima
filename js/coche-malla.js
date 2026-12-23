@@ -5,6 +5,7 @@ import { aGeometria, pieza } from './recursos.js';
 import { lienzo, texturaContacto, texturaNeon } from './texturas.js';
 import { llanta } from './llantas.js';
 import { GLSL_VINILO, TIPOS, VINILO } from './vinilos.js';
+import { GLSL_CIUDAD } from './fachadas.js';
 
 export const PINTURAS = {
   brasa: { base: '#b01c06', perla: '#ff6a1c', metal: .25 }, jable: { base: '#c98a1e', perla: '#ffd27a', metal: .35 }, marea: { base: '#045a66', perla: '#2fd0c0', metal: .45 },
@@ -37,13 +38,15 @@ const REFLEJO = `{
     vec2 pc = M.xz * .05 + R.xz / max(R.y, .15) * .22; float copa = smoothstep(.40,.60, texture2D(uRuido, pc * .33).g) * uBosque * smoothstep(.10,.42, R.y) * (1. - ro * .6);
     vec3 cs = mix(vec3(.16,.15,.13), vec3(.050,.060,.026), uBosque) * (.6 + per); C = mix(C, cs, sil * .85); C = mix(C, cs * 1.3, copa * .72);
     C *= 1. - uTunel * .96; if (uTunel > .01) { float av = dot(M.xz, uFaroDir.xz); vec3 lu = vec3(3.4,2.4,1.35) * smoothstep(.86,.97, R.y) * step(.45, fract((av + dot(R.xz, uFaroDir.xz) / max(R.y,.2) * 5.) / 12.)); C += (vec3(.10,.085,.065) * smoothstep(-.2,.6,R.y) + lu * (1. - ro)) * uTunel; }
+    if (uUrbe > .01) { vec3 Rk = normalize(R + vec3(sin(M.z * .021 + M.x * .013), 0., cos(M.x * .019 - M.z * .011)) * .55 * (1. - abs(R.y))); float ne = texture2D(uRuido, vec2(atan(Rk.z, Rk.x) * .8 + dot(M.xz, vec2(.006, .0047)), R.y * .35 + .2)).r; C += uUrbe * (1. - uTunel) * (ciudadReflejada(Rk, ro * .35) * 1.15 + mix(vec3(1.,.22,.42), vec3(.15,.75,1.), smoothstep(.44,.56, ne)) * smoothstep(.55,.72, texture2D(uRuido, vec2(atan(Rk.z, Rk.x) * 1.7 - dot(M.xz, vec2(.009, -.007)), .63)).g) * smoothstep(-.04,.06, R.y) * smoothstep(.62,.18, R.y) * 1.5); }
     // Farolas: puntos de luz que recorren la chapa
     if (uFarolas > .01) for (int i = 0; i < 3; i++) { vec3 q = uLamp[i].xyz - M; float dq = length(q); C += vec3(1.,.68,.38) * uLamp[i].w * smoothstep(1. - .10 / (dq + 4.) - ro * ro * .22, 1., dot(R, q / dq)) * (11. - 10. * min(1., ro * 1.6)); }
   }`;
-const LAMP = 'uniform vec4 uLamp[3];', LUZ = 'if (uTunel > .01) { vec3 nt = transpose(mat3(viewMatrix)) * normal; totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.72,.42) * uTunel * (.30 + .85 * max(nt.y, 0.) + .25 * abs(nt.x)); } if (uFarolas > .01) { vec3 M = cameraPosition + vCalima, nm = transpose(mat3(viewMatrix)) * normal; for (int i = 0; i < 3; i++) { vec3 q = uLamp[i].xyz - M; float d2 = dot(q, q); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.68,.38) * uLamp[i].w * (.12 + .88 * max(dot(nm, q) / sqrt(d2), 0.)) * 88. / (d2 + 26.); } }';
+const LAMP = 'uniform vec4 uLamp[3];' + GLSL_CIUDAD, LUZ = 'if (uTunel > .01) { vec3 nt = transpose(mat3(viewMatrix)) * normal; totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.72,.42) * uTunel * (.30 + .85 * max(nt.y, 0.) + .25 * abs(nt.x)); } if (uFarolas > .01) { vec3 M = cameraPosition + vCalima, nm = transpose(mat3(viewMatrix)) * normal; for (int i = 0; i < 3; i++) { vec3 q = uLamp[i].xyz - M; float d2 = dot(q, q); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.68,.38) * uLamp[i].w * (.12 + .88 * max(dot(nm, q) / sqrt(d2), 0.)) * 88. / (d2 + 26.); } }';
 const faros = { faros: false, sol: false };
 const O = { vPars: 'attribute float aO; varying float vO2; varying vec3 vPos;', vFin: 'vO2 = aO; vPos = position;' }, OF = 'varying float vO2; varying vec3 vPos; uniform sampler2D uRuido; ' + LAMP;
 let comunes;
+export const materialesCoche = () => materiales();
 function materiales() {
   if (comunes) return comunes;
   const def = (op, clave, extra = '', luz = '') => material(op, { ...faros, clave, parches: { ...O, fPars: OF, reflejo: REFLEJO, emision: LUZ + luz, albedo: `gAO *= vO2; gSol *= 1. - uTunel; ${extra}` } });
@@ -55,6 +58,7 @@ function materiales() {
     goma: def({ color: 0x131314, roughness: .88 }, 'goma', 'float rr = length(vPos.yz); diffuseColor.rgb *= rr > .355 ? 1.25 : 1.; diffuseColor.rgb += vec3(.03,.024,.016) * smoothstep(.36,.38,rr);'),
     llanta: def({ color: 0x5b5f66, roughness: .26, metalness: .92 }, 'negro'), disco: def({ color: 0x8c8a86, roughness: .34, metalness: .95 }, 'negro'), pinza: def({ color: 0xb8240c, roughness: .4 }, 'negro'),
   };
+  comunes.aparcado = def({ color: 0xffffff, roughness: .22, metalness: .35, envMapIntensity: 1.1 }, 'negro'); comunes.lunaOscura = def({ color: 0x07090a, roughness: .05 }, 'negro'); comunes.pilotoApagado = def({ color: 0x4a0705, roughness: .2 }, 'negro');
   comunes.llantas = Object.fromEntries(Object.entries(METAL).map(([k, [color, roughness, metalness]]) => [k, def({ color, roughness, metalness }, 'negro')])); comunes.pinzas = {};
   comunes.pinzaDe = c => comunes.pinzas[c] ||= def({ color: c, roughness: .4 }, 'negro');
   return comunes;

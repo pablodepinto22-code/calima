@@ -1,7 +1,7 @@
 // Teclado, mando y pantalla táctil reunidos en los mismos mandos que usa la física.
 const TECLAS = {
   gas: ['ArrowUp', 'KeyW'], freno: ['ArrowDown', 'KeyS'], izq: ['ArrowLeft', 'KeyA'], der: ['ArrowRight', 'KeyD'],
-  mano: ['Space'], nitro: ['ShiftLeft', 'ShiftRight', 'KeyN'], atras: ['KeyB'],
+  mano: ['Space'], nitro: ['ShiftLeft', 'ShiftRight', 'KeyN'], atras: ['KeyB'], equipo: ['KeyF', 'KeyE'],
 };
 const ACCIONES = { KeyC: 'camara', KeyR: 'reponer', KeyP: 'pausa', Escape: 'pausa', KeyM: 'sonido' };
 
@@ -33,7 +33,7 @@ export function botonCercano(x, y, botones, actual = null, alcance = 74) {
 }
 
 export function crearEntrada(alActuar) {
-  const pulsadas = new Set(), tactil = { giro: 0, gas: 0, freno: 0, nitro: 0 }, previos = {}, deJuego = new Set(Object.values(TECLAS).flat());
+  const pulsadas = new Set(), tactil = { giro: 0, gas: 0, freno: 0, nitro: 0, equipo: 0 }, previos = {}, deJuego = new Set(Object.values(TECLAS).flat());
   let activa = false, sensible = 1, ayuda = 0, soltarTodo = () => {}, medir = () => {};
   const soltar = () => { pulsadas.clear(); soltarTodo(); };
   addEventListener('keydown', e => {
@@ -52,7 +52,7 @@ export function crearEntrada(alActuar) {
     const dedos = new Map(); let B = [], R = 50, W = 1, mitad = 1, techo = 0;
     medir = () => {
       const c = capa.getBoundingClientRect(); if (!c.width) return;
-      B = botones.map(n => { const q = n.getBoundingClientRect(); return { id: n.dataset.mando, x: q.left + q.width / 2, y: q.top + q.height / 2, r: q.width / 2 }; });
+      B = botones.map(n => { const q = n.getBoundingClientRect(); return { id: n.dataset.mando, x: q.left + q.width / 2, y: q.top + q.height / 2, r: q.width / 2 }; }).filter(b => b.r > 0);
       R = Math.max(34, palanca.offsetWidth * .40); W = c.width; mitad = Math.min(W * .5, ...B.map(b => b.x - b.r - 14)); techo = c.height * .2;
     };
     const pintar = () => {
@@ -60,7 +60,7 @@ export function crearEntrada(alActuar) {
       palanca.style.left = p ? p.x0 - c.left + 'px' : ''; palanca.style.top = p ? p.y0 - c.top + 'px' : ''; pomo.style.transform = p ? `translate3d(${p.dx.toFixed(1)}px, ${p.dy.toFixed(1)}px, 0)` : '';
     };
     const aplicar = () => {
-      let giro = 0; const v = { gas: 0, freno: 0, nitro: 0 };
+      let giro = 0; const v = { gas: 0, freno: 0, nitro: 0, equipo: 0 };
       for (const d of dedos.values()) { if (d.palanca) giro = d.palanca.giro; else if (d.boton) v[d.boton] = 1; }
       tactil.giro = giro; for (const n of botones) { const k = n.dataset.mando; if (v[k] !== tactil[k]) { if (v[k]) navigator.vibrate?.(10); tactil[k] = v[k]; n.classList.toggle('pulsado', !!v[k]); } }
       pintar();
@@ -85,18 +85,18 @@ export function crearEntrada(alActuar) {
   }
 
   return {
-    conectarTactil, tactil,
+    conectarTactil, tactil, medir() { medir(); },
     set activa(v) { activa = v; if (v) medir(); else soltar(); }, get activa() { return activa; },
     // sensible: tamaño del recorrido del joystick (menor, más rápido). ayuda: el coche acompaña la curva
     ajustar({ sensible: a = sensible, ayuda: b = ayuda }) { sensible = a; ayuda = b; },
     leer() {
       const q = mandosTactiles(tactil), giro = hay('der') - hay('izq');
-      const m = { gas: Math.max(hay('gas'), q.gas), freno: Math.max(hay('freno'), q.freno), giro: giro || q.giro, mano: !!hay('mano'), nitro: !!hay('nitro') || q.nitro, atras: !!hay('atras'), directo: !giro && q.giro !== 0, ayuda };
+      const m = { gas: Math.max(hay('gas'), q.gas), freno: Math.max(hay('freno'), q.freno), giro: giro || q.giro, mano: !!hay('mano'), nitro: !!hay('nitro') || q.nitro, atras: !!hay('atras'), equipo: !!hay('equipo') || !!tactil.equipo, directo: !giro && q.giro !== 0, ayuda };
       const g = navigator.getGamepads ? [...navigator.getGamepads()].find(p => p && p.connected && p.mapping === 'standard') : null;
       if (g) {
         const b = i => g.buttons[i]?.value || 0, x = ejeAnalogico(g.axes[0] || 0, .12, 1.4);
         if (x) { m.giro = x; m.directo = true; } else if (b(14) || b(15)) m.giro = b(15) - b(14);
-        m.gas = Math.max(m.gas, b(7)); m.freno = Math.max(m.freno, b(6)); m.mano ||= b(0) > .5 || b(5) > .5; m.nitro ||= b(1) > .5 || b(2) > .5; m.atras ||= b(4) > .5;
+        m.gas = Math.max(m.gas, b(7)); m.freno = Math.max(m.freno, b(6)); m.mano ||= b(0) > .5 || b(5) > .5; m.nitro ||= b(1) > .5; m.equipo ||= b(2) > .5; m.atras ||= b(4) > .5;
         for (const [i, a] of [[3, 'camara'], [8, 'reponer'], [9, 'pausa']]) { const v = b(i) > .5; if (v && !previos[i]) alActuar(a); previos[i] = v; }
       }
       return m;

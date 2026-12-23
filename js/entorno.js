@@ -1,18 +1,20 @@
 // Todo lo que rodea la carretera: guardarraíles, pueblo, puerto, túnel, puente, palmeras, mar, cielo y volcán.
-import { BufferAttribute, BufferGeometry, DataTexture, DoubleSide, LinearFilter, Mesh, PlaneGeometry, RedFormat, ShaderMaterial, SphereGeometry, Vector4 } from './three.min.js';
+import { BufferAttribute, BufferGeometry, Color, DataTexture, DoubleSide, LinearFilter, Mesh, PlaneGeometry, RedFormat, ShaderMaterial, SphereGeometry, Vector4 } from './three.min.js';
 import { GLSL_CIELO, GLSL_FOTO, material, uniformes } from './materiales.js';
 import { Malla } from './malla.js';
 import { localizar } from './trazado.js';
+import { crearCiudad, crearTranvia, ESTILOS } from './ciudad.js';
+import { materialFachada, materialLetreros } from './fachadas.js';
 import { azar, cresta, fbm, suave } from './ruido.js';
 import { extruir, FAROLAS, libreDe, punto, zonaEn } from './carretera.js';
 import { ROTULOS, texturaRotulos, texturaVallas, VALLAS } from './texturas.js';
 
 const por = (c, k) => [c[0] * k, c[1] * k, c[2] * k, c[3] || 0];
 const HORMIGON = [.40, .385, .355], ACERO = [.50, .51, .52, .85], OSCURO = [.055, .057, .06, .3], BLANCO = [.72, .70, .66], CORAL = [.62, .115, .05], VERDE = [.02, .26, .25];
-const CAPAS = ['gen', 'fac', 'tej', 'ace', 'rot', 'val', 'hoja', 'tro'];
+const CAPAS = ['gen', 'fac', 'tej', 'ace', 'rot', 'val', 'hoja', 'tro', 'edi', 'neo'];
 
 export function crearEntorno(t, suelo, relieve, luces, sol) {
-  const NS = 22, r = azar(77), mallas = [], F = t.ficha, noche = uniformes.uFarolas.value, blanco = F.paisaje === 'malpais', lamparas = [];
+  const NS = 22, r = azar(77), mallas = [], F = t.ficha, noche = uniformes.uFarolas.value, blanco = F.paisaje === 'malpais', lamparas = [], urbe = ESTILOS[F.estilo]; let ciudad = null, tranvia = null;
   const sectores = Array.from({ length: NS }, () => Object.fromEntries(CAPAS.map(k => [k, new Malla()])));
   const sec = i => sectores[Math.floor((((i % t.n) + t.n) % t.n) / t.n * NS)];
   const cada = (metros, fn) => { const p = Math.round(metros / t.paso); for (let i = 0, k = 0; i < t.n - p * .5; i += p, k++) fn(i, k); };
@@ -59,14 +61,14 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
   const tramos = [];
   for (let i = 0, ini = 0; i <= t.n; i++) if (i === t.n || t.zona[i] !== t.zona[ini]) { tramos.push([ini, i, zonaEn(t, ini)]); ini = i; }
   const jersey = [[.02, 0], [.06, .28], [.24, .5], [.28, .86], [.48, .86], [.52, 0]];
-  const JERSEY = (i, k) => k === 2 && Math.floor(i * t.paso / 6) % 2 ? CORAL : k < 2 ? por(HORMIGON, .82) : HORMIGON;
-  for (const [a, b, z] of tramos) for (const lado of [-1, 1]) for (let q0 = a; q0 < b; q0 += 60) if (z === 'puerto' || z === 'ciudad') for (const [q, f] of cerrados(t, lado, q0, Math.min(b, q0 + 60))) extruir(sec(q0).gen, t, q, f, lado, jersey, JERSEY);
+  const LINEA = urbe && new Color(urbe.linea), JERSEY = urbe ? (i, k) => k === 3 ? [.13, .13, .14] : k < 2 ? [.075, .075, .08] : [.10, .10, .11] : (i, k) => k === 2 && Math.floor(i * t.paso / 6) % 2 ? CORAL : k < 2 ? por(HORMIGON, .82) : HORMIGON;
+  for (const [a, b, z] of tramos) for (const lado of [-1, 1]) for (let q0 = a; q0 < b; q0 += 60) if (z === 'puerto' || z === 'ciudad') for (const [q, f] of cerrados(t, lado, q0, Math.min(b, q0 + 60))) { extruir(sec(q0).gen, t, q, f, lado, jersey, JERSEY); if (urbe) extruir(sec(q0).gen, t, q, f, lado, [[.215, .56], [.235, .62]], [0, 0, 0], { emi: [LINEA.r * 5.5, LINEA.g * 5.5, LINEA.b * 5.5] }); }
   for (const [a, b, z] of tramos) for (const lado of [-1, 1]) for (let q0 = a; q0 < b; q0 += 60) for (const [q, f] of cerrados(t, lado, q0, Math.min(b, q0 + 60), z === 'puerto' || z === 'ciudad' ? 'acera' : 'barrera')) {
     const S = sec(q0), m = S.gen;
     if (z === 'puerto' || z === 'ciudad') {
-      extruir(S.ace, t, q, f, lado, [[.5, .13], [z === 'puerto' && lado > 0 ? 12.6 : 7.6, .16]], [1, 1, 1]);
+      extruir(S.ace, t, q, f, lado, [[.5, .13], [z === 'puerto' && lado > 0 ? 12.6 : urbe ? 9.4 : 7.6, .16]], [1, 1, 1]);
       if (z === 'puerto' && lado > 0) { extruir(m, t, q, f, lado, [[12.6, .16], [12.6, .34], [13.5, .34], [13.5, -5]], por(HORMIGON, 1.1)); extruir(m, t, q, f, -lado, [[-t.ancho[q] - 13.5, .34], [-t.ancho[q] - 13.5, -5]], por(HORMIGON, .8)); }
-      else extruir(m, t, q, f, lado, [[7.6, .16], [7.6, -.5]], HORMIGON);
+      else if (!urbe) extruir(m, t, q, f, lado, [[7.6, .16], [7.6, -.5]], HORMIGON);
     } else if (z === 'puente') {
       extruir(m, t, q, f, lado, [[.02, 0], [.04, .7], [.36, .7], [.4, -1.3]], HORMIGON);
       for (const h of [.98, 1.26]) extruir(m, t, q, f, lado, [[.14, h], [.12, h + .05], [.2, h + .09], [.26, h + .02], [.14, h]], ACERO);
@@ -172,7 +174,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
     }
     return true;
   };
-  cada(17, i => {
+  if (!urbe) cada(17, i => {
     const z = zonaEn(t, i); if (z !== 'puerto' && z !== 'ciudad') return;
     const s = i * t.paso, centro = F.centro ? s >= F.centro[0] && s < F.centro[1] : z === 'puerto' && s < 700, bajos = () => blanco ? 0 : [0, 0, 1][Math.floor(r() * 3)];
     if (blanco) { for (const l of [-1, 1]) { if (r() < .7) enFila(i, l, 14 + r() * 3, 1 + Math.floor(r() * 2), 0); if (r() < .4) enFila(i, l, 38 + r() * 20, 1 + Math.floor(r() * 2), 0); } return; }
@@ -180,7 +182,8 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
     if (r() < .75) enFila(i, -1, 76 + r() * 26, 4 + Math.floor(r() * (centro ? 9 : 5)), r() < .35 ? 2 : 1);
     if (z === 'ciudad') { enFila(i, 1, 14 + r() * 2.5, 2 + Math.floor(r() * 3), bajos()); if (r() < .7) enFila(i, 1, 42 + r() * 14, 2 + Math.floor(r() * 4), Math.floor(r() * 2)); }
   });
-  for (const A of t.atajos) if (!A.tierra) for (let i = A.entra; i < A.sale; i += Math.round(15 / A.paso)) for (const lado of [-1, 1]) {
+  if (urbe) ciudad = crearCiudad({ t, suelo, luces, sol, sec, rumbo, zonaEn, noche });
+  for (const A of t.atajos) if (!A.tierra && !urbe) for (let i = A.entra; i < A.sale; i += Math.round(15 / A.paso)) for (const lado of [-1, 1]) {
     const nx = 3 + Math.floor(r() * 2), nz = 3, P = punto(A, i, lado * (A.ancho[i] / 2 + 1.2 + nz * VANO / 2 + r() * 1.5)); if (!cabe(P[0], P[2], nz * VANO * .5 - 1.2, 1)) continue;
     edificio(Math.round(A.sm[i] / t.paso) % t.n, P[0], P[2], rumbo(i, A) + (lado > 0 ? -Math.PI / 2 : Math.PI / 2), nx, nz, 2 + Math.floor(r() * 3), Math.floor(r() * 2), { base: A.y[i] + .1 });
   }
@@ -189,7 +192,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
     const P = punto(t, i, -(50 + r() * 250)), h = suelo.altura(P[0], P[2]); if (h < 3 || !cabe(P[0], P[2], 9)) continue;
     edificio(i, P[0], P[2], r() * 6, 2 + Math.floor(r() * 2), 2 + Math.floor(r() * 2), 1 + Math.floor(r() * 2), 0, { base: h + .2 });
   }
-  for (const [s, lado] of F.vallas) { // vallas
+  if (!urbe) for (const [s, lado] of F.vallas) { // vallas
     const i = Math.round(s / t.paso), P = punto(t, i, lado * (t.ancho[i] / 2 + 8)), y = Math.max(suelo.altura(P[0], P[2]), t.y[i] - 1), g = rumbo(i) + Math.PI + lado * .28, q = (s / 10 | 0) % VALLAS, S = sec(i), c = Math.cos(g), e = Math.sin(g), en = (u, v, w) => [P[0] + c * u + e * w, y + v, P[2] - e * u + c * w];
     for (const u of [-3.4, 0, 3.4]) S.gen.tubo([...en(u, -3, -.2)], en(u, 5.6, -.2), .12, .12, 6, ACERO); S.gen.caja(P[0], y + 2.6, P[2], 10.3, 2.75, .16, g, por(ACERO, .6), { base: true });
     S.val.cara(en(-5.05, 2.7, .1), en(5.05, 2.7, .1), en(5.05, 5.25, .1), en(-5.05, 5.25, .1), [1, 1, 1], { emi: noche ? [.5 * noche, .5 * noche, .5 * noche] : null, uv: [0, 1 - (q + 1) / VALLAS, 1, 1 - q / VALLAS] }); huella.push([P[0], P[2], 6]);
@@ -233,7 +236,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
   }
   cada(13, i => {
     const z = zonaEn(t, i);
-    if (z === 'puerto') palmera(i, 1, 4 + r() * 3); if (z === 'puerto' && r() < .4) palmera(i, -1, 4.5); if (z === 'costa' && r() < (blanco ? .22 : .5)) palmera(i, r() < .5 ? 1 : -1, 5 + r() * 12); if (z === 'ciudad' && r() < .35) palmera(i, r() < .5 ? 1 : -1, 4.6);
+    if (z === 'puerto') palmera(i, 1, 4 + r() * 3); if (z === 'puerto' && r() < .4) palmera(i, -1, 4.5); if (z === 'costa' && r() < (blanco ? .22 : .5)) palmera(i, r() < .5 ? 1 : -1, 5 + r() * 12); if (z === 'ciudad' && r() < (urbe ? .5 : .35)) palmera(i, r() < .5 ? 1 : -1, urbe ? 5.4 : 4.6);
   });
 
   // Salinas en la costa
@@ -288,7 +291,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
   }
 
   return {
-    cabe, lamparas,
+    cabe, lamparas, get ciudad() { return ciudad; }, actualizar(tiempo) { tranvia?.actualizar(tiempo); },
     construir(R) {
       const T = R.T, mundo = { vPars: 'varying vec3 vMundo; varying vec3 vNorM;', vFin: 'vMundo = position; vNorM = normal;' };
       const M = {
@@ -325,11 +328,16 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
         ace: material({ roughness: .9 }, { clave: 'ace', luz: true, uniforms: { tA: { value: T.acera.c }, tAn: { value: T.acera.n } }, parches: { vPars: 'varying vec2 vU2;', vFin: 'vU2 = uv;', fPars: 'varying vec2 vU2; uniform sampler2D tA, tAn, uRuido;', albedo: 'diffuseColor.rgb = texture2D(tA, vU2 / 2.6).rgb * (.8 + .4 * texture2D(uRuido, vU2 * .05).r) * (1. - .35 * smoothstep(1.2, .3, vU2.y));', rugosidad: 'roughnessFactor = texture2D(tAn, vU2 / 2.6).z;' } }),
         rot: material({ map: texturaRotulos(), roughness: .6 }, { clave: 'rot', luz: true }), val: material({ map: texturaVallas(), roughness: .55 }, { clave: 'val', emi: true, parches: { emision: 'totalEmissiveRadiance *= diffuseColor.rgb;' } }),
         hoja: material({ map: T.hoja, alphaTest: .4, side: DoubleSide, vertexColors: true }, { tipo: 'lam', trasluz: .5, clave: 'palma', luz: true, faros: false, parches: { vFin: 'transformed.xz += sin(uTiempo * 1.7 + position.x * .4 + position.z * .3) * .10 * uv.x;', normal: 'normal = normalize(vNormal);' } }),
-        tro: material({ map: T.palma }, { tipo: 'lam', clave: 'tro', luz: true, faros: false }),
+        tro: material({ map: T.palma }, { tipo: 'lam', clave: 'tro', luz: true, faros: false }), ...(urbe ? { edi: materialFachada(T), neo: materialLetreros() } : {}),
       };
       const agregar = (malla, mat, sombra, op) => { if (malla.vacia) return; const m = new Mesh(malla.geometria(sol, op), mat); m.matrixAutoUpdate = false; m.receiveShadow = true; m.castShadow = sombra; mallas.push(m); };
-      for (const s of sectores) for (const k of CAPAS) agregar(s[k], M[k], k !== 'ace' && k !== 'rot', { luces: k === 'val' ? null : luces, emi: k === 'gen' || k === 'val', arboles: k !== 'hoja' && k !== 'tro' });
+      for (const s of sectores) for (const k of CAPAS) agregar(s[k], M[k], k !== 'ace' && k !== 'rot' && k !== 'neo', { luces: k === 'val' || k === 'neo' ? null : luces, emi: k === 'gen' || k === 'val', arboles: k !== 'hoja' && k !== 'tro' });
       agregar(agua, materialAgua({ rosa: true }), false, {});
+      if (ciudad) {
+        for (const m of ciudad.lejanos) agregar(m, M.edi, false, { luces });
+        const sod = [1, .62, .30], h = ciudad.crearHalos(noche ? lamparas.flatMap(([x, y, z]) => [[x, y, z, 2.6, ...sod.map(v => v * 1.5 * noche), 0], [x, y, z, 4.6, ...sod.map(v => v * .30 * noche), 8.4]]) : []); if (h) mallas.push(h);
+        if (ciudad.tren) { tranvia = crearTranvia(t, ciudad.tren, M.gen, sol, luces, ciudad.linea); mallas.push(tranvia.grupo); }
+      }
       return mallas;
     },
   };
@@ -366,7 +374,10 @@ export function crearMar(suelo) { const m = new Mesh(new PlaneGeometry(15000, 15
 export function crearCielo() {
   const m = new Mesh(new SphereGeometry(10, 48, 24), new ShaderMaterial({
     side: DoubleSide, depthWrite: false, uniforms: uniformes, vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
-    fragmentShader: `uniform vec3 uSol, uSolCol; uniform float uDisco; varying vec3 vD; ${GLSL_CIELO} ${GLSL_FOTO} void main(){ vec3 d = normalize(vD); float s = max(dot(d, uSol), 0.); vec3 c = min(cieloFoto(d, 0.), vec3(9.)); c += uDisco * uSolCol * ((pow(s, 6.) * .05 + pow(s, 60.) * .17) + 18. * smoothstep(.99985,.99994, s)); gl_FragColor = vec4(c, 1.); }`,
+    fragmentShader: `uniform vec3 uSol, uSolCol; uniform float uDisco, uUrbe, uTiempo; uniform sampler2D uRuido; varying vec3 vD; ${GLSL_CIELO} ${GLSL_FOTO} void main(){ vec3 d = normalize(vD); float s = max(dot(d, uSol), 0.); vec3 c = min(cieloFoto(d, 0.), vec3(9.)); if (uUrbe > .01 && d.y > -.02) { // nubes bajas teñidas por las luces de la ciudad
+      vec2 q = d.xz / (d.y + .16); float n = texture2D(uRuido, q * .045 + uTiempo * .0006).r * .6 + texture2D(uRuido, q * .13 - uTiempo * .0011).g * .4, nu = smoothstep(.40, .72, n), h = exp(-max(d.y, 0.) * 3.4);
+      c = mix(c, vec3(.030, .026, .036), nu * .6 * uUrbe); c += uUrbe * (mix(vec3(.30, .135, .085), vec3(.17, .075, .17), smoothstep(.25, .75, texture2D(uRuido, d.xz * .22 + .3).r)) * h * (.30 + 1.0 * nu)); }
+      c += uDisco * uSolCol * ((pow(s, 6.) * .05 + pow(s, 60.) * .17) + 18. * smoothstep(.99985,.99994, s)); gl_FragColor = vec4(c, 1.); }`,
   }));
   m.frustumCulled = false; m.renderOrder = -10; return m;
 }

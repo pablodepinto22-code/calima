@@ -15,7 +15,11 @@ export const AMBIENTES = {
     suelo: [.17, .19, .15], cenit: [.62, .69, .74], foto: [.80, .84, .86], sat: .9, dens: .0036, expo: 1.32, disco: 0, faros: .7, mojado: .85, farolas: 0, noche: 0, neon: .30, tono: [.96, 1.01, 1.0], contraste: 1.04,
   },
   noche: {
-    cielo: 'cielo_noche', elev: 40, az: [.55, .835], u: .558, color: [.55, .70, 1], fuerza: .5, lejos: [.036, .038, .058], cerca: [.085, .068, .066],
-    suelo: [.066, .044, .027], cenit: [.050, .058, .092], foto: [.030, .040, .070], sat: 1, dens: .00034, expo: 1.55, disco: 0, faros: 1, mojado: .45, farolas: 1, noche: 1, neon: .85, tono: [1.01, 1, 1.0], contraste: 1.06,
+    cielo: 'cielo_noche', elev: 40, az: [.55, .835], u: .558, color: [.55, .70, 1], fuerza: .5, lejos: [.060, .046, .056], cerca: [.125, .078, .062],
+    suelo: [.066, .044, .027], cenit: [.050, .058, .092], foto: [.030, .040, .070], sat: 1, dens: .00034, expo: 1.55, disco: 0, faros: 1, mojado: .78, farolas: 1, noche: 1, neon: .85, tono: [1.01, 1, 1.0], contraste: 1.06,
+  },
+  lluvia: {
+    cielo: 'cielo_noche', elev: 40, az: [.55, .835], u: .558, color: [.55, .70, 1], fuerza: .32, lejos: [.085, .062, .068], cerca: [.15, .085, .070],
+    suelo: [.060, .046, .044], cenit: [.058, .060, .092], foto: [.036, .040, .066], sat: 1, dens: .00080, expo: 1.50, disco: 0, faros: 1, mojado: 1, farolas: .85, noche: 1, neon: 1, lluvia: 1, tono: [.99, 1, 1.03], contraste: 1.08,
   },
 };

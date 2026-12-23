@@ -1,6 +1,6 @@
 // Calzada, arcenes, taludes y relieve de la isla.
 import { BufferAttribute, BufferGeometry, Mesh } from './three.min.js';
-import { material } from './materiales.js';
+import { GLSL_REFLEJO, material } from './materiales.js';
 import { ruido, suave } from './ruido.js';
 import { localizar, ZONAS } from './trazado.js';
 
@@ -17,6 +17,8 @@ const punto = (t, i, d, h = 0) => {
 export { punto };
 
 
+// Suelo mojado: lo que se ve en pantalla sustituye al cielo reflejado
+const REFLEJO_SUELO = 'if (uPrevI.z > .5 && uMojado > .01 && roughness < .42) { vec4 rp = reflejoPantalla(cameraPosition + vCalima, normalize(vec3(R.x, abs(R.y) + .002, R.z)), roughness); C = mix(C, rp.rgb, rp.a * smoothstep(.42, .22, roughness)); }';
 export function materialCalzada(T, { detalle = true } = {}, t) {
   const entre = (Math.round(FAROLAS / t.paso) * t.paso).toFixed(3);
   return material({ color: 0xffffff, roughness: 1, metalness: 0 }, {
@@ -24,7 +26,8 @@ export function materialCalzada(T, { detalle = true } = {}, t) {
     uniforms: { tA: { value: T.asfalto.c }, tAn: { value: T.asfalto.n }, tB: { value: T.asfalto2.c }, tBn: { value: T.asfalto2.n } },
     parches: {
       vPars: 'attribute vec4 aRuta; attribute vec3 aDir; varying vec4 vRuta; varying vec3 vDir;', vFin: 'vRuta = aRuta; vDir = aDir;',
-      fPars: `varying vec4 vRuta; varying vec3 vDir; uniform sampler2D tA, tAn, tB, tBn, uRuido; float gRug, gPint, gAgua = 0.; vec2 gNor;
+      reflejo: REFLEJO_SUELO,
+      fPars: `varying vec4 vRuta; varying vec3 vDir; uniform sampler2D tA, tAn, tB, tBn, uRuido; float gRug, gPint, gAgua = 0.; vec2 gNor; ${GLSL_REFLEJO}
         // Cada zona de la calzada toma un trozo distinto de la fotografía: así las grietas no se repiten
         vec4 suelto(sampler2D s, vec2 u, vec2 a, vec2 b, float f){ vec2 dx = dFdx(u), dy = dFdy(u); return mix(textureGrad(s, u + a, dx, dy), textureGrad(s, u + b, dx, dy), f); }
         float linea(float x, float medio){ float a = fwidth(x) * .75; return 1. - smoothstep(medio - a, medio + a, abs(x)); }`,
@@ -63,7 +66,7 @@ export function materialCalzada(T, { detalle = true } = {}, t) {
         gPint = max(max(bl, ej), ceb) * gasto; gPint = max(gPint, meta * .92 * mix(gasto, 1., .5)) * (1. - brea);
         alb = mix(alb, vec3(.70,.69,.65) * (.86 + .28 * r2.g) * (1. - .18 * rod), gPint * .93); gRug = mix(gRug, .55, gPint * .7); gNor *= 1. - .4 * gPint;
         // Mojado: asfalto oscuro, con charcos en las rodadas y en los hoyos
-        if (uMojado > .01) { gAgua = uMojado * smoothstep(.44,.66, r1.r * .62 + r2.r * .30 + rod * .20 - gPint * .04); alb *= 1. - .42 * uMojado * (.55 + .45 * gAgua); gRug = mix(gRug, .34, uMojado * .72); gRug = mix(gRug, .045, gAgua); gNor *= 1. - .94 * gAgua; }
+        if (uMojado > .01) { gAgua = uMojado * smoothstep(.44,.66, r1.r * .62 + r2.r * .30 + rod * .20 - gPint * .04); alb *= 1. - .42 * uMojado * (.55 + .45 * gAgua); gRug = mix(gRug, .23, uMojado * .85); gRug = mix(gRug, .05, gAgua); gNor *= 1. - (.45 * uMojado + .50 * gAgua); }
         diffuseColor.rgb = alb;`,
       rugosidad: 'roughnessFactor = clamp(gRug, .045, 1.);',
       // Brillo alargado de las farolas sobre el suelo
@@ -78,15 +81,16 @@ export function materialCalzada(T, { detalle = true } = {}, t) {
 // Mezcla de cuatro suelos con pesos por vértice: hierba, monte, roca (proyectada también en vertical) y grava.
 // Tono de cada suelo y cuánta hierba seca aparece, por paisaje
 const TINTES = {
+  urbe: { h: '.62,.60,.58', b: '.9,.9,.92', r: '.8,.74,.70', g: '.62,.60,.57', seca: '1.,1.,1.' },
   pinar: { h: '1.02,1.06,.88', b: '1.02,.98,.84', r: '1.05,.92,.84', g: '.78,.67,.55', seca: '1.22,1.06,.74' },
   niebla: { h: '.95,1.18,.72', b: '.66,.70,.48', r: '1.,1.05,.92', g: '.85,.85,.75', seca: '.80,1.05,.62' },
   malpais: { h: '.92,.76,.66', b: '.95,.84,.80', r: '1.05,.88,.82', g: '.60,.49,.42', seca: '1.30,.70,.50' },
 };
 export function materialSuelo(T, { detalle = true } = {}, t) {
-  const C = TINTES[t.ficha.paisaje];
-  const u = {}; for (const [k, n] of [['H', 'hierba'], ['B', 'bosque'], ['R', 'roca'], ['G', 'grava']]) { u['t' + k] = { value: T[n].c }; u['t' + k + 'n'] = { value: T[n].n }; }
+  const C = TINTES[t.ficha.estilo ? 'urbe' : t.ficha.paisaje];
+  const u = {}; for (const [k, n] of t.ficha.estilo ? [['H', 'acera'], ['B', 'asfalto2'], ['R', 'roca'], ['G', 'hormigon']] : [['H', 'hierba'], ['B', 'bosque'], ['R', 'roca'], ['G', 'grava']]) { u['t' + k] = { value: T[n].c }; u['t' + k + 'n'] = { value: T[n].n }; }
   return material({ color: 0xffffff, vertexColors: true, roughness: .95, metalness: 0 }, {
-    clave: 'suelo' + detalle + t.ficha.paisaje, luz: true, uniforms: u,
+    clave: 'suelo' + detalle + (t.ficha.estilo ? 'urbe' : t.ficha.paisaje), luz: true, uniforms: u,
     parches: {
       vPars: 'attribute vec4 aPeso; varying vec4 vPeso; varying vec3 vMundo; varying vec3 vNorM;', vFin: 'vMundo = position; vNorM = normal; vPeso = aPeso;',
       fPars: `varying vec4 vPeso; varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tH, tHn, tB, tBn, tR, tRn, tG, tGn, uRuido; vec3 gN; float gRug;`,
@@ -121,7 +125,7 @@ export function materialAtajo(T, { detalle = true } = {}, t, firme) {
     clave: 'atajo' + firme + detalle + t.ficha.paisaje, luz: true, uniforms: { tA: { value: A.c }, tAn: { value: A.n }, tB: { value: B.c }, tH: { value: T.hierba.c } },
     parches: {
       vPars: 'attribute vec4 aRuta; attribute vec3 aDir; attribute float aBorde; varying vec4 vRuta; varying vec3 vDir; varying float vBorde;', vFin: 'vRuta = aRuta; vDir = aDir; vBorde = aBorde;',
-      fPars: 'varying vec4 vRuta; varying vec3 vDir; varying float vBorde; uniform sampler2D tA, tAn, tB, tH, uRuido; float gRug; vec2 gNor;',
+      reflejo: REFLEJO_SUELO, fPars: 'varying vec4 vRuta; varying vec3 vDir; varying float vBorde; uniform sampler2D tA, tAn, tB, tH, uRuido; float gRug; vec2 gNor;' + GLSL_REFLEJO,
       albedo: `vec2 q = vRuta.xy; vec4 r1 = texture2D(uRuido, q * .017), r2 = texture2D(uRuido, q * vec2(.11,.06) + .3); float medio = vRuta.z * .5;
         if (vBorde < .12 + ${tierra ? '(r2.g - .5) * 1.1' : '0.'}) discard;
         float carril = abs(abs(q.x) - 1.05), rod = smoothstep(.75, .15, carril + (r2.r - .5) * .35);` + (tierra ? `

@@ -27,7 +27,7 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
   // Adelantamientos: si hay un coche lento delante, cambia de lado.
   let meta = 0, tope = Infinity, min = -Infinity, max = Infinity;
   for (const o of coches) {
-    if (o === c) continue;
+    if (o === c || o.fuera) continue;
     let ds = o.s - c.s;
     if (ds < -t.largo / 2) ds += t.largo; else if (ds > t.largo / 2) ds -= t.largo;
     const dd = o.d - c.d;
@@ -52,6 +52,7 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
   for (const G of p.grandes) if (!G.roto) { // no se acerca a una estructura en pie
     const libre = t.ancho[i] / 2 - 4; for (const [s, l] of [[G.s, G.lado], [G.ancla, G.ladoAncla]]) { const ds = -lejos(t, c.s, s); if (ds < -4 || ds > 50) continue; if (l >= 0) max = Math.min(max, libre); if (l <= 0) min = Math.max(min, -libre); }
   }
+  if (p.dMeta !== undefined && !A) d = acotar(p.dMeta, -lim, lim); // el compañero se coloca donde hace falta
   if (min <= max) d = acotar(acotar(d, min, max), -lim, lim);
   let x = t.x[j] - t.tz[j] * d, z = t.z[j] + t.tx[j] * d, vAtajo = Infinity;
   if (A) { // en un atajo persigue su eje; antes de entrar se arrima a la boca
@@ -65,8 +66,8 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
   const giro = acotar(error * (2.2 + vel * .035), -1, 1);
 
   // Ritmo: destreza propia más una goma suave respecto al jugador
-  const goma = acotar(1 - ventaja / 1500, .93, 1.07);
-  const ritmo = p.destreza * goma;
+  const goma = p.elastico ? acotar(1 - ventaja / 520, .90, 1.10) : acotar(1 - ventaja / 1500, .93, 1.07); // en un duelo nadie se escapa del todo
+  const ritmo = p.destreza * goma * (p.extra ?? 1);
   const adelante = Math.round((vel * .12) / t.paso);
   let vMeta = Math.min((A && falta < 0 ? 90 : linea.v[(i + adelante) % n]), vAtajo) * ritmo;
   if (!A && Math.abs(c.d - linea.d[i]) > 3.5) vMeta *= .97;

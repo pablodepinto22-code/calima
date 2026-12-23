@@ -1,5 +1,5 @@
 // Luz del ambiente: cielo fotográfico, calima y extensiones comunes de los materiales.
-import { MeshLambertMaterial, MeshPhysicalMaterial, MeshStandardMaterial, ShaderChunk, Vector2, Vector3, Vector4 } from './three.min.js';
+import { Matrix4, MeshLambertMaterial, MeshPhysicalMaterial, MeshStandardMaterial, ShaderChunk, Vector2, Vector3, Vector4 } from './three.min.js';
 
 export const SOL = new Vector3(0, 1, 0); // dirección hacia el sol: la cambia `ponerAmbiente`
 const v3 = (x = 0, y = 0, z = 0) => ({ value: new Vector3(x, y, z) });
@@ -7,7 +7,8 @@ export const uniformes = {
   uTiempo: { value: 0 }, uTunel: { value: 0 }, uSol: { value: SOL }, uCielo: { value: null }, uRuido: { value: null }, uDens: { value: .00019 },
   uSombra: { value: new Vector4(0, 0, 0, 60) }, // centro y radio de la zona con sombras dibujadas
   uFaroPos: v3(), uFaroDir: v3(0, 0, 1), uBosque: { value: 0 }, uYo: v3(),
-  uAz: { value: new Vector2(1, 0) }, uGiro: { value: 0 }, uLejos: v3(), uCerca2: v3(), uSuelo: v3(), uCenit: v3(), uFoto: v3(1, 1, 1), uSat: { value: 1 }, uSolCol: v3(), uDisco: { value: 1 }, uMojado: { value: 0 }, uFarolas: { value: 0 }, uFaros: { value: 0 }, uNoche: { value: 0 },
+  uAz: { value: new Vector2(1, 0) }, uGiro: { value: 0 }, uLejos: v3(), uCerca2: v3(), uSuelo: v3(), uCenit: v3(), uFoto: v3(1, 1, 1), uSat: { value: 1 }, uSolCol: v3(), uDisco: { value: 1 }, uMojado: { value: 0 }, uFarolas: { value: 0 }, uFaros: { value: 0 }, uNoche: { value: 0 }, uUrbe: { value: 0 },
+  uPrevC: { value: null }, uPrevZ: { value: null }, uPrevVP: { value: new Matrix4() }, uPrevI: { value: new Vector4(.25, 9000, 0, 0) }, // imagen anterior para los reflejos: cerca, lejos, pasos (0: sin reflejos)
   uLamp: { value: [new Vector4(0, 1e4, 0, 0), new Vector4(0, 1e4, 0, 0), new Vector4(0, 1e4, 0, 0)] }, // farolas más cercanas al jugador: posición e intensidad
 };
 export function ponerAmbiente(a, cielo) {
@@ -29,6 +30,21 @@ export const GLSL_FOTO = /* glsl */`
     vec3 v = min(textureLod(uCielo, vec2(u, 1. - (90. - e) / 90.7), nivel).rgb, vec3(.982));
     vec3 c = v / (1. - v); c = max(mix(vec3(dot(c, vec3(.2126,.7152,.0722))), c, uSat), 0.) * uFoto;
     return mix(horizonte(normalize(d.xz + 1e-5)), c, smoothstep(-.004, .13, d.y));
+  }`;
+
+// Sigue el rayo reflejado por la imagen del fotograma anterior. Devuelve color y cuánto fiarse de él.
+export const GLSL_REFLEJO = /* glsl */`
+  uniform sampler2D uPrevC, uPrevZ; uniform mat4 uPrevVP; uniform vec4 uPrevI;
+  float prevDist(vec2 u){ float z = texture2D(uPrevZ, u).r; return uPrevI.x * uPrevI.y / (uPrevI.y - z * (uPrevI.y - uPrevI.x)); }
+  vec4 reflejoPantalla(vec3 P, vec3 R, float rugoso){
+    float az = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), t = .35 + .35 * az, ant = 0., paso = .55; vec4 q; vec2 u = vec2(0.); bool toca = false;
+    for (int i = 0; i < 26; i++) {
+      if (float(i) >= uPrevI.z) break; q = uPrevVP * vec4(P + R * t, 1.); if (q.w < uPrevI.x) break; u = q.xy / q.w * .5 + .5; if (u.x < 0. || u.x > 1. || u.y > 1. || u.y < 0.) break;
+      float d = q.w - prevDist(u); if (d > 0. && d < paso * 1.6 + .5) { toca = true; break; } ant = t; paso = max(.55, t * uPrevI.w); t += paso;
+    }
+    if (!toca) return vec4(0.);
+    float a = ant, b = t; for (int i = 0; i < 5; i++) { float m = (a + b) * .5; q = uPrevVP * vec4(P + R * m, 1.); u = q.xy / q.w * .5 + .5; if (q.w > prevDist(u)) b = m; else a = m; }
+    vec2 o = min(u, 1. - u); return vec4(min(textureLod(uPrevC, u, clamp(log2(1. + rugoso * b * 1.1), 0., 4.5)).rgb, vec3(14.)), smoothstep(0., .07, o.x) * smoothstep(0., .10, o.y) * smoothstep(170., 90., b));
   }`;
 
 ShaderChunk.fog_pars_vertex = `
@@ -80,7 +96,7 @@ export function material(opciones, { tipo = 'std', sol = true, luz = false, emi 
     tras('vertexShader', 'begin_vertex', `${sol ? 'vSol = aSol;' : ''} ${luz ? 'vLuz = aLuz * 8.;' : ''} ${emi ? 'vEmi = aEmi;' : ''}\n${p.vFin || ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <fog_pars_fragment>', '').replace('#include <common>', `#include <common>
       #include <fog_pars_fragment>
-      uniform float uTiempo, uTunel, uBosque, uMojado, uFarolas, uFaros, uNoche; uniform vec4 uSombra; uniform vec3 uFaroPos, uFaroDir, uSol, uYo; float gSol = 1., gAO = 1.;
+      uniform float uTiempo, uTunel, uBosque, uMojado, uFarolas, uFaros, uNoche, uUrbe; uniform vec4 uSombra; uniform vec3 uFaroPos, uFaroDir, uSol, uYo; float gSol = 1., gAO = 1.;
       ${sol ? 'varying vec4 vSol;' : ''} ${luz ? 'varying vec3 vLuz;' : ''} ${emi ? 'varying vec3 vEmi;' : ''}
       ${p.fPars || ''}`);
     if (p.reflejo) s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', ShaderChunk.envmap_physical_pars_fragment.replace('return envMapColor.rgb * envMapIntensity;', `vec3 R = reflectVec; vec3 C = envMapColor.rgb; ${p.reflejo} return C * envMapIntensity;`));

@@ -19,13 +19,16 @@ import { crearPosproceso } from './posproceso.js';
 import { crearCamara } from './camara.js';
 import { crearDestrozosMalla } from './destrozos-malla.js';
 import { repartir } from './destruccion.js';
+import { crearAparcados, MODELOS as APARCADOS } from './aparcados.js';
+import { crearLluvia } from './lluvia.js';
 import { crearTrazada, valor, ZONAS } from './trazado.js';
 
 // px: tope de densidad de pantalla. cerca: metros con árboles completos. hierba: parte de las matas y hasta dónde.
 export const CALIDADES = {
-  baja: { px: 1, muestras: 0, movimiento: false, bloom: 3, sombra: 1024, zona: 34, cerca: 0, hierba: { hierba: .3, lejos: 38 }, detalle: false, coche: 0, trastos: 95 },
-  media: { px: 1.4, muestras: 2, movimiento: false, bloom: 4, sombra: 1536, zona: 44, cerca: 22, hierba: { hierba: .6, lejos: 55 }, detalle: true, coche: 1, trastos: 130 },
-  alta: { px: 2, muestras: 4, movimiento: true, bloom: 5, sombra: 2048, zona: 56, cerca: 44, hierba: { hierba: 1, lejos: 85 }, detalle: true, coche: 2, trastos: 170 },
+  baja: { px: 1, muestras: 0, movimiento: false, bloom: 4, reflejo: 0, oclusion: 0, nitidez: .35, rayos: false, sombra: 1024, zona: 34, cerca: 0, hierba: { hierba: .3, lejos: 38 }, detalle: false, coche: 0, trastos: 95 },
+  media: { px: 1.4, muestras: 2, movimiento: false, bloom: 5, reflejo: 12, oclusion: 0, nitidez: .4, rayos: false, sombra: 1536, zona: 44, cerca: 22, hierba: { hierba: .6, lejos: 55 }, detalle: true, coche: 1, trastos: 130 },
+  alta: { px: 2, muestras: 4, movimiento: true, bloom: 6, reflejo: 16, oclusion: 8, nitidez: .45, rayos: true, sombra: 2048, zona: 56, cerca: 44, hierba: { hierba: 1, lejos: 85 }, detalle: true, coche: 2, trastos: 170 },
+  maxima: { nombre: 'Máxima', px: 2.5, muestras: 4, movimiento: true, bloom: 6, reflejo: 26, oclusion: 16, nitidez: .5, rayos: true, sombra: 4096, zona: 80, cerca: 70, hierba: { hierba: 1, lejos: 120 }, detalle: true, coche: 2, trastos: 210 },
 };
 const MONTE = [.25, .35, 0, 1, .2, .15, .05]; // cuánto bosque se refleja en la chapa, por zona
 const respiro = () => new Promise(r => setTimeout(r));
@@ -35,7 +38,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   renderer.toneMapping = NoToneMapping; renderer.outputColorSpace = LinearSRGBColorSpace; renderer.info.autoReset = false;
   const escena = new Scene(), camara = new PerspectiveCamera(60, 1.6, .25, 9000);
   escena.fog = new FogExp2(0xffffff, .0002); escena.background = null;
-  let Q = CALIDADES[calidad], t = null, A = AMBIENTES.tarde, mundo = null, paisaje = null, vegetacion = null, lamparas = [], mats = {}, reflejos = null, trastos = null;
+  let Q = CALIDADES[calidad], t = null, A = AMBIENTES.tarde, mundo = null, paisaje = null, vegetacion = null, lamparas = [], mats = {}, reflejos = null, trastos = null, aparcados = null, entorno = null;
   const R = await cargarComunes(f => progreso(f * .30, 'Cargando el juego'), { reducidas });
   uniformes.uRuido.value = texturaRuido();
   const env = new Scene(), bola = new Mesh(new SphereGeometry(50, 64, 32), new ShaderMaterial({ side: BackSide, uniforms: uniformes, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }', fragmentShader: `varying vec3 d; uniform float uNoche, uFarolas; ${GLSL_CIELO} ${GLSL_FOTO} void main(){ vec3 n = normalize(d); vec3 c = min(cieloFoto(n, 1.), vec3(5.)); c = mix(c, uSuelo * .88, smoothstep(.015,-.05,n.y));
@@ -50,11 +53,11 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     t = nuevo; const F = t.ficha; A = AMBIENTES[F.ambiente];
     avance(.32, F.nombre); paisaje = await cargarPaisaje(F.paisaje, A.cielo, f => avance(.32 + f * .25, F.nombre), { reducidas });
     const P = { T: { ...R.T, ...paisaje.T }, B: { ...R.B, ...paisaje.B } }, T = P.T, g = new Group(); ponerAmbiente(A, T.cielo);
-    escena.fog.density = A.dens; luzSol.color.setRGB(...A.color); luzSol.intensity = A.fuerza; uniformes.uFaros.value = A.faros;
+    escena.fog.density = A.dens; luzSol.color.setRGB(...A.color); luzSol.intensity = A.fuerza; uniformes.uFaros.value = A.faros; uniformes.uUrbe.value = F.estilo ? 1 : 0;
     avance(.58, 'Levantando el monte'); await respiro();
     const relieve = crearRelieve(t, ZONAS), luces = new Luces(), sol = crearSol(t), suelo = prepararSuelo(t, relieve);
     avance(.66, 'Construyendo casas'); await respiro();
-    const entorno = crearEntorno(t, suelo, relieve, luces, sol); lamparas = entorno.lamparas;
+    entorno = crearEntorno(t, suelo, relieve, luces, sol); lamparas = entorno.lamparas;
     avance(.70, 'Plantando árboles'); await respiro();
     const arboles = plantar(t, suelo, relieve, entorno.cabe), forma = P.B.arboles.info.arboles;
     for (const a of arboles) { const e = forma[a.sp]; sol.arbol(a.x, a.y, a.z, e.medio * a.s * .85, e.alto * a.s * .62); }
@@ -69,6 +72,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     avance(.92, 'Últimos retoques'); await respiro();
     vegetacion = crearVegetacion(t, suelo, sol, P, arboles, { luces: A.farolas ? luces : null }); g.add(...vegetacion.mallas, crearCielo(), crearMar(suelo)); if (F.volcan) g.add(...crearVolcan(T, F.volcan));
     trastos = crearDestrozosMalla(t, repartir(t, linea), A.farolas ? luces : null); g.add(...trastos.mallas);
+    aparcados = null; if (entorno.ciudad) { await traerCoches(APARCADOS); aparcados = crearAparcados(R, entorno.ciudad.aparcados); if (aparcados) g.add(...aparcados.mallas); }
     vegetacion.calidad(Q.hierba); mundo = g; escena.add(g);
     // El cielo fotografiado ilumina y se refleja; el disco del sol va aparte
     const pm = new PMREMGenerator(renderer), antes = reflejos; reflejos = pm.fromScene(env, 0, .1, 100); escena.environment = reflejos.texture; antes?.dispose(); pm.dispose();
@@ -78,8 +82,8 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     renderer.setRenderTarget(pos.objetivo); await Promise.race([renderer.compileAsync(escena, camara).catch(() => {}), new Promise(r => setTimeout(r, 9000))]); renderer.setRenderTarget(null); avance(1, '');
   }
 
-  const pos = crearPosproceso(renderer), efectos = crearEfectos(escena, calidad === 'baja' ? { humo: 110, motas: 90, huellas: 400 } : {});
-  const camaraJuego = crearCamara(camara, { calma });
+  const pos = crearPosproceso(renderer), lluvia = crearLluvia(calidad === 'baja' ? 500 : 1500), efectos = crearEfectos(escena, calidad === 'baja' ? { humo: 110, motas: 90, huellas: 400 } : {});
+  escena.add(lluvia.malla); const camaraJuego = crearCamara(camara, { calma });
   let coches = [], W = 1, H = 1, escala = 1, tiempo = 0, rueda = new Map();
 
   function tamano() {
@@ -87,7 +91,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     W = Math.max(2, Math.round(w * dpr)); H = Math.max(2, Math.round(h * dpr));
     renderer.setPixelRatio(1); renderer.setSize(W, H, false);
     camara.aspect = w / h; camara.updateProjectionMatrix();
-    pos.tamano(W, H, { muestras: Q.muestras, movimiento: Q.movimiento && !calma, bloom: Q.bloom });
+    pos.tamano(W, H, { muestras: Q.muestras, movimiento: Q.movimiento && !calma, bloom: Q.bloom, reflejo: Q.reflejo, oclusion: Q.oclusion, nitidez: Q.nitidez, rayos: Q.rayos });
   }
   function ponerCalidad(id) {
     const antes = Q; Q = CALIDADES[id]; calidad = id; escala = 1;
@@ -177,7 +181,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       for (const k of coches) moverCoche(k, movimiento ? carrera.alfa || 0 : 1, movimiento ? dt : 0);
       const yo = coches.find(k => k.c === carrera.jugador), p = yo.pos, c = yo.c;
       if (api.camaraLibre) api.camaraLibre(camara, p); else if (presentacion) camaraJuego.presentar(p, dt, hueco, yo.m.spec.largo); else if (dt > 0 || !camaraJuego.y) camaraJuego.seguir(p, c, t, dt);
-      const capo = !presentacion && camaraJuego.vista === 2; yo.m.raiz.visible = true; yo.m.chasis.visible = !capo; for (const w of yo.m.ruedas) w.giro.visible = !capo;
+      const capo = !presentacion && camaraJuego.vista === 2; for (const k of coches) k.m.raiz.visible = !(k.c.fuera && carrera.tiempo - k.c.fuera > 3 && k !== yo); yo.m.chasis.visible = !capo; for (const w of yo.m.ruedas) w.giro.visible = !capo;
       camara.updateMatrixWorld();
       const s = Math.sin(p.rumbo), q = Math.cos(p.rumbo);
       uniformes.uFaroPos.value.set(p.x + s * 1.2, p.y + .75, p.z + q * 1.2); uniformes.uFaroDir.value.set(s, p.pend - .035, q).normalize(); uniformes.uYo.value.set(p.x, p.y, p.z);
@@ -188,7 +192,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       uniformes.uSombra.value.set(cx, p.y, cz, S * .98);
       const dentro = t.zona[c.i] === 4 ? 1 : 0, tu = uniformes.uTunel, bo = uniformes.uBosque, f = Math.min(1, dt * 4); tu.value += (dentro - tu.value) * f; uniformes.uFaros.value = Math.max(tu.value, A.faros); bo.value += (MONTE[t.zona[c.i]] * (t.ficha.paisaje === 'malpais' ? .15 : 1) - bo.value) * f * .5;
       if (lamparas.length) { const L = uniformes.uLamp.value, l = lamparas.map(q => [(q[0] - p.x) ** 2 + (q[2] - p.z) ** 2, q]).sort((a, b) => a[0] - b[0]); L.forEach((v, i) => v.set(...l[i][1], A.farolas * Math.max(0, 1 - l[i][0] / 4900))); } else for (const v of uniformes.uLamp.value) v.w = 0;
-      trastos.actualizar(carrera.destrozos, camara, Q.trastos); vegetacion.actualizar(camara, Q.cerca); vegetacion.visibles(camara); efectos.actualizar(dt, [c.vx, c.vy, c.vz]);
+      trastos.actualizar(carrera.destrozos, camara, Q.trastos); aparcados?.actualizar(camara, Q.trastos * .8); entorno?.actualizar(tiempo); lluvia.actualizar(tiempo, v3.set(c.vx, 0, c.vz).multiplyScalar(presentacion ? 0 : 1), p.y, (A.lluvia || 0) * (1 - tu.value)); vegetacion.actualizar(camara, Q.cerca); vegetacion.visibles(camara); efectos.actualizar(dt, [c.vx, c.vy, c.vz]);
       const u = pos.u; u.uExp.value += (A.expo * (1 + (A.noche ? .1 : .55) * tu.value) - u.uExp.value) * Math.min(1, dt * 1.6 + (dt ? 0 : 1)); u.uVel.value = Math.min(1, c.vel / 80) * (presentacion ? 0 : 1); u.uNitro.value += ((c.usandoNitro && !presentacion ? 1 : 0) - u.uNitro.value) * Math.min(1, dt * 6); u.uGolpe.value = Math.max(0, u.uGolpe.value - dt * 2.5);
       v3.set(p.x, p.y + .6, p.z).applyMatrix4(camara.matrixWorldInverse); u.uCoche.value.copy(v3); if (capo) u.uCoche.value.set(0, 0, 9999);
       renderer.info.reset(); pos.dibujar(escena, camara, tiempo, dt);

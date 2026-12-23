@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Calima</title>
-<meta name="claude:search" content="Juego de carreras en 3D por islas volcánicas. Cuatro circuitos (tarde de sol, mar de lava al atardecer, bosque con niebla y puerto de noche), ocho coches y tres modos (carrera contra cinco rivales, bajada de derrapes o paseo libre) y se conduce con joystick y botones táctiles, teclado o mando, con derrape y turbo. Aspecto: asfalto, pinar, pueblo de fachadas de color, puente, túnel y mar. Género arcade de coches, racing, drift, para móvil y ordenador.">
+<meta name="claude:search" content="Juego de carreras en 3D por islas volcánicas. Conquista de la isla barrio a barrio contra cuatro bandas, con compañero de equipo y duelos cuesta abajo. Seis circuitos (tarde de sol, mar de lava, bosque con niebla y tres barrios de noche: rascacielos con lluvia, puerto y casas de colores), ocho coches y seis modos y se conduce con joystick y botones táctiles, teclado o mando, con derrape y turbo. Aspecto: asfalto, pinar, pueblo de fachadas de color, puente, túnel y mar. Género arcade de coches, racing, drift, para móvil y ordenador.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="description" content="Carreras arcade por una isla volcánica.">
 <meta name="theme-color" content="#10191d">
@@ -23,10 +23,13 @@
     <div id="cajaPuesto" class="puesto"><b id="puesto">5</b><span>/<i id="total">6</i></span></div>
     <div id="cajaPuntos" class="dato" hidden><span>Derrape</span><b id="puntos">0</b></div>
     <div id="cajaVuelta" class="dato"><span>Vuelta</span><b id="vuelta">1/2</b></div>
+    <div id="cajaCorte" class="dato corte" hidden><span>Cae uno en</span><b id="corte">30</b></div>
     <div class="dato"><span>Tiempo</span><b id="crono">0:00.00</b></div>
   </div>
   <button id="botonPausa" class="redondo" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
-  <svg id="plano" aria-hidden="true"></svg>
+  <canvas id="plano" aria-hidden="true"></canvas>
+  <div id="hilo" class="hilo" hidden><span id="hiloRival">Rival</span><i><b id="hiloNudo"></b></i><span>Tú</span></div>
+  <div id="socio" class="socio" hidden><b>Guaci</b><i></i><span class="teclas">F</span></div>
   <p id="cadena" class="cadena"></p>
   <p id="aviso" class="aviso" role="status"></p>
   <p id="cuenta" class="cuenta" aria-live="assertive"></p>
@@ -38,6 +41,7 @@
   <div id="tactil">
     <div id="palanca" role="img" aria-label="Joystick de dirección"><i id="pomo"></i></div>
     <div id="pedales">
+      <button data-mando="equipo" class="equipo" aria-label="Llamar al compañero" hidden><svg viewBox="0 0 24 24"><path d="M8 11a3.500 3.500 0 1 0-.01 0zM16.500 11a3 3 0 1 0-.01 0zM2 19c0-4 3-6 6-6s6 2 6 6zM15.500 19h6.500c0-3.500-2.500-5.500-5.500-5.500-.8 0-1.500.1-2.200.4 1 1.300 1.200 3 1.200 5.100z"/></svg><span>Equipo</span></button>
       <button data-mando="nitro" class="turbo" aria-label="Turbo"><svg viewBox="0 0 24 24"><path d="M13.6 2 5 13.4h5.2L8.6 22 19 9.6h-6z"/></svg><span>Turbo</span></button>
       <button data-mando="freno" class="freno" aria-label="Freno"><svg viewBox="0 0 24 24"><path d="M5 6h14v3H5zm0 4.5h14v3H5zM5 15h14v3H5z"/></svg><span>Freno</span></button>
       <button data-mando="gas" class="gas" aria-label="Acelerar"><svg viewBox="0 0 24 24"><path d="m12 4 8 9h-5v7H9v-7H4z"/></svg><span>Acelerar</span></button>
@@ -47,13 +51,15 @@
 <main id="menu">
   <h1>Calima</h1>
   <p id="carga" class="carga" role="status"><span id="cargaTexto">Preparando</span><i><b id="cargaBarra"></b></i></p>
+  <nav id="pestanas" class="fila" hidden><button type="button" data-vista="conquista">Conquista</button><button type="button" data-vista="rapida">Carrera rápida</button><button type="button" id="ajustesArriba">Ajustes</button></nav>
+  <section id="conquista" aria-label="Conquista de la isla" hidden></section>
   <form id="opciones" hidden>
     <fieldset><legend>Circuito</legend><div id="circuitos" class="fila cuatro"></div><p id="circuitoTexto" class="nota"></p></fieldset>
     <fieldset><legend>Coche</legend><div id="coches" class="fila cuatro"></div><p id="cocheTexto" class="nota"></p></fieldset>
-    <fieldset><legend>Modo</legend><div id="modos" class="fila"></div><p id="modoTexto" class="nota"></p></fieldset>
-    <div class="salida"><button id="correr" type="submit">Correr</button><button id="botonAjustes" type="button">Ajustes</button></div>
+    <fieldset><legend>Modo</legend><div id="modos" class="fila cuatro"></div><p id="modoTexto" class="nota"></p></fieldset>
+    <div class="salida"><button id="correr" type="submit">Correr</button></div>
     <p class="nota conDedo">Joystick a la izquierda para girar. A la derecha, acelerar, freno y turbo. Si frenas mientras giras, el coche derrapa.</p>
-    <p class="nota teclas">Flechas o WASD para conducir. Espacio, derrape. Mayús, turbo. C, cámara. R, volver a la pista. P, pausa. También con mando.</p>
+    <p class="nota teclas">Flechas o WASD para conducir. Espacio, derrape. Mayús, turbo. F, compañero. C, cámara. R, volver a la pista. P, pausa. También con mando.</p>
   </form>
 </main>
 <p id="girar" class="girar">Gira el móvil para jugar mejor</p>

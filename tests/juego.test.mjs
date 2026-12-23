@@ -14,10 +14,10 @@ import { TIPOS, VINILO } from '../js/vinilos.js';
 const t = crearTrazado(), linea = crearTrazada(t);
 const largar = e => { while (e.estado === 'cuenta') e.avanzar(PASO * 4, {}); };
 
-test('los cuatro circuitos son cerrados, transitables y con las marcas en su sitio', () => {
+test('los seis circuitos son cerrados, transitables y con las marcas en su sitio', () => {
   for (const id of Object.keys(CIRCUITOS)) {
     const c = id === 'isla' ? t : crearTrazado(id), F = c.ficha, zona = m => ZONAS[c.zona[Math.round(m / c.paso) % c.n]];
-    assert.ok(c.largo > 3800 && c.largo < 6500, id); assert.ok(AMBIENTES[F.ambiente], id);
+    assert.ok(c.largo > 2900 && c.largo < 6500, id); assert.ok(AMBIENTES[F.ambiente], id);
     for (let i = 0; i < c.n; i++) {
       const j = (i + 1) % c.n;
       assert.ok(Math.hypot(c.x[j] - c.x[i], c.z[j] - c.z[i]) < c.paso * 1.3, id);
@@ -27,7 +27,7 @@ test('los cuatro circuitos son cerrados, transitables y con las marcas en su sit
     for (const m of F.cebras) assert.ok(['ciudad', 'puerto'].includes(zona(m)), `${id}: paso de peatones en ${zona(m)}`);
     assert.ok(F.bajada > 1000 && F.bajada < c.largo - 800, id + ': salida de la bajada');
   }
-  assert.deepEqual(new Set(Object.values(CIRCUITOS).map(c => c.ambiente)).size, 4);
+  assert.deepEqual(new Set(Object.values(CIRCUITOS).map(c => c.ambiente)).size, 5);
 });
 
 test('localizar deshace posicionEn', () => {

@@ -9,6 +9,8 @@ import { crearEntrada } from './entrada.js';
 import { crearSonido } from './sonido.js';
 import { crearMarcador, miles, plano, tiempo } from './marcador.js';
 import { VISTAS } from './camara.js';
+import { medalla, prueba, resolver, revisar, ROLES } from './conquista.js';
+import { contar, crearMapaIsla } from './mapa-isla.js';
 
 const $ = s => document.querySelector(s);
 const calma = matchMedia('(prefers-reduced-motion: reduce)').matches, dedo = matchMedia('(pointer: coarse)').matches;
@@ -16,7 +18,9 @@ const guardado = (() => { try { return JSON.parse(localStorage.getItem('calima')
 const guardar = () => { try { localStorage.setItem('calima', JSON.stringify(op)); } catch { /* sin almacenamiento */ } };
 const valida = (v, o, d) => Object.hasOwn(o, v) ? v : d;
 const DIRECCION = { suave: { nombre: 'Suave', recorrido: 1.35 }, normal: { nombre: 'Normal', recorrido: 1 }, rapida: { nombre: 'Rápida', recorrido: .72 } }, AYUDA = { si: { nombre: 'Sí' }, no: { nombre: 'No' } };
-const op = { circuito: valida(guardado.circuito, CIRCUITOS, 'isla'), direccion: valida(guardado.direccion, DIRECCION, 'normal'), ayuda: valida(guardado.ayuda, AYUDA, dedo ? 'si' : 'no'), modo: valida(guardado.modo, MODOS, 'circuito'), coche: valida(guardado.coche, COCHES, 'guirre'), calidad: valida(guardado.calidad, CALIDADES, dedo ? 'media' : 'alta'), fijada: !!guardado.fijada };
+const op = { circuito: valida(guardado.circuito, CIRCUITOS, 'isla'), direccion: valida(guardado.direccion, DIRECCION, 'normal'), ayuda: valida(guardado.ayuda, AYUDA, dedo ? 'si' : 'no'), modo: valida(guardado.modo, MODOS, 'circuito'), coche: valida(guardado.coche, COCHES, 'guirre'), calidad: valida(guardado.calidad, CALIDADES, dedo ? 'media' : 'alta'), fijada: !!guardado.fijada, vista: guardado.vista === 'rapida' ? 'rapida' : 'conquista', conquista: revisar(guardado.conquista) };
+let P = null; // prueba de la conquista que se está corriendo
+const miCoche = () => op.vista === 'conquista' ? op.conquista.coche : op.coche;
 const PINTURA = { guirre: 'brasa', perenquen: 'marea', malpais: 'basalto', cernicalo: 'retama', tabaiba: 'tierra', alisio: 'salitre', jameo: 'tajinaste', mencey: 'laurel' };
 
 const trazados = new Map(); // cada circuito se calcula una sola vez
@@ -34,22 +38,22 @@ const entrada = crearEntrada(a => {
 });
 entrada.conectarTactil({ capa: $('#tactil'), palanca: $('#palanca'), pomo: $('#pomo'), botones: [...document.querySelectorAll('#pedales [data-mando]')] }); document.body.classList.toggle('dedo', dedo);
 
-function montarCarrera(modo) {
-  carrera = crearCarrera(t, { modo, modelo: op.coche, linea }); const usadas = new Set([PINTURA[op.coche]]), otras = [...new Set(Object.values(PINTURA)), 'jable', 'noche', 'plata'];
-  escena.ponerCoches(carrera, carrera.coches.map(c => { if (c.esJugador) return PINTURA[op.coche]; const p = usadas.has(PINTURA[c.modelo.id]) ? otras.find(x => !usadas.has(x)) : PINTURA[c.modelo.id]; usadas.add(p); return p; }));
+function montarCarrera(modo, extra = {}) {
+  const mio = miCoche(); carrera = crearCarrera(t, { modo, modelo: mio, linea, ...extra }); const usadas = new Set([PINTURA[mio]]), otras = [...new Set(Object.values(PINTURA)), 'jable', 'noche', 'plata'];
+  escena.ponerCoches(carrera, carrera.coches.map(c => { if (c.esJugador) return PINTURA[mio]; const p = c.pintura && !usadas.has(c.pintura) ? c.pintura : usadas.has(PINTURA[c.modelo.id]) ? otras.find(x => !usadas.has(x)) : PINTURA[c.modelo.id]; usadas.add(p); return p; }));
   carrera.avanzar(1 / 120, {}); escena.camaraJuego.saltar(carrera.jugador); escena.camaraJuego.mira = dedo && innerHeight < innerWidth ? .5 : .92; // con el móvil tumbado, el velocímetro va bajo el coche
 }
 // En el menú el coche posa de cara a la luz, sin que nada lo mueva
 function posar() { montarCarrera('libre'); const c = carrera.jugador, [x, z] = AMBIENTES[t.ficha.ambiente].az; c.rumbo = c.ra = Math.atan2(x, z) - 1; }
 const avance = (f, txt) => { $('#cargaBarra').style.width = f * 100 + '%'; if (txt) $('#cargaTexto').textContent = txt; };
-const cargando = si => { $('#carga').hidden = !si; $('#opciones').hidden = si; $('#menu').classList.toggle('espera', si); };
+const cargando = si => { $('#carga').hidden = !si; $('#pestanas').hidden = si; $('#opciones').hidden = si || op.vista !== 'rapida'; $('#conquista').hidden = si || op.vista !== 'conquista'; $('#menu').classList.toggle('espera', si); };
 // Levanta el circuito elegido si no es el que ya está en pantalla
-async function prepararCircuito() {
-  const c = trazado(op.circuito); if (c.t === t) return;
+async function prepararCircuito(id = op.circuito) {
+  const c = trazado(id); if (c.t === t) return;
   avance(.02, c.t.ficha.nombre); await new Promise(r => setTimeout(r, 30)); c.linea ||= crearTrazada(c.t); await escena.montar(c.t, avance, c.linea); t = c.t; linea = c.linea;
 }
-let turno = 0;
-async function verCoche() { const n = ++turno; await escena.traerCoches([op.coche]); if (n === turno && estado === 'menu') posar(); }
+let turno = 0, verVista = () => {};
+async function verCoche() { const n = ++turno; await escena.traerCoches([miCoche()]); if (n === turno && estado === 'menu') posar(); }
 function opciones(id, nombre, datos, texto) {
   const caja = $('#' + id);
   for (const [k, d] of Object.entries(datos)) {
@@ -63,7 +67,7 @@ function opciones(id, nombre, datos, texto) {
 // Zona de la pantalla que el menú deja libre: ahí se enseña el coche
 const hueco = { x: 0, y: 0 };
 function medirHueco() {
-  const m = $('#opciones').getBoundingClientRect(), W = innerWidth, H = innerHeight; if (!m.width || $('#menu').hidden) return;
+  const m = $(op.vista === 'conquista' ? '#conquista' : '#opciones').getBoundingClientRect(), W = innerWidth, H = innerHeight; if (!m.width || $('#menu').hidden) return;
   if (W > H * 1.1) { hueco.x = (Math.min(m.right, W * .8) + W) / W - 1; hueco.y = -.06; } else { hueco.x = 0; hueco.y = 1 - Math.max(m.top - 70, H * .2) / H; }
 }
 const ajustar = () => entrada.ajustar({ sensible: DIRECCION[op.direccion].recorrido, ayuda: op.ayuda === 'si' ? 1 : 0 });
@@ -72,34 +76,47 @@ function fallo(e) { console.error(e); cargando(true); $('#cargaTexto').textConte
 // En el navegador del móvil, a pantalla completa y tumbado. En la aplicación ya lo está.
 async function pantallaCompleta() { try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch { /* el navegador no lo permite */ } }
 const vibrar = v => { if (dedo) navigator.vibrate?.(v); };
-async function correr() {
-  if (estado === 'carga') return; estado = 'carga'; sonido.despertar(); if (dedo) pantallaCompleta(); document.activeElement?.blur();
+async function correr(id = null) {
+  if (estado === 'carga') return; estado = 'carga'; P = op.vista === 'conquista' ? prueba(op.conquista, id || P.id) : null; const circuito = P ? P.circuito : op.circuito, modo = P ? P.modo : op.modo, mio = miCoche(); sonido.despertar(); if (dedo) pantallaCompleta(); document.activeElement?.blur();
   try {
-    const falta = trazado(op.circuito).t !== t; if (falta) { $('#menu').hidden = false; $('#marcador').hidden = true; cargando(true); }
-    await prepararCircuito(); await escena.traerCoches([op.coche, ...cochesDe(op.modo, op.coche)]); cargando(false);
+    const falta = trazado(circuito).t !== t; if (falta) { $('#menu').hidden = false; $('#marcador').hidden = true; cargando(true); }
+    await prepararCircuito(circuito); await escena.traerCoches([mio, ...(P ? [...P.elenco.map(q => q.coche), ...(P.aliado ? [P.aliado.coche] : [])] : cochesDe(modo, mio))]); cargando(false);
   } catch (e) { fallo(e); return; }
   $('#menu').hidden = true; $('#marcador').hidden = false; cerrar(); document.body.classList.toggle('tactil', dedo);
-  montarCarrera(op.modo); marcador.preparar(carrera); estado = 'juego'; entrada.activa = true; finEn = 0; lentos = medidos = 0; previo = performance.now();
+  montarCarrera(modo, P ? { elenco: P.elenco, aliado: P.aliado, vueltas: P.vueltas } : {}); marcador.preparar(carrera); estado = 'juego'; entrada.activa = true; entrada.medir(); resuelta = null; finEn = 0; lentos = medidos = 0; previo = performance.now();
   await sonido.iniciar(carrera.coches, carrera.jugador);
 }
-function alMenu() { cerrar(); estado = 'menu'; entrada.activa = false; $('#marcador').hidden = true; $('#menu').hidden = false; posar(); medirHueco(); $('#correr').focus(); }
+function alMenu() { cerrar(); estado = 'menu'; entrada.activa = false; $('#marcador').hidden = true; $('#menu').hidden = false; P = null; verVista(); escena.traerCoches([miCoche()]).then(() => { if (estado === 'menu') { posar(); medirHueco(); } }).catch(fallo); }
 const panel = $('#panel'); const cerrar = () => { if (panel.open) panel.close(); };
-function abrir(titulo, cuerpo, conSeguir, conAjustes = conSeguir) { $('#ajustes').hidden = !conAjustes; $('#panelListo').hidden = estado !== 'menu'; for (const q of ['Repetir', 'Menu']) $('#panel' + q).hidden = estado === 'menu'; $('#panelTitulo').textContent = titulo; $('#panelCuerpo').replaceChildren(...cuerpo); $('#panelSeguir').hidden = !conSeguir; if (!panel.open) panel.showModal(); panel.scrollTop = 0; }
+function abrir(titulo, cuerpo, conSeguir, conAjustes = conSeguir) { $('#ajustes').hidden = !conAjustes; $('#panelListo').hidden = estado !== 'menu'; for (const q of ['Repetir', 'Menu']) $('#panel' + q).hidden = estado === 'menu'; $('#panelMenu').textContent = P ? 'Volver al mapa' : 'Salir al menú'; if (P?.modo === 'duelo' && resuelta?.gana) $('#panelRepetir').hidden = true; $('#panelTitulo').textContent = titulo; $('#panelCuerpo').replaceChildren(...cuerpo); $('#panelSeguir').hidden = !conSeguir; if (!panel.open) panel.showModal(); panel.scrollTop = 0; }
 function pausar() { estado = 'pausa'; entrada.activa = false; abrir('Pausa', [], true); }
 function seguir() { cerrar(); estado = 'juego'; entrada.activa = true; escena.pos.olvidar(); }
 const nodo = (et, txt, clase) => { const n = document.createElement(et); if (txt !== undefined) n.textContent = txt; if (clase) n.className = clase; return n; };
 let ultimoRoce = 0;
 const roto = () => { const { cuenta: n, caidas: d } = carrera.destrozos; return `Destrozos: ${n}${d ? `, y ${d === 1 ? 'una estructura' : d + ' estructuras'} al suelo` : ''}.`; };
+let resuelta = null; // lo que ha movido esta prueba en la conquista: se cuenta una sola vez
 function resultado() {
-  const c = carrera.jugador, D = carrera.derrape;
-  if (carrera.modo === 'derrape') return abrir('Abajo', [nodo('b', miles(D.total), 'grande'), nodo('p', `puntos en ${tiempo(c.tiempoFin)}. Mejor derrape: ${miles(D.mejor)}.`), nodo('p', roto())], false);
-  const ol = nodo('ol');
-  carrera.orden.forEach((o, i) => { const li = nodo('li', undefined, o.esJugador ? 'yo' : ''); li.append(nodo('b', i + 1), nodo('span', o.nombre), nodo('span', o.tiempoFin ? tiempo(o.tiempoFin) : 'en pista')); ol.append(li); });
-  abrir(c.puesto === 1 ? 'Primero' : `Puesto ${c.puesto}`, [ol, nodo('p', `Mejor vuelta: ${tiempo(c.mejorVuelta)}. ${roto()}`)], false);
+  const c = carrera.jugador, D = carrera.derrape, M = carrera.modo;
+  if (P && !resuelta) {
+    const m = P.marcas ? medalla(P, M === 'crono' ? c.tiempoFin : D.total) : 0, puesto = P.marcas ? m : carrera.puestoEquipo(), gana = M === 'duelo' ? carrera.ganaHilo : puesto === 1;
+    resuelta = { puesto, gana, medalla: m, frases: contar(op.conquista, resolver(op.conquista, P, { puesto, gana })) }; guardar();
+  }
+  if (P) {
+    const L = resuelta.frases.map(f => { const n = nodo('p', f.txt, f.bien ? 'bien' : f.mal ? 'mal' : ''); if (f.barra) { const i = nodo('i', undefined, 'subida'), u = nodo('u'); u.style.width = f.barra[resuelta.vista ? 1 : 0] + '%'; i.append(u); n.append(i); if (!resuelta.vista) requestAnimationFrame(() => requestAnimationFrame(() => { u.style.width = f.barra[1] + '%'; })); } return n; });
+    resuelta.vista = true; const cab = P.marcas ? [nodo('b', M === 'crono' ? tiempo(c.tiempoFin) : miles(D.total), 'grande')] : M === 'duelo' ? [] : [listaPuestos()];
+    return abrir(M === 'duelo' ? resuelta.gana ? 'El hilo es tuyo' : 'Se rompió el hilo' : P.marcas ? ['Sin medalla', 'Oro', 'Plata', 'Bronce'][resuelta.medalla] : c.fuera ? 'Fuera' : resuelta.gana ? 'Primero' : `Puesto ${resuelta.puesto}`, [...cab, ...L, nodo('p', roto(), 'nota ver')], false);
+  }
+  if (M === 'crono') return abrir('Tiempo', [nodo('b', tiempo(c.tiempoFin), 'grande'), nodo('p', roto())], false);
+  if (M === 'duelo') return abrir(carrera.ganaHilo ? 'El hilo es tuyo' : 'Se rompió el hilo', [nodo('p', roto())], false);
+  if (M === 'derrape') return abrir('Abajo', [nodo('b', miles(D.total), 'grande'), nodo('p', `puntos en ${tiempo(c.tiempoFin)}. Mejor derrape: ${miles(D.mejor)}.`), nodo('p', roto())], false);
+  abrir(c.fuera ? 'Fuera' : c.puesto === 1 ? 'Primero' : `Puesto ${c.puesto}`, [listaPuestos(), nodo('p', `${M === 'circuito' ? `Mejor vuelta: ${tiempo(c.mejorVuelta)}. ` : ''}${roto()}`)], false);
+}
+function listaPuestos() {
+  const ol = nodo('ol'); carrera.orden.forEach((o, i) => { const li = nodo('li', undefined, o.esJugador ? 'yo' : o.equipo ? 'eq' : ''); li.append(nodo('b', i + 1), nodo('span', o.nombre), nodo('span', o.fuera ? 'fuera' : o.tiempoFin ? carrera.modo === 'eliminacion' ? 'aguanta' : tiempo(o.tiempoFin) : 'en pista')); ol.append(li); }); return ol;
 }
 panel.addEventListener('cancel', e => { e.preventDefault(); if (estado === 'pausa') seguir(); else if (estado === 'menu') cerrar(); });
-$('#panelListo').onclick = cerrar; $('#botonAjustes').onclick = () => abrir('Ajustes', [], false, true);
-$('#panelSeguir').onclick = seguir; $('#panelRepetir').onclick = () => { cerrar(); correr(); }; $('#panelMenu').onclick = alMenu; $('#botonPausa').onclick = () => estado === 'juego' && pausar();
+$('#panelListo').onclick = cerrar; $('#ajustesArriba').onclick = () => abrir('Ajustes', [], false, true);
+$('#panelSeguir').onclick = seguir; $('#panelRepetir').onclick = () => { cerrar(); correr(P?.id); }; $('#panelMenu').onclick = alMenu; $('#botonPausa').onclick = () => estado === 'juego' && pausar();
 $('#opciones').addEventListener('submit', e => { e.preventDefault(); correr(); });
 
 function atender(x) {
@@ -116,6 +133,8 @@ function atender(x) {
   if (x.tipo === 'roza' && carrera.tiempo - ultimoRoce > .12) { ultimoRoce = carrera.tiempo; sonido.romper(x.clase, Math.min(.7, x.fuerza / 40)); }
   if (x.tipo === 'derrumbe') { const c = carrera.jugador, d = Math.hypot(x.x - c.x, x.z - c.z); if (d < 150) sonido.derrumbe(1 / (1 + d * .02)); if (x.coche.esJugador) { marcador.avisar(`${x.nombre} al suelo`, '', 2000); vibrar([60, 40, 120]); } }
   if (x.tipo === 'atajo' && x.coche.esJugador) marcador.avisar(x.atajo.nombre, '', 1800);
+  if (x.tipo === 'apoyo') { marcador.avisar(`${x.nombre}: ${ROLES[x.rol].nombre}`, 'bien', 1800); sonido.pitido(520, .18, .2); vibrar(25); }
+  if (x.tipo === 'eliminado') { marcador.avisar(x.coche.esJugador ? 'Te han echado' : `${x.nombre}, fuera`, x.coche.esJugador ? 'mal' : '', 1800); sonido.pitido(300, .35, .22); }
   if (x.tipo === 'fin') { finEn = 2.4; sonido.pitido(660, .9, .25); }
 }
 
@@ -125,7 +144,7 @@ function vigilar(ms) {
   if (medidos < 50) return;
   const media = lentos / medidos; medidos = lentos = 0;
   if (media > 23 && escena.escala > .62) escena.reescalar(escena.escala * .84);
-  else if (media > 27 && !op.fijada && escena.calidad !== 'baja') escena.ponerCalidad(escena.calidad === 'alta' ? 'media' : 'baja');
+  else if (media > 27 && !op.fijada && escena.calidad !== 'baja') escena.ponerCalidad({ maxima: 'alta', alta: 'media' }[escena.calidad] || 'baja');
 }
 
 function bucle(ahora) {
@@ -152,10 +171,13 @@ globalThis.calimaAtras = () => { if (estado === 'juego') pausar(); else if (esta
 
 try {
   escena = await crearEscena($('#lienzo'), { calidad: op.calidad, calma, reducidas: op.calidad === 'baja' || (navigator.deviceMemory || 8) <= 3, progreso: avance });
-  await prepararCircuito(); await escena.traerCoches([op.coche]);
+  const mapa = crearMapaIsla($('#conquista'), { alCorrer: correr, alCambiar: () => { guardar(); verCoche().catch(fallo); } });
+  verVista = () => { $('#conquista').hidden = op.vista !== 'conquista'; $('#opciones').hidden = op.vista !== 'rapida'; $('#menu').classList.toggle('mapa', op.vista === 'conquista'); for (const b of document.querySelectorAll('#pestanas [data-vista]')) b.setAttribute('aria-pressed', b.dataset.vista === op.vista); if (op.vista === 'conquista') mapa.mostrar(op.conquista); medirHueco(); };
+  for (const b of document.querySelectorAll('#pestanas [data-vista]')) b.onclick = () => { op.vista = b.dataset.vista; guardar(); verVista(); verCoche().catch(fallo); };
+  $('#menu').classList.toggle('mapa', op.vista === 'conquista'); await prepararCircuito(op.vista === 'conquista' ? 'torres' : op.circuito); await escena.traerCoches([miCoche()]);
   opciones('circuitos', 'circuito', CIRCUITOS, 'circuitoTexto'); opciones('modos', 'modo', MODOS, 'modoTexto'); opciones('coches', 'coche', COCHES, 'cocheTexto'); opciones('calidades', 'calidad', CALIDADES); opciones('direcciones', 'direccion', DIRECCION); opciones('ayudas', 'ayuda', AYUDA); ajustar();
   posar(); addEventListener('resize', () => { escena.tamano(); escena.pos.olvidar(); medirHueco(); });
-  cargando(false); estado = 'menu'; medirHueco();
+  cargando(false); estado = 'menu'; verVista();
   requestAnimationFrame(a => { previo = a; bucle(a); });
   globalThis.calima = { escena, entrada, op, get t() { return t; }, get linea() { return linea; }, get carrera() { return carrera; }, get estado() { return estado; }, correr };
 } catch (e) {
