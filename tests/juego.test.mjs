@@ -1,0 +1,107 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { alturaEn, crearTrazada, crearTrazado, localizar, posicionEn, ZONAS } from '../js/trazado.js';
+import { avanzarCoche, chocar, COCHES, crearCoche } from '../js/fisica.js';
+import { crearCarrera, META, MODOS, PASO, RIVALES } from '../js/carrera.js';
+import { crearPiloto } from '../js/piloto.js';
+
+const t = crearTrazado(), linea = crearTrazada(t);
+const largar = e => { while (e.estado === 'cuenta') e.avanzar(PASO * 4, {}); };
+
+test('el circuito es cerrado, transitable y pasa por todas las zonas', () => {
+  assert.ok(t.largo > 4500 && t.largo < 6500);
+  assert.deepEqual(new Set(t.zona), new Set(ZONAS.keys()));
+  for (let i = 0; i < t.n; i++) {
+    const j = (i + 1) % t.n;
+    assert.ok(Math.hypot(t.x[j] - t.x[i], t.z[j] - t.z[i]) < t.paso * 1.3);
+    assert.ok(1 / Math.abs(t.curva[i]) > t.ancho[i], 'ninguna curva se pliega sobre sí misma');
+    assert.ok(Math.abs(t.pend[i]) < .13);
+    assert.ok(t.holgura[i] > 45, 'los tramos no se pisan');
+  }
+});
+
+test('localizar deshace posicionEn', () => {
+  for (const [s, d] of [[10, 3], [1500, -5], [3100, 4], [5400, 0]]) {
+    const p = posicionEn(t, s, d), l = localizar(t, p.x, p.z);
+    assert.ok(Math.abs(l.s - s) < .6 && Math.abs(l.d - d) < .2);
+    assert.ok(Math.abs(p.y - alturaEn(t, s, d)) < 1e-9);
+  }
+});
+
+test('la trazada cabe en la calzada y frena en las curvas', () => {
+  for (let i = 0; i < t.n; i++) assert.ok(Math.abs(linea.d[i]) < t.ancho[i] / 2 - 1.5);
+  assert.ok(Math.min(...linea.v) < 35 && Math.max(...linea.v) > 60);
+});
+
+test('cada coche acelera, frena y respeta su punta', () => {
+  for (const id of Object.keys(COCHES)) {
+    const c = crearCoche(id, t, 40, 0);
+    let t100 = 0, T = 0;
+    for (; T < 9; T += PASO) { avanzarCoche(c, { gas: 1 }, PASO, t); if (!t100 && c.vF > 27.8) t100 = T; }
+    assert.ok(t100 > 2 && t100 < 4.5);
+    assert.ok(c.vel < COCHES[id].punta + 1);
+    for (T = 0; T < 7; T += PASO) avanzarCoche(c, { freno: c.vF > 1 ? 1 : 0 }, PASO, t);
+    assert.ok(c.vel < 1.5);
+  }
+});
+
+test('el freno de mano inicia un derrape controlable y al soltar el volante se recupera', () => {
+  const ancho = { ...t, ancho: new Float64Array(t.n).fill(600) };
+  const c = crearCoche('guirre', ancho, 100, 0);
+  c.vx = Math.sin(c.rumbo) * 36; c.vz = Math.cos(c.rumbo) * 36;
+  let max = 0;
+  for (let T = 0; T < 2; T += PASO) { avanzarCoche(c, { gas: 1, giro: 1, mano: T < .35 }, PASO, ancho); max = Math.max(max, c.angulo); }
+  assert.ok(c.derrapando && max > .35 && max < 1.1);
+  for (let T = 0; T < 3; T += PASO) avanzarCoche(c, { gas: 1, giro: -c.angulo * 2 }, PASO, ancho);
+  assert.ok(!c.derrapando && Math.abs(c.angulo) < .1);
+});
+
+test('el muro no atrapa ni deja escapar al coche', () => {
+  const c = crearCoche('malpais', t, 900, 0);
+  for (let T = 0; T < 25; T += PASO) {
+    avanzarCoche(c, { gas: 1, giro: Math.sin(T) }, PASO, t);
+    assert.ok(Math.abs(c.d) <= t.ancho[c.i] / 2);
+    assert.ok([c.x, c.y, c.z, c.rumbo, c.vel, c.rpm].every(Number.isFinite));
+  }
+  assert.ok(c.vel > 5);
+});
+
+test('dos coches solapados se separan', () => {
+  const a = crearCoche('guirre', t, 200, 0), b = crearCoche('guirre', t, 203, 0);
+  a.vx = Math.sin(a.rumbo) * 30; a.vz = Math.cos(a.rumbo) * 30;
+  assert.ok(chocar(a, b) > 5);
+  assert.ok(b.vx ** 2 + b.vz ** 2 > 100);
+});
+
+test('una carrera completa termina con todos clasificados y sin rozar muros', () => {
+  const e = crearCarrera(t, { linea, piloto: crearPiloto(.95) });
+  let T = 0, muros = 0;
+  for (; e.coches.some(c => !c.tiempoFin) && T < 400; T += PASO * 4) {
+    e.avanzar(PASO * 4 + 1e-9, {});
+    muros += e.sucesos.filter(s => s.tipo === 'muro').length; e.sucesos.length = 0;
+  }
+  assert.ok(e.coches.every(c => c.tiempoFin > 180 && c.tiempoFin < 330));
+  assert.ok(muros < 12, `muros: ${muros}`);
+  assert.deepEqual(e.orden.map(c => c.puesto), [1, 2, 3, 4, 5, 6]);
+  assert.equal(new Set(e.coches.map(c => c.nombre)).size, RIVALES.length + 1);
+});
+
+test('nadie se mueve antes de la salida y el nitro nunca sale de su rango', () => {
+  const e = crearCarrera(t, { linea }), x = e.jugador.x;
+  while (e.reloj < -.1) e.avanzar(PASO * 4, { gas: 1, nitro: true });
+  assert.ok(Math.abs(e.jugador.x - x) < .01);
+  largar(e);
+  for (let T = 0; T < 12; T += PASO * 4) {
+    e.avanzar(PASO * 4, { gas: 1, nitro: true });
+    assert.ok(e.jugador.nitro >= 0 && e.jugador.nitro <= 1);
+  }
+});
+
+test('la bajada empieza en la cumbre y acaba en la meta del puerto', () => {
+  const e = crearCarrera(t, { linea, modo: 'derrape', piloto: crearPiloto(.9) });
+  assert.ok(Math.abs(e.jugador.s - MODOS.derrape.salida) < 20);
+  let T = 0;
+  for (; e.estado !== 'fin' && T < 200; T += PASO * 4) e.avanzar(PASO * 4 + 1e-9, {});
+  assert.equal(e.estado, 'fin');
+  assert.ok(Math.abs(e.jugador.s - META) < 25);
+});

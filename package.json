@@ -1,0 +1,11 @@
+{
+  "name": "calima",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/servidor.mjs",
+    "lint": "for f in js/*.js scripts/*.mjs tests/*.mjs; do node --check \"$f\" || exit 1; done",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

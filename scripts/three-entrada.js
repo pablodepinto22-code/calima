@@ -1,0 +1,14 @@
+// Entrada para generar js/three.min.js (solo lo que usa el juego):
+//   npm i three@0.187 esbuild
+//   npx esbuild scripts/three-entrada.js --bundle --format=esm --minify --outfile=js/three.min.js
+export {
+  WebGLRenderer, WebGLRenderTarget, Scene, PerspectiveCamera, OrthographicCamera, Vector2, Vector3, Vector4,
+  Color, Matrix3, Matrix4, Quaternion, Euler, Mesh, InstancedMesh, Points, Group, Object3D, BufferGeometry, BufferAttribute,
+  Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, PlaneGeometry, SphereGeometry, ShaderMaterial, RawShaderMaterial,
+  MeshBasicMaterial, MeshStandardMaterial, MeshPhysicalMaterial, PMREMGenerator, DirectionalLight, HemisphereLight,
+  SpotLight, FogExp2, CanvasTexture, DataTexture, DepthTexture, ShaderChunk, RepeatWrapping, ClampToEdgeWrapping,
+  LinearFilter, LinearMipmapLinearFilter, NearestFilter, RGBAFormat, DepthFormat, HalfFloatType, FloatType,
+  UnsignedByteType, UnsignedIntType, SRGBColorSpace, NoColorSpace, LinearSRGBColorSpace, NoToneMapping,
+  AdditiveBlending, NormalBlending, NoBlending, CustomBlending, OneFactor, ZeroFactor, SrcAlphaFactor,
+  OneMinusSrcAlphaFactor, AddEquation, DoubleSide, BackSide, FrontSide, DynamicDrawUsage, PCFShadowMap, Sphere, Box3,
+} from 'three';
