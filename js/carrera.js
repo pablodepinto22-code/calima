@@ -8,34 +8,37 @@ export const CUENTA = 3.6;
 export const META = 60; // la línea de meta, en metros desde el origen del trazado
 
 export const MODOS = {
-  circuito: { nombre: 'Circuito', texto: 'Dos vueltas contra cinco rivales', rivales: 5, vueltas: 2 },
-  derrape: { nombre: 'Bajada', texto: 'De la cumbre al puerto sumando derrapes', rivales: 0, vueltas: 0, salida: 3020 },
-  libre: { nombre: 'Libre', texto: 'La isla para ti, sin crono', rivales: 0, vueltas: Infinity },
+  circuito: { nombre: 'Carrera', texto: 'Contra cinco rivales', rivales: 5 },
+  derrape: { nombre: 'Bajada', texto: 'Desde lo más alto hasta la meta, sumando derrapes', rivales: 0, vueltas: 0, baja: true },
+  libre: { nombre: 'Libre', texto: 'La carretera para ti, sin crono', rivales: 0, vueltas: Infinity },
 };
 
 export const RIVALES = [
-  { nombre: 'Nira', coche: 'malpais', destreza: .97, arrojo: .9 },
-  { nombre: 'Doramas', coche: 'perenquen', destreza: .945, arrojo: .6 },
-  { nombre: 'Yaiza', coche: 'guirre', destreza: .92, arrojo: .7 },
-  { nombre: 'Tino', coche: 'malpais', destreza: .895, arrojo: .4 },
-  { nombre: 'Guaci', coche: 'perenquen', destreza: .87, arrojo: .3 },
+  { nombre: 'Nira', coche: 'alisio', otro: 'malpais', destreza: .97, arrojo: .9 },
+  { nombre: 'Doramas', coche: 'perenquen', otro: 'jameo', destreza: .945, arrojo: .6 },
+  { nombre: 'Yaiza', coche: 'mencey', otro: 'guirre', destreza: .92, arrojo: .7 },
+  { nombre: 'Tino', coche: 'tabaiba', otro: 'malpais', destreza: .895, arrojo: .4 },
+  { nombre: 'Guaci', coche: 'cernicalo', otro: 'guirre', destreza: .87, arrojo: .3 },
 ];
 
+// Los rivales llevan coches distintos al del jugador siempre que se puede
+export const cochesDe = (modo, modelo) => MODOS[modo].rivales ? RIVALES.map(r => r.coche === modelo ? r.otro : r.coche) : [];
+
 export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = crearTrazada(t), piloto = null } = {}) {
-  const M = MODOS[modo], L = t.largo;
-  const inicio = M.salida ?? META;
+  const L = t.largo, M = { ...MODOS[modo], vueltas: MODOS[modo].vueltas ?? t.ficha.vueltas };
+  const inicio = M.baja ? t.ficha.bajada : META;
   const coches = [], pilotos = [];
   const total = M.rivales + 1;
   // El jugador sale penúltimo: hay a quién adelantar desde el primer metro.
   const puestoJugador = Math.max(0, total - 2);
-  let r = 0;
+  const otros = cochesDe(modo, modelo); let r = 0;
   for (let p = 0; p < total; p++) {
     const esJugador = p === puestoJugador, ficha = esJugador ? null : RIVALES[r++];
-    const c = crearCoche(esJugador ? modelo : ficha.coche, t, inicio - 9 - p * 8.5, total === 1 ? 0 : (p % 2 ? 3 : -3));
+    const c = crearCoche(esJugador ? modelo : otros[r - 1], t, inicio - 9 - p * 8.5, total === 1 ? 0 : (p % 2 ? 3 : -3));
     c.nombre = esJugador ? 'Tú' : ficha.nombre; c.esJugador = esJugador;
     c.vuelta = 0; c.progreso = 0; c.tiempoFin = 0; c.mejorVuelta = 0; c.inicioVuelta = 0; c.puesto = p + 1;
     c.sPrev = c.s; c.recorrido = inicio - 9 - p * 8.5 - META;
-    if (M.salida) c.recorrido -= L;
+    if (M.baja) c.recorrido -= L;
     coches.push(c);
     pilotos.push(esJugador ? piloto : crearPiloto(ficha.destreza, p % 2 ? .8 : -.8, ficha.arrojo));
   }

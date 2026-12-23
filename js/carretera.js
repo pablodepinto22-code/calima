@@ -1,11 +1,12 @@
 // Calzada, arcenes, taludes y relieve de la isla.
-import { BufferAttribute, BufferGeometry, Mesh, Vector2 } from './three.min.js';
+import { BufferAttribute, BufferGeometry, Mesh } from './three.min.js';
 import { material } from './materiales.js';
 import { ruido, suave } from './ruido.js';
 import { ZONAS } from './trazado.js';
 
-const HOJARASCA = [0, .05, 0, .9, .1, .2]; // agujas y hojas en los bordes, por zona
-export const PASOS_CEBRA = [330, 760, 905, 1130]; // metros desde la meta
+const HOJARASCA = [0, .05, 0, .9, .1, .2, 0]; // agujas y hojas en los bordes, por zona
+const BORDE = { pinar: 'vec3(.255,.195,.130)', niebla: 'vec3(.085,.075,.050)', malpais: 'vec3(.075,.052,.040)' }; // polvo de la cuneta
+export const FAROLAS = 32; // metros entre farolas
 export const zonaEn = (t, i) => ZONAS[t.zona[((i % t.n) + t.n) % t.n]];
 
 const punto = (t, i, d, h = 0) => {
@@ -15,28 +16,35 @@ const punto = (t, i, d, h = 0) => {
 export { punto };
 
 
-export function materialCalzada(T, { detalle = true } = {}) {
+export function materialCalzada(T, { detalle = true } = {}, t) {
+  const entre = (Math.round(FAROLAS / t.paso) * t.paso).toFixed(3);
   return material({ color: 0xffffff, roughness: 1, metalness: 0 }, {
-    clave: 'calzada' + detalle, luz: true,
+    clave: 'calzada' + detalle + t.ficha.nombre, luz: true,
     uniforms: { tA: { value: T.asfalto.c }, tAn: { value: T.asfalto.n }, tB: { value: T.asfalto2.c }, tBn: { value: T.asfalto2.n } },
     parches: {
-      vPars: 'attribute vec4 aRuta; attribute vec2 aDir; varying vec4 vRuta; varying vec2 vDir;', vFin: 'vRuta = aRuta; vDir = aDir;',
-      fPars: `varying vec4 vRuta; varying vec2 vDir; uniform sampler2D tA, tAn, tB, tBn, uRuido; float gRug, gPint; vec2 gNor;
+      vPars: 'attribute vec4 aRuta; attribute vec3 aDir; varying vec4 vRuta; varying vec3 vDir;', vFin: 'vRuta = aRuta; vDir = aDir;',
+      fPars: `varying vec4 vRuta; varying vec3 vDir; uniform sampler2D tA, tAn, tB, tBn, uRuido; float gRug, gPint, gAgua = 0.; vec2 gNor;
+        // Cada zona de la calzada toma un trozo distinto de la fotografía: así las grietas no se repiten
+        vec4 suelto(sampler2D s, vec2 u, vec2 a, vec2 b, float f){ vec2 dx = dFdx(u), dy = dFdy(u); return mix(textureGrad(s, u + a, dx, dy), textureGrad(s, u + b, dx, dy), f); }
         float linea(float x, float medio){ float a = fwidth(x) * .75; return 1. - smoothstep(medio - a, medio + a, abs(x)); }`,
       albedo: `
         vec2 q = vRuta.xy; float medio = vRuta.z * .5;
         vec4 r1 = texture2D(uRuido, q * .013), r2 = texture2D(uRuido, q * vec2(.09,.05) + .3);
         vec2 ua = q / 3.6, ub = vec2(q.y, -q.x) / 5.3 + .37;
         float mez = smoothstep(.38,.62, r1.r + (r2.g - .5) * .35);
-        vec3 ca = texture2D(tA, ua).rgb, cb = texture2D(tB, ub).rgb, na = texture2D(tAn, ua).rgb;
+        ${detalle ? `float ix = texture2D(uRuido, q * vec2(.031,.017) + .11).r * 9., i0 = floor(ix), fi = smoothstep(.30,.70, ix - i0); vec2 oa = fract(sin(vec2(3.1,7.7) * i0) * 43.7), ob = fract(sin(vec2(3.1,7.7) * (i0 + 1.)) * 43.7);
+        vec3 ca = suelto(tA, ua, oa, ob, fi).rgb, cb = texture2D(tB, ub + oa).rgb, na = suelto(tAn, ua, oa, ob, fi).rgb;` : 'vec2 oa = vec2(0.); vec3 ca = texture2D(tA, ua).rgb, cb = texture2D(tB, ub).rgb, na = texture2D(tAn, ua).rgb;'}
         vec3 alb = mix(ca, cb * vec3(.92,.95,1.), mez * .75);
-        vec2 nb = texture2D(tBn, ub).xy;
+        vec2 nb = texture2D(tBn, ub + oa).xy;
         gNor = mix(na.xy * 2. - 1., vec2(-(nb.y * 2. - 1.), nb.x * 2. - 1.), mez * .75); gRug = mix(na.z, .86, .45);
         alb *= .80 + .42 * r1.g;
         // Rodadas: el paso de los coches pule y oscurece dos bandas por carril
         float carril = abs(abs(q.x) - medio * .47), rod = smoothstep(.62, .10, abs(carril - .82)) * (.6 + .4 * r2.r);
         alb *= 1. - .24 * rod; gRug -= .16 * rod;
         alb *= 1. - .20 * smoothstep(.9, 0., carril) * smoothstep(.3,.7, r1.b); // goteo de aceite en el centro
+        // Goma de los neumáticos: se acumula hacia el interior de las curvas
+        float cur = smoothstep(.35, 1.3, abs(vDir.z)), li = q.x - sign(vDir.z) * medio * .30, gom = cur * smoothstep(medio * .55, 0., abs(li)) * (.35 + .65 * smoothstep(.38,.62, texture2D(uRuido, vec2(q.x * .55, q.y * .004)).g));
+        alb *= 1. - .42 * gom; gRug -= .12 * gom;
         // Reparaciones rectangulares y juntas selladas con brea
         vec2 cel = floor(q * vec2(.25,.045) + vec2(0., .5)); float az = texture2D(uRuido, cel * .137 + .05).r, par = step(.66, az);
         vec2 fr = fract(q * vec2(.25,.045) + vec2(0., .5)); float bor = par * (1. - smoothstep(0., .02, min(min(fr.x, 1. - fr.x), min(fr.y, 1. - fr.y) * 5.5)));
@@ -45,26 +53,39 @@ export function materialCalzada(T, { detalle = true } = {}) {
         brea = max(brea, bor * .8); alb = mix(alb, vec3(.030), brea * .6); gRug = mix(gRug, .42, brea); gNor *= 1. - brea * .7;
         // Bordes: polvo de calima y agujas de pino
         float borde = smoothstep(medio - 1.5, medio + .45, abs(q.x) + (r2.g - .5) * 1.3);
-        alb = mix(alb, vec3(.255,.195,.130), borde * .55); alb = mix(alb, vec3(.16,.085,.040) * (.6 + r2.r), borde * vRuta.w * smoothstep(.35,.7, r2.b) * .9);
+        alb = mix(alb, ${BORDE[t.ficha.paisaje]}, borde * .55); alb = mix(alb, vec3(.16,.085,.040) * (.6 + r2.r), borde * vRuta.w * smoothstep(.35,.7, r2.b) * .9);
         // Pintura gastada, con grosor propio
         float gasto = smoothstep(.16,.46, dot(ca, vec3(3.2)) * .55 + r2.g * .42);
         float bl = linea(abs(q.x) - (medio - .62), .075), ej = linea(q.x, .065) * step(abs(fract(q.y / 12.) - .5) * 2., .42);
         float meta = (abs(q.y - 60.) < 1.6 && abs(q.x) < medio - .8) ? step(.5, fract((floor(q.x / .8) + floor((q.y - 60.) / .8)) * .5)) : 0.;
-        float ceb = 0.; ${PASOS_CEBRA.map(s => `ceb = max(ceb, step(abs(q.y - ${s}.), 2.) * step(abs(q.x), medio - 1.));`).join(' ')} ceb *= step(.5, fract(q.x / 1.1 + .25));
+        float ceb = 0.; ${t.ficha.cebras.map(s => `ceb = max(ceb, step(abs(q.y - ${s}.), 2.) * step(abs(q.x), medio - 1.));`).join(' ')} ceb *= step(.5, fract(q.x / 1.1 + .25));
         gPint = max(max(bl, ej), ceb) * gasto; gPint = max(gPint, meta * .92 * mix(gasto, 1., .5)) * (1. - brea);
         alb = mix(alb, vec3(.70,.69,.65) * (.86 + .28 * r2.g) * (1. - .18 * rod), gPint * .93); gRug = mix(gRug, .55, gPint * .7); gNor *= 1. - .4 * gPint;
+        // Mojado: asfalto oscuro, con charcos en las rodadas y en los hoyos
+        if (uMojado > .01) { gAgua = uMojado * smoothstep(.44,.66, r1.r * .62 + r2.r * .30 + rod * .20 - gPint * .04); alb *= 1. - .42 * uMojado * (.55 + .45 * gAgua); gRug = mix(gRug, .34, uMojado * .72); gRug = mix(gRug, .045, gAgua); gNor *= 1. - .94 * gAgua; }
         diffuseColor.rgb = alb;`,
-      rugosidad: 'roughnessFactor = clamp(gRug, .2, 1.);',
+      rugosidad: 'roughnessFactor = clamp(gRug, .045, 1.);',
+      // Brillo alargado de las farolas sobre el suelo
+      emision: `if (uFarolas > .01) { vec3 V = -normalize(vCalima), F = normalize(vec3(vDir.x, 0., vDir.y)), D = vec3(-F.z, 0., F.x), v = vec3(dot(V, D), V.y, dot(V, F)), n = normalize(vec3(gNor.x * .35, 1., gNor.y * .35)); float k0 = floor(vRuta.y / ${entre}), g = mix(26., 420., 1. - smoothstep(.05, .75, gRug)), s = 0.;
+        for (int i = -1; i < 4; i++) { float k = k0 + float(i) * sign(v.z + 1e-4) * -1.; vec3 l = vec3((mod(k, 2.) * 2. - 1.) * (vRuta.z * .5 - 1.5) - vRuta.x, 8.9, k * ${entre} - vRuta.y); float d = length(l); s += pow(max(dot(n, normalize(l / d + v)), 0.), g) * g / (d * d + 60.); }
+        float re = .05 + .95 * pow(1. - max(V.y, 0.), 5.); totalEmissiveRadiance += vec3(1.,.66,.34) * s * re * 5.5 * clamp(dot(vLuz, vec3(4.)), 0., 1.) * uFarolas; }`,
       normal: detalle ? `{ vec3 F = normalize(vec3(vDir.x, 0., vDir.y)), D = vec3(-F.z, 0., F.x); normal = normalize(normal + (viewMatrix * vec4((D * gNor.x + F * gNor.y) * .85, 0.)).xyz); }` : '',
     },
   });
 }
 
 // Mezcla de cuatro suelos con pesos por vértice: hierba, monte, roca (proyectada también en vertical) y grava.
-export function materialSuelo(T, { detalle = true } = {}) {
+// Tono de cada suelo y cuánta hierba seca aparece, por paisaje
+const TINTES = {
+  pinar: { h: '1.02,1.06,.88', b: '1.02,.98,.84', r: '1.05,.92,.84', g: '.78,.67,.55', seca: '1.22,1.06,.74' },
+  niebla: { h: '.95,1.18,.72', b: '.66,.70,.48', r: '1.,1.05,.92', g: '.85,.85,.75', seca: '.80,1.05,.62' },
+  malpais: { h: '.92,.76,.66', b: '.95,.84,.80', r: '1.05,.88,.82', g: '.60,.49,.42', seca: '1.30,.70,.50' },
+};
+export function materialSuelo(T, { detalle = true } = {}, t) {
+  const C = TINTES[t.ficha.paisaje];
   const u = {}; for (const [k, n] of [['H', 'hierba'], ['B', 'bosque'], ['R', 'roca'], ['G', 'grava']]) { u['t' + k] = { value: T[n].c }; u['t' + k + 'n'] = { value: T[n].n }; }
   return material({ color: 0xffffff, vertexColors: true, roughness: .95, metalness: 0 }, {
-    clave: 'suelo' + detalle, luz: true, uniforms: u,
+    clave: 'suelo' + detalle + t.ficha.paisaje, luz: true, uniforms: u,
     parches: {
       vPars: 'attribute vec4 aPeso; varying vec4 vPeso; varying vec3 vMundo; varying vec3 vNorM;', vFin: 'vMundo = position; vNorM = normal; vPeso = aPeso;',
       fPars: `varying vec4 vPeso; varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tH, tHn, tB, tBn, tR, tRn, tG, tGn, uRuido; vec3 gN; float gRug;`,
@@ -81,11 +102,11 @@ export function materialSuelo(T, { detalle = true } = {}) {
         // Mezcla por altura aparente: la hierba asoma entre las piedras
         vec4 al = vec4(dot(h, vec3(1.4)), dot(b, vec3(1.3)), dot(r, vec3(2.2)), dot(g, vec3(.9))) * .55 + w * 1.6; al *= step(vec4(.015), w);
         float mx = max(max(al.x, al.y), max(al.z, al.w)) - .32; w = max(al - mx, 0.); w /= w.x + w.y + w.z + w.w + 1e-4;
-        vec3 seca = mix(vec3(1.), vec3(1.30,1.08,.72), smoothstep(.42,.68, m1.r));
-        vec3 alb = h * seca * 1.05 * w.x + b * vec3(1.06,.97,.86) * w.y + r * vec3(1.05,.92,.84) * w.z + g * vec3(.78,.67,.55) * w.w;
-        alb *= .72 + .56 * m1.g; diffuseColor.rgb *= alb;
+        vec3 seca = mix(vec3(1.), vec3(${C.seca}), smoothstep(.42,.68, m1.r));
+        vec3 alb = h * seca * vec3(${C.h}) * w.x + b * mix(vec3(1.), seca, .5) * vec3(${C.b}) * w.y + r * vec3(${C.r}) * w.z + g * vec3(${C.g}) * w.w;
+        alb *= .72 + .56 * m1.g; alb *= 1. - .30 * uMojado; diffuseColor.rgb *= alb;
         ${detalle ? `vec3 nh = texture2D(tHn, uh).rgb * w.x + texture2D(tBn, uv2).rgb * w.y + texture2D(tRn, ur).rgb * w.z + texture2D(tGn, ug).rgb * w.w; gRug = mix(nh.z, .95, .5); vec2 d = (nh.xy * 2. - 1.) * (1.1 - .6 * lej);
-        gN = an.y > max(an.x, an.z) * 1.1 ? vec3(d.x, 0., -d.y) : an.x > an.z ? vec3(0., d.y, d.x) : vec3(d.x, d.y, 0.);` : 'gRug = .95; gN = vec3(0.);'}`,
+        gN = an.y > max(an.x, an.z) * 1.1 ? vec3(d.x, 0., -d.y) : an.x > an.z ? vec3(0., d.y, d.x) : vec3(d.x, d.y, 0.);` : 'gRug = .95; gN = vec3(0.);'} gRug = mix(gRug, .5, uMojado * .45);`,
       rugosidad: 'roughnessFactor = gRug;',
       normal: detalle ? 'normal = normalize(normal + (viewMatrix * vec4(gN, 0.)).xyz);' : '',
     },
@@ -96,18 +117,18 @@ export function crearCalzada(t, sol, luces, mat) {
   const mallas = [], TROZO = 98, COLS = 9;
   for (let a = 0; a < t.n; a += TROZO) {
     const filas = Math.min(TROZO, t.n - a) + 1, nv = filas * COLS;
-    const p = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), ruta = new Float32Array(nv * 4), dir = new Float32Array(nv * 2), idx = [];
+    const p = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), ruta = new Float32Array(nv * 4), dir = new Float32Array(nv * 3), idx = [];
     for (let f = 0; f < filas; f++) for (let c = 0; c < COLS; c++) {
       const i = (a + f) % t.n, k = f * COLS + c, tot = t.ancho[i] / 2 + .7, d = (c / (COLS - 1) * 2 - 1) * tot;
       p.set(punto(t, i, d), k * 3);
       const pe = Math.tan(t.peralte[i]), pd = t.pend[i], nx = -pd * t.tx[i] - pe * t.tz[i], nz = -pd * t.tz[i] + pe * t.tx[i], l = Math.hypot(nx, 1, nz);
-      nor.set([nx / l, 1 / l, nz / l], k * 3); dir.set([t.tx[i], t.tz[i]], k * 2);
+      nor.set([nx / l, 1 / l, nz / l], k * 3); dir.set([t.tx[i], t.tz[i], t.curva[i] * 100], k * 3);
       let ho = 0; for (let j = -20; j <= 20; j += 10) ho += HOJARASCA[t.zona[(i + j + t.n) % t.n]] / 5;
       ruta.set([d, (a + f) * t.paso, t.ancho[i], ho], k * 4);
       if (f && c) idx.push(k - COLS - 1, k - 1, k, k - COLS - 1, k, k - COLS);
     }
     const g = new BufferGeometry();
-    g.setAttribute('position', new BufferAttribute(p, 3)); g.setAttribute('normal', new BufferAttribute(nor, 3)); g.setAttribute('aRuta', new BufferAttribute(ruta, 4)); g.setAttribute('aDir', new BufferAttribute(dir, 2));
+    g.setAttribute('position', new BufferAttribute(p, 3)); g.setAttribute('normal', new BufferAttribute(nor, 3)); g.setAttribute('aRuta', new BufferAttribute(ruta, 4)); g.setAttribute('aDir', new BufferAttribute(dir, 3));
     g.setAttribute('aSol', new BufferAttribute(sol.hornear(p, nor), 4, true)); g.setAttribute('aLuz', new BufferAttribute(luces.hornear(p, nor), 3, true));
     g.setIndex(orientar(idx, p)); g.computeBoundingSphere();
     const m = new Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; mallas.push(m);
@@ -127,9 +148,10 @@ export function orientar(idx, p) {
 
 // Pesos de hierba, monte, roca y grava, y tinte general, según la zona y la pendiente
 const pesos = (zona, info, x, z, h, pe, e, w, c) => {
-  const n = ruido(x / 34, z / 34), m = ruido(x / 9 + 9, z / 9), monte = info.roca > .25 || zona === 'montana' || zona === 'tunel';
+  const n = ruido(x / 34, z / 34), m = ruido(x / 9 + 9, z / 9), lava = zona === 'lava', monte = lava || info.roca > .25 || zona === 'montana' || zona === 'tunel';
   const roca = Math.min(1, suave(.42, .85, pe) + (monte ? suave(.70, .82, n) * .7 : 0)), playa = suave(3.2, 1.2, h), arcen = suave(2.3, .5, e + (m - .5) * 1.4);
-  if (monte) { w[0] = .22 + .4 * m; w[1] = .95 + .3 * n; w[3] = .02; }
+  if (lava) { w[0] = .75 * suave(.52, .74, n); w[1] = 1.05 - .5 * suave(.55, .75, n); w[3] = .25 * suave(.6, .8, m); }
+  else if (monte) { w[0] = .22 + .4 * m; w[1] = .95 + .3 * n; w[3] = .02; }
   else if (zona === 'costa') { w[0] = .55 * (.4 + n); w[1] = .15; w[3] = .30 + .35 * m; }
   else { w[0] = .8 + .3 * m; w[1] = .1; w[3] = .06; }
   w[2] = roca * 1.3; for (const k of [0, 1]) w[k] *= (1 - roca) * (1 - playa * .95) * (1 - arcen * .75); w[3] = Math.max(w[3] * (1 - roca), playa, arcen * .9);
@@ -150,7 +172,7 @@ export function prepararSuelo(t, relieve) {
     }
     TAL[lado] = { P, W, C };
   }
-  const X0 = -1420, X1 = 1300, Z0 = -1420, Z1 = 460, P = 11, nx = Math.round((X1 - X0) / P), nz = Math.round((Z1 - Z0) / P), N = (nx + 1) * (nz + 1);
+  const { X0, X1, Z0, Z1 } = relieve.caja, P = 11, nx = Math.round((X1 - X0) / P), nz = Math.round((Z1 - Z0) / P), N = (nx + 1) * (nz + 1);
   const H = new Float32Array(N), HV = new Float32Array(N), zonas = [], ES = new Float32Array(N), hueco = new Uint8Array(N), RO = new Float32Array(N);
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const x = X0 + i * P, z = Z0 + j * P, k = j * (nx + 1) + i, h = relieve.altura(x, z, info), zona = info.zona;
@@ -197,9 +219,8 @@ export function prepararSuelo(t, relieve) {
     }
     return mallas;
   }
-  return { altura, construir };
+  return { altura, construir, caja: relieve.caja };
 }
-void Vector2;
 
 // Extruye un perfil [[separación, altura], ...] a lo largo del borde, entre los índices a y b.
 export function extruir(malla, t, a, b, lado, perfil, col, { paso = 3, emi = null, base = 0 } = {}) {

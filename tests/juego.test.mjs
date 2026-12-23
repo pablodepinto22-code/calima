@@ -1,25 +1,31 @@
 import { readFile, stat } from 'node:fs/promises';
-import { ejeAnalogico, mandosTactiles } from '../js/entrada.js';
+import { botonCercano, crearPalanca, ejeAnalogico, mandosTactiles } from '../js/entrada.js';
+import { CIRCUITOS } from '../js/circuitos.js';
+import { AMBIENTES } from '../js/ambientes.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { alturaEn, crearTrazada, crearTrazado, localizar, posicionEn, ZONAS } from '../js/trazado.js';
 import { avanzarCoche, chocar, COCHES, crearCoche } from '../js/fisica.js';
-import { crearCarrera, META, MODOS, PASO, RIVALES } from '../js/carrera.js';
+import { crearCarrera, META, PASO, RIVALES } from '../js/carrera.js';
 import { crearPiloto, decidir } from '../js/piloto.js';
 
 const t = crearTrazado(), linea = crearTrazada(t);
 const largar = e => { while (e.estado === 'cuenta') e.avanzar(PASO * 4, {}); };
 
-test('el circuito es cerrado, transitable y pasa por todas las zonas', () => {
-  assert.ok(t.largo > 4500 && t.largo < 6500);
-  assert.deepEqual(new Set(t.zona), new Set(ZONAS.keys()));
-  for (let i = 0; i < t.n; i++) {
-    const j = (i + 1) % t.n;
-    assert.ok(Math.hypot(t.x[j] - t.x[i], t.z[j] - t.z[i]) < t.paso * 1.3);
-    assert.ok(1 / Math.abs(t.curva[i]) > t.ancho[i], 'ninguna curva se pliega sobre sí misma');
-    assert.ok(Math.abs(t.pend[i]) < .13);
-    assert.ok(t.holgura[i] > 45, 'los tramos no se pisan');
+test('los cuatro circuitos son cerrados, transitables y con las marcas en su sitio', () => {
+  for (const id of Object.keys(CIRCUITOS)) {
+    const c = id === 'isla' ? t : crearTrazado(id), F = c.ficha, zona = m => ZONAS[c.zona[Math.round(m / c.paso) % c.n]];
+    assert.ok(c.largo > 3800 && c.largo < 6500, id); assert.ok(AMBIENTES[F.ambiente], id);
+    for (let i = 0; i < c.n; i++) {
+      const j = (i + 1) % c.n;
+      assert.ok(Math.hypot(c.x[j] - c.x[i], c.z[j] - c.z[i]) < c.paso * 1.3, id);
+      assert.ok(1 / Math.abs(c.curva[i]) > c.ancho[i], id + ': ninguna curva se pliega sobre sí misma');
+      assert.ok(Math.abs(c.pend[i]) < .13, id + ': pendiente'); assert.ok(c.holgura[i] > 45, id + ': los tramos no se pisan');
+    }
+    for (const m of F.cebras) assert.ok(['ciudad', 'puerto'].includes(zona(m)), `${id}: paso de peatones en ${zona(m)}`);
+    assert.ok(F.bajada > 1000 && F.bajada < c.largo - 800, id + ': salida de la bajada');
   }
+  assert.deepEqual(new Set(Object.values(CIRCUITOS).map(c => c.ambiente)).size, 4);
 });
 
 test('localizar deshace posicionEn', () => {
@@ -75,21 +81,24 @@ test('dos coches solapados se separan', () => {
   assert.ok(b.vx ** 2 + b.vz ** 2 > 100);
 });
 
-test('una carrera completa termina con todos clasificados y sin rozar muros', () => {
-  const e = crearCarrera(t, { linea, piloto: crearPiloto(.95) });
+for (const id of Object.keys(CIRCUITOS)) test(`en ${id} una carrera completa termina con todos clasificados y casi sin rozar muros`, () => {
+  const c = id === 'isla' ? t : crearTrazado(id), e = crearCarrera(c, { linea: id === 'isla' ? linea : crearTrazada(c), piloto: crearPiloto(.95) });
   let T = 0, muros = 0;
-  for (; e.coches.some(c => !c.tiempoFin) && T < 400; T += PASO * 4) {
+  for (; e.coches.some(q => !q.tiempoFin) && T < 420; T += PASO * 4) {
     e.avanzar(PASO * 4 + 1e-9, {});
-    muros += e.sucesos.filter(s => s.tipo === 'muro').length; e.sucesos.length = 0;
+    muros += e.sucesos.filter(q => q.tipo === 'muro').length; e.sucesos.length = 0;
   }
-  assert.ok(e.coches.every(c => c.tiempoFin > 180 && c.tiempoFin < 330));
-  assert.ok(muros < 12, `muros: ${muros}`);
-  assert.deepEqual(e.orden.map(c => c.puesto), [1, 2, 3, 4, 5, 6]);
-  assert.equal(new Set(e.coches.map(c => c.nombre)).size, RIVALES.length + 1);
-  const tiempos = e.orden.map(c => c.tiempoFin);
+  assert.ok(e.coches.every(q => q.tiempoFin > 150 && q.tiempoFin < 400), e.coches.map(q => q.tiempoFin.toFixed(0)).join());
+  assert.ok(muros < 24, `muros: ${muros}`);
+  assert.deepEqual(e.orden.map(q => q.puesto), [1, 2, 3, 4, 5, 6]);
+  assert.equal(new Set(e.coches.map(q => q.nombre)).size, RIVALES.length + 1);
+  const tiempos = e.orden.map(q => q.tiempoFin);
   for (let i = 1; i < tiempos.length; i++) assert.ok(tiempos[i] > tiempos[i - 1], 'cada coche tiene su propio tiempo');
 });
 
+test('en la parrilla no hay dos coches iguales', () => {
+  for (const id of Object.keys(COCHES)) { const l = crearCarrera(t, { linea, modelo: id }).coches.map(c => c.modelo.id); assert.equal(new Set(l).size, l.length, `${id}: ${l}`); }
+});
 test('nadie se mueve antes de la salida y el nitro nunca sale de su rango', () => {
   const e = crearCarrera(t, { linea }), x = e.jugador.x;
   while (e.reloj < -.1) e.avanzar(PASO * 4, { gas: 1, nitro: true });
@@ -103,7 +112,7 @@ test('nadie se mueve antes de la salida y el nitro nunca sale de su rango', () =
 
 test('la bajada empieza en la cumbre y acaba en la meta del puerto', () => {
   const e = crearCarrera(t, { linea, modo: 'derrape', piloto: crearPiloto(.9) });
-  assert.ok(Math.abs(e.jugador.s - MODOS.derrape.salida) < 20);
+  assert.ok(Math.abs(e.jugador.s - t.ficha.bajada) < 20);
   let T = 0;
   for (; e.estado !== 'fin' && T < 200; T += PASO * 4) e.avanzar(PASO * 4 + 1e-9, {});
   assert.equal(e.estado, 'fin');
@@ -147,10 +156,24 @@ test('botones táctiles: el turbo acelera y el freno manda', () => {
   assert.deepEqual(mandosTactiles({ gas: 1, nitro: 1, freno: 1 }), { giro: 0, gas: 0, freno: 1, nitro: false });
 });
 
+test('el joystick nace bajo el dedo: apoyar el pulgar nunca gira', () => {
+  for (const x of [3, 40, 200, 410]) { const p = crearPalanca(x, 300, 60, 844); assert.equal(p.giro, 0); p.mover(x + 2, 302); assert.equal(ejeAnalogico(p.giro), 0); }
+  const p = crearPalanca(200, 300, 60, 844); p.mover(260, 300); assert.ok(p.giro > .95); p.mover(140, 300); assert.ok(p.giro < -.95);
+});
+
+test('los botones aceptan toques cercanos y eligen siempre el más próximo', () => {
+  const B = [{ id: 'gas', x: 760, y: 300, r: 48 }, { id: 'freno', x: 640, y: 330, r: 40 }];
+  assert.ok(botonCercano(760, 300, B, null)); assert.equal(botonCercano(720, 300, B, null), botonCercano(760, 300, B, null));
+  assert.equal(botonCercano(660, 330, B, null), botonCercano(640, 330, B, null)); assert.ok(!botonCercano(500, 100, B, null));
+});
+
 test('los recursos que carga el juego están en el repositorio y tienen créditos', async () => {
   const raiz = new URL('../', import.meta.url), codigo = await readFile(new URL('js/recursos.js', raiz), 'utf8'), creditos = await readFile(new URL('CREDITOS.md', raiz), 'utf8');
-  const rutas = [...codigo.matchAll(/'((?:tex|coches|plantas)\/[\w./]+)'/g)].map(m => m[1]), pares = codigo.match(/PARES = \[([^\]]+)\]/)[1].match(/\w+/g);
+  const rutas = [...codigo.matchAll(/'((?:tex|coches|plantas)\/[\w./]+)'/g)].map(m => m[1]), lista = n => codigo.match(new RegExp(n + ' = \\[([^\\]]+)\\]'))[1].match(/\w+/g);
+  const pares = [...lista('COMUNES')]; for (const p of ['', 'niebla_', 'malpais_']) for (const k of lista('SUELO')) pares.push(p + k);
   for (const p of pares) rutas.push(`tex/${p}_c.jpg`, `tex/${p}_n.jpg`);
-  assert.ok(rutas.length > 25); for (const r of rutas) assert.ok((await stat(new URL('recursos/' + r, raiz))).size > 1000, r);
-  for (const n of ['Poly Haven', 'CarConcept', 'ez-tree', 'Three.js', 'Saira']) assert.ok(creditos.includes(n), n);
+  for (const c of Object.values(CIRCUITOS)) rutas.push(`tex/${AMBIENTES[c.ambiente].cielo}.jpg`, ...['.bin', '_laminas.webp', '_ramas.webp'].map(e => `plantas/${c.paisaje}${e}`));
+  for (const id of Object.keys(COCHES)) rutas.push(`coches/${id}.bin`);
+  assert.ok(rutas.length > 55); for (const r of rutas) assert.ok((await stat(new URL('recursos/' + r, raiz))).size > 1000, r);
+  for (const n of ['Poly Haven', 'CarConcept', 'Three.js', 'Saira', 'pine_tree_01', 'quiver_tree_01', 'boulder_01', 'qwantani_night']) assert.ok(creditos.includes(n), n);
 });

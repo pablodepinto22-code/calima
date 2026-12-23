@@ -3,7 +3,7 @@ import { BufferAttribute, BufferGeometry, DataTexture, DoubleSide, LinearFilter,
 import { GLSL_CIELO, GLSL_FOTO, material, uniformes } from './materiales.js';
 import { Malla } from './malla.js';
 import { azar, cresta, fbm, suave } from './ruido.js';
-import { extruir, punto, zonaEn } from './carretera.js';
+import { extruir, FAROLAS, punto, zonaEn } from './carretera.js';
 import { ROTULOS, texturaRotulos, texturaVallas, VALLAS } from './texturas.js';
 
 const por = (c, k) => [c[0] * k, c[1] * k, c[2] * k, c[3] || 0];
@@ -11,7 +11,7 @@ const HORMIGON = [.40, .385, .355], ACERO = [.50, .51, .52, .85], OSCURO = [.055
 const CAPAS = ['gen', 'fac', 'tej', 'ace', 'rot', 'val', 'hoja', 'tro'];
 
 export function crearEntorno(t, suelo, relieve, luces, sol) {
-  const NS = 22, r = azar(77), mallas = [];
+  const NS = 22, r = azar(77), mallas = [], F = t.ficha, noche = uniformes.uFarolas.value, blanco = F.paisaje === 'malpais', lamparas = [];
   const sectores = Array.from({ length: NS }, () => Object.fromEntries(CAPAS.map(k => [k, new Malla()])));
   const sec = i => sectores[Math.floor((((i % t.n) + t.n) % t.n) / t.n * NS)];
   const cada = (metros, fn) => { const p = Math.round(metros / t.paso); for (let i = 0, k = 0; i < t.n - p * .5; i += p, k++) fn(i, k); };
@@ -29,8 +29,9 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
     const pie = punto(t, i, lado * (w + 1.5), -.3), cima = [pie[0], pie[1] + alto, pie[2]], ext = punto(t, i, lado * (w + 1.5 - brazo), 0); ext[1] = cima[1] + .55;
     m.tubo(pie, [pie[0], pie[1] + 1.2, pie[2]], .16, .15, 8, G); m.tubo(pie, cima, .11, .075, 8, G); m.tubo(cima, ext, .06, .045, 6, G);
     m.caja(ext[0], ext[1] - .1, ext[2], .8, .13, .34, a, G, { base: true });
+    if (noche) { m.caja(ext[0], ext[1] - .15, ext[2], .62, .05, .28, a, [0, 0, 0], { emi: [15 * noche, 10 * noche, 5.4 * noche], base: true }); luces.poner(ext[0], ext[1] - .2, ext[2], 620 * noche, 410 * noche, 220 * noche, { alcance: 46 }); lamparas.push([ext[0], ext[1] - .2, ext[2]]); }
   }
-  cada(32, (i, k) => {
+  cada(FAROLAS, (i, k) => {
     const z = zonaEn(t, i), lado = k % 2 ? 1 : -1;
     if (z === 'puerto' || z === 'ciudad') farola(i, lado); else if (z === 'puente') farola(i, lado, { alto: 9.5 }); else if (z === 'costa' && k % 3 === 0) farola(i, -1);
   });
@@ -60,6 +61,8 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
     } else if (z === 'puente') {
       extruir(m, t, q, f, lado, [[.02, 0], [.04, .7], [.36, .7], [.4, -1.3]], HORMIGON);
       for (const h of [.98, 1.26]) extruir(m, t, q, f, lado, [[.14, h], [.12, h + .05], [.2, h + .09], [.26, h + .02], [.14, h]], ACERO);
+    } else if (z === 'lava') { // muro seco de piedra volcánica con mojones encalados
+      extruir(m, t, q, f, lado, [[.12, -.35], [.16, .50], [.30, .58], [.52, .52], [.62, -.35]], i => por([.085, .074, .070], .8 + .5 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * .53))), { paso: 1 });
     } else if (z !== 'tunel') {
       extruir(m, t, q, f, lado, [[.10, .42], [.02, .47], [.10, .56], [.10, .62], [.02, .71], [.10, .78]], ACERO);
       extruir(m, t, q, f, lado, [[.13, .78], [.05, .71], [.13, .62], [.13, .56], [.05, .47], [.13, .42]], por(ACERO, .7));
@@ -70,6 +73,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
     for (const lado of [-1, 1]) {
       const w = t.ancho[i] / 2, m = sec(i).gen;
       if (z === 'montana' || z === 'costa') m.caja(...punto(t, i, lado * (w + .2), -.4), .11, 1.14, .13, rumbo(i), por(ACERO, .7));
+      if (z === 'lava') m.caja(...punto(t, i, lado * (w + .34), .3), .42, .52, .62, rumbo(i) + Math.sin(i) * .1, [.74, .72, .67]);
       if (z === 'puente') m.caja(...punto(t, i, lado * (w + .2), .7), .08, .62, .1, rumbo(i), ACERO);
       if (k % 3 === 0 && z !== 'tunel') m.caja(...punto(t, i, lado * (w + .05), z === 'puerto' || z === 'ciudad' ? .7 : .58), .05, .09, .14, rumbo(i), lado < 0 ? [.75, .30, .02] : [.8, .8, .78]);
     }
@@ -86,7 +90,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
   });
 
   // --- Pueblo y puerto ---------------------------------------------------
-  const PINTURA = [[.80, .74, .62], [.74, .42, .24], [.80, .60, .27], [.42, .56, .60], [.74, .46, .38], [.82, .80, .75], [.55, .62, .48], [.68, .28, .18], [.85, .78, .66]];
+  const PINTURA = blanco ? [[.80, .79, .76], [.84, .82, .78], [.78, .76, .71], [.82, .78, .70]] : [[.80, .74, .62], [.74, .42, .24], [.80, .60, .27], [.42, .56, .60], [.74, .46, .38], [.82, .80, .75], [.55, .62, .48], [.68, .28, .18], [.85, .78, .66]];
   const VANO = 3.3, PLANTA = 3.2, MODULOS = [[0, 1, 2, 3, 4, 5, 6, 7], [0, 1, 2, 3, 4, 5, 7], [0, 1, 2, 3, 4, 5, 6, 7], [1, 2, 3, 4, 5, 6, 7]];
   function edificio(i, x, z, giro, nx, nz, plantas, est, { tienda = false, base: b0 = null } = {}) {
     const S = sec(i), sx = nx * VANO, sz = nz * VANO, col = est === 2 ? [.62, .63, .62] : PINTURA[Math.floor(r() * PINTURA.length)], y = (b0 ?? suelo.altura(x, z)) - .1, co = Math.cos(giro), se = Math.sin(giro);
@@ -101,7 +105,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
           const mod = pal[(c * 7 + cara * 3) % pal.length];
           for (let p = n0; p < n1; p++) {
             const h0 = yb + (p - n0) * PLANTA, baj = p === 0 && tienda && (cara === 0 || cara === 1), fila = baj ? 3 : est, k = baj ? MODULOS[3][(c * 5 + i + cara) % 7] : mod, e = .004;
-            S.fac.cara(P(u + du * c * VANO, h0, v + dv * c * VANO), P(u + du * (c + 1) * VANO, h0, v + dv * (c + 1) * VANO), P(u + du * (c + 1) * VANO, h0 + PLANTA, v + dv * (c + 1) * VANO), P(u + du * c * VANO, h0 + PLANTA, v + dv * c * VANO), col, { uv: [k / 8 + e, 1 - (fila + 1) / 4 + e, (k + 1) / 8 - e, 1 - fila / 4 - e], pie: p === 0 ? .6 : 1 });
+            S.fac.cara(P(u + du * c * VANO, h0, v + dv * c * VANO), P(u + du * (c + 1) * VANO, h0, v + dv * (c + 1) * VANO), P(u + du * (c + 1) * VANO, h0 + PLANTA, v + dv * (c + 1) * VANO), P(u + du * c * VANO, h0 + PLANTA, v + dv * c * VANO), [col[0], col[1], col[2], r()], { uv: [k / 8 + e, 1 - (fila + 1) / 4 + e, (k + 1) / 8 - e, 1 - fila / 4 - e], pie: p === 0 ? .6 : 1 });
           }
         }
       });
@@ -137,29 +141,30 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
   };
   cada(17, i => {
     const z = zonaEn(t, i); if (z !== 'puerto' && z !== 'ciudad') return;
-    const centro = z === 'puerto' && i * t.paso < 700, bajos = () => [0, 0, 1][Math.floor(r() * 3)];
+    const s = i * t.paso, centro = F.centro ? s >= F.centro[0] && s < F.centro[1] : z === 'puerto' && s < 700, bajos = () => blanco ? 0 : [0, 0, 1][Math.floor(r() * 3)];
+    if (blanco) { for (const l of [-1, 1]) { if (r() < .7) enFila(i, l, 14 + r() * 3, 1 + Math.floor(r() * 2), 0); if (r() < .4) enFila(i, l, 38 + r() * 20, 1 + Math.floor(r() * 2), 0); } return; }
     enFila(i, -1, 14 + r() * 2.5, 2 + Math.floor(r() * (centro ? 4 : 3)), bajos()); enFila(i, -1, 40 + r() * 10, 3 + Math.floor(r() * (centro ? 6 : 4)), Math.floor(r() * 2));
     if (r() < .75) enFila(i, -1, 76 + r() * 26, 4 + Math.floor(r() * (centro ? 9 : 5)), r() < .35 ? 2 : 1);
     if (z === 'ciudad') { enFila(i, 1, 14 + r() * 2.5, 2 + Math.floor(r() * 3), bajos()); if (r() < .7) enFila(i, 1, 42 + r() * 14, 2 + Math.floor(r() * 4), Math.floor(r() * 2)); }
   });
-  for (let k = 0; k < 170; k++) { // caserío disperso en las laderas
+  for (let k = 0; k < (F.caserio ?? 170); k++) { // caserío disperso en las laderas
     const i = Math.floor(r() * t.n), z = zonaEn(t, i); if (z === 'puerto' || z === 'ciudad') continue;
     const P = punto(t, i, -(50 + r() * 250)), h = suelo.altura(P[0], P[2]); if (h < 3 || !cabe(P[0], P[2], 9)) continue;
     edificio(i, P[0], P[2], r() * 6, 2 + Math.floor(r() * 2), 2 + Math.floor(r() * 2), 1 + Math.floor(r() * 2), 0, { base: h + .2 });
   }
-  for (const [s, lado] of [[1480, 1], [2480, -1], [3560, -1], [4300, -1]]) { // vallas
-    const i = Math.round(s / t.paso), P = punto(t, i, lado * (t.ancho[i] / 2 + 8)), y = Math.max(suelo.altura(P[0], P[2]), t.y[i] - 1), g = rumbo(i) + Math.PI + lado * .28, q = s % VALLAS, S = sec(i), c = Math.cos(g), e = Math.sin(g), en = (u, v, w) => [P[0] + c * u + e * w, y + v, P[2] - e * u + c * w];
+  for (const [s, lado] of F.vallas) { // vallas
+    const i = Math.round(s / t.paso), P = punto(t, i, lado * (t.ancho[i] / 2 + 8)), y = Math.max(suelo.altura(P[0], P[2]), t.y[i] - 1), g = rumbo(i) + Math.PI + lado * .28, q = (s / 10 | 0) % VALLAS, S = sec(i), c = Math.cos(g), e = Math.sin(g), en = (u, v, w) => [P[0] + c * u + e * w, y + v, P[2] - e * u + c * w];
     for (const u of [-3.4, 0, 3.4]) S.gen.tubo([...en(u, -3, -.2)], en(u, 5.6, -.2), .12, .12, 6, ACERO); S.gen.caja(P[0], y + 2.6, P[2], 10.3, 2.75, .16, g, por(ACERO, .6), { base: true });
-    S.val.cara(en(-5.05, 2.7, .1), en(5.05, 2.7, .1), en(5.05, 5.25, .1), en(-5.05, 5.25, .1), [1, 1, 1], { uv: [0, 1 - (q + 1) / VALLAS, 1, 1 - q / VALLAS] }); huella.push([P[0], P[2], 6]);
+    S.val.cara(en(-5.05, 2.7, .1), en(5.05, 2.7, .1), en(5.05, 5.25, .1), en(-5.05, 5.25, .1), [1, 1, 1], { emi: noche ? [.5 * noche, .5 * noche, .5 * noche] : null, uv: [0, 1 - (q + 1) / VALLAS, 1, 1 - q / VALLAS] }); huella.push([P[0], P[2], 6]);
   }
 
   // Muelle: contenedores, grúas y barcas
   const CONT = [[.50, .13, .07], [.07, .28, .36], [.60, .38, .07], [.45, .45, .45], [.12, .32, .20], [.45, .20, .28]];
-  for (let i = Math.round(330 / t.paso); i < 640 / t.paso; i += 8) {
+  if (F.muelle) for (let i = Math.round(F.muelle[0] / t.paso); i < F.muelle[1] / t.paso; i += 8) {
     const m = sec(i).gen, a = rumbo(i); m.caja(...punto(t, i, t.ancho[i] / 2 + 62, -5), 17, 4.4, 70, a, por(HORMIGON, .9));
     if (i % 24 === 0) for (let f = 0; f < 3; f++) for (let n = 0; n < 1 + Math.floor(r() * 4); n++) { const q = punto(t, i, t.ancho[i] / 2 + 58 + f * 3.2, -.6 + n * 2.6), c = CONT[Math.floor(r() * CONT.length)]; m.caja(...q, 2.44, 2.58, 12.2, a, c); for (let v = -5.7; v <= 5.7; v += .95) m.caja(q[0] + Math.sin(a) * v, q[1] + .12, q[2] + Math.cos(a) * v, 2.52, 2.3, .16, a, por(c, .8), { tapa: false }); }
   }
-  for (const s of [390, 500, 600]) {
+  for (const s of F.gruas || []) {
     const i = Math.round(s / t.paso), a = rumbo(i), m = sec(i).gen, C = [.66, .27, .07], P = (d, av, h) => { const q = punto(t, i + Math.round(av / t.paso), t.ancho[i] / 2 + d); q[1] = 3.4 + h; return q; };
     for (const d of [54, 72]) for (const v of [-9, 9]) m.tubo(P(d, v, 0), P(d, v * .8, 34), .75, .6, 4, C);
     for (const v of [-7, 7]) { m.tubo(P(54, v, 33), P(72, v, 33), .6, .6, 4, C); m.tubo(P(36, v * .5, 35), P(116, v * .5, 35), .7, .7, 4, C); m.tubo(P(62, 0, 52), P(110, v * .5, 35.5), .16, .16, 4, C); m.tubo(P(62, 0, 52), P(38, v * .5, 35.5), .16, .16, 4, C); }
@@ -171,7 +176,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
     for (let k = 0; k < N; k++) { const [a, b, e, g] = F[k], [a2, b2, e2, g2] = F[k + 1]; m.cara(b, b2, a2, a, col); m.cara(e2, e, g, g2, col); m.cara(a, a2, g2, g, [.62, .52, .38]); } m.cara(F[0][2], F[0][1], F[0][0], F[0][3], col);
     const q = P(0, 0, -L * .05); m.caja(q[0], L * .1, q[2], W * 1.1, L * .11, L * .3, giro, BLANCO); if (vela) m.tubo([q[0], L * .1, q[2]], [q[0], L * 1.15, q[2]], .07, .04, 5, [.7, .7, .7, .5]);
   };
-  for (const [a, b, z] of tramos) if (z === 'puerto') for (let i = a + 12; i < b - 8; i += 11) { const s = i * t.paso; if (s > 300 && s < 690) continue; if (r() < .8) barca(i, t.ancho[i] / 2 + 21 + r() * 16, rumbo(i) + (r() < .5 ? 1.57 : -1.57) + r() * .3, 6 + r() * 7, [BLANCO, BLANCO, [.10, .22, .34], CORAL, [.12, .35, .33]][Math.floor(r() * 5)], r() < .6); }
+  for (const [a, b, z] of tramos) if (z === 'puerto') for (let i = a + 12; i < b - 8; i += 11) { const s = i * t.paso; if (F.muelle && s > F.muelle[0] - 30 && s < F.muelle[1] + 50) continue; if (r() < .8) barca(i, t.ancho[i] / 2 + 21 + r() * 16, rumbo(i) + (r() < .5 ? 1.57 : -1.57) + r() * .3, 6 + r() * 7, [BLANCO, BLANCO, [.10, .22, .34], CORAL, [.12, .35, .33]][Math.floor(r() * 5)], r() < .6); }
 
   // Palmeras en el paseo y la costa
   function palmera(i, lado, sep) {
@@ -182,7 +187,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
       const capa = k < 11, a = k / (capa ? 11 : 6) * 6.283 + r() * .4, largo = (capa ? 3.1 : 2.5) + r() * .8, sube = capa ? .5 + r() * .6 : 1.5 + r() * .5, cae = capa ? 1.6 + r() * 1.7 : .7 + r() * .5, dx = Math.cos(a), dz = Math.sin(a), m = S.hoja; let prev = -1; const ti = .8 + r() * .35, col = [ti * 1.05, ti, ti * .85];
       for (let j = 0; j <= 5; j++) {
         const f = j / 5, R = largo * f, y = q[1] + sube * Math.sin(f * 2.2) * 1.1 - cae * f * f * 1.25, w = .72; m.oc = .5 + .5 * f;
-        const v = m.vertice(q[0] + dx * R - dz * w, y - .20, q[2] + dz * R + dx * w, -dz * .5, .8, dx * .5, .505 + f * .49, .495, col); m.vertice(q[0] + dx * R, y + .06, q[2] + dz * R, 0, 1, 0, .505 + f * .49, .25, col); m.vertice(q[0] + dx * R + dz * w, y - .20, q[2] + dz * R - dx * w, dz * .5, .8, -dx * .5, .505 + f * .49, .005, col);
+        const v = m.vertice(q[0] + dx * R - dz * w, y - .20, q[2] + dz * R + dx * w, -dz * .5, .8, dx * .5, .01 + f * .98, .99, col); m.vertice(q[0] + dx * R, y + .06, q[2] + dz * R, 0, 1, 0, .01 + f * .98, .5, col); m.vertice(q[0] + dx * R + dz * w, y - .20, q[2] + dz * R - dx * w, dz * .5, .8, -dx * .5, .01 + f * .98, .01, col);
         if (prev >= 0) for (const o of [0, 1]) m.k.push(prev + o, v + o, v + o + 1, prev + o, v + o + 1, prev + o + 1); prev = v;
       }
       m.oc = 1;
@@ -191,7 +196,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
   }
   cada(13, i => {
     const z = zonaEn(t, i);
-    if (z === 'puerto') palmera(i, 1, 4 + r() * 3); if (z === 'puerto' && r() < .4) palmera(i, -1, 4.5); if (z === 'costa' && r() < .5) palmera(i, r() < .5 ? 1 : -1, 5 + r() * 12); if (z === 'ciudad' && r() < .35) palmera(i, r() < .5 ? 1 : -1, 4.6);
+    if (z === 'puerto') palmera(i, 1, 4 + r() * 3); if (z === 'puerto' && r() < .4) palmera(i, -1, 4.5); if (z === 'costa' && r() < (blanco ? .22 : .5)) palmera(i, r() < .5 ? 1 : -1, 5 + r() * 12); if (z === 'ciudad' && r() < .35) palmera(i, r() < .5 ? 1 : -1, 4.6);
   });
 
   // Salinas en la costa
@@ -225,10 +230,10 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
   for (const [a, b, z] of tramos) if (z === 'puente') {
     const H = [.46, .44, .41];
     for (const lado of [-1, 1]) for (let q = a; q < b; q += 40) extruir(sec(q).gen, t, q, Math.min(b, q + 40), lado, [[.4, -1.2], [-1.6, -2.6], [-t.ancho[a] / 2, -2.8]], por(H, .8));
-    for (let i = a + 14; i < b - 8; i += 26) { const m = sec(i).gen, p = punto(t, i, 0); for (const d of [-4.6, 4.6]) { const q = punto(t, i, d); m.tubo([q[0], -16, q[2]], [q[0], p[1] - 2.4, q[2]], 1.5, 1.1, 12, H); } m.caja(p[0], p[1] - 3.9, p[2], 13, 1.5, 3, rumbo(i), H, { base: true }); }
+    for (let i = a + 14; i < b - 8; i += 26) { const m = sec(i).gen, p = punto(t, i, 0); for (const d of [-4.6, 4.6]) { const q = punto(t, i, d); m.tubo([q[0], Math.max(-16, suelo.altura(q[0], q[2]) - 4), q[2]], [q[0], p[1] - 2.4, q[2]], 1.5, 1.1, 12, H); } m.caja(p[0], p[1] - 3.9, p[2], 13, 1.5, 3, rumbo(i), H, { base: true }); }
     const c = Math.round((a + b) / 2), m = sec(c).gen, B = [.74, .71, .66];
     for (const lado of [-1, 1]) {
-      const pie = punto(t, c, lado * (t.ancho[c] / 2 + 2.2)), cima = punto(t, c, lado * 2.2); pie[1] = -16; const yc = t.y[c] + 48; cima[1] = yc;
+      const pie = punto(t, c, lado * (t.ancho[c] / 2 + 2.2)), cima = punto(t, c, lado * 2.2); pie[1] = Math.max(-16, suelo.altura(pie[0], pie[2]) - 4); const yc = t.y[c] + 48; cima[1] = yc;
       m.tubo(pie, [pie[0], t.y[c] + 4, pie[2]], 2, 1.5, 8, B); m.tubo([pie[0], t.y[c] + 4, pie[2]], cima, 1.5, .8, 8, B);
       for (let k = 1; k <= 8; k++) for (const s of [-1, 1]) m.tubo(punto(t, c + s * k * 9, lado * (t.ancho[c] / 2 + .45), .6), [cima[0], yc - 2 - (8 - k) * 2.6, cima[2]], .07, .07, 5, [.75, .75, .74]);
     }
@@ -239,14 +244,14 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
     const i = 30, m = sec(i).gen, w = t.ancho[i] / 2 + 1.2, a = rumbo(i); for (const l of [-1, 1]) m.caja(...punto(t, i, l * w, -.4), .7, 7.6, .7, a, OSCURO);
     m.caja(...punto(t, i, 0, 6), w * 2 + .7, 1.7, .9, a, CORAL, { base: true }); for (let k = 0; k < 24; k++) for (const h of [0, 1]) m.caja(...punto(t, i, (k - 11.5) * (w * 2 / 24), 6.05 + h * .28 + (k + h) % 2 * 0), w * 2 / 24, .26, .94, a, (k + h) % 2 ? [.8, .8, .78] : [.03, .03, .03]);
   }
-  { // Faro
-    const i = Math.round(5190 / t.paso), F = punto(t, i, 74), m = sec(i).gen; m.caja(F[0], -7, F[2], 26, 9.6, 26, .4, por(HORMIGON, .7));
+  if (F.faro) { // Faro
+    const i = Math.round(t.ficha.faro / t.paso), F = punto(t, i, 74), m = sec(i).gen; m.caja(F[0], -7, F[2], 26, 9.6, 26, .4, por(HORMIGON, .7));
     for (let k = 0; k < 6; k++) m.tubo([F[0], 2 + k * 5, F[2]], [F[0], 7 + k * 5, F[2]], 3.2 - k * .27, 3.2 - (k + 1) * .27, 18, k % 2 ? CORAL : [.80, .78, .74]);
-    m.tubo([F[0], 32, F[2]], [F[0], 32.8, F[2]], 2.6, 2.6, 18, OSCURO); m.tubo([F[0], 32.8, F[2]], [F[0], 35, F[2]], 1.1, 1.1, 12, [.2, .25, .27, .6]); m.tubo([F[0], 35, F[2]], [F[0], 36.6, F[2]], 1.7, .1, 12, CORAL);
+    m.tubo([F[0], 32, F[2]], [F[0], 32.8, F[2]], 2.6, 2.6, 18, OSCURO); m.tubo([F[0], 32.8, F[2]], [F[0], 35, F[2]], 1.1, 1.1, 12, [.2, .25, .27, .6], noche ? [22 * noche, 17 * noche, 10 * noche] : null); m.tubo([F[0], 35, F[2]], [F[0], 36.6, F[2]], 1.7, .1, 12, CORAL);
   }
 
   return {
-    cabe,
+    cabe, lamparas,
     construir(R) {
       const T = R.T, mundo = { vPars: 'varying vec3 vMundo; varying vec3 vNorM;', vFin: 'vMundo = position; vNorM = normal;' };
       const M = {
@@ -257,20 +262,36 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
             gDes = dt / .30; diffuseColor.rgb *= mix(clamp(mix(gDes, d2 / .30, .5), .35, 1.6), 1., gMet * .6); gDes = texture2D(tHn, ug).z;`,
           rugosidad: 'roughnessFactor = mix(clamp(gDes + .05, .45, .95), .30 + .25 * gDes, gMet);', metal: 'metalnessFactor = gMet;',
         } }),
-        fac: material({ vertexColors: true, roughness: .8, map: T.fachadas_c }, { clave: 'fac', uniforms: { tN: { value: T.fachadas_n }, tR: { value: T.revoco.c } }, parches: {
-          ...mundo, fPars: 'varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tN, tR, uRuido; vec3 gNf;',
+        // Fachadas: el alfa separa pared y carpintería; donde la textura es cristal se ve una habitación y el cielo reflejado
+        fac: material({ vertexColors: true, roughness: .8, map: T.fachadas_c }, { clave: 'fac', luz: true, uniforms: { tN: { value: T.fachadas_n }, tR: { value: T.revoco.c } }, parches: {
+          ...mundo, fPars: `varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tN, tR, uRuido; vec3 gNf; float gVid = 0.; ${GLSL_FOTO}`,
           albedo: `vec4 cf = texture2D(map, vMapUv); vec2 uw = vec2(abs(vNorM.x) > .7 ? vMundo.z : vMundo.x, vMundo.y); vec3 rv = texture2D(tR, uw / 3.1).rgb / .62; vec4 ma = texture2D(uRuido, uw * .031);
-            diffuseColor.rgb = mix(cf.rgb, vColor.rgb * mix(rv, vec3(1.), .25) * (.80 + .35 * ma.r) * (1. - .22 * smoothstep(.5,.75, texture2D(uRuido, uw * vec2(.11,.012)).g)), cf.a); gNf = texture2D(tN, vMapUv).rgb;`,
-          rugosidad: 'roughnessFactor = clamp(gNf.z, .06, 1.);', normal: '{ vec3 N = normalize(vNorM), Tt = normalize(cross(vec3(0.,1.,0.), N)); vec2 d = gNf.xy * 2. - 1.; normal = normalize((viewMatrix * vec4(Tt * d.x + vec3(0.,1.,0.) * d.y + N * max(.2, 1. - dot(d,d) * .5), 0.)).xyz); }',
+            float mugre = smoothstep(.45,.75, texture2D(uRuido, uw * vec2(.11,.012)).g); gNf = texture2D(tN, vMapUv).rgb; float luzV = fract(vSol.w * 7.31), azV = fract(vSol.w * 3.77);
+            diffuseColor.rgb = mix(cf.rgb, vColor.rgb * mix(rv, vec3(1.), .2) * (.80 + .35 * ma.r) * (1. - .30 * mugre) * (1. - .10 * smoothstep(.55,.7, ma.g)), cf.a);
+            vec3 Ng = normalize(vNorM), Tg = normalize(cross(vec3(0.,1.,0.), Ng)), Vg = normalize(vCalima);
+            float vid = (1. - cf.a) * (1. - smoothstep(.075,.12, gNf.z)) * step(dot(cf.rgb, vec3(.333)), .11), cor = (1. - cf.a) * (1. - smoothstep(.12,.16, gNf.z)) * (1. - step(dot(cf.rgb, vec3(.333)), .11));
+            float enc = step(1. - .52 * uNoche, luzV); vec3 calor = mix(vec3(1.,.62,.28), vec3(.85,.90,1.), step(.8, azV));
+            if (vid > .01) {
+              vec2 c0 = fract(vMapUv * vec2(8.,4.)); vec3 rd = vec3(dot(Vg, Tg) / 3.3, Vg.y / 3.2, max(-dot(Vg, Ng), .04) / 3.6), inv = 1. / (abs(rd) + 1e-4);
+              vec3 q3 = vec3((rd.x > 0. ? 1. - c0.x : c0.x), (rd.y > 0. ? 1. - c0.y : c0.y), 1.) * inv; float tm = min(q3.x, min(q3.y, q3.z)); vec3 h = vec3(c0, 0.) + rd * tm;
+              vec3 par = mix(vec3(.42,.36,.29), vec3(.30,.34,.36), azV), cuarto = tm == q3.y ? (rd.y > 0. ? vec3(.50) : vec3(.20,.12,.07)) : par * (tm == q3.x ? .75 : 1.);
+              if (tm == q3.z) cuarto = mix(cuarto, vec3(.12,.09,.07), step(h.y, .32 + .25 * fract(azV * 9.)) * step(abs(h.x - .3 - .4 * luzV), .24));
+              cuarto *= mix(.16 * exp(-h.z * 1.6), 1., 0.);
+              float rf = .045 + .955 * pow(1. - max(-dot(Vg, Ng), 0.), 5.); vec3 Rg = reflect(Vg, Ng + (Tg * (ma.b - .5) + vec3(0.,ma.a - .5,0.)) * .012);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.004), vid); vec3 amb = cieloDifuso(Ng) * 1.6;
+              totalEmissiveRadiance += vid * (cuarto * amb * (1. - enc) + cuarto * 6. * calor * enc * 1.35 + min(cieloFoto(normalize(vec3(Rg.x, abs(Rg.y) + .03, Rg.z)), 3.), vec3(3.)) * (rf + .07) * vSol.y); gVid = vid;
+            }
+            totalEmissiveRadiance += cor * enc * calor * cf.rgb * .9 * uNoche;`,
+          rugosidad: 'roughnessFactor = mix(clamp(gNf.z, .06, 1.), .9, gVid);', normal: '{ vec3 N = normalize(vNorM), Tt = normalize(cross(vec3(0.,1.,0.), N)); vec2 d = gNf.xy * 2. - 1.; normal = normalize((viewMatrix * vec4(Tt * d.x + vec3(0.,1.,0.) * d.y + N * max(.2, 1. - dot(d,d) * .5), 0.)).xyz); }',
         } }),
-        tej: material({ map: T.tejas.c, roughness: .85 }, { clave: 'tej', parches: { ...mundo, fPars: 'varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D uRuido;', albedo: 'diffuseColor.rgb *= vec3(1.05,.92,.84) * (.75 + .5 * texture2D(uRuido, vMundo.xz * .04).g);' } }),
-        ace: material({ roughness: .9 }, { clave: 'ace', uniforms: { tA: { value: T.acera.c }, tAn: { value: T.acera.n } }, parches: { vPars: 'varying vec2 vU2;', vFin: 'vU2 = uv;', fPars: 'varying vec2 vU2; uniform sampler2D tA, tAn, uRuido;', albedo: 'diffuseColor.rgb = texture2D(tA, vU2 / 2.6).rgb * (.8 + .4 * texture2D(uRuido, vU2 * .05).r) * (1. - .35 * smoothstep(1.2, .3, vU2.y));', rugosidad: 'roughnessFactor = texture2D(tAn, vU2 / 2.6).z;' } }),
-        rot: material({ map: texturaRotulos(), roughness: .6 }, { clave: 'rot' }), val: material({ map: texturaVallas(), roughness: .55 }, { clave: 'rot' }),
-        hoja: material({ map: T.hojas, alphaTest: .4, side: DoubleSide, vertexColors: true }, { tipo: 'lam', trasluz: .5, clave: 'palma', faros: false, parches: { vFin: 'transformed.xz += sin(uTiempo * 1.7 + position.x * .4 + position.z * .3) * .10 * (uv.x - .5) * 2.;', normal: 'normal = normalize(vNormal);' } }),
-        tro: material({ map: T.palma }, { tipo: 'lam', clave: 'tro', faros: false }),
+        tej: material({ map: T.tejas.c, roughness: .85 }, { clave: 'tej', luz: true, parches: { ...mundo, fPars: 'varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D uRuido;', albedo: 'diffuseColor.rgb *= vec3(1.05,.92,.84) * (.75 + .5 * texture2D(uRuido, vMundo.xz * .04).g);' } }),
+        ace: material({ roughness: .9 }, { clave: 'ace', luz: true, uniforms: { tA: { value: T.acera.c }, tAn: { value: T.acera.n } }, parches: { vPars: 'varying vec2 vU2;', vFin: 'vU2 = uv;', fPars: 'varying vec2 vU2; uniform sampler2D tA, tAn, uRuido;', albedo: 'diffuseColor.rgb = texture2D(tA, vU2 / 2.6).rgb * (.8 + .4 * texture2D(uRuido, vU2 * .05).r) * (1. - .35 * smoothstep(1.2, .3, vU2.y));', rugosidad: 'roughnessFactor = texture2D(tAn, vU2 / 2.6).z;' } }),
+        rot: material({ map: texturaRotulos(), roughness: .6 }, { clave: 'rot', luz: true }), val: material({ map: texturaVallas(), roughness: .55 }, { clave: 'val', emi: true, parches: { emision: 'totalEmissiveRadiance *= diffuseColor.rgb;' } }),
+        hoja: material({ map: T.hoja, alphaTest: .4, side: DoubleSide, vertexColors: true }, { tipo: 'lam', trasluz: .5, clave: 'palma', luz: true, faros: false, parches: { vFin: 'transformed.xz += sin(uTiempo * 1.7 + position.x * .4 + position.z * .3) * .10 * uv.x;', normal: 'normal = normalize(vNormal);' } }),
+        tro: material({ map: T.palma }, { tipo: 'lam', clave: 'tro', luz: true, faros: false }),
       };
       const agregar = (malla, mat, sombra, op) => { if (malla.vacia) return; const m = new Mesh(malla.geometria(sol, op), mat); m.matrixAutoUpdate = false; m.receiveShadow = true; m.castShadow = sombra; mallas.push(m); };
-      for (const s of sectores) for (const k of CAPAS) agregar(s[k], M[k], k !== 'ace' && k !== 'rot', { luces: k === 'gen' ? luces : null, emi: k === 'gen', arboles: k !== 'hoja' && k !== 'tro' });
+      for (const s of sectores) for (const k of CAPAS) agregar(s[k], M[k], k !== 'ace' && k !== 'rot', { luces: k === 'val' ? null : luces, emi: k === 'gen' || k === 'val', arboles: k !== 'hoja' && k !== 'tro' });
       agregar(agua, materialAgua({ rosa: true }), false, {});
       return mallas;
     },
@@ -279,15 +300,15 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
 
 // --- Mar y salinas -------------------------------------------------------
 function mapaFondo(suelo) { // altura del terreno alrededor de la isla: da la orilla, los bajos y la espuma
-  const N = 384, X0 = -1500, Z0 = -1500, L = 3000, d = new Uint8Array(N * N);
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = X0 + (i + .5) / N * L, z = Z0 + (j + .5) / N * L; d[j * N + i] = x > 1290 || z > 450 || x < -1410 || z < -1410 ? 0 : Math.max(0, Math.min(255, (suelo.altura(x, z) + 14) / 18 * 255)); }
+  const N = 384, C = suelo.caja, X0 = C.X0 - 60, Z0 = C.Z0 - 60, L = Math.max(C.X1 - X0, C.Z1 - Z0) + 60, d = new Uint8Array(N * N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = X0 + (i + .5) / N * L, z = Z0 + (j + .5) / N * L; d[j * N + i] = x > C.X1 - 10 || z > C.Z1 - 10 || x < C.X0 + 10 || z < C.Z0 + 10 ? 0 : Math.max(0, Math.min(255, (suelo.altura(x, z) + 14) / 18 * 255)); }
   const t = new DataTexture(d, N, N, RedFormat); t.minFilter = t.magFilter = LinearFilter; t.needsUpdate = true; return { t, caja: new Vector4(X0, Z0, L, L) };
 }
 function materialAgua({ rosa = false, fondo = null }) {
   return new ShaderMaterial({
     uniforms: { ...uniformes, tFondo: { value: fondo?.t || null }, uCaja: { value: fondo?.caja || new Vector4(0, 0, 1, 1) } },
     vertexShader: 'varying vec3 vM; void main(){ vec4 m = modelMatrix * vec4(position,1.); vM = m.xyz; gl_Position = projectionMatrix * viewMatrix * m; }',
-    fragmentShader: `uniform sampler2D uRuido, tFondo; uniform vec4 uCaja; uniform float uTiempo, uDens; uniform vec3 uSol; varying vec3 vM; ${GLSL_CIELO} ${GLSL_FOTO}
+    fragmentShader: `uniform sampler2D uRuido, tFondo; uniform vec4 uCaja; uniform float uTiempo, uDens; uniform vec3 uSol, uSolCol; varying vec3 vM; ${GLSL_CIELO} ${GLSL_FOTO}
       vec2 ola(vec2 p, float e){ float h = texture2D(uRuido,p).g; return vec2(texture2D(uRuido,p+vec2(e,0.)).g - h, texture2D(uRuido,p+vec2(0.,e)).g - h); }
       void main(){
         vec3 v = vM - cameraPosition; float dist = length(v); v /= dist; float q = 1. / (1. + dist * .004);
@@ -296,8 +317,8 @@ function materialAgua({ rosa = false, fondo = null }) {
         ${rosa ? 'vec3 c = vec3(.42,.20,.17); float es = 0.;' : `float h = texture2D(tFondo, (vM.xz - uCaja.xy) / uCaja.zw).r * 18. - 14., pr = clamp(-h / 11., 0., 1.);
         vec3 c = mix(vec3(.10,.27,.25), vec3(.006,.052,.085), smoothstep(0., .8, pr)); c = mix(c, vec3(.30,.33,.25), smoothstep(-1.6, .2, h) * .6);
         float on = sin(h * 3.4 + uTiempo * .9 + texture2D(uRuido, vM.xz * .012).r * 9.), es = smoothstep(-2.4, -.1, h) * smoothstep(.35, .95, on * .5 + .5) * smoothstep(.40,.62, texture2D(uRuido, vM.xz * .09 + uTiempo * .01).g + .10) + smoothstep(-.5, .1, h) * .5;`}
-        c = mix(c, cieloFoto(R, 4.5 - 3. * q), clamp(f * ${rosa ? '1.' : '.92'}, 0., 1.)); c = mix(c, vec3(.82,.84,.83), clamp(es, 0., .85));
-        float br = max(dot(R, uSol), 0.); c += vec3(1.,.88,.66) * (pow(br, 1400.) * 60. + pow(br, 160.) * .5) * step(dist, 6000.);
+        c = mix(c, cieloFoto(R, 4.5 - 3. * q), clamp(f * ${rosa ? '1.' : '.92'}, 0., 1.)); c *= mix(1., .06, smoothstep(.12, .02, uCenit.y)); c = mix(c, (uCenit + uSolCol * .28) * .62, clamp(es, 0., .85));
+        float br = max(dot(R, uSol), 0.); c += uSolCol * (pow(br, 1400.) * 29. + pow(br, 160.) * .25) * step(dist, 6000.);
         c = mix(c, horizonte(normalize(v.xz)), 1. - exp(-pow(dist * uDens * 1.1, 1.2))); gl_FragColor = vec4(c, 1.);
       }`,
   });
@@ -308,12 +329,12 @@ export function crearMar(suelo) { const m = new Mesh(new PlaneGeometry(15000, 15
 export function crearCielo() {
   const m = new Mesh(new SphereGeometry(10, 48, 24), new ShaderMaterial({
     side: DoubleSide, depthWrite: false, uniforms: uniformes, vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
-    fragmentShader: `uniform vec3 uSol; varying vec3 vD; ${GLSL_CIELO} ${GLSL_FOTO} void main(){ vec3 d = normalize(vD); float s = max(dot(d, uSol), 0.); vec3 c = min(cieloFoto(d, 0.), vec3(9.)); c += vec3(1.,.86,.62) * (pow(s, 6.) * .10 + pow(s, 60.) * .35) + vec3(38.,33.,25.) * smoothstep(.99985,.99994, s); gl_FragColor = vec4(c, 1.); }`,
+    fragmentShader: `uniform vec3 uSol, uSolCol; uniform float uDisco; varying vec3 vD; ${GLSL_CIELO} ${GLSL_FOTO} void main(){ vec3 d = normalize(vD); float s = max(dot(d, uSol), 0.); vec3 c = min(cieloFoto(d, 0.), vec3(9.)); c += uDisco * uSolCol * ((pow(s, 6.) * .05 + pow(s, 60.) * .17) + 18. * smoothstep(.99985,.99994, s)); gl_FragColor = vec4(c, 1.); }`,
   }));
   m.frustumCulled = false; m.renderOrder = -10; return m;
 }
-export function crearVolcan(T) {
-  const N = 96, A = 40, p = [], uv = [], idx = [], X = 60, Z = -2650, R = 1700, H = 690;
+export function crearVolcan(T, { x: X, z: Z, radio: R, alto: H, humo }) {
+  const N = 96, A = 40, p = [], uv = [], idx = [];
   for (let i = 0; i <= A; i++) for (let j = 0; j <= N; j++) {
     const f = i / A, a = j / N * Math.PI * 2, rad = 75 + (R - 75) * f, x = Math.cos(a) * rad, z = Math.sin(a) * rad, cuenca = f < .03 ? -60 * (1 - f / .03) : 0;
     const perfil = Math.pow(1 - f, 2.1) * H, rug = (cresta(x / 330 + 9, z / 330) - .5) * 230 * suave(.02, .3, f) * suave(1, .5, f) + (fbm(a * 5 + 40, f * 3, 3) - .5) * 46 * suave(0, .1, f);
@@ -323,12 +344,12 @@ export function crearVolcan(T) {
   const cono = new Mesh(g, new ShaderMaterial({
     side: DoubleSide, uniforms: { ...uniformes, tR: { value: T.roca.c }, tB: { value: T.bosque.c } },
     vertexShader: 'varying vec2 vU; varying vec3 vM; varying vec3 vN; void main(){ vU = uv; vM = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position,1.); }',
-    fragmentShader: `uniform sampler2D uRuido, tR, tB; uniform float uDens; uniform vec3 uSol; ${GLSL_CIELO} varying vec2 vU; varying vec3 vM; varying vec3 vN;
+    fragmentShader: `uniform sampler2D uRuido, tR, tB; uniform float uDens; uniform vec3 uSol, uSolCol; ${GLSL_CIELO} varying vec2 vU; varying vec3 vM; varying vec3 vN;
       void main(){
         vec3 v = vM - cameraPosition; float dist = length(v); vec3 n = normalize(vN); vec4 r = texture2D(uRuido, vM.xz * .0016), r2 = texture2D(uRuido, vM.xz * .009);
         vec3 roca = texture2D(tR, vec2(vU.x * 60., vM.y / 90.)).rgb * mix(vec3(1.25,.95,.80), vec3(.75,.70,.72), r.g), monte = vec3(.040,.058,.026) * (.6 + r2.g * .9);
         vec3 a = mix(roca, monte, smoothstep(.52,.80, vU.y + (r.r - .5) * .45 + (r2.r - .5) * .25)); a *= .7 + .6 * r2.g;
-        vec3 c = a * (vec3(1.,.90,.74) * 2.05 * max(dot(n, uSol), 0.) + cieloDifuso(n)); c = mix(c, horizonte(normalize(v.xz)), 1. - exp(-pow(dist * uDens * 1.15, 1.15))); gl_FragColor = vec4(c, 1.);
+        vec3 c = a * (uSolCol * max(dot(n, uSol), 0.) + cieloDifuso(n)); c = mix(c, horizonte(normalize(v.xz)), 1. - exp(-pow(dist * uDens * 1.15, 1.15))); gl_FragColor = vec4(c, 1.);
       }`,
   }));
   const penacho = new Mesh(new PlaneGeometry(1900, 1500), new ShaderMaterial({
@@ -337,8 +358,8 @@ export function crearVolcan(T) {
       void main(){
         vec2 p = vec2(vU.x - .36 - vU.y * vU.y * .30, vU.y); float an = .030 + p.y * .20, n = texture2D(uRuido, vec2(vU.x * 1.1 - uTiempo * .002, vU.y * .9 - uTiempo * .006)).r * .6 + texture2D(uRuido, vec2(vU.x * 3.2, vU.y * 2.6 - uTiempo * .011)).g * .4;
         float d = smoothstep(an, an * .15, abs(p.x + (n - .5) * .16)) * smoothstep(.34,.66, n + .22 * (1. - p.y)) * smoothstep(1.,.45,p.y) * smoothstep(0.,.02,p.y);
-        vec3 c = mix(vec3(.46,.42,.40), vec3(.98,.93,.86), smoothstep(.02,-.05, p.x + (n - .5) * .22)); gl_FragColor = vec4(mix(c, horizonte(normalize((vM - cameraPosition).xz)), .38), d * .62);
+        vec3 c = mix(uCenit * .8, uCenit * .7 + uCerca2 * .55, smoothstep(.02,-.05, p.x + (n - .5) * .22)); gl_FragColor = vec4(mix(c, horizonte(normalize((vM - cameraPosition).xz)), .38), d * .62);
       }`,
   }));
-  penacho.position.set(X + 270, H - 40 + 750, Z + 40); penacho.renderOrder = -4; cono.renderOrder = -3; cono.frustumCulled = false; return [cono, penacho];
+  penacho.position.set(X + 270, H - 40 + 750, Z + 40); penacho.renderOrder = -4; cono.renderOrder = -3; cono.frustumCulled = false; return humo ? [cono, penacho] : [cono];
 }

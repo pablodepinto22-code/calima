@@ -1,24 +1,44 @@
-// Pinar, laureles, matas y hierba. De lejos cada árbol es una lámina fotografiada desde ocho lados; de cerca, una malla.
+// Árboles, matas y hierba de cada paisaje. De lejos cada árbol es una lámina fotografiada desde ocho lados; de cerca, una malla.
 import { BufferAttribute, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, ShaderMaterial, Sphere, Vector3, DynamicDrawUsage, FrontSide } from './three.min.js';
 import { material, SOL, uniformes } from './materiales.js';
 import { aGeometria, pieza } from './recursos.js';
 import { azar, ruido } from './ruido.js';
 import { punto, zonaEn } from './carretera.js';
 
+const LUZ = 'totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.68,.38) * vLu * 1.3;';
 const NS = 22, RUIDO_PANTALLA = 'float tramado(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056,.00583715)))); }';
 
+// Cada paisaje trae cinco especies: dos altas (0, 1), dos medianas (2, 3) y un arbusto (4).
+// veces: plantas por cada 4 m de orilla y zona. lejos: árboles de las laderas. especie: reparto. matas: por metro y zona. dibujo: qué mata sale.
+const PLANTAS = {
+  pinar: {
+    veces: { montana: 3.4, tunel: 1, ciudad: .35, costa: .5, lava: .5 }, lejos: 11000, tinte: ['1.20,1.32,1.02', '1.20,1.32,1.02', '1.12,1.16,1.', '.98,1.02,.86', '1.05,1.05,.92'], talla: [1, 1, 1, 1, 1.05],
+    especie: (z, n, q) => z === 'costa' ? (q < .82 ? 4 : 3) : z === 'ciudad' || z === 'puerto' ? (q < .55 ? 2 : q < .8 ? 3 : 4) : n > .60 ? (q < .45 ? 2 : q < .75 ? 3 : 0) : q < .56 ? 0 : q < .90 ? 1 : q < .95 ? 2 : 4,
+    matas: { montana: 13, costa: 7, ciudad: 2, lava: 3 }, dibujo: (z, m, q) => z === 'costa' ? (q < .72 ? 2 : q < .85 ? 5 : 7) : m > .56 ? (q < .42 ? 3 : q < .62 ? 6 : q < .8 ? 5 : 0) : (q < .45 ? 0 : q < .80 ? 1 : q < .90 ? 2 : q < .95 ? 7 : 6), mata: '1.45,1.36,1.05',
+  },
+  niebla: {
+    veces: { montana: 4.4, tunel: 1, ciudad: .6, costa: .8, lava: 1 }, lejos: 9000, tinte: ['.92,1.05,.92', '.92,1.05,.92', '.92,1.0,.82', '1.,1.12,.92', '1.,1.12,.85'], talla: [1, 1, 1.15, 1.35, 1],
+    especie: (z, n, q) => n > .50 ? (q < .50 ? 2 : q < .80 ? 3 : q < .9 ? 4 : 1) : q < .38 ? 0 : q < .66 ? 1 : q < .84 ? 2 : q < .93 ? 3 : 4,
+    matas: { montana: 17, ciudad: 5, puente: 0 }, dibujo: (z, m, q) => m > .46 ? (q < .72 ? 3 : q < .86 ? 4 : q < .94 ? 5 : 0) : (q < .40 ? 0 : q < .62 ? 3 : q < .82 ? 1 : 5), mata: '1.05,1.32,.92',
+  },
+  malpais: {
+    veces: { montana: .34, tunel: .2, ciudad: .30, costa: .30, lava: .24 }, lejos: 900, tinte: ['1.1,1.1,1.05', '1.1,1.1,1.05', '1.05,1.05,.9', '1.25,1.12,.88', '1.15,1.18,1.02'], talla: [1, 1, .9, .9, 1],
+    especie: (z, n, q) => q < .14 ? 0 : q < .24 ? 1 : q < .32 ? 2 : q < .55 ? 3 : 4,
+    matas: { montana: 1.4, costa: 3, ciudad: 1.2, lava: .9 }, dibujo: (z, m, q) => q < .62 ? 2 : q < .9 ? 5 : 7, mata: '1.65,1.36,1.0',
+  },
+};
+
 export function plantar(t, suelo, relieve, cabe, { densidad = 1 } = {}) {
-  const r = azar(2024), arboles = [], celdas = new Map(), info = {};
+  const K = PLANTAS[t.ficha.paisaje], r = azar(2024), arboles = [], celdas = new Map(), info = {};
   const libre = (x, z, d) => { const a = Math.floor(x / 6), b = Math.floor(z / 6); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const q of celdas.get(i * 4096 + j) || []) if (Math.hypot(q.x - x, q.z - z) < d) return false; return true; };
-  const poner = (sp, x, z, i, esc) => { const y = suelo.altura(x, z); if (y < 1.6) return false; const a = { sp, x, y: y - .15, z, s: esc, rot: r() * 6.283, tinte: .82 + r() * .36, sec: Math.floor(i / t.n * NS) }; arboles.push(a); const k = Math.floor(x / 6) * 4096 + Math.floor(z / 6); if (celdas.has(k)) celdas.get(k).push(a); else celdas.set(k, [a]); return true; };
-  const especie = (z, e, n) => { const q = r(); if (z === 'costa') return q < .82 ? 4 : 3; if (z === 'ciudad' || z === 'puerto') return q < .55 ? 2 : q < .8 ? 3 : 4; if (n > .60) return q < .45 ? 2 : q < .75 ? 3 : 0; return q < .56 ? 0 : q < .90 ? 1 : q < .95 ? 2 : 4; };
+  const poner = (sp, x, z, i, esc) => { const y = suelo.altura(x, z); if (y < 1.6) return false; const a = { sp, x, y: y - .15, z, s: esc * K.talla[sp], rot: r() * 6.283, tinte: .82 + r() * .36, sec: Math.floor(i / t.n * NS) }; arboles.push(a); const k = Math.floor(x / 6) * 4096 + Math.floor(z / 6); if (celdas.has(k)) celdas.get(k).push(a); else celdas.set(k, [a]); return true; };
   for (let i = 0; i < t.n; i += 2) for (const lado of [-1, 1]) {
     const z = zonaEn(t, i); if (z === 'puente' || z === 'puerto') continue;
-    const veces = z === 'montana' ? 3.4 : z === 'tunel' ? 1 : z === 'ciudad' ? .35 : .5;
+    const veces = K.veces[z] || 0;
     for (let k = 0; k < veces * densidad; k++) {
       if (veces < 1 && r() > veces) continue;
       const cerca = r() < .55, e = cerca ? 2.7 + r() ** 1.5 * 16 : 16 + r() ** 1.5 * 150, d = z === 'tunel' ? lado * (14 + r() * 90) : lado * (t.ancho[i] / 2 + e), P = punto(t, i, d), n = ruido(P[0] / 70 + 3, P[2] / 70);
-      let sp = especie(z, e, n); if (sp !== 4 && e < 3.6 && z !== 'tunel') sp = 4; const med = sp === 4 ? 2.1 : sp < 2 ? 3.4 : 4.4;
+      let sp = K.especie(z, n, r()); if (sp !== 4 && e < 3.6 && z !== 'tunel') sp = 4; const med = sp === 4 ? 2.1 : sp < 2 ? 3.4 : 4.4;
       if (!libre(P[0], P[2], med) || !cabe(P[0], P[2], sp === 4 ? .4 : 1.0, z === 'tunel' ? 0 : 2.2)) continue;
       const c = relieve.cercano(P[0], P[2], 40); if (c && c.zona === 'tunel' && c.dist < 9) { /* encima del túnel: vale */ } else if (c && c.dist < t.ancho[c.i] / 2 + 2.2) continue;
       // En pared de roca solo se agarran matas
@@ -27,33 +47,34 @@ export function plantar(t, suelo, relieve, cabe, { densidad = 1 } = {}) {
     }
   }
   // Monte lejano: cubre las laderas
-  for (let k = 0; k < 11000 * densidad; k++) {
-    const x = -1050 + r() * 2000, z = -1150 + r() * 1350, n = ruido(x / 150, z / 150); if (n < .36) continue;
+  const C = suelo.caja;
+  for (let k = 0; k < (t.ficha.lejos ?? K.lejos) * densidad; k++) {
+    const x = C.X0 + 250 + r() * (C.X1 - C.X0 - 500), z = C.Z0 + 250 + r() * (C.Z1 - C.Z0 - 400), n = ruido(x / 150, z / 150); if (n < .36) continue;
     const y = suelo.altura(x, z); if (y < 9 || !libre(x, z, 4) || !cabe(x, z, 1, 10)) continue; relieve.altura(x, z, info); if (info.roca < .3 && r() < .6) continue;
-    let i = 0, m = 1e9; for (let q = 0; q < t.n; q += 24) { const d = (t.x[q] - x) ** 2 + (t.z[q] - z) ** 2; if (d < m) { m = d; i = q; } } poner(r() < .5 ? 0 : r() < .7 ? 1 : 2, x, z, i, .8 + r() * .5);
+    let i = 0, m = 1e9; for (let q = 0; q < t.n; q += 24) { const d = (t.x[q] - x) ** 2 + (t.z[q] - z) ** 2; if (d < m) { m = d; i = q; } } poner(K.especie('montana', n, r()), x, z, i, .8 + r() * .5);
   }
   return arboles;
 }
 
-export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36 } = {}) {
-  const B = R.B.arboles, E = B.info.arboles, NE = E.length, mallas = [], sectores = Array.from({ length: NS }, () => []);
+export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces = null } = {}) {
+  const K = PLANTAS[t.ficha.paisaje], TI = K.tinte.map(c => c.split(',').map(Number)), B = R.B.arboles, E = B.info.arboles, NE = E.length, mallas = [], sectores = Array.from({ length: NS }, () => []);
   for (const a of arboles) { sectores[a.sec].push(a); }
-  const luzEn = (x, y, z) => { const c = [0, 0, 0, 1]; c[0] = sol.visible(x, y, z); c[1] = sol.cielo(x, y, z); return c; };
-  void luzEn;
   // --- Láminas ---
-  const uL = { uCerca: { value: 40 }, tImp: { value: R.T.arboles }, uEsp: { value: E.map(e => [e.medio, e.alto]).flat() } };
-  const VERT = `attribute vec4 aP; attribute vec4 aD; uniform float uEsp[${NE * 2}]; varying vec2 vI; varying vec3 vNI; varying float vQ; varying float vTin;
+  const uL = { uCerca: { value: 40 }, tImp: { value: R.T.laminas }, uEsp: { value: E.map(e => [e.medio, e.alto]).flat() }, uTinte: { value: TI.map(c => new Vector3(...c)) } };
+  // Luz de las farolas en cada árbol
+  for (const a of arboles) { a.lu = 0; if (luces) { const q = luces.hornear([a.x, a.y + 3, a.z], [0, 1, 0]); a.lu = q[0] / 255 * 8; } }
+  const VERT = `attribute vec4 aP; attribute vec4 aD; uniform float uEsp[${NE * 2}]; varying vec2 vI; varying vec3 vNI; varying float vQ; varying vec3 vTin; varying float vLu; uniform vec3 uTinte[${NE}];
     vec3 lamina(vec3 hacia, out vec2 uvI, out vec3 der){
       int e = int(aD.x + .5); float a = atan(hacia.x, hacia.z), k = mod(floor((a - aD.y) / 6.2831853 * 8. + .5), 8.);
       der = vec3(cos(a), 0., -sin(a)); vec2 q = vec2(position.x * 2. * uEsp[e * 2], position.y * uEsp[e * 2 + 1]) * aP.w;
       uvI = vec2((k + position.x + .5) / 8., 1. - (aD.x + 1. - position.y) / ${NE}.); return aP.xyz + der * q.x + vec3(0., q.y, 0.); }`;
   const matL = material({ color: 0xffffff, side: DoubleSide }, {
-    tipo: 'lam', sol: false, trasluz: .28, clave: 'lamina', faros: false, uniforms: uL,
+    tipo: 'lam', sol: false, trasluz: .28, clave: 'lamina' + t.ficha.paisaje, faros: false, uniforms: uL,
     parches: {
-      vPars: VERT, vFin: 'vec2 uvI; vec3 der, hac = cameraPosition - aP.xyz; transformed = lamina(hac, uvI, der); vI = uvI; vNI = normalize(der * position.x * 1.7 + vec3(0., position.y * 1.3 - .45, 0.) + normalize(vec3(hac.x, 0., hac.z)) * .65); vQ = length(hac); vTin = aD.z;',
-      fPars: `uniform sampler2D tImp; uniform float uCerca; varying vec2 vI; varying vec3 vNI; varying float vQ; varying float vTin; ${RUIDO_PANTALLA}`,
-      albedo: `if (vQ < uCerca + 7. && tramado(gl_FragCoord.xy) > smoothstep(uCerca - 5., uCerca + 5., vQ)) discard;
-        vec4 ci = texture2D(tImp, vI); if (ci.a < mix(.42, .26, smoothstep(40., 260., vQ))) discard; diffuseColor.rgb = ci.rgb * vTin * vec3(1.02,.84,.72);`,
+      vPars: VERT, vFin: 'vec2 uvI; vec3 der, hac = cameraPosition - aP.xyz; transformed = lamina(hac, uvI, der); vI = uvI; vNI = normalize(der * position.x * 1.7 + vec3(0., position.y * 1.3 - .45, 0.) + normalize(vec3(hac.x, 0., hac.z)) * .65); vQ = length(hac); vTin = uTinte[int(aD.x + .5)] * aD.z; vLu = aD.w;',
+      fPars: `uniform sampler2D tImp; uniform float uCerca; varying vec2 vI; varying vec3 vNI; varying float vQ; varying vec3 vTin; varying float vLu; ${RUIDO_PANTALLA}`,
+      albedo: `if (vQ < uCerca + 3. && tramado(gl_FragCoord.xy) > smoothstep(uCerca - 2., uCerca + 2., vQ)) discard;
+        vec4 ci = texture2D(tImp, vI); if (ci.a < mix(.42, .26, smoothstep(40., 260., vQ))) discard; diffuseColor.rgb = ci.rgb * vTin;`, emision: LUZ,
       normal: 'normal = normalize((viewMatrix * vec4(vNI, 0.)).xyz);',
     },
   });
@@ -66,16 +87,17 @@ export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36 } = {})
     const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(pos, 3)); g.setAttribute('normal', new BufferAttribute(nor, 3)); g.setIndex(idx); const c = new Vector3(); let rad = 0; for (const a of l) c.add(new Vector3(a.x, a.y, a.z)); c.multiplyScalar(1 / l.length); for (const a of l) rad = Math.max(rad, Math.hypot(a.x - c.x, a.y - c.y, a.z - c.z));
     g.boundingSphere = new Sphere(c, rad + 20); const P = new Float32Array(l.length * 4), D = new Float32Array(l.length * 4); l.forEach((a, i) => { P.set([a.x, a.y, a.z, a.s], i * 4); D.set(datos(a), i * 4); }); g.setAttribute('aP', new InstancedBufferAttribute(P, 4)); g.setAttribute('aD', new InstancedBufferAttribute(D, 4)); g.instanceCount = l.length; return g;
   };
-  for (const l of sectores) if (l.length) { const m = new Mesh(lamina(4, base, normal, [0, 1, 2, 0, 2, 3], l, a => [a.sp, a.rot, a.tinte, 0]), matL); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = matSombra; m.matrixAutoUpdate = false; mallas.push(m); }
+  for (const l of sectores) if (l.length) { const m = new Mesh(lamina(4, base, normal, [0, 1, 2, 0, 2, 3], l, a => [a.sp, a.rot, a.tinte, a.lu]), matL); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = matSombra; m.matrixAutoUpdate = false; mallas.push(m); }
 
   // --- Árboles cercanos ---
   const MEC = 'float mec = sin(uTiempo * 1.3 + instanceMatrix[3].x * .3) * .5 + sin(uTiempo * 2.9 + position.x * .8 + instanceMatrix[3].z) * .5; transformed.xz += mec * position.y * position.y * .00022;';
-  const cerca = tope => ({ vPars: 'attribute float aO; varying float vO2; varying float vQ;', vFin: `vO2 = aO; vQ = distance(cameraPosition, instanceMatrix[3].xyz); ${MEC}`, fPars: `uniform float uCerca; varying float vO2; varying float vQ; ${RUIDO_PANTALLA}`, albedo: `if (tramado(gl_FragCoord.xy) <= smoothstep(uCerca - 5., uCerca + 5., vQ)) discard; diffuseColor.rgb *= ${tope}; gAO *= .45 + .55 * vO2;` });
-  const matC = material({ map: R.T.hojas, alphaTest: .36, side: DoubleSide }, { tipo: 'lam', sol: false, trasluz: .38, clave: 'copa', faros: false, uniforms: uL, parches: { ...cerca('vec3(1.02,.84,.72) * (.55 + .60 * vO2)'), normal: 'normal = normalize(vNormal);' } });
-  const matT = [R.T.pino, R.T.palma].map(m => material({ map: m, side: FrontSide }, { tipo: 'lam', sol: false, clave: 'tronco', faros: false, uniforms: uL, parches: cerca('vec3(.62,.66,.70)') }));
+  const cerca = tope => ({ vPars: 'attribute float aO, aLu; varying float vO2; varying float vQ; varying float vLu;', emision: LUZ, vFin: `vO2 = aO; vLu = aLu; vQ = distance(cameraPosition, instanceMatrix[3].xyz); ${MEC}`, fPars: `uniform float uCerca; uniform vec3 uT; varying float vO2; varying float vQ; varying float vLu; ${RUIDO_PANTALLA}`, albedo: `if (tramado(gl_FragCoord.xy) <= smoothstep(uCerca - 2., uCerca + 2., vQ)) discard; diffuseColor.rgb *= ${tope}; gAO *= .45 + .55 * vO2;` });
+  // Las ramas son fotografías; los dragos llevan la malla entera, sin huecos
+  const matC = E.map((e, sp) => material({ map: R.T.ramas, alphaTest: e.entero ? .2 : .34, side: DoubleSide }, { tipo: 'lam', sol: false, trasluz: e.entero ? .08 : .34, clave: 'copa', faros: false, uniforms: { ...uL, uT: { value: new Vector3(...TI[sp]) } }, parches: { ...cerca('uT * (.42 + .72 * vO2)'), normal: 'normal = normalize(vNormal);' } }));
+  const matT = [R.T.pino, R.T.palma].map(m => material({ map: m, side: FrontSide }, { tipo: 'lam', sol: false, clave: 'tronco', faros: false, uniforms: { ...uL, uT: { value: new Vector3(.62, .64, .66) } }, parches: cerca('uT') }));
   const cercanos = E.map((e, sp) => {
-    const T = aGeometria(pieza(B, e.tronco, 24, 8)), C = aGeometria(pieza(B, e.copa, 24, 8)), a = new InstancedMesh(T, matT[sp < 2 ? 0 : 1], copias), b = new InstancedMesh(C, matC, copias);
-    for (const m of [a, b]) { m.frustumCulled = false; m.receiveShadow = true; m.instanceMatrix.setUsage(DynamicDrawUsage); m.count = 0; mallas.push(m); } b.instanceMatrix = a.instanceMatrix; return { a, b };
+    const lu = new InstancedBufferAttribute(new Float32Array(copias), 1), pone = (d, m) => { if (!d.ni) return null; const g = aGeometria(pieza(B, d, 24, 8)); g.setAttribute('aLu', lu); const q = new InstancedMesh(g, m, copias); q.frustumCulled = false; q.receiveShadow = true; q.instanceMatrix.setUsage(DynamicDrawUsage); q.count = 0; mallas.push(q); return q; };
+    const b = pone(e.copa, matC[sp]), a = pone(e.tronco, matT[e.corteza]); if (a) a.instanceMatrix = b.instanceMatrix; return { a, b, lu };
   });
   const rej = new Map(); for (const a of arboles) { const k = Math.floor(a.x / 24) * 4096 + Math.floor(a.z / 24); if (rej.has(k)) rej.get(k).push(a); else rej.set(k, [a]); }
   const M4 = new Matrix4(), ult = new Vector3(1e9, 0, 0);
@@ -85,34 +107,34 @@ export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36 } = {})
     if (radio > 0) for (let i = a - n; i <= a + n; i++) for (let j = b - n; j <= b + n; j++) for (const q of rej.get(i * 4096 + j) || []) { const d = (q.x - cam.position.x) ** 2 + (q.y - cam.position.y) ** 2 + (q.z - cam.position.z) ** 2; if (d < R1 * R1) sel[q.sp].push([d, q]); }
     // Si hay más árboles que copias, se acorta la distancia: la lámina solo se retira donde hay malla
     let tope = radio; for (const l of sel) { l.sort((x, y) => x[0] - y[0]); if (l.length > copias) tope = Math.min(tope, Math.sqrt(l[copias][0]) - 8); } uL.uCerca.value = tope;
-    cercanos.forEach((c, sp) => { const l = sel[sp].slice(0, copias); l.forEach(([, q], i) => { M4.makeRotationY(q.rot); M4.scale({ x: q.s, y: q.s, z: q.s }); M4.setPosition(q.x, q.y, q.z); c.a.setMatrixAt(i, M4); }); c.a.count = c.b.count = l.length; c.a.visible = c.b.visible = l.length > 0; c.a.instanceMatrix.needsUpdate = true; });
+    cercanos.forEach((c, sp) => { const l = sel[sp].slice(0, copias); l.forEach(([, q], i) => { M4.makeRotationY(q.rot); M4.scale({ x: q.s, y: q.s, z: q.s }); M4.setPosition(q.x, q.y, q.z); c.b.setMatrixAt(i, M4); c.lu.array[i] = q.lu; }); for (const m of [c.a, c.b]) if (m) { m.count = l.length; m.visible = l.length > 0; } c.b.instanceMatrix.needsUpdate = c.lu.needsUpdate = true; });
   }
 
   // --- Hierba y matas junto a la carretera ---
   const NSH = 66, trozos = Array.from({ length: NSH }, () => []), r = azar(91);
   for (let i = 0; i < t.n; i++) for (const lado of [-1, 1]) {
-    const z = zonaEn(t, i), n = { montana: 13, costa: 7, ciudad: 2, puerto: 0, puente: 0, tunel: 0 }[z];
+    const z = zonaEn(t, i), n = K.matas[z] || 0;
     for (let k = 0; k < n; k++) {
+      if (n - k < 1 && r() > n - k) continue;
       const e = 1.6 + r() ** 1.7 * 13, P = punto(t, i, lado * (t.ancho[i] / 2 + e)); P[0] += (r() - .5) * 2; P[2] += (r() - .5) * 2; if (z === 'ciudad' && e < 6) continue; const y = suelo.altura(P[0], P[2]); if (y < 1.5) continue;
-      const m = ruido(P[0] / 12, P[2] / 12), q = r(), c = z === 'costa' ? (q < .72 ? 2 : q < .85 ? 5 : 7) : m > .56 ? (q < .42 ? 3 : q < .62 ? 6 : q < .8 ? 5 : 0) : (q < .45 ? 0 : q < .80 ? 1 : q < .90 ? 2 : q < .95 ? 7 : 6), s = [1.35, 1.6, 1.25, 1.25, .9, 1.1, 1.0, .95][c] * (.7 + r() * .7);
-      trozos[Math.floor(i / t.n * NSH)].push({ x: P[0], y: y - .04, z: P[2], s, c, rot: r() * 3.14, tin: .8 + r() * .45, o: r() });
+      const m = ruido(P[0] / 12, P[2] / 12), c = K.dibujo(z, m, r()), s = [1.35, 1.6, 1.25, 1.25, .9, 1.1, 1.0, .95][c] * (.7 + r() * .7);
+      trozos[Math.floor(i / t.n * NSH)].push({ x: P[0], y: y - .04, z: P[2], s, c, rot: r() * 3.14, tin: .8 + r() * .45, o: r(), lu: luces ? luces.hornear([P[0], y + .5, P[2]], [0, 1, 0])[0] / 255 * 8 : 0 });
     }
   }
   const uM = { tM: { value: R.T.matas }, uLejosM: { value: 60 } };
   const matM = material({ color: 0xffffff, side: DoubleSide }, {
-    tipo: 'lam', sol: false, trasluz: .4, clave: 'matas', faros: false, uniforms: uM,
+    tipo: 'lam', sol: false, trasluz: .4, clave: 'matas' + t.ficha.paisaje, faros: false, uniforms: uM,
     parches: {
-      vPars: 'attribute vec4 aP; attribute vec4 aD; uniform float uLejosM; varying vec2 vI; varying float vA; varying float vTin;',
+      vPars: 'attribute vec4 aP; attribute vec4 aD; uniform float uLejosM; varying vec2 vI; varying float vA; varying float vTin; varying float vLu;',
       vFin: `float dm = distance(cameraPosition.xz, aP.xz), es = aP.w * (1. - smoothstep(uLejosM * .7, uLejosM, dm)); float co = cos(aD.y), se = sin(aD.y); vec3 q = position * es; q.xz = mat2(co, se, -se, co) * q.xz; q.xz += sin(uTiempo * 2.1 + aP.x * .7 + aP.z * .5) * .05 * position.y * position.y; transformed = aP.xyz + q;
-        vI = vec2((mod(aD.x, 4.) + uv.x * .98 + .01) / 4., 1. - (floor(aD.x / 4.) + 1. - uv.y * .985) / 2.); vA = position.y; vTin = aD.z;`,
-      fPars: 'uniform sampler2D tM; varying vec2 vI; varying float vA; varying float vTin;',
-      albedo: 'vec4 cm = texture2D(tM, vI); if (cm.a < .38) discard; diffuseColor.rgb = cm.rgb * vTin * vec3(1.45,1.22,1.0); gAO *= .42 + .58 * smoothstep(0., .45, vA);',
+        vI = vec2((mod(aD.x, 4.) + uv.x * .98 + .01) / 4., 1. - (floor(aD.x / 4.) + 1. - uv.y * .985) / 2.); vA = position.y; vTin = aD.z; vLu = aD.w;`,
+      fPars: 'uniform sampler2D tM; varying vec2 vI; varying float vA; varying float vTin; varying float vLu;',
+      albedo: `vec4 cm = texture2D(tM, vI); if (cm.a < .38) discard; diffuseColor.rgb = max(cm.rgb, vec3(.012)) * vTin * vec3(${K.mata}); gAO *= .55 + .45 * smoothstep(0., .5, vA);`, emision: LUZ,
       normal: 'normal = normalize((viewMatrix * vec4(normalize(vec3(0.,1.,0.) + normalize(vCalima) * -.25), 0.)).xyz);',
     },
   });
   const cp = new Float32Array([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0, 0, 0, -.5, 0, 0, .5, 0, 1, .5, 0, 1, -.5]), cu = new Float32Array([0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1]), cn = new Float32Array(24).map((_, i) => i % 3 === 1 ? 1 : 0), hierba = [];
-  for (const l of trozos) if (l.length) { l.sort((a, b) => a.o - b.o); const g = lamina(8, cp, cn, [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7], l, a => [a.c, a.rot, a.tin, 0]); g.setAttribute('uv', new BufferAttribute(cu, 2)); const m = new Mesh(g, matM); m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.total = l.length; hierba.push(m); mallas.push(m); }
-  void uniformes;
+  for (const l of trozos) if (l.length) { l.sort((a, b) => a.o - b.o); const g = lamina(8, cp, cn, [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7], l, a => [a.c, a.rot, a.tin, a.lu]); g.setAttribute('uv', new BufferAttribute(cu, 2)); const m = new Mesh(g, matM); m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.total = l.length; hierba.push(m); mallas.push(m); }
   return {
     mallas, actualizar, laminas: matL,
     calidad({ hierba: f, lejos }) { uM.uLejosM.value = lejos; for (const m of hierba) { m.geometry.instanceCount = Math.round(m.userData.total * f); m.visible = f > 0; } },

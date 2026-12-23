@@ -24,7 +24,7 @@ export function crearPosproceso(renderer) {
     c += texture2D(t, vU + px).rgb + texture2D(t, vU - px).rgb + texture2D(t, vU + px * vec2(1.,-1.)).rgb + texture2D(t, vU + px * vec2(-1.,1.)).rgb; gl_FragColor = vec4(c / 16. * k, 1.); }`,
   { t: { value: null }, px: { value: new Vector2() }, k: { value: 1 } }, { blending: AdditiveBlending, transparent: true });
 
-  const mFinal = mat(`varying vec2 vU; uniform sampler2D tEsc, tBlo; uniform float uMov, uTiempo, uVel, uNitro, uExp, uFundido, uGolpe, uAspecto; uniform mat4 uReproy; uniform vec3 uCoche; uniform vec2 uPx; ${PROF}
+  const mFinal = mat(`varying vec2 vU; uniform sampler2D tEsc, tBlo; uniform float uMov, uTiempo, uVel, uNitro, uExp, uFundido, uGolpe, uAspecto, uContraste; uniform vec3 uTono; uniform mat4 uReproy; uniform vec3 uCoche; uniform vec2 uPx; ${PROF}
     float az(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056,.00583715)))); }
     vec3 esc(vec2 u){ return min(texture2D(tEsc, u).rgb, vec3(60.)); }
     vec3 aces(vec3 v){
@@ -34,7 +34,7 @@ export function crearPosproceso(renderer) {
     }
     void main(){
       vec2 u = vU, c = u - .5; float r2 = dot(c * vec2(uAspecto / 1.6, 1.), c * vec2(uAspecto / 1.6, 1.));
-      vec3 col; float ab = (.0004 + .0018 * uVel + .0050 * uNitro + .010 * uGolpe) * r2 * 2.2;
+      vec3 col; float ab = (.0030 * uNitro + .010 * uGolpe) * r2 * 2.2; // solo con turbo o golpe: siempre puesta tiñe de rosa las hojas
       col = vec3(esc(u + c * ab).r, esc(u).g, esc(u - c * ab).b);
       #ifdef MOVIMIENTO
       if (uMov > 0.) {
@@ -54,10 +54,10 @@ export function crearPosproceso(renderer) {
         }
       }
       #endif
-col += texture2D(tBlo, u).rgb * (.030 + .02 * uNitro);
+      col += texture2D(tBlo, u).rgb * (.030 + .02 * uNitro);
       col = aces(col * uExp * .86);
-      // Etalonaje de tarde: sombras frescas, luces de miel
-      float L = dot(col, vec3(.2126,.7152,.0722)); col = mix(vec3(L), col, 1.08);
+      // Etalonaje: sombras frescas, luces de miel y el tono de cada ambiente
+      float L = dot(col, vec3(.2126,.7152,.0722)); col = mix(vec3(L), col, 1.08); col *= uTono; col = mix(col, col * col * (3. - 2. * col), clamp((uContraste - 1.) * 2., 0., 1.));
       col += vec3(-.002,.001,.006) * (1. - smoothstep(0.,.30,L)); col *= mix(vec3(1.), vec3(1.025,1.,.96), smoothstep(.30,.9,L));
       col *= 1. - smoothstep(.14,.72,r2) * (.22 + .14 * uVel);
       col = mix(col * 12.92, 1.055 * pow(max(col, 1e-5), vec3(1. / 2.4)) - .055, step(.0031308, col));
@@ -65,7 +65,7 @@ col += texture2D(tBlo, u).rgb * (.030 + .02 * uNitro);
       gl_FragColor = vec4(col * uFundido, 1.);
     }`, {
     tEsc: { value: null }, tBlo: { value: null }, uMov: { value: 0 }, uTiempo: { value: 0 }, uVel: { value: 0 }, uNitro: { value: 0 }, uExp: { value: 1 }, uFundido: { value: 1 },
-    uGolpe: { value: 0 }, uAspecto: { value: 1.6 }, uPx: { value: new Vector2() }, uReproy: { value: new Matrix4() }, uCoche: { value: new Vector3(0, 0, 9999) }, ...comun,
+    uGolpe: { value: 0 }, uTono: { value: new Vector3(1, 1, 1) }, uContraste: { value: 1 }, uAspecto: { value: 1.6 }, uPx: { value: new Vector2() }, uReproy: { value: new Matrix4() }, uCoche: { value: new Vector3(0, 0, 9999) }, ...comun,
   }, { defines: { MOVIMIENTO: 1 } });
 
   const pinta = (m, destino) => { quad.material = m; renderer.setRenderTarget(destino); renderer.render(esc, cam); };

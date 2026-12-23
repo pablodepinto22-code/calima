@@ -1,6 +1,7 @@
 // Sonido sintetizado: nada se descarga. Motores por ciclos, goma, viento, nitro, golpes y eco del túnel.
 const CARACTER = {
   guirre: { cil: 6, base: 1.0, dureza: .55, cuerpo: 210 }, perenquen: { cil: 4, base: 1.12, dureza: .8, cuerpo: 290 }, malpais: { cil: 8, base: .82, dureza: .42, cuerpo: 140 },
+  cernicalo: { cil: 4, base: 1.22, dureza: .9, cuerpo: 330 }, tabaiba: { cil: 5, base: .92, dureza: .6, cuerpo: 175 }, alisio: { cil: 6, base: 1.24, dureza: .7, cuerpo: 260 }, jameo: { cil: 6, base: 1.08, dureza: .5, cuerpo: 235 }, mencey: { cil: 8, base: .95, dureza: .35, cuerpo: 165 },
 };
 const RPM_BUCLE = 3000;
 
@@ -53,8 +54,9 @@ export function crearSonido() {
   }
   return {
     // Los navegadores solo dejan arrancar el audio tras un gesto
+    despertar() { try { const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return; ctx ||= new A(); if (ctx.state === 'suspended') ctx.resume(); } catch { ctx = null; } },
     async iniciar(coches, jugador) {
-      try { const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return; ctx ||= new A(); if (ctx.state === 'suspended') await ctx.resume(); montar(coches, jugador); } catch { ctx = null; }
+      try { if (!ctx) return; if (ctx.state === 'suspended') await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 400))]); montar(coches, jugador); } catch { ctx = null; }
     },
     get mudo() { return mudo; }, alternar() { mudo = !mudo; return mudo; }, set volumen(v) { volumen = v; }, golpe, pitido,
     actualizar(activo, zona, camara) {

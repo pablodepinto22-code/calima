@@ -1,4 +1,4 @@
-// Relieve de la isla: se deriva del circuito para que la montaña siempre abrace la carretera.
+// Relieve: se deriva del circuito para que la montaña siempre abrace la carretera.
 import { cresta, fbm, mezcla, ruido, suave } from './ruido.js';
 
 // Por zona: altura sobre la calzada, cuánta tierra hay por fuera antes del mar y cuánta roca se levanta.
@@ -6,12 +6,13 @@ const RASGOS = {
   puerto: { sube: 0, d0: 13, d1: 16.5, roca: 0, dentro: .25 }, ciudad: { sube: 0, d0: 150, d1: 320, roca: .04, dentro: .4 },
   puente: { fijo: -16, d0: 40, d1: 160, roca: .1, dentro: 0 }, montana: { sube: 0, d0: 190, d1: 470, roca: 1, dentro: 1 },
   tunel: { sube: 26, d0: 260, d1: 520, roca: .9, dentro: 1 }, costa: { sube: -.6, d0: 95, d1: 130, roca: .12, dentro: .5 },
+  lava: { sube: .1, d0: 170, d1: 340, roca: .34, dentro: .32 },
 };
 
 export function crearRelieve(t, ZONAS) {
   const M = [];
   for (let i = 0; i < t.n; i += 10) {
-    const r = RASGOS[ZONAS[t.zona[i]]];
+    const z = ZONAS[t.zona[i]], r = t.ficha.rasgos?.[z] || RASGOS[z];
     M.push({ x: t.x[i], z: t.z[i], h: r.fijo ?? t.y[i] + r.sube, ...r });
   }
   const poli = M.map(m => [m.x, m.z]);
@@ -63,5 +64,7 @@ export function crearRelieve(t, ZONAS) {
     info.e = e; info.zona = c ? c.zona : null; info.interior = interior; info.roca = roca; info.cerca = c;
     return h;
   }
-  return { altura, cercano };
+  // Rectángulo que contiene la isla entera
+  const caja = { X0: Math.min(...M.map(m => m.x - m.d1)) - 80, X1: Math.max(...M.map(m => m.x + m.d1)) + 80, Z0: Math.min(...M.map(m => m.z - m.d1)) - 80, Z1: Math.max(...M.map(m => m.z + m.d1)) + 80 };
+  return { altura, cercano, caja };
 }

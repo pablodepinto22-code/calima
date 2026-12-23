@@ -2,6 +2,7 @@ package juego.calima.app;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -16,6 +17,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import androidx.webkit.WebViewAssetLoader;
+
+import java.util.Collections;
 
 /** Muestra el juego, que va dentro de la aplicación, a pantalla completa. No usa Internet. */
 public class Principal extends Activity {
@@ -61,6 +64,11 @@ public class Principal extends Activity {
                 return true;
             }
         });
+        // El joystick y los botones llegan a los bordes: el gesto «atrás» del sistema no debe quedarse con esos dedos
+        if (Build.VERSION.SDK_INT >= 29) {
+            vista.addOnLayoutChangeListener((v, x0, y0, x1, y1, a0, b0, a1, b1) ->
+                    v.setSystemGestureExclusionRects(Collections.singletonList(new Rect(0, 0, x1 - x0, y1 - y0))));
+        }
         setContentView(vista);
         vista.loadUrl(INICIO);
     }

@@ -5,6 +5,11 @@ export const COCHES = {
   guirre: { id: 'guirre', nombre: 'Guirre GT', tipo: 'Equilibrado', potencia: 238, traccion: 9.8, punta: 77, agarre: 16.4, derrape: 1, frenada: 15 },
   perenquen: { id: 'perenquen', nombre: 'Perenquén RS', tipo: 'Agarre y derrape', potencia: 222, traccion: 10.6, punta: 74, agarre: 17.6, derrape: 1.12, frenada: 16 },
   malpais: { id: 'malpais', nombre: 'Malpaís V8', tipo: 'Potencia', potencia: 262, traccion: 9.2, punta: 81, agarre: 15.4, derrape: .94, frenada: 14.2 },
+  cernicalo: { id: 'cernicalo', nombre: 'Cernícalo 16', tipo: 'Ágil', potencia: 206, traccion: 11.2, punta: 71, agarre: 18.4, derrape: 1.05, frenada: 17 },
+  tabaiba: { id: 'tabaiba', nombre: 'Tabaiba 4x4', tipo: 'Salida y aplomo', potencia: 228, traccion: 12.0, punta: 72, agarre: 16.6, derrape: 1.16, frenada: 14.8 },
+  alisio: { id: 'alisio', nombre: 'Alisio LM', tipo: 'Velocidad punta', potencia: 270, traccion: 9.0, punta: 85, agarre: 17.0, derrape: .84, frenada: 16.4 },
+  jameo: { id: 'jameo', nombre: 'Jameo Spyder', tipo: 'Derrape', potencia: 230, traccion: 10.0, punta: 75, agarre: 16.2, derrape: 1.24, frenada: 15.6 },
+  mencey: { id: 'mencey', nombre: 'Mencey GT', tipo: 'Estable y rápido', potencia: 254, traccion: 9.4, punta: 82, agarre: 16.6, derrape: .90, frenada: 14.8 },
 };
 export const MARCHAS = [0, 13, 23, 34, 46, 60, 90];
 export const RPM_MAX = 8200;
@@ -39,7 +44,8 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   const gas = bloqueado ? 0 : acotar(mandos.gas || 0, 0, 1), freno = bloqueado ? 1 : acotar(mandos.freno || 0, 0, 1);
   const mano = !bloqueado && !!mandos.mano;
   c.gas = bloqueado ? acotar(mandos.gas || 0, 0, 1) : gas; c.freno = freno; c.mano = mano;
-  const respuesta = Math.abs(mandos.giro || 0) > Math.abs(c.volante) ? 7 : 11;
+  // Las teclas necesitan un volante que se mueva poco a poco; el joystick ya es progresivo y responde al momento
+  const respuesta = mandos.directo ? 24 : Math.abs(mandos.giro || 0) > Math.abs(c.volante) ? 7 : 11;
   c.volante += (acotar(mandos.giro || 0, -1, 1) - c.volante) * Math.min(1, respuesta * dt);
 
   const sen = Math.sin(c.rumbo), cos = Math.cos(c.rumbo);
@@ -80,7 +86,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   // Entrada y salida del derrape. ang: positivo si el morro apunta a la derecha de la trayectoria.
   let ang = vel > 3 && vF > 0 ? envolver(psi0 - c.rumbo) : 0;
   const curva = Math.abs(c.volante);
-  if (!c.derrapando && c.enSuelo && vF > 13 && ((mano && curva > .18) || (freno > .5 && curva > .55 && vF > 20 && !mandos.firme) || Math.abs(ang) > .2)) {
+  if (!c.derrapando && c.enSuelo && vF > 13 && ((mano && curva > .18) || (freno > .5 && curva > (mandos.directo ? .72 : .55) && vF > 20 && !mandos.firme) || Math.abs(ang) > .2)) {
     c.derrapando = true; c.ladoDerrape = Math.sign(Math.abs(ang) > .2 ? ang : c.volante); c.tDerrape = 0;
   }
   if (c.derrapando) {
@@ -114,6 +120,10 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
     if (!c.enSuelo) objetivo *= .25;
     // Si aún hay deslizamiento, el coche tiende a alinearse con su trayectoria.
     objetivo -= ang * 2.2;
+    if (mandos.ayuda && c.enSuelo && vF > 6) { // acompaña la curva y endereza con el volante suelto
+      const dif = envolver(Math.atan2(t.tx[c.i], t.tz[c.i]) - c.rumbo), suelto = 1 - Math.min(1, curva * 1.6);
+      if (Math.abs(dif) < .9) objetivo += mandos.ayuda * (acotar(t.curva[c.i] * vF, -limite, limite) * (.25 + .5 * suelto) - dif * 1.5 * suelto);
+    }
     c.giroVel += (objetivo - c.giroVel) * Math.min(1, 10 * dt);
   }
   c.rumbo -= c.giroVel * dt;

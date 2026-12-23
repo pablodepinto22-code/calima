@@ -1,14 +1,16 @@
 // Une el mundo, los coches, los efectos y el posproceso. Solo dibuja: la partida vive en carrera.js.
 import {
-  DirectionalLight, FogExp2, LinearSRGBColorSpace, Matrix4, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, BackSide, Vector3, WebGLRenderer,
+  DirectionalLight, FogExp2, Group, LinearSRGBColorSpace, Matrix4, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, BackSide, Vector3, WebGLRenderer,
 } from './three.min.js';
-import { COLOR_SOL, FUERZA_SOL, GLSL_CIELO, GLSL_FOTO, SOL, uniformes } from './materiales.js';
-import { cargarRecursos } from './recursos.js';
+import { GLSL_CIELO, GLSL_FOTO, ponerAmbiente, SOL, uniformes } from './materiales.js';
+import { AMBIENTES } from './ambientes.js';
+import { cargarCoche, cargarComunes, cargarPaisaje } from './recursos.js';
 import { texturaRuido } from './texturas.js';
 import { crearRelieve } from './terreno.js';
 import { crearCalzada, materialCalzada, materialSuelo, prepararSuelo } from './carretera.js';
 import { crearCielo, crearEntorno, crearMar, crearVolcan } from './entorno.js';
 import { crearVegetacion, plantar } from './vegetacion.js';
+import { crearRocas } from './rocas.js';
 import { crearSol } from './sol.js';
 import { Luces } from './luces.js';
 import { crearCocheMalla } from './coche-malla.js';
@@ -23,44 +25,55 @@ export const CALIDADES = {
   media: { px: 1.4, muestras: 2, movimiento: false, bloom: 4, sombra: 1536, zona: 44, cerca: 22, hierba: { hierba: .6, lejos: 55 }, detalle: true, coche: 1 },
   alta: { px: 2, muestras: 4, movimiento: true, bloom: 5, sombra: 2048, zona: 56, cerca: 44, hierba: { hierba: 1, lejos: 85 }, detalle: true, coche: 2 },
 };
-const EXPO = 1.35, MONTE = [.25, .35, 0, 1, .2, .15]; // cuánto bosque se refleja en la chapa, por zona
+const MONTE = [.25, .35, 0, 1, .2, .15, .05]; // cuánto bosque se refleja en la chapa, por zona
 const respiro = () => new Promise(r => setTimeout(r));
 
-export async function crearEscena(lienzo, t, { calidad = 'alta', calma = false, reducidas = false, progreso = () => {} } = {}) {
+export async function crearEscena(lienzo, { calidad = 'alta', calma = false, reducidas = false, progreso = () => {} } = {}) {
   const renderer = new WebGLRenderer({ canvas: lienzo, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false });
   renderer.toneMapping = NoToneMapping; renderer.outputColorSpace = LinearSRGBColorSpace; renderer.info.autoReset = false;
   const escena = new Scene(), camara = new PerspectiveCamera(60, 1.6, .25, 9000);
-  escena.fog = new FogExp2(0xffffff, uniformes.uDens.value); escena.background = null;
-  let Q = CALIDADES[calidad];
+  escena.fog = new FogExp2(0xffffff, .0002); escena.background = null;
+  let Q = CALIDADES[calidad], t = null, A = AMBIENTES.tarde, mundo = null, paisaje = null, vegetacion = null, lamparas = [], mats = {}, reflejos = null;
+  const R = await cargarComunes(f => progreso(f * .30, 'Cargando el juego'), { reducidas });
+  uniformes.uRuido.value = texturaRuido();
+  const env = new Scene(), bola = new Mesh(new SphereGeometry(50, 64, 32), new ShaderMaterial({ side: BackSide, uniforms: uniformes, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }', fragmentShader: `varying vec3 d; uniform float uNoche, uFarolas; ${GLSL_CIELO} ${GLSL_FOTO} void main(){ vec3 n = normalize(d); vec3 c = min(cieloFoto(n, 1.), vec3(5.)); c = mix(c, uSuelo * .88, smoothstep(.015,-.05,n.y));
+    float a = atan(n.z, n.x); c += uNoche * uFarolas * (vec3(5.,3.2,1.7) * smoothstep(.93,.99, cos(a * 7.)) * smoothstep(.07,.0, abs(n.y - .42)) + vec3(.40,.24,.12) * smoothstep(.34,.0, abs(n.y - .06)) * (.5 + .5 * sin(a * 23.) * sin(a * 9.))); gl_FragColor = vec4(c,1.); }` }));
+  env.add(bola);
+  const luzSol = new DirectionalLight(0xffffff, 1); escena.add(luzSol, luzSol.target);
 
-  progreso(.02, 'Cargando la isla');
-  const R = await cargarRecursos(f => progreso(.02 + f * .5, 'Cargando la isla'), { reducidas }), T = R.T;
-  progreso(.54, 'Levantando el monte'); await respiro();
-  const ruido = texturaRuido(); uniformes.uRuido.value = ruido; uniformes.uCielo.value = T.cielo;
-  const relieve = crearRelieve(t, ZONAS), luces = new Luces(), sol = crearSol(t), suelo = prepararSuelo(t, relieve);
-  progreso(.62, 'Construyendo el pueblo'); await respiro();
-  const entorno = crearEntorno(t, suelo, relieve, luces, sol);
-  progreso(.68, 'Plantando pinos'); await respiro();
-  const arboles = plantar(t, suelo, relieve, entorno.cabe), forma = R.B.arboles.info.arboles;
-  for (const a of arboles) { const e = forma[a.sp]; sol.arbol(a.x, a.y, a.z, e.medio * a.s * .85, e.alto * a.s * .62); }
-  progreso(.74, 'Asfaltando'); await respiro();
-  const mats = { calzada: materialCalzada(T, Q), suelo: materialSuelo(T, Q) };
-  escena.add(...crearCalzada(t, sol, luces, mats.calzada));
-  progreso(.80, 'Echando sombras'); await respiro();
-  escena.add(...suelo.construir(sol, luces, mats.suelo));
-  progreso(.88, 'Pintando fachadas'); await respiro();
-  escena.add(...entorno.construir(R));
-  progreso(.93, 'Llenando el mar'); await respiro();
-  const vegetacion = crearVegetacion(t, suelo, sol, R, arboles); escena.add(...vegetacion.mallas);
-  escena.add(crearCielo(), crearMar(suelo), ...crearVolcan(T));
+  // Quita el circuito anterior de la memoria y levanta el nuevo
+  async function montar(nuevo, avance = progreso) {
+    if (mundo) { escena.remove(mundo); const m = new Set(); mundo.traverse(o => { o.geometry?.dispose(); if (o.material) m.add(o.material); o.customDepthMaterial?.dispose(); if (o.isInstancedMesh) o.dispose(); }); for (const x of m) { for (const u of Object.values(x.uniforms || {})) if (u?.value?.isDataTexture && u !== uniformes.uRuido) u.value.dispose(); if (x.map && x.map.isCanvasTexture) x.map.dispose(); x.dispose(); } mundo = null; }
+    const viejo = paisaje; paisaje = null; viejo?.liberar(); vegetacion = null;
+    t = nuevo; const F = t.ficha; A = AMBIENTES[F.ambiente];
+    avance(.32, F.nombre); paisaje = await cargarPaisaje(F.paisaje, A.cielo, f => avance(.32 + f * .25, F.nombre), { reducidas });
+    const P = { T: { ...R.T, ...paisaje.T }, B: { ...R.B, ...paisaje.B } }, T = P.T, g = new Group(); ponerAmbiente(A, T.cielo);
+    escena.fog.density = A.dens; luzSol.color.setRGB(...A.color); luzSol.intensity = A.fuerza; uniformes.uFaros.value = A.faros;
+    avance(.58, 'Levantando el monte'); await respiro();
+    const relieve = crearRelieve(t, ZONAS), luces = new Luces(), sol = crearSol(t), suelo = prepararSuelo(t, relieve);
+    avance(.66, 'Construyendo casas'); await respiro();
+    const entorno = crearEntorno(t, suelo, relieve, luces, sol); lamparas = entorno.lamparas;
+    avance(.70, 'Plantando árboles'); await respiro();
+    const arboles = plantar(t, suelo, relieve, entorno.cabe), forma = P.B.arboles.info.arboles;
+    for (const a of arboles) { const e = forma[a.sp]; sol.arbol(a.x, a.y, a.z, e.medio * a.s * .85, e.alto * a.s * .62); }
+    avance(.75, 'Asfaltando'); await respiro();
+    mats = { calzada: materialCalzada(T, Q, t), suelo: materialSuelo(T, Q, t) }; mats.T = T;
+    g.add(...crearCalzada(t, sol, luces, mats.calzada));
+    avance(.80, 'Echando sombras'); await respiro();
+    g.add(...suelo.construir(sol, luces, mats.suelo), ...crearRocas(t, suelo, sol, luces, P, entorno.cabe));
+    avance(.87, 'Pintando fachadas'); await respiro();
+    g.add(...entorno.construir(P));
+    avance(.92, 'Últimos retoques'); await respiro();
+    vegetacion = crearVegetacion(t, suelo, sol, P, arboles, { luces: A.farolas ? luces : null }); g.add(...vegetacion.mallas, crearCielo(), crearMar(suelo)); if (F.volcan) g.add(...crearVolcan(T, F.volcan));
+    vegetacion.calidad(Q.hierba); mundo = g; escena.add(g);
+    // El cielo fotografiado ilumina y se refleja; el disco del sol va aparte
+    const pm = new PMREMGenerator(renderer), antes = reflejos; reflejos = pm.fromScene(env, 0, .1, 100); escena.environment = reflejos.texture; antes?.dispose(); pm.dispose();
+    pos.u.uTono.value.set(...A.tono); pos.u.uContraste.value = A.contraste; pos.u.uExp.value = A.expo; efectos.limpiar(); pos.olvidar(); uniformes.uTunel.value = 0;
+    avance(.96, 'Calentando motores'); await respiro();
+    // Prepara los materiales antes de correr para que no haya tirones al descubrir zonas
+    renderer.setRenderTarget(pos.objetivo); await Promise.race([renderer.compileAsync(escena, camara).catch(() => {}), new Promise(r => setTimeout(r, 9000))]); renderer.setRenderTarget(null); avance(1, '');
+  }
 
-  // El cielo fotografiado ilumina y se refleja; el disco del sol va aparte
-  const env = new Scene();
-  env.add(new Mesh(new SphereGeometry(50, 48, 24), new ShaderMaterial({ side: BackSide, uniforms: uniformes, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }', fragmentShader: `varying vec3 d; ${GLSL_CIELO} ${GLSL_FOTO} void main(){ vec3 n = normalize(d); vec3 c = min(cieloFoto(n, 1.), vec3(5.)); c = mix(c, vec3(.27,.235,.175), smoothstep(.015,-.05,n.y)); gl_FragColor = vec4(c,1.); }` })));
-  const pm = new PMREMGenerator(renderer); escena.environment = pm.fromScene(env, 0, .1, 100).texture; escena.environmentIntensity = 1; pm.dispose();
-  const luzSol = new DirectionalLight(COLOR_SOL, FUERZA_SOL); escena.add(luzSol, luzSol.target);
-
-  progreso(.96, 'Calentando motores'); await respiro();
   const pos = crearPosproceso(renderer), efectos = crearEfectos(escena, calidad === 'baja' ? { humo: 110, motas: 90, huellas: 400 } : {});
   const camaraJuego = crearCamara(camara, { calma });
   let coches = [], W = 1, H = 1, escala = 1, tiempo = 0, rueda = new Map();
@@ -76,10 +89,12 @@ export async function crearEscena(lienzo, t, { calidad = 'alta', calma = false, 
     const antes = Q; Q = CALIDADES[id]; calidad = id; escala = 1;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; luzSol.castShadow = true;
     const S = luzSol.shadow, z = Q.zona; Object.assign(S.camera, { left: -z, right: z, top: z, bottom: -z, near: 1, far: 190 }); S.camera.updateProjectionMatrix(); S.mapSize.set(Q.sombra, Q.sombra); S.map?.dispose(); S.map = null; S.bias = -.0004; S.normalBias = z / Q.sombra * 2.2; S.radius = 2.2;
-    if (antes.detalle !== Q.detalle) for (const [k, crear] of [['calzada', materialCalzada], ['suelo', materialSuelo]]) { const nueva = crear(T, Q), vieja = mats[k]; escena.traverse(o => { if (o.material === vieja) o.material = nueva; }); mats[k] = nueva; vieja.dispose(); }
-    vegetacion.calidad(Q.hierba); tamano();
+    if (mundo && antes.detalle !== Q.detalle) for (const [k, crear] of [['calzada', materialCalzada], ['suelo', materialSuelo]]) { const nueva = crear(mats.T, Q, t), vieja = mats[k]; escena.traverse(o => { if (o.material === vieja) o.material = nueva; }); mats[k] = nueva; vieja.dispose(); }
+    vegetacion?.calidad(Q.hierba); tamano();
   }
 
+  // Descarga las mallas que falten; las que ya están no se repiten
+  const traerCoches = ids => Promise.all([...new Set(ids)].map(async id => { R.B[id] ||= await cargarCoche(id); }));
   function ponerCoches(carrera, pinturas) {
     for (const c of coches) { escena.remove(c.m.raiz); c.m.liberar(); }
     coches = carrera.coches.map((c, i) => {
@@ -89,7 +104,7 @@ export async function crearEscena(lienzo, t, { calidad = 'alta', calma = false, 
     rueda = new Map(); efectos.limpiar(); pos.olvidar();
   }
 
-  const env2 = a => Math.atan2(Math.sin(a), Math.cos(a)), HUMO = [.80, .79, .77], POLVO = [.62, .50, .36];
+  const env2 = a => Math.atan2(Math.sin(a), Math.cos(a)), HUMO = [.80, .79, .77], POLVO = [.62, .50, .36], AGUA = [.78, .82, .85];
   function moverCoche(k, alfa, dt) {
     const { c, m, pos: p } = k, E = m.spec; m.detalle(Math.hypot(camara.position.x - c.x, camara.position.y - c.y, camara.position.z - c.z), Q.coche === 0);
     p.x = c.xa + (c.x - c.xa) * alfa; p.y = c.ya + (c.y - c.ya) * alfa; p.z = c.za + (c.z - c.za) * alfa; p.rumbo = c.ra + env2(c.rumbo - c.ra) * alfa;
@@ -109,7 +124,7 @@ export async function crearEscena(lienzo, t, { calidad = 'alta', calma = false, 
     k.giro += c.vF * dt / m.radio;
     for (const w of m.ruedas) { w.eje.rotation.x = !w.delante && c.mano ? w.eje.rotation.x : k.giro; if (w.delante) w.giro.rotation.y = -(c.volante * .42 * (1 - Math.min(.65, c.vel / 110)) - (c.derrapando ? c.angulo * .8 : 0)); }
     const frena = c.freno > .05 || c.mano ? 1 : 0;
-    m.luzT.emissiveIntensity = .3 + frena * 5 + uniformes.uTunel.value * 1.2;
+    m.luzT.emissiveIntensity = .3 + frena * 5 + uniformes.uFaros.value * 1.2;
     for (const l of k.llamas) { l.visible = c.usandoNitro || c.corte > .06; l.material.uniforms.uF.value = c.usandoNitro ? 1 : .55; }
     // Humo, huellas y chispas
     if (dt > 0 && camara.position.distanceToSquared(r.position) < 200 * 200) {
@@ -120,7 +135,8 @@ export async function crearEscena(lienzo, t, { calidad = 'alta', calma = false, 
         if (f > .05) { if (a && a.op > .02) { if (Math.hypot(a.x - wx, a.z - wz) > .55) { if (Math.hypot(a.x - wx, a.z - wz) < 5) efectos.huella(a, P, [a.op, P.op]); rueda.set(clave, P); } } else rueda.set(clave, P); } else if (a) a.op = 0;
         if (f > .12 && Math.random() < f * dt * (calidad === 'baja' ? 22 : 46)) efectos.echarHumo(wx + (Math.random() - .5) * .3, P.y + .22, wz + (Math.random() - .5) * .3, c.vx * .24 + (Math.random() - .5) * 1.6, .5 + Math.random() * .8, c.vz * .24 + (Math.random() - .5) * 1.6, .85 + Math.random() * .7, .06 + f * .30, 1.1 + Math.random() * .9, HUMO);
       }
-      const zona = t.zona[c.i]; if (zona >= 3 && zona !== 4 && c.vel > 32 && Math.random() < dt * 12) efectos.echarHumo(p.x - s * 2, p.y + .15, p.z - q * 2, c.vx * .3, .6, c.vz * .3, 1.2, .10, 1.4, POLVO);
+      if (A.mojado > .3 && c.vel > 18 && Math.random() < dt * (calidad === 'baja' ? 14 : 34)) efectos.echarHumo(p.x - s * 2.1 + q * (Math.random() - .5) * 1.7, p.y + .25, p.z - q * 2.1 - s * (Math.random() - .5) * 1.7, c.vx * .45, .9 + Math.random(), c.vz * .45, .8, .035 + c.vel * .0011, .8, AGUA);
+      const zona = t.zona[c.i]; if (zona >= 3 && zona !== 4 && !A.mojado && c.vel > 32 && Math.random() < dt * 12) efectos.echarHumo(p.x - s * 2, p.y + .15, p.z - q * 2, c.vx * .3, .6, c.vz * .3, 1.2, .10, 1.4, POLVO);
       if (c.roce > .5 && c.vel > 9) for (let n = 0; n < 2; n++) if (Math.random() < dt * 60) chispazo(c, p, s, q, 1);
     }
   }
@@ -131,7 +147,8 @@ export async function crearEscena(lienzo, t, { calidad = 'alta', calma = false, 
 
   const v3 = new Vector3(), m3 = new Matrix4();
   const api = {
-    renderer, camara, escena, camaraJuego, pos, vegetacion, uniformes, tamano, ponerCalidad, ponerCoches, efectos,
+    renderer, camara, escena, camaraJuego, pos, uniformes, tamano, ponerCalidad, ponerCoches, traerCoches, montar, efectos,
+    get circuito() { return t; }, get ambiente() { return A; },
     get calidad() { return calidad; }, get escala() { return escala; }, get coches() { return coches; },
     reescalar(e) { escala = e; tamano(); },
     suceso(x) {
@@ -153,15 +170,14 @@ export async function crearEscena(lienzo, t, { calidad = 'alta', calma = false, 
       luzSol.target.position.set(cx, p.y, cz); luzSol.position.copy(luzSol.target.position).addScaledVector(SOL, 95); luzSol.updateMatrixWorld(); luzSol.target.updateMatrixWorld();
       m3.lookAt(luzSol.position, luzSol.target.position, luzSol.up).invert(); v3.copy(luzSol.target.position).applyMatrix4(m3); const ax = Math.round(v3.x / paso) * paso - v3.x, ay = Math.round(v3.y / paso) * paso - v3.y; m3.invert(); v3.set(ax, ay, 0).applyMatrix4(m3); luzSol.position.add(v3); luzSol.target.position.add(v3); luzSol.updateMatrixWorld(); luzSol.target.updateMatrixWorld();
       uniformes.uSombra.value.set(cx, p.y, cz, S * .98);
-      const dentro = t.zona[c.i] === 4 ? 1 : 0, tu = uniformes.uTunel, bo = uniformes.uBosque, f = Math.min(1, dt * 4); tu.value += (dentro - tu.value) * f; bo.value += (MONTE[t.zona[c.i]] - bo.value) * f * .5;
+      const dentro = t.zona[c.i] === 4 ? 1 : 0, tu = uniformes.uTunel, bo = uniformes.uBosque, f = Math.min(1, dt * 4); tu.value += (dentro - tu.value) * f; uniformes.uFaros.value = Math.max(tu.value, A.faros); bo.value += (MONTE[t.zona[c.i]] * (t.ficha.paisaje === 'malpais' ? .15 : 1) - bo.value) * f * .5;
+      if (lamparas.length) { const L = uniformes.uLamp.value, l = lamparas.map(q => [(q[0] - p.x) ** 2 + (q[2] - p.z) ** 2, q]).sort((a, b) => a[0] - b[0]); L.forEach((v, i) => v.set(...l[i][1], A.farolas * Math.max(0, 1 - l[i][0] / 4900))); } else for (const v of uniformes.uLamp.value) v.w = 0;
       vegetacion.actualizar(camara, Q.cerca); vegetacion.visibles(camara); efectos.actualizar(dt, [c.vx, c.vy, c.vz]);
-      const u = pos.u; u.uExp.value += (EXPO * (1 + .55 * tu.value) - u.uExp.value) * Math.min(1, dt * 1.6 + (dt ? 0 : 1)); u.uVel.value = Math.min(1, c.vel / 80) * (presentacion ? 0 : 1); u.uNitro.value += ((c.usandoNitro && !presentacion ? 1 : 0) - u.uNitro.value) * Math.min(1, dt * 6); u.uGolpe.value = Math.max(0, u.uGolpe.value - dt * 2.5);
+      const u = pos.u; u.uExp.value += (A.expo * (1 + (A.noche ? .1 : .55) * tu.value) - u.uExp.value) * Math.min(1, dt * 1.6 + (dt ? 0 : 1)); u.uVel.value = Math.min(1, c.vel / 80) * (presentacion ? 0 : 1); u.uNitro.value += ((c.usandoNitro && !presentacion ? 1 : 0) - u.uNitro.value) * Math.min(1, dt * 6); u.uGolpe.value = Math.max(0, u.uGolpe.value - dt * 2.5);
       v3.set(p.x, p.y + .6, p.z).applyMatrix4(camara.matrixWorldInverse); u.uCoche.value.copy(v3); if (capo) u.uCoche.value.set(0, 0, 9999);
       renderer.info.reset(); pos.dibujar(escena, camara, tiempo, dt);
     },
   };
   ponerCalidad(calidad);
-  // Prepara los materiales antes de la primera carrera para que no haya tirones al descubrir zonas
-  renderer.setRenderTarget(pos.objetivo); await Promise.race([renderer.compileAsync(escena, camara).catch(() => {}), new Promise(r => setTimeout(r, 9000))]); renderer.setRenderTarget(null);
   return api;
 }

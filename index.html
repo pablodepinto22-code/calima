@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Calima</title>
-<meta name="claude:search" content="Juego de carreras en 3D por una isla volcánica una tarde de sol. Se elige coche y modo (circuito contra cinco rivales, bajada de derrapes o paseo libre) y se conduce con joystick y botones táctiles, teclado o mando, con derrape y turbo. Aspecto: asfalto, pinar, pueblo de fachadas de color, puente, túnel y mar. Género arcade de coches, racing, drift, para móvil y ordenador.">
+<meta name="claude:search" content="Juego de carreras en 3D por islas volcánicas. Cuatro circuitos (tarde de sol, mar de lava al atardecer, bosque con niebla y puerto de noche), ocho coches y tres modos (carrera contra cinco rivales, bajada de derrapes o paseo libre) y se conduce con joystick y botones táctiles, teclado o mando, con derrape y turbo. Aspecto: asfalto, pinar, pueblo de fachadas de color, puente, túnel y mar. Género arcade de coches, racing, drift, para móvil y ordenador.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="description" content="Carreras arcade por una isla volcánica.">
 <meta name="theme-color" content="#10191d">
@@ -36,7 +36,7 @@
     <div class="barra nitro"><i id="nitro"></i></div>
   </div>
   <div id="tactil">
-    <div id="zonaPalanca" role="application" aria-label="Joystick de dirección"><div id="palanca"><i id="pomo"></i></div></div>
+    <div id="palanca" role="img" aria-label="Joystick de dirección"><i id="pomo"></i></div>
     <div id="pedales">
       <button data-mando="nitro" class="turbo" aria-label="Turbo"><svg viewBox="0 0 24 24"><path d="M13.6 2 5 13.4h5.2L8.6 22 19 9.6h-6z"/></svg><span>Turbo</span></button>
       <button data-mando="freno" class="freno" aria-label="Freno"><svg viewBox="0 0 24 24"><path d="M5 6h14v3H5zm0 4.5h14v3H5zM5 15h14v3H5z"/></svg><span>Freno</span></button>
@@ -48,10 +48,10 @@
   <h1>Calima</h1>
   <p id="carga" class="carga" role="status"><span id="cargaTexto">Preparando</span><i><b id="cargaBarra"></b></i></p>
   <form id="opciones" hidden>
+    <fieldset><legend>Circuito</legend><div id="circuitos" class="fila tira"></div><p id="circuitoTexto" class="nota"></p></fieldset>
+    <fieldset><legend>Coche</legend><div id="coches" class="fila tira"></div><p id="cocheTexto" class="nota"></p></fieldset>
     <fieldset><legend>Modo</legend><div id="modos" class="fila"></div><p id="modoTexto" class="nota"></p></fieldset>
-    <fieldset><legend>Coche</legend><div id="coches" class="fila"></div><p id="cocheTexto" class="nota"></p></fieldset>
-    <fieldset class="corto"><legend>Gráficos</legend><div id="calidades" class="fila"></div></fieldset>
-    <button id="correr" type="submit">Correr</button>
+    <div class="salida"><button id="correr" type="submit">Correr</button><button id="botonAjustes" type="button">Ajustes</button></div>
     <p class="nota conDedo">Joystick a la izquierda para girar. A la derecha, acelerar, freno y turbo. Si frenas mientras giras, el coche derrapa.</p>
     <p class="nota teclas">Flechas o WASD para conducir. Espacio, derrape. Mayús, turbo. C, cámara. R, volver a la pista. P, pausa. También con mando.</p>
   </form>
@@ -61,7 +61,12 @@
 <dialog id="panel">
   <h2 id="panelTitulo">Pausa</h2>
   <div id="panelCuerpo"></div>
-  <div class="fila"><button id="panelSeguir">Seguir</button><button id="panelRepetir">Repetir</button><button id="panelMenu">Salir al menú</button></div>
+  <div id="ajustes">
+    <fieldset><legend>Dirección del joystick</legend><div id="direcciones" class="fila"></div></fieldset>
+    <fieldset><legend>Ayuda en las curvas</legend><div id="ayudas" class="fila"></div></fieldset>
+    <fieldset><legend>Gráficos</legend><div id="calidades" class="fila"></div></fieldset>
+  </div>
+  <div class="fila acciones"><button id="panelListo">Listo</button><button id="panelSeguir">Seguir</button><button id="panelRepetir">Repetir</button><button id="panelMenu">Salir al menú</button></div>
 </dialog>
 <script type="module" src="js/principal.js"></script>
 </body>

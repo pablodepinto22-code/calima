@@ -19,7 +19,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; -webkit-tap-
 #menu { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; overflow-y: auto; touch-action: pan-y;
   padding: calc(24px + var(--sa)) calc(clamp(16px, 5vw, 72px) + var(--sd)) calc(28px + var(--sb)) calc(clamp(16px, 5vw, 72px) + var(--si));
   background: linear-gradient(90deg, rgba(16, 25, 29, .88) 0, rgba(16, 25, 29, .55) 34%, transparent 62%); }
-#menu > * { width: min(100%, 460px); flex: none; }
+#menu > * { width: min(100%, 560px); flex: none; }
 #menu > :first-child { margin-top: auto; }
 h1 { margin: 0; font: italic 800 clamp(84px, 15vw, 168px)/.78 var(--letra); text-transform: uppercase; letter-spacing: -.01em; }
 fieldset { border: 0; margin: 0 0 14px; padding: 0; }
@@ -31,7 +31,14 @@ legend { padding: 0; margin-bottom: 6px; color: var(--polvo); }
 .fila input:focus-visible + span { outline: 3px solid var(--marea); outline-offset: 3px; }
 .fila button:hover, .fila label:hover span { background: rgba(255, 244, 226, .26); } .fila label:hover input:checked + span { background: var(--arena); }
 .nota { margin: 6px 0 0; color: var(--polvo); font-size: 19px; min-height: 1.3em; } .teclas { font-size: 17px; }
-#correr { width: 100%; min-height: 64px; background: var(--brasa); color: #1c0a04; font: italic 800 38px/1 var(--letra); text-transform: uppercase; }
+/* Filas que se deslizan de lado */
+.tira { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; touch-action: pan-x pan-y; scrollbar-width: none; margin: 0 -6px; padding: 4px 6px; scroll-snap-type: x proximity; } .tira::-webkit-scrollbar { display: none; }
+.tira label { flex: none; scroll-snap-align: start; scroll-margin-left: 6px; } .fila label span { white-space: nowrap; }
+#circuitos i { display: block; width: 172px; background: rgba(255, 244, 226, .13); font-style: normal; } #circuitos svg { display: block; width: 100%; height: 84px; padding: 10px 14px 0; fill: none; stroke: currentColor; stroke-width: 34; stroke-linejoin: round; }
+#circuitos span { background: none; padding: 2px 12px 6px; min-height: 0; } #circuitos label:hover i { background: rgba(255, 244, 226, .26); } #circuitos input:checked + i { background: var(--arena); color: var(--noche); } #circuitos input:checked + i svg { stroke: var(--brasa); } #circuitos input:focus-visible + i { outline: 3px solid var(--marea); outline-offset: -3px; }
+.salida { display: flex; gap: 8px; } .salida #botonAjustes { padding: 0 20px; background: rgba(255, 244, 226, .13); font-weight: 700; font-size: 22px; } #botonAjustes:hover { background: rgba(255, 244, 226, .26); }
+#menu.espera { background: rgba(16, 25, 29, .86); }
+#correr { flex: 1; min-height: 64px; background: var(--brasa); color: #1c0a04; font: italic 800 38px/1 var(--letra); text-transform: uppercase; }
 #correr:hover { background: #ff844d; }
 .carga { margin: 0; } .carga i { display: block; height: 5px; margin-top: 8px; background: rgba(255, 244, 226, .18); } .carga b { display: block; height: 100%; width: 0; background: var(--brasa); transition: width .2s; }
 
@@ -58,18 +65,19 @@ legend { padding: 0; margin-bottom: 6px; color: var(--polvo); }
 
 /* Mandos táctiles */
 #tactil, .conDedo, .girar { display: none; } .dedo .conDedo { display: block; } .dedo .teclas { display: none; }
-.tactil #tactil { display: block; --p: clamp(64px, 19vh, 92px); }
-#zonaPalanca { position: absolute; left: 0; bottom: 0; width: 46%; height: 68%; pointer-events: auto; touch-action: none; }
-#palanca { position: absolute; left: calc(var(--p) * 1.12 + var(--si) + 12px); top: calc(100% - var(--p) * 1.0 - var(--sb) - 12px); width: calc(var(--p) * 1.75); height: calc(var(--p) * 1.75); transform: translate(-50%, -50%); border-radius: 50%; background: rgba(16, 25, 29, .30); box-shadow: inset 0 0 0 2px rgba(255, 244, 226, .42); opacity: .8; }
+.tactil #tactil { display: block; position: absolute; inset: 0; pointer-events: auto; touch-action: none; -webkit-touch-callout: none; --p: clamp(70px, 21vh, 104px); }
+.tactil .redondo { z-index: 2; width: 54px; height: 54px; padding: 14px; }
+#palanca { position: absolute; left: calc(var(--p) * 1.12 + var(--si) + 12px); top: calc(100% - var(--p) * 1.0 - var(--sb) - 12px); width: calc(var(--p) * 1.75); height: calc(var(--p) * 1.75); margin: calc(var(--p) * -.875) 0 0 calc(var(--p) * -.875); border-radius: 50%; background: rgba(16, 25, 29, .30); box-shadow: inset 0 0 0 2px rgba(255, 244, 226, .42); opacity: .8; }
 #palanca::before, #palanca::after { content: ""; position: absolute; top: 50%; width: 11px; height: 11px; margin-top: -6px; border: solid rgba(255, 244, 226, .75); border-width: 3px 0 0 3px; } #palanca::before { left: 10px; transform: rotate(-45deg); } #palanca::after { right: 10px; transform: rotate(135deg); }
 #palanca.activa { opacity: 1; background: rgba(16, 25, 29, .42); }
 #pomo { position: absolute; inset: 27%; border-radius: 50%; background: var(--arena); box-shadow: 0 3px 14px rgba(16, 25, 29, .5); } #palanca.activa #pomo { background: var(--brasa); }
-#pedales { position: absolute; right: calc(16px + var(--sd)); bottom: calc(14px + var(--sb)); width: calc(var(--p) * 2.75); height: calc(var(--p) * 2.5); pointer-events: auto; touch-action: none; }
+#pedales { position: absolute; right: calc(16px + var(--sd)); bottom: calc(14px + var(--sb)); width: calc(var(--p) * 2.75); height: calc(var(--p) * 2.5); }
+#tactil * { pointer-events: none !important; }
 #pedales button { position: absolute; display: grid; place-content: center; justify-items: center; padding: 0; border-radius: 50%; font-weight: 700; font-size: 17px; line-height: 1; touch-action: none; background: rgba(16, 25, 29, .46); box-shadow: inset 0 0 0 2px rgba(255, 244, 226, .45); text-shadow: none; }
 #pedales svg { width: 40%; min-width: 30px; fill: currentColor; } #pedales span { margin-top: 1px; }
 #pedales .gas { right: 0; bottom: 0; width: calc(var(--p) * 1.5); height: calc(var(--p) * 1.5); font-size: 20px; background: rgba(255, 106, 43, .82); box-shadow: inset 0 0 0 2px rgba(255, 244, 226, .6); }
-#pedales .freno { right: calc(var(--p) * 1.66); bottom: 0; width: var(--p); height: var(--p); }
-#pedales .turbo { right: calc(var(--p) * 1.02); bottom: calc(var(--p) * 1.36); width: var(--p); height: var(--p); color: var(--marea); }
+#pedales .freno { right: calc(var(--p) * 1.62); bottom: 0; width: calc(var(--p) * 1.12); height: calc(var(--p) * 1.12); }
+#pedales .turbo { right: calc(var(--p) * 1.06); bottom: calc(var(--p) * 1.40); width: calc(var(--p) * 1.04); height: calc(var(--p) * 1.04); color: var(--marea); }
 #pedales .turbo::before { content: ""; position: absolute; inset: -5px; border-radius: 50%; background: conic-gradient(var(--marea) calc(var(--n, 0) * 360deg), rgba(16, 25, 29, .45) 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); }
 #pedales .pulsado { transform: scale(.93); background: var(--arena); color: var(--noche); } #pedales .gas.pulsado { background: var(--brasa); } #pedales .turbo.pulsado { background: var(--marea); }
 .tactil #plano { bottom: auto; top: calc(14px + var(--sa)); left: auto; right: calc(76px + var(--sd)); width: clamp(76px, 12vw, 116px); }
@@ -80,7 +88,7 @@ dialog { border: 0; padding: 26px 28px; width: min(92vw, 520px); max-height: 90v
 h2 { margin: 0 0 14px; font: italic 800 64px/.85 var(--letra); text-transform: uppercase; }
 dialog ol { list-style: none; margin: 0 0 20px; padding: 0; font-size: 24px; } dialog li { display: flex; gap: 14px; padding: 5px 10px; } dialog li b { width: 1.2em; } dialog li span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; } dialog li.yo { background: var(--arena); color: var(--noche); }
 dialog p { margin: 0 0 18px; font-size: 22px; } #panelCuerpo b.grande { display: block; font: italic 800 72px/1 var(--letra); color: var(--marea); }
-#panel .fila button:first-child { background: var(--brasa); color: #1c0a04; }
+#panel .acciones button:not([hidden]) { background: var(--brasa); color: #1c0a04; } #panel .acciones button:not([hidden]) ~ button { background: rgba(255, 244, 226, .13); color: inherit; }
 
 @media (max-width: 760px) {
   #menu { background: linear-gradient(0deg, rgba(16, 25, 29, .92) 45%, rgba(16, 25, 29, .3) 75%, transparent); } h1 { font-size: 92px; } .teclas { display: none; }
@@ -88,8 +96,8 @@ dialog p { margin: 0 0 18px; font-size: 22px; } #panelCuerpo b.grande { display:
   .tactil .reloj { bottom: calc(230px + var(--sb)); } .tactil #tactil { --p: 72px; }
 }
 @media (max-height: 560px) {
-  h1 { font-size: 60px; } #menu { gap: 6px; padding-top: calc(12px + var(--sa)); padding-bottom: 0; } fieldset { margin-bottom: 6px; } .nota, .dedo .conDedo { display: none; } legend { margin-bottom: 2px; }
-  #correr { position: sticky; bottom: 0; min-height: 54px; } #opciones { padding-bottom: calc(10px + var(--sb)); }
+  h1 { font-size: 48px; } #menu { gap: 4px; padding-top: calc(8px + var(--sa)); padding-bottom: 0; } #circuitos i { width: 140px; display: flex; flex-direction: column; } #circuitos svg { height: 52px; padding-top: 6px; } #circuitos span { font-size: 19px; line-height: 22px; padding-bottom: 4px; } .fila button, .fila label span { min-height: 42px; padding: 6px 14px; } #circuitos span { min-height: 0; padding: 0 10px 5px; } fieldset { margin-bottom: 6px; } .nota, .dedo .conDedo { display: none; } legend { margin-bottom: 2px; }
+  .salida { position: sticky; bottom: 0; } #correr { min-height: 52px; } #opciones { padding-bottom: calc(10px + var(--sb)); }
   dialog { padding: 14px 20px; } h2 { font-size: 40px; margin-bottom: 6px; } dialog ol { font-size: 19px; margin-bottom: 8px; } dialog li { padding: 1px 8px; } dialog p { margin-bottom: 8px; font-size: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .cuenta.late { animation: none; opacity: 1; } }

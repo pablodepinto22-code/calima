@@ -1,6 +1,6 @@
 # CALIMA
 
-Juego original de carreras por una isla volcánica en una tarde de sol, para móvil y navegador. HTML, CSS y ES Modules con Three.js, sin proceso de build. La aplicación de Android lleva dentro los mismos archivos.
+Juego original de carreras por islas volcánicas, para móvil y navegador: cuatro circuitos, ocho coches y tres modos. HTML, CSS y ES Modules con Three.js, sin proceso de build. La aplicación de Android lleva dentro los mismos archivos.
 
 ```
 npm start      # http://localhost:8080
@@ -10,14 +10,16 @@ npm run lint && npm test
 ## Estructura
 
 - **Lógica, sin gráficos** (se prueba con Node):
-  - `js/trazado.js`: circuito, consultas geométricas y trazada ideal.
+  - `js/circuitos.js`: ficha de cada circuito (`CIRCUITOS`): puntos, vueltas, ambiente, paisaje y marcas. Se corren con el interior a la izquierda.
+  - `js/trazado.js`: calzada a partir de la ficha, consultas geométricas y trazada ideal.
   - `js/fisica.js`: conducción, derrape, nitro, muros y choques. Incluye las fichas de los coches.
   - `js/piloto.js`: rivales. Conducen con los mismos mandos y la misma física que el jugador.
   - `js/carrera.js`: modos, salida, vueltas, posiciones y puntuación de derrape.
 - **Dibujo** (lee la partida, nunca la modifica):
-  - `js/escena.js`: une mundo, coches, sol, sombras y calidades (baja, media, alta).
-  - `js/recursos.js`: carga texturas, coches y árboles de `recursos/`.
-  - `js/terreno.js`, `js/carretera.js`, `js/entorno.js`, `js/vegetacion.js`: relieve, calzada, pueblo, puerto, túnel, puente, mar, cielo, volcán y pinar. Se generan por código con semilla fija.
+  - `js/escena.js`: monta y desmonta cada circuito (`montar`), coches, sol, sombras y calidades (baja, media, alta).
+  - `js/ambientes.js`: hora y tiempo (`AMBIENTES`): tarde, ocaso, bruma y noche.
+  - `js/recursos.js`: carga lo común, el paisaje de cada circuito y los coches cuando hacen falta.
+  - `js/terreno.js`, `js/carretera.js`, `js/entorno.js`, `js/vegetacion.js`, `js/rocas.js`: relieve, calzada, pueblo, puerto, túnel, puente, mar, cielo, volcán, árboles y peñascos. Se colocan por código con semilla fija.
   - `js/coche-malla.js`: carrocerías y pinturas (`PINTURAS`).
   - `js/materiales.js`, `js/sol.js`, `js/luces.js`, `js/texturas.js`: cielo, calima, materiales, sombra lejana y lámparas horneadas por vértice, rótulos.
   - `js/posproceso.js`: resplandor, desenfoque de movimiento y tono.
@@ -35,7 +37,7 @@ npm run lint && npm test
 | Cámara, mirar atrás | C, B | Y, LB |
 | Volver a la pista, pausa, sonido | R, P, M | Select, Start |
 
-En pantalla táctil: joystick analógico a la izquierda y botones de acelerar, freno y turbo a la derecha. El joystick aparece donde se apoya el pulgar. El turbo también acelera, y frenar mientras se gira inicia el derrape. El pulgar puede resbalar de un botón a otro.
+En pantalla táctil: joystick analógico a la izquierda y botones de acelerar, freno y turbo a la derecha. El joystick aparece donde se apoya el pulgar. El turbo también acelera, y frenar mientras se gira inicia el derrape. El pulgar puede resbalar de un botón a otro y basta con tocar cerca. En Ajustes se elige la rapidez de la dirección y la ayuda en las curvas.
 
 ## Aplicación móvil
 
@@ -57,5 +59,6 @@ Lo que hay en `recursos/` ya está preparado; `scripts/recursos/` guarda cómo s
 
 - [x] Fase 1: conducción, circuito, rivales, gráficos y sonido.
 - [x] Luz de día, materiales fotográficos, mandos táctiles y aplicación de Android.
+- [x] Cuatro circuitos, ocho coches, árboles y rocas escaneados, ajustes del joystick.
 - [ ] Fase 2: interfaz definitiva, garaje y personalización.
 - [ ] Fase 3: historia, personajes y música.

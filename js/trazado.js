@@ -1,24 +1,10 @@
-// Circuito de la isla: datos del trazado y consultas geométricas. Sin DOM ni 3D.
+// Convierte la lista de puntos de un circuito en una carretera y responde a consultas geométricas. Sin DOM ni 3D.
 // Ejes: x este, z sur, y arriba. `d` es el desplazamiento lateral, positivo a la derecha de la marcha.
 
-export const ZONAS = ['puerto', 'ciudad', 'puente', 'montana', 'tunel', 'costa'];
-const Z = Object.fromEntries(ZONAS.map((z, i) => [z, i]));
+import { CIRCUITOS } from './circuitos.js';
 
-// x, altura, z, ancho, zona desde ese punto
-const PUNTOS = [
-  [-430, 4, 318, 17, 'puerto'], [-200, 4, 322, 17, 'puerto'], [20, 4, 306, 17, 'puerto'],
-  [220, 4, 300, 17, 'puerto'], [385, 5, 268, 16, 'ciudad'], [470, 8, 165, 16, 'ciudad'],
-  [462, 12, 50, 15, 'ciudad'], [530, 16, -55, 15, 'ciudad'], [655, 20, -120, 15, 'ciudad'],
-  [765, 27, -225, 15, 'puente'], [812, 35, -370, 15, 'puente'], [775, 43, -520, 15, 'montana'],
-  [640, 52, -600, 14, 'montana'], [490, 61, -545, 14, 'montana'], [365, 70, -560, 14, 'montana'],
-  [340, 78, -680, 14, 'montana'], [420, 85, -790, 14, 'montana'], [345, 92, -890, 14, 'montana'],
-  [180, 98, -860, 14, 'montana'], [40, 100, -770, 14, 'tunel'], [-110, 97, -720, 14, 'tunel'],
-  [-260, 91, -760, 14, 'montana'], [-385, 83, -860, 14, 'montana'], [-505, 74, -835, 14, 'montana'],
-  [-510, 66, -715, 14, 'montana'], [-425, 58, -600, 14, 'montana'], [-470, 50, -480, 14, 'montana'],
-  [-610, 41, -470, 14, 'montana'], [-745, 32, -520, 14, 'montana'], [-845, 23, -430, 14, 'costa'],
-  [-835, 15, -285, 15, 'costa'], [-870, 9, -130, 16, 'costa'], [-885, 5, 40, 16, 'costa'],
-  [-825, 4, 195, 16, 'costa'], [-670, 4, 295, 17, 'puerto'],
-];
+export const ZONAS = ['puerto', 'ciudad', 'puente', 'montana', 'tunel', 'costa', 'lava'];
+const Z = Object.fromEntries(ZONAS.map((z, i) => [z, i]));
 
 export const PASO_OBJETIVO = 2;
 const mod = (a, n) => ((a % n) + n) % n;
@@ -61,7 +47,9 @@ function remuestrear(cols, n) {
   return { cols: sal, largo };
 }
 
-export function crearTrazado(puntos = PUNTOS) {
+// circuito: una ficha de circuitos.js o su nombre
+export function crearTrazado(circuito = 'isla') {
+  const ficha = typeof circuito === 'string' ? CIRCUITOS[circuito] : circuito, puntos = ficha.puntos;
   const N = puntos.length, SUB = 60;
   const c = { x: [], y: [], z: [], ancho: [], zona: [] };
   for (let i = 0; i < N; i++) {
@@ -108,7 +96,7 @@ export function crearTrazado(puntos = PUNTOS) {
     holgura[i] = m; holgura[(i + 1) % n] = m;
   }
 
-  const t = { n, paso, largo, x, y, z, tx, tz, curva, pend, peralte, ancho, zona, holgura, indice: null };
+  const t = { ficha, n, paso, largo, x, y, z, tx, tz, curva, pend, peralte, ancho, zona, holgura, indice: null };
 
   // Índice espacial para búsquedas globales.
   const CELDA = 60, celdas = new Map();

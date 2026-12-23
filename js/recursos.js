@@ -2,9 +2,9 @@
 import { BufferAttribute, BufferGeometry, ClampToEdgeWrapping, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RepeatWrapping, SRGBColorSpace, Texture } from './three.min.js';
 
 const BASE = new URL('../recursos/', import.meta.url);
-const PARES = ['asfalto', 'asfalto2', 'hierba', 'bosque', 'roca', 'grava', 'hormigon', 'revoco', 'tejas', 'acera'];
-const SUELTAS = { pino: 'tex/pino_c.jpg', palma: 'tex/palma_c.jpg', cielo: 'tex/cielo.jpg', fachadas_c: 'tex/fachadas_c.webp', fachadas_n: 'tex/fachadas_n.jpg', hojas: 'plantas/hojas.webp', arboles: 'plantas/arboles.webp', matas: 'plantas/matas.webp' };
-const BINARIOS = { guirre: 'coches/guirre.bin', perenquen: 'coches/perenquen.bin', malpais: 'coches/malpais.bin', rueda: 'coches/rueda.bin', arboles: 'plantas/arboles.bin' };
+const COMUNES = ['asfalto', 'asfalto2', 'hormigon', 'revoco', 'tejas', 'acera'];
+const SUELTAS = { pino: 'tex/pino_c.jpg', palma: 'tex/palma_c.jpg', fachadas_c: 'tex/fachadas_c.webp', fachadas_n: 'tex/fachadas_n.jpg', hoja: 'plantas/palma_hoja.webp', matas: 'plantas/matas.webp' };
+const SUELO = ['hierba', 'bosque', 'roca', 'grava'], PREFIJO = { pinar: '', niebla: 'niebla_', malpais: 'malpais_' }; // de quién son los suelos y los árboles
 
 async function bajar(ruta) {
   const r = await fetch(new URL(ruta, BASE)).catch(() => null);
@@ -43,12 +43,29 @@ export function aGeometria(q) {
   return g;
 }
 
-export async function cargarRecursos(avance = () => {}, { reducidas = false } = {}) {
-  const T = {}, B = {}, tareas = []; let hechas = 0;
-  const cuenta = p => { tareas.push(p.then(() => avance(++hechas / tareas.length))); };
-  for (const k of PARES) for (const c of ['c', 'n']) cuenta(imagen(`tex/${k}_${c}.jpg`, reducidas).then(i => { (T[k] ||= {})[c] = textura(i, { srgb: c === 'c', aniso: k.startsWith('asfalto') ? 8 : 4 }); }));
-  for (const [k, r] of Object.entries(SUELTAS)) cuenta(imagen(r, false).then(i => { T[k] = textura(i, { srgb: k !== 'fachadas_n', repetir: k === 'cielo' ? 'x' : k === 'pino' || k === 'palma' }); }));
-  for (const [k, r] of Object.entries(BINARIOS)) cuenta(bajar(r).then(x => x.arrayBuffer()).then(b => { B[k] = leerBinario(b); }));
-  await Promise.all(tareas);
-  return { T, B };
+// Reparte el avance entre varias descargas
+function tanda(avance) { const l = []; let hechas = 0; return { mas(p) { l.push(p.then(() => avance(++hechas / l.length))); }, fin: () => Promise.all(l) }; }
+const par = (T, k, archivo, reducidas) => ['c', 'n'].map(c => imagen(`tex/${archivo}_${c}.jpg`, reducidas).then(i => { (T[k] ||= {})[c] = textura(i, { srgb: c === 'c', aniso: k.startsWith('asfalto') ? 8 : 4 }); }));
+
+// Lo que comparten todos los circuitos
+export async function cargarComunes(avance = () => {}, { reducidas = false } = {}) {
+  const T = {}, B = {}, L = tanda(avance);
+  for (const k of COMUNES) par(T, k, k, reducidas).forEach(L.mas);
+  for (const [k, r] of Object.entries(SUELTAS)) L.mas(imagen(r, false).then(i => { T[k] = textura(i, { srgb: k !== 'fachadas_n', repetir: k === 'pino' || k === 'palma' }); }));
+  for (const [k, r] of [['rueda', 'coches/rueda.bin'], ['rocas', 'plantas/rocas.bin']]) L.mas(bajar(r).then(x => x.arrayBuffer()).then(b => { B[k] = leerBinario(b); }));
+  await L.fin(); return { T, B };
+}
+// Suelos, árboles y cielo de un circuito. `liberar` los saca de la memoria gráfica
+export async function cargarPaisaje(paisaje, cielo, avance = () => {}, { reducidas = false } = {}) {
+  const T = {}, B = {}, L = tanda(avance);
+  for (const k of SUELO) par(T, k, PREFIJO[paisaje] + k, reducidas).forEach(L.mas);
+  L.mas(imagen(`tex/${cielo}.jpg`, false).then(i => { T.cielo = textura(i, { repetir: 'x' }); }));
+  for (const k of ['laminas', 'ramas']) L.mas(imagen(`plantas/${paisaje}_${k}.webp`, reducidas).then(i => { T[k] = textura(i, { repetir: false }); }));
+  L.mas(bajar(`plantas/${paisaje}.bin`).then(x => x.arrayBuffer()).then(b => { B.arboles = leerBinario(b); }));
+  await L.fin(); return { T, B, liberar() { for (const t of Object.values(T)) for (const x of t.isTexture ? [t] : Object.values(t)) { x.dispose(); x.image?.close?.(); } } };
+}
+const coches = new Map();
+export function cargarCoche(id) {
+  if (!coches.has(id)) { const p = bajar(`coches/${id}.bin`).then(x => x.arrayBuffer()).then(leerBinario); p.catch(() => coches.delete(id)); coches.set(id, p); }
+  return coches.get(id);
 }
