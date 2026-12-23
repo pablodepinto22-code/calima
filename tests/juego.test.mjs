@@ -99,6 +99,23 @@ for (const id of Object.keys(CIRCUITOS)) test(`en ${id} una carrera completa ter
 test('en la parrilla no hay dos coches iguales', () => {
   for (const id of Object.keys(COCHES)) { const l = crearCarrera(t, { linea, modelo: id }).coches.map(c => c.modelo.id); assert.equal(new Set(l).size, l.length, `${id}: ${l}`); }
 });
+test('en la salida nadie salta de sitio: ruedas rectas, cada uno por su carril y sin choques en cadena', () => {
+  for (const id of Object.keys(CIRCUITOS)) for (const quieto of [false, true]) {
+    const t = crearTrazado(id), e = crearCarrera(t, { linea: crearTrazada(t) }), d0 = e.coches.map(c => c.d); let choques = 0;
+    while (e.estado === 'cuenta') { e.avanzar(PASO, {}); for (const c of e.coches) assert.ok(Math.abs(c.volante) < .05, `${id}: ${c.nombre} gira parado`); }
+    for (let T = 0; T < 6; T += PASO) {
+      const antes = e.coches.map(c => [c.x, c.z, c.vel]); e.avanzar(PASO, quieto ? {} : { gas: 1 });
+      e.coches.forEach((c, k) => {
+        const [x, z, v] = antes[k]; assert.ok(Math.hypot(c.x - x, c.z - z) < (Math.max(v, c.vel) + 6) * PASO * 2 + .02, `${id}: ${c.nombre} salta`);
+        if (T < 1.5 && !c.esJugador) assert.ok(Math.abs(c.d - d0[k]) < 1.2, `${id}: ${c.nombre} abandona su carril`);
+        if (!c.esJugador) assert.ok(Math.abs(Math.atan2(Math.sin(c.rumbo - Math.atan2(t.tx[c.i], t.tz[c.i])), Math.cos(c.rumbo - Math.atan2(t.tx[c.i], t.tz[c.i])))) < .16, `${id}: ${c.nombre} sale torcido`);
+      });
+      choques += e.sucesos.filter(s => s.tipo === 'choque').length; e.sucesos.length = 0;
+    }
+    assert.ok(choques <= 3, `${id}: ${choques} choques en la salida`);
+  }
+});
+
 test('nadie se mueve antes de la salida y el nitro nunca sale de su rango', () => {
   const e = crearCarrera(t, { linea }), x = e.jugador.x;
   while (e.reloj < -.1) e.avanzar(PASO * 4, { gas: 1, nitro: true });

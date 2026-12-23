@@ -156,11 +156,11 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       if (x.tipo === 'choque' && (x.a.esJugador || x.b.esJugador)) camaraJuego.golpear(Math.min(.6, x.fuerza * .05));
       if (x.tipo === 'aterriza' && x.coche.esJugador) camaraJuego.golpear(Math.min(.5, x.fuerza * .05));
     },
-    dibujar(carrera, dt, { presentacion = false, movimiento = true } = {}) {
+    dibujar(carrera, dt, { presentacion = false, movimiento = true, hueco } = {}) {
       tiempo += dt; uniformes.uTiempo.value = tiempo;
       for (const k of coches) moverCoche(k, movimiento ? carrera.alfa || 0 : 1, movimiento ? dt : 0);
       const yo = coches.find(k => k.c === carrera.jugador), p = yo.pos, c = yo.c;
-      if (api.camaraLibre) api.camaraLibre(camara, p); else if (presentacion) camaraJuego.presentar(p, dt); else if (dt > 0 || !camaraJuego.y) camaraJuego.seguir(p, c, t, dt);
+      if (api.camaraLibre) api.camaraLibre(camara, p); else if (presentacion) camaraJuego.presentar(p, dt, hueco, yo.m.spec.largo); else if (dt > 0 || !camaraJuego.y) camaraJuego.seguir(p, c, t, dt);
       const capo = !presentacion && camaraJuego.vista === 2; yo.m.raiz.visible = true; yo.m.chasis.visible = !capo; for (const w of yo.m.ruedas) w.giro.visible = !capo;
       camara.updateMatrixWorld();
       const s = Math.sin(p.rumbo), q = Math.cos(p.rumbo);

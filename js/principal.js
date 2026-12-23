@@ -3,6 +3,7 @@ import { crearTrazada, crearTrazado } from './trazado.js';
 import { COCHES } from './fisica.js';
 import { crearCarrera, cochesDe, MODOS } from './carrera.js';
 import { CIRCUITOS } from './circuitos.js';
+import { AMBIENTES } from './ambientes.js';
 import { CALIDADES, crearEscena } from './escena.js';
 import { crearEntrada } from './entrada.js';
 import { crearSonido } from './sonido.js';
@@ -36,8 +37,10 @@ entrada.conectarTactil({ capa: $('#tactil'), palanca: $('#palanca'), pomo: $('#p
 function montarCarrera(modo) {
   carrera = crearCarrera(t, { modo, modelo: op.coche, linea }); const usadas = new Set([PINTURA[op.coche]]), otras = [...new Set(Object.values(PINTURA)), 'jable', 'noche', 'plata'];
   escena.ponerCoches(carrera, carrera.coches.map(c => { if (c.esJugador) return PINTURA[op.coche]; const p = usadas.has(PINTURA[c.modelo.id]) ? otras.find(x => !usadas.has(x)) : PINTURA[c.modelo.id]; usadas.add(p); return p; }));
-  carrera.avanzar(1 / 120, {}); escena.camaraJuego.saltar(carrera.jugador);
+  carrera.avanzar(1 / 120, {}); escena.camaraJuego.saltar(carrera.jugador); escena.camaraJuego.mira = dedo && innerHeight < innerWidth ? .5 : .92; // con el móvil tumbado, el velocímetro va bajo el coche
 }
+// En el menú el coche posa de cara a la luz, sin que nada lo mueva
+function posar() { montarCarrera('libre'); const c = carrera.jugador, [x, z] = AMBIENTES[t.ficha.ambiente].az; c.rumbo = c.ra = Math.atan2(x, z) - 1; }
 const avance = (f, txt) => { $('#cargaBarra').style.width = f * 100 + '%'; if (txt) $('#cargaTexto').textContent = txt; };
 const cargando = si => { $('#carga').hidden = !si; $('#opciones').hidden = si; $('#menu').classList.toggle('espera', si); };
 // Levanta el circuito elegido si no es el que ya está en pantalla
@@ -46,7 +49,7 @@ async function prepararCircuito() {
   avance(.02, c.t.ficha.nombre); await new Promise(r => setTimeout(r, 30)); c.linea ||= crearTrazada(c.t); await escena.montar(c.t, avance); t = c.t; linea = c.linea;
 }
 let turno = 0;
-async function verCoche() { const n = ++turno; await escena.traerCoches([op.coche]); if (n === turno && estado === 'menu') montarCarrera('libre'); }
+async function verCoche() { const n = ++turno; await escena.traerCoches([op.coche]); if (n === turno && estado === 'menu') posar(); }
 function opciones(id, nombre, datos, texto) {
   const caja = $('#' + id);
   for (const [k, d] of Object.entries(datos)) {
@@ -55,7 +58,13 @@ function opciones(id, nombre, datos, texto) {
   }
   const pon = () => { const d = datos[op[nombre]]; if (texto) $('#' + texto).textContent = nombre === 'circuito' ? `${(trazado(op.circuito).t.largo / 1000).toFixed(1).replace('.', ',')} km. ${d.texto}` : d.texto || d.tipo; };
   caja.addEventListener('change', e => { op[nombre] = e.target.value; pon(); guardar(); if (nombre === 'coche') verCoche().catch(fallo); if (nombre === 'direccion' || nombre === 'ayuda') ajustar(); if (nombre === 'calidad') { op.fijada = true; guardar(); escena.ponerCalidad(op.calidad); } });
-  pon(); const e = caja.querySelector(':checked')?.parentElement; if (caja.classList.contains('tira')) requestAnimationFrame(() => { caja.scrollLeft = e.offsetLeft - caja.offsetLeft - 6; });
+  pon();
+}
+// Zona de la pantalla que el menú deja libre: ahí se enseña el coche
+const hueco = { x: 0, y: 0 };
+function medirHueco() {
+  const m = $('#opciones').getBoundingClientRect(), W = innerWidth, H = innerHeight; if (!m.width || $('#menu').hidden) return;
+  if (W > H * 1.1) { hueco.x = (Math.min(m.right, W * .8) + W) / W - 1; hueco.y = -.06; } else { hueco.x = 0; hueco.y = 1 - Math.max(m.top - 70, H * .2) / H; }
 }
 const ajustar = () => entrada.ajustar({ sensible: DIRECCION[op.direccion].recorrido, ayuda: op.ayuda === 'si' ? 1 : 0 });
 function fallo(e) { console.error(e); cargando(true); $('#cargaTexto').textContent = 'Falta un archivo del juego. Comprueba la conexión y vuelve a abrirlo.'; $('#cargaBarra').parentElement.hidden = true; }
@@ -69,11 +78,11 @@ async function correr() {
     const falta = trazado(op.circuito).t !== t; if (falta) { $('#menu').hidden = false; $('#marcador').hidden = true; cargando(true); }
     await prepararCircuito(); await escena.traerCoches([op.coche, ...cochesDe(op.modo, op.coche)]); cargando(false);
   } catch (e) { fallo(e); return; }
-  $('#menu').hidden = true; $('#marcador').hidden = false; document.body.classList.toggle('tactil', dedo);
+  $('#menu').hidden = true; $('#marcador').hidden = false; cerrar(); document.body.classList.toggle('tactil', dedo);
   montarCarrera(op.modo); marcador.preparar(carrera); estado = 'juego'; entrada.activa = true; finEn = 0; lentos = medidos = 0; previo = performance.now();
   await sonido.iniciar(carrera.coches, carrera.jugador);
 }
-function alMenu() { cerrar(); estado = 'menu'; entrada.activa = false; $('#marcador').hidden = true; $('#menu').hidden = false; montarCarrera('libre'); $('#correr').focus(); }
+function alMenu() { cerrar(); estado = 'menu'; entrada.activa = false; $('#marcador').hidden = true; $('#menu').hidden = false; posar(); medirHueco(); $('#correr').focus(); }
 const panel = $('#panel'); const cerrar = () => { if (panel.open) panel.close(); };
 function abrir(titulo, cuerpo, conSeguir, conAjustes = conSeguir) { $('#ajustes').hidden = !conAjustes; $('#panelListo').hidden = estado !== 'menu'; for (const q of ['Repetir', 'Menu']) $('#panel' + q).hidden = estado === 'menu'; $('#panelTitulo').textContent = titulo; $('#panelCuerpo').replaceChildren(...cuerpo); $('#panelSeguir').hidden = !conSeguir; if (!panel.open) panel.showModal(); panel.scrollTop = 0; }
 function pausar() { estado = 'pausa'; entrada.activa = false; abrir('Pausa', [], true); }
@@ -128,7 +137,7 @@ function bucle(ahora) {
     const antes = carrera.coches.filter(c => c.tiempoFin).length; carrera.avanzar(dt, {}); carrera.sucesos.length = 0;
     if (carrera.modo === 'circuito' && carrera.coches.filter(c => c.tiempoFin).length !== antes) resultado();
   }
-  escena.dibujar(carrera, estado === 'pausa' ? 0 : dt, { presentacion: estado === 'menu' || estado === 'final', movimiento: estado === 'juego' || estado === 'final' });
+  escena.dibujar(carrera, estado === 'pausa' ? 0 : dt, { presentacion: estado === 'menu' || estado === 'final', movimiento: estado === 'juego' || estado === 'final', hueco: estado === 'menu' ? hueco : undefined });
   sonido.actualizar(estado === 'juego' || estado === 'final', carrera.zona(), escena.camaraJuego);
 }
 
@@ -139,8 +148,8 @@ try {
   escena = await crearEscena($('#lienzo'), { calidad: op.calidad, calma, reducidas: op.calidad === 'baja' || (navigator.deviceMemory || 8) <= 3, progreso: avance });
   await prepararCircuito(); await escena.traerCoches([op.coche]);
   opciones('circuitos', 'circuito', CIRCUITOS, 'circuitoTexto'); opciones('modos', 'modo', MODOS, 'modoTexto'); opciones('coches', 'coche', COCHES, 'cocheTexto'); opciones('calidades', 'calidad', CALIDADES); opciones('direcciones', 'direccion', DIRECCION); opciones('ayudas', 'ayuda', AYUDA); ajustar();
-  montarCarrera('libre'); addEventListener('resize', () => { escena.tamano(); escena.pos.olvidar(); });
-  cargando(false); estado = 'menu';
+  posar(); addEventListener('resize', () => { escena.tamano(); escena.pos.olvidar(); medirHueco(); });
+  cargando(false); estado = 'menu'; medirHueco();
   requestAnimationFrame(a => { previo = a; bucle(a); });
   globalThis.calima = { escena, entrada, op, get t() { return t; }, get linea() { return linea; }, get carrera() { return carrera; }, get estado() { return estado; }, correr };
 } catch (e) {

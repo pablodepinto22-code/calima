@@ -53,12 +53,13 @@ La versión `debug` sirve para probar. Para publicarla hace falta `assembleRelea
 
 ## Recursos
 
-Lo que hay en `recursos/` ya está preparado; `scripts/recursos/` guarda cómo se hizo a partir de los originales. Autores y licencias en [`CREDITOS.md`](./CREDITOS.md).
+Lo que hay en `recursos/` ya está preparado; `scripts/recursos/` guarda cómo se hizo a partir de los originales. Los coches de diseño propio se dibujan en `modelos.mjs`, se construyen con `carrocero.mjs` y se generan con `node propios.mjs <carpeta>`. Autores y licencias en [`CREDITOS.md`](./CREDITOS.md).
 
 ## Estado
 
 - [x] Fase 1: conducción, circuito, rivales, gráficos y sonido.
 - [x] Luz de día, materiales fotográficos, mandos táctiles y aplicación de Android.
 - [x] Cuatro circuitos, ocho coches, árboles y rocas escaneados, ajustes del joystick.
+- [x] Cuatro carrocerías de diseño propio, salida ordenada y menú con todos los coches a la vista.
 - [ ] Fase 2: interfaz definitiva, garaje y personalización.
 - [ ] Fase 3: historia, personajes y música.

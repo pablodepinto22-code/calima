@@ -1,14 +1,12 @@
 // Genera las carrocerías a partir de un prototipo libre sin marca (véase CREDITOS.md).
 // Se quitan los logotipos, se deforma la chapa para cada modelo, se añaden piezas propias y se crean versiones ligeras.
 //   node coches.mjs <CarConcept.glb> <carpeta_salida> [modelos...]
-import { writeFileSync } from 'node:fs';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { MeshoptSimplifier as S } from 'meshoptimizer';
+import { empaquetar, reducir, sumar } from './empaquetar.mjs';
 import sharp from 'sharp';
 
 const [, , ENT, SAL, ...SOLO] = process.argv;
-await S.ready;
 const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS).read(ENT);
 const sua = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const mez = (a, b, f) => a + (b - a) * f;
@@ -194,8 +192,8 @@ function piezas(id, cl) {
   }
   if (id === 'malpais') {
     const z = z0 + .10, y = cima(0, z + .04); C.ala(.70, .17, .011, () => y + .022, x => z + .07 * (x / .7) ** 2);
-    panel(N, atras, 2, -1, banda(0, .84, .72, .86), .006, 18); for (let k = 0; k < 3; k++) panel(P, atras, 2, -1, (u, v) => [.40 + k * .135 + .10 * u, .742 + .095 * v], .012, 3, 2);
-    panel(N, frente, 2, 1, banda(0, .62, .52, .635), .005, 18); panel(N, frente, 2, 1, (u, v) => [.58 * u * (1.1 - .2 * v), .27 + .14 * v], .005); for (let k = 0; k < 3; k++) panel(extra.cromo, frente, 2, 1, banda(0, .58, .545 + k * .032, .552 + k * .032), .010, 12, 1);
+    panel(N, atras, 2, -1, banda(0, .84, .72, .86), .006, 18); panel(P, atras, 2, -1, (u, v) => [.26 + .54 * u, .752 + .026 * v + .050 * u * u], .012, 14, 1); panel(P, atras, 2, -1, (u, v) => [.60 + .19 * u, .738 + .016 * v + .012 * u], .012, 6, 1);
+    panel(N, frente, 2, 1, (u, v) => [.16 + .30 * u, .555 + .055 * v + .02 * u], .005, 12, 2); panel(N, frente, 2, 1, (u, v) => [.58 * u * (1.1 - .2 * v), .27 + .14 * v], .005); panel(extra.cromo, frente, 2, 1, banda(0, .50, .452, .460), .010, 12, 1);
     for (const x of [.17]) panel(N, arriba, 1, 1, (u, v) => [x + .16 * u, 1.55 - .30 * v], .004, 4, 4);
   }
   if (id === 'cernicalo') {
@@ -240,27 +238,6 @@ function piezas(id, cl) {
 }
 
 // --- Reducción y salida ------------------------------------------------------
-function reducir(d, objetivo, error) {
-  const nv = d.p.length / 3; if (d.i.length / 3 <= objetivo) return compactar(d, d.i);
-  const [idx] = S.simplifyWithAttributes(d.i, d.p, 3, d.n, 3, [.35, .35, .35], null, Math.floor(objetivo) * 3, error, ['Prune']);
-  void nv; return compactar(d, idx);
-}
-function compactar(d, idx) { const m = new Map(), p = [], n = [], o = [], i = []; for (const k of idx) { let v = m.get(k); if (v === undefined) { v = m.size; m.set(k, v); p.push(d.p[k * 3], d.p[k * 3 + 1], d.p[k * 3 + 2]); n.push(d.n[k * 3], d.n[k * 3 + 1], d.n[k * 3 + 2]); o.push(d.o[k]); } i.push(v); } return { p, n, o, i }; }
-const sumar = (a, b) => { if (!b?.i.length) return a; const k = a.p.length / 3; return { p: [...a.p, ...b.p], n: [...a.n, ...b.n], o: [...a.o, ...b.o], i: [...a.i, ...b.i.map(v => v + k)] }; };
-
-function empaquetar(archivo, info, partes) {
-  const trozos = []; let pos = 0; info.partes = {};
-  const mete = b => { const o = pos; trozos.push(b); pos += b.length; while (pos % 4) { trozos.push(Buffer.alloc(1)); pos++; } return o; };
-  for (const [k, d] of Object.entries(partes)) {
-    const nv = d.p.length / 3; if (!nv) continue; if (nv > 65535) throw new Error('demasiados vértices en ' + k);
-    const P = new Int16Array(nv * 4), N = new Int16Array(nv * 4), O = new Uint8Array(nv);
-    for (let i = 0; i < nv; i++) { for (let q = 0; q < 3; q++) { P[i * 4 + q] = Math.round(d.p[i * 3 + q] / 4 * 32767); N[i * 4 + q] = Math.round(Math.max(-1, Math.min(1, d.n[i * 3 + q])) * 32767); } O[i] = Math.round(Math.max(0, Math.min(1, d.o[i])) * 255); }
-    info.partes[k] = { nv, ni: d.i.length, p: mete(Buffer.from(P.buffer)), n: mete(Buffer.from(N.buffer)), o: mete(Buffer.from(O.buffer)), i: mete(Buffer.from(Uint16Array.from(d.i).buffer)) };
-  }
-  let j = Buffer.from(JSON.stringify(info)); while ((j.length + 4) % 4) j = Buffer.concat([j, Buffer.from(' ')]);
-  const cab = Buffer.alloc(4); cab.writeUInt32LE(j.length); const b = Buffer.concat([cab, j, ...trozos]); writeFileSync(`${SAL}/${archivo}.bin`, b);
-  console.log(archivo, Math.round(b.length / 1024) + ' KB', Object.entries(info.partes).map(([k, v]) => `${k}:${v.ni / 3}`).join(' '));
-}
 const DETALLE = { // triángulos por clase en cada nivel
   0: { pintura: 17000, carbono: 7500, cristal: 2600, negro: 6500, interior: 3200, cuero: 2200, piloto: 224, ambar: 152, faro: 288, cromo: 500 },
   1: { pintura: 4600, carbono: 2000, cristal: 900, negro: 1500, interior: 500, cuero: 400, piloto: 200, ambar: 80, faro: 160, cromo: 80 },
@@ -278,10 +255,10 @@ for (const [id, M] of Object.entries(MODELOS)) {
   partes.placa0 = ex.placa;
   let zMin = 9, zMax = -9, yMax = 0, xMax = 0; for (const k of ['pintura', 'carbono']) { const p = cl[k].p; for (let i = 0; i < p.length; i += 3) { xMax = Math.max(xMax, p[i]); yMax = Math.max(yMax, p[i + 1]); zMin = Math.min(zMin, p[i + 2]); zMax = Math.max(zMax, p[i + 2]); } }
   const via = ruedas.WheelFrontL[0] * M.ancho, viaT = ruedas.WheelRearL[0] * M.ancho;
-  empaquetar(id, { id, largo: +(zMax - zMin).toFixed(3), zMin: +zMin.toFixed(3), zMax: +zMax.toFixed(3), alto: +yMax.toFixed(3), medio: +xMax.toFixed(3), ejes: M.ejes, radio: M.radio, via: [+via.toFixed(3), +viaT.toFixed(3)], escapes: ex.escapes, zPlaca: +ex.zPlaca.toFixed(3) }, partes);
+  empaquetar(SAL, id, { id, largo: +(zMax - zMin).toFixed(3), zMin: +zMin.toFixed(3), zMax: +zMax.toFixed(3), alto: +yMax.toFixed(3), medio: +xMax.toFixed(3), ejes: M.ejes, radio: M.radio, via: [+via.toFixed(3), +viaT.toFixed(3)], escapes: ex.escapes, zPlaca: +ex.zPlaca.toFixed(3) }, partes);
 }
 if (!SOLO.length || SOLO.includes('rueda')) {
   const partes = {}, R = ruedas.malla;
   for (const [lod, D] of [[0, { llanta: 3600, pinza: 320, disco: 240, goma: 504 }], [1, { llanta: 700, disco: 60, goma: 260 }]]) for (const [k, n] of Object.entries(D)) partes[k + lod] = reducir({ p: Float32Array.from(R[k].p), n: Float32Array.from(R[k].n), o: R[k].o, i: Uint32Array.from(R[k].i) }, n, lod ? .06 : .02);
-  empaquetar('rueda', { radio: RADIO0 }, partes);
+  empaquetar(SAL, 'rueda', { radio: RADIO0 }, partes);
 }

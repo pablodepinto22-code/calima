@@ -24,6 +24,9 @@ export const RIVALES = [
 // Los rivales llevan coches distintos al del jugador siempre que se puede
 export const cochesDe = (modo, modelo) => MODOS[modo].rivales ? RIVALES.map(r => r.coche === modelo ? r.otro : r.coche) : [];
 
+// Posición del paso anterior: el dibujo interpola entre las dos
+const fijar = c => { c.xa = c.x; c.ya = c.y; c.za = c.z; c.ra = c.rumbo; };
+
 export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = crearTrazada(t), piloto = null } = {}) {
   const L = t.largo, M = { ...MODOS[modo], vueltas: MODOS[modo].vueltas ?? t.ficha.vueltas };
   const inicio = M.baja ? t.ficha.bajada : META;
@@ -51,6 +54,13 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
   };
   e.meta = M.vueltas * L;
   const suceso = (tipo, datos) => e.sucesos.push({ tipo, ...datos });
+
+  // Devuelve un coche a la pista, en la trazada o en el hueco libre más cercano a ella
+  function reponer(c) {
+    const lim = t.ancho[c.i] / 2 - 1.7, libre = d => coches.every(o => { let ds = Math.abs(o.s - c.s); ds = Math.min(ds, L - ds); return o === c || ds > 6 || Math.abs(o.d - d) > 2.4; });
+    const d = [0, 2.6, -2.6, 5.2, -5.2].map(q => Math.max(-lim, Math.min(lim, linea.d[c.i] + q))).find(libre) ?? linea.d[c.i];
+    recolocar(c, t, c.s, d); fijar(c);
+  }
 
   function puntuarDerrape(dt) {
     const c = jugador, D = e.derrape, fuerte = c.derrapando && Math.abs(c.angulo) > .14 && c.vel > 14;
@@ -86,9 +96,13 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
       let m = mandos;
       if (!c.esJugador || e.estado === 'fin' || pilotos[k]) {
         const p = pilotos[k] || (pilotos[k] = crearPiloto(.72));
-        m = decidir(p, c, coches, t, linea, c.esJugador ? 0 : c.recorrido - jugador.recorrido, dt);
-        if (bloqueado) m.gas = .5 + .5 * Math.sin(e.reloj * 7 + k * 2);
-        else if (p.atasco > 2) { recolocar(c, t, c.s, linea.d[c.i]); p.atasco = 0; }
+        if (bloqueado) { // quietos y con las ruedas rectas hasta la señal
+          m = p.mandos; m.gas = .5 + .5 * Math.sin(e.reloj * 7 + k * 2); m.freno = m.giro = 0; m.nitro = m.mano = false;
+          p.salida = { d: c.d, desde: c.recorrido }; p.atasco = 0;
+        } else {
+          m = decidir(p, c, coches, t, linea, c.esJugador ? 0 : c.recorrido - jugador.recorrido, dt);
+          if (p.atasco > 2) { reponer(c); p.atasco = 0; }
+        }
       }
       // Rebufo: menos aire detrás de otro coche
       let reb = 0;
@@ -144,13 +158,13 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
   e.avanzar = (dt, mandos) => {
     e.resto += Math.min(dt, .1);
     while (e.resto >= PASO) {
-      for (const c of coches) { c.xa = c.x; c.ya = c.y; c.za = c.z; c.ra = c.rumbo; }
+      coches.forEach(fijar);
       paso(mandos); e.resto -= PASO;
     }
     e.alfa = e.resto / PASO;
   };
-  e.reponer = () => recolocar(jugador, t, jugador.s, linea.d[jugador.i]);
+  e.reponer = () => reponer(jugador);
   e.zona = () => nombreZona(t, jugador.s);
-  for (const c of coches) { c.xa = c.x; c.ya = c.y; c.za = c.z; c.ra = c.rumbo; }
+  coches.forEach(fijar);
   return e;
 }

@@ -16,27 +16,26 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; -webkit-tap-
 :focus-visible { outline: 3px solid var(--marea); outline-offset: 3px; }
 
 /* Inicio */
-#menu { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; overflow-y: auto; touch-action: pan-y;
+#menu { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; touch-action: pan-y;
   padding: calc(24px + var(--sa)) calc(clamp(16px, 5vw, 72px) + var(--sd)) calc(28px + var(--sb)) calc(clamp(16px, 5vw, 72px) + var(--si));
-  background: linear-gradient(90deg, rgba(16, 25, 29, .88) 0, rgba(16, 25, 29, .55) 34%, transparent 62%); }
+  background: linear-gradient(90deg, rgba(16, 25, 29, .9) 0, rgba(16, 25, 29, .62) 38%, transparent 66%); }
 #menu > * { width: min(100%, 560px); flex: none; }
 #menu > :first-child { margin-top: auto; }
 h1 { margin: 0; font: italic 800 clamp(84px, 15vw, 168px)/.78 var(--letra); text-transform: uppercase; letter-spacing: -.01em; }
 fieldset { border: 0; margin: 0 0 14px; padding: 0; }
 legend { padding: 0; margin-bottom: 6px; color: var(--polvo); }
 .fila { display: flex; flex-wrap: wrap; gap: 8px; }
-.fila button, .fila label span { min-height: 46px; padding: 8px 16px; background: rgba(255, 244, 226, .13); font-weight: 700; font-size: 22px; line-height: 30px; display: block; cursor: pointer; }
+.fila button, .fila label span { min-height: 46px; padding: 8px 16px; background: rgba(29, 43, 48, .86); font-weight: 700; font-size: 22px; line-height: 30px; display: block; cursor: pointer; }
 .fila label { position: relative; } .fila input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .fila input:checked + span { background: var(--arena); color: var(--noche); }
 .fila input:focus-visible + span { outline: 3px solid var(--marea); outline-offset: 3px; }
-.fila button:hover, .fila label:hover span { background: rgba(255, 244, 226, .26); } .fila label:hover input:checked + span { background: var(--arena); }
+.fila button:hover, .fila label:hover span { background: rgb(58, 74, 78); } .fila label:hover input:checked + span { background: var(--arena); }
 .nota { margin: 6px 0 0; color: var(--polvo); font-size: 19px; min-height: 1.3em; } .teclas { font-size: 17px; }
-/* Filas que se deslizan de lado */
-.tira { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; touch-action: pan-x pan-y; scrollbar-width: none; margin: 0 -6px; padding: 4px 6px; scroll-snap-type: x proximity; } .tira::-webkit-scrollbar { display: none; }
-.tira label { flex: none; scroll-snap-align: start; scroll-margin-left: 6px; } .fila label span { white-space: nowrap; }
-#circuitos i { display: block; width: 172px; background: rgba(255, 244, 226, .13); font-style: normal; } #circuitos svg { display: block; width: 100%; height: 84px; padding: 10px 14px 0; fill: none; stroke: currentColor; stroke-width: 34; stroke-linejoin: round; }
-#circuitos span { background: none; padding: 2px 12px 6px; min-height: 0; } #circuitos label:hover i { background: rgba(255, 244, 226, .26); } #circuitos input:checked + i { background: var(--arena); color: var(--noche); } #circuitos input:checked + i svg { stroke: var(--brasa); } #circuitos input:focus-visible + i { outline: 3px solid var(--marea); outline-offset: -3px; }
-.salida { display: flex; gap: 8px; } .salida #botonAjustes { padding: 0 20px; background: rgba(255, 244, 226, .13); font-weight: 700; font-size: 22px; } #botonAjustes:hover { background: rgba(255, 244, 226, .26); }
+/* Cuadrícula: todas las opciones a la vista */
+.cuatro { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .cuatro label span { padding-left: 8px; padding-right: 8px; font-size: 20px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#circuitos i { display: block; background: rgba(29, 43, 48, .86); font-style: normal; } #circuitos svg { display: block; width: 100%; height: 84px; padding: 10px 14px 0; fill: none; stroke: currentColor; stroke-width: 34; stroke-linejoin: round; }
+#circuitos span { background: none; padding: 2px 12px 6px; min-height: 0; } #circuitos label:hover i { background: rgb(58, 74, 78); } #circuitos input:checked + i { background: var(--arena); color: var(--noche); } #circuitos input:checked + i svg { stroke: var(--brasa); } #circuitos input:focus-visible + i { outline: 3px solid var(--marea); outline-offset: -3px; }
+.salida { display: flex; gap: 8px; } .salida #botonAjustes { padding: 0 20px; background: rgba(29, 43, 48, .86); font-weight: 700; font-size: 22px; } #botonAjustes:hover { background: rgb(58, 74, 78); }
 #menu.espera { background: rgba(16, 25, 29, .86); }
 #correr { flex: 1; min-height: 64px; background: var(--brasa); color: #1c0a04; font: italic 800 38px/1 var(--letra); text-transform: uppercase; }
 #correr:hover { background: #ff844d; }
@@ -90,14 +89,15 @@ dialog ol { list-style: none; margin: 0 0 20px; padding: 0; font-size: 24px; } d
 dialog p { margin: 0 0 18px; font-size: 22px; } #panelCuerpo b.grande { display: block; font: italic 800 72px/1 var(--letra); color: var(--marea); }
 #panel .acciones button:not([hidden]) { background: var(--brasa); color: #1c0a04; } #panel .acciones button:not([hidden]) ~ button { background: rgba(255, 244, 226, .13); color: inherit; }
 
-@media (max-width: 760px) {
+@media (max-width: 760px) and (orientation: portrait) { .cuatro { gap: 5px; } .cuatro label span { padding-left: 2px; padding-right: 2px; font-size: 17px; } #circuitos svg { height: 58px; padding: 8px 6px 0; } #circuitos span { padding: 2px 1px 6px; font-size: 15.5px; } }
+@media (max-width: 760px) and (max-aspect-ratio: 1/1) {
   #menu { background: linear-gradient(0deg, rgba(16, 25, 29, .92) 45%, rgba(16, 25, 29, .3) 75%, transparent); } h1 { font-size: 92px; } .teclas { display: none; }
   .arriba { gap: 16px; left: calc(16px + var(--si)); } .puesto { font-size: 58px; } .puesto span { font-size: 24px; } .dato b { font-size: 25px; }
   .tactil .reloj { bottom: calc(230px + var(--sb)); } .tactil #tactil { --p: 72px; }
 }
 @media (max-height: 560px) {
-  h1 { font-size: 48px; } #menu { gap: 4px; padding-top: calc(8px + var(--sa)); padding-bottom: 0; } #circuitos i { width: 140px; display: flex; flex-direction: column; } #circuitos svg { height: 52px; padding-top: 6px; } #circuitos span { font-size: 19px; line-height: 22px; padding-bottom: 4px; } .fila button, .fila label span { min-height: 42px; padding: 6px 14px; } #circuitos span { min-height: 0; padding: 0 10px 5px; } fieldset { margin-bottom: 6px; } .nota, .dedo .conDedo { display: none; } legend { margin-bottom: 2px; }
-  .salida { position: sticky; bottom: 0; } #correr { min-height: 52px; } #opciones { padding-bottom: calc(10px + var(--sb)); }
+  h1 { font-size: 42px; line-height: .95; } #menu { gap: 2px; padding-top: calc(8px + var(--sa)); padding-bottom: 0; } #menu > * { width: min(56%, 520px); } #circuitos i { display: flex; flex-direction: column; } #circuitos svg { height: 38px; padding-top: 5px; stroke-width: 44; } .fila button, .fila label span { min-height: 40px; padding: 5px 14px; } .cuatro label span { padding: 5px 4px; font-size: 18px; } #circuitos span { min-height: 0; padding: 0 4px 4px; font-size: 17px; line-height: 21px; } fieldset { margin-bottom: 6px; } .nota, .dedo .conDedo { display: none; } legend { margin-bottom: 2px; }
+  .salida { position: sticky; bottom: 0; } #correr { min-height: 48px; } #opciones { padding-bottom: calc(10px + var(--sb)); }
   dialog { padding: 14px 20px; } h2 { font-size: 40px; margin-bottom: 6px; } dialog ol { font-size: 19px; margin-bottom: 8px; } dialog li { padding: 1px 8px; } dialog p { margin-bottom: 8px; font-size: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .cuenta.late { animation: none; opacity: 1; } }

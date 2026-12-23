@@ -5,9 +5,9 @@ const env = a => Math.atan2(Math.sin(a), Math.cos(a)), mez = (a, b, f) => a + (b
 export const VISTAS = ['cerca', 'lejos', 'capo'];
 
 export function crearCamara(cam, { calma = false } = {}) {
-  const e = { rumbo: 0, vista: 0, fov: 62, sacudida: 0, y: null, dist: 0, lado: 0, atras: false, t: 0 };
+  const e = { rumbo: 0, vista: 0, fov: 62, sacudida: 0, mira: .92, y: null, dist: 0, lado: 0, atras: false, t: 0 };
   return Object.assign(e, {
-    saltar(c) { e.rumbo = c.rumbo; e.y = null; e.dist = 0; e.lado = 0; },
+    saltar(c) { e.rumbo = c.rumbo; e.y = null; e.dist = 0; e.lado = 0; e.t = 0; e.fov = VISTAS[e.vista] === 'capo' ? 66 : 57; if (cam.aspect < 1) e.fov += 14; cam.fov = e.fov; cam.updateProjectionMatrix(); },
     golpear(f) { e.sacudida = Math.min(1, e.sacudida + f); },
     // p: posición ya interpolada del coche { x, y, z, rumbo }
     seguir(p, c, t, dt) {
@@ -35,7 +35,7 @@ export function crearCamara(cam, { calma = false } = {}) {
         const y = Math.max(suelo, p.y - 1.6) + h;
         e.y = e.y === null ? y : mez(e.y, y, 1 - Math.exp(-dt * 14));
         cam.position.set(x, e.y + sy, z);
-        cam.lookAt(p.x + s * 5 - q * e.lado * .4, p.y + .92 + p.pend * 3.2 * (e.atras ? -1 : 1), p.z + q * 5 + s * e.lado * .4);
+        cam.lookAt(p.x + s * 5 - q * e.lado * .4, p.y + e.mira + p.pend * 3.2 * (e.atras ? -1 : 1), p.z + q * 5 + s * e.lado * .4);
         fov = 57 + k * 19 + nitro * 7;
       }
       if (cam.aspect < 1) fov += 14;
@@ -44,13 +44,16 @@ export function crearCamara(cam, { calma = false } = {}) {
       if (Math.abs(cam.fov - e.fov) > .01) { cam.fov = e.fov; cam.updateProjectionMatrix(); }
     },
     // Vuelo de presentación alrededor del coche parado
-    presentar(p, dt, fase) {
+    // hueco: centro de la zona libre de la pantalla, de -1 a 1 en cada eje
+    presentar(p, dt, hueco = { x: 0, y: 0 }, largo = 4) {
       e.t += dt;
-      const a = calma ? 2.45 : 2.45 + Math.sin(e.t * .11) * .75, D = (cam.aspect < 1 ? 7.6 : 5.6) + Math.sin(e.t * .17) * .5, h = .92 + .30 * Math.sin(e.t * .13 + 1);
-      const f = p.rumbo + a + Math.PI + (fase || 0);
-      cam.position.set(p.x + Math.sin(f) * -D, p.y + h, p.z + Math.cos(f) * -D);
-      cam.lookAt(p.x, p.y + .62, p.z);
-      const fov = cam.aspect < 1 ? 50 : 40; if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); } e.fov = fov;
+      const v = calma ? 0 : 1, a = .62 + v * Math.sin(e.t * .16) * .34, D = (cam.aspect < 1 ? 8.6 : 6.6) * Math.max(1, largo / 4), h = 1.12 + v * .16 * Math.sin(e.t * .13);
+      const f = p.rumbo + a, fov = cam.aspect < 1 ? 50 : 40;
+      if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); } e.fov = fov;
+      // Siempre de tres cuartos por delante; el encuadre se gira para que el coche caiga en el hueco
+      const alto = Math.tan(fov * Math.PI / 360), gx = Math.atan(hueco.x * alto * cam.aspect), gy = Math.atan(hueco.y * alto);
+      cam.position.set(p.x + Math.sin(f) * D, p.y + h, p.z + Math.cos(f) * D);
+      cam.lookAt(p.x, p.y + .58, p.z); cam.rotateY(gx); cam.rotateX(-gy);
     },
     alturaSegura: (t, s, d) => alturaEn(t, s, d),
   });
