@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Calima</title>
+<meta name="claude:search" content="Juego de carreras callejeras nocturnas en 3D en una isla volcánica al anochecer. Se elige coche y modo (circuito contra cinco rivales, bajada de derrapes o paseo libre) y se conduce con teclado, mando o pantalla táctil, con derrape y nitro. Aspecto: asfalto mojado, neones, polvo naranja y un volcán en erupción. Género arcade de coches, racing, drift.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#140b12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23180d15'/%3E%3Cpath d='M3 26 13 9h6l10 17z' fill='%23ff6a2b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:ital,wght@0,500;0,700;1,800&display=swap">
+<link rel="stylesheet" href="css/juego.css">
+</head>
+<body>
+<canvas id="lienzo" aria-label="Partida en 3D"></canvas>
+
+<div id="marcador" hidden>
+  <div class="arriba">
+    <div id="cajaPuesto" class="puesto"><b id="puesto">5</b><span>/<i id="total">6</i></span></div>
+    <div id="cajaPuntos" class="dato" hidden><span>Derrape</span><b id="puntos">0</b></div>
+    <div id="cajaVuelta" class="dato"><span>Vuelta</span><b id="vuelta">1/2</b></div>
+    <div class="dato"><span>Tiempo</span><b id="crono">0:00.00</b></div>
+  </div>
+  <button id="botonPausa" class="redondo" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+  <svg id="plano" aria-hidden="true"></svg>
+  <p id="cadena" class="cadena"></p>
+  <p id="aviso" class="aviso" role="status"></p>
+  <p id="cuenta" class="cuenta" aria-live="assertive"></p>
+  <div class="reloj">
+    <div class="cifras"><b id="vel">0</b><span>km/h</span><em id="marcha">N</em></div>
+    <div class="barra rpm"><i id="rpm"></i></div>
+    <div class="barra nitro"><i id="nitro"></i></div>
+  </div>
+  <div id="tactil">
+    <div class="giros">
+      <button data-mando="izq" aria-label="Girar a la izquierda"><svg viewBox="0 0 24 24"><path d="M16 4 6 12l10 8z"/></svg></button>
+      <button data-mando="der" aria-label="Girar a la derecha"><svg viewBox="0 0 24 24"><path d="m8 4 10 8L8 20z"/></svg></button>
+    </div>
+    <div class="pedales">
+      <button data-mando="nitro">Nitro</button><button data-mando="mano">Derrape</button><button data-mando="freno">Freno</button>
+    </div>
+  </div>
+</div>
+
+<main id="menu">
+  <h1>Calima</h1>
+  <p id="carga" class="carga" role="status"><span id="cargaTexto">Preparando</span><i><b id="cargaBarra"></b></i></p>
+  <form id="opciones" hidden>
+    <fieldset><legend>Modo</legend><div id="modos" class="fila"></div><p id="modoTexto" class="nota"></p></fieldset>
+    <fieldset><legend>Coche</legend><div id="coches" class="fila"></div><p id="cocheTexto" class="nota"></p></fieldset>
+    <fieldset class="corto"><legend>Gráficos</legend><div id="calidades" class="fila"></div></fieldset>
+    <button id="correr" type="submit">Correr</button>
+    <p class="nota teclas">Flechas o WASD para conducir. Espacio, derrape. Mayús, nitro. C, cámara. R, volver a la pista. P, pausa. También con mando.</p>
+  </form>
+</main>
+
+<dialog id="panel">
+  <h2 id="panelTitulo">Pausa</h2>
+  <div id="panelCuerpo"></div>
+  <div class="fila"><button id="panelSeguir">Seguir</button><button id="panelRepetir">Repetir</button><button id="panelMenu">Salir al menú</button></div>
+</dialog>
+<script type="module" src="js/principal.js"></script>
+</body>
+</html>

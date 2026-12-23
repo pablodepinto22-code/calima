@@ -1,0 +1,78 @@
+:root {
+  color-scheme: dark;
+  --noche: #140b12; --arena: #f6e7d6; --brasa: #ff6a2b; --marea: #35e3cf; --polvo: rgba(246, 231, 214, .66);
+  --letra: "Saira Extra Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --si: env(safe-area-inset-left, 0px); --sd: env(safe-area-inset-right, 0px); --sa: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; background: var(--noche); color: var(--arena); font: 500 20px/1.3 var(--letra); -webkit-user-select: none; user-select: none; touch-action: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--marea); outline-offset: 3px; }
+
+/* Inicio */
+#menu { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; overflow-y: auto; touch-action: pan-y;
+  padding: calc(24px + var(--sa)) calc(clamp(16px, 5vw, 72px) + var(--sd)) calc(28px + var(--sb)) calc(clamp(16px, 5vw, 72px) + var(--si));
+  background: linear-gradient(90deg, rgba(20, 11, 18, .88) 0, rgba(20, 11, 18, .55) 34%, transparent 62%); }
+#menu > * { width: min(100%, 460px); flex: none; }
+#menu > :first-child { margin-top: auto; }
+h1 { margin: 0; font: italic 800 clamp(84px, 15vw, 168px)/.78 var(--letra); text-transform: uppercase; letter-spacing: -.01em; }
+fieldset { border: 0; margin: 0 0 14px; padding: 0; }
+legend { padding: 0; margin-bottom: 6px; color: var(--polvo); }
+.fila { display: flex; flex-wrap: wrap; gap: 8px; }
+.fila button, .fila label span { min-height: 46px; padding: 8px 16px; background: rgba(246, 231, 214, .13); font-weight: 700; font-size: 22px; line-height: 30px; display: block; cursor: pointer; }
+.fila label { position: relative; } .fila input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.fila input:checked + span { background: var(--arena); color: var(--noche); }
+.fila input:focus-visible + span { outline: 3px solid var(--marea); outline-offset: 3px; }
+.fila button:hover, .fila label:hover span { background: rgba(246, 231, 214, .26); } .fila label:hover input:checked + span { background: var(--arena); }
+.nota { margin: 6px 0 0; color: var(--polvo); font-size: 19px; min-height: 1.3em; } .teclas { font-size: 17px; }
+#correr { width: 100%; min-height: 64px; background: var(--brasa); color: #1c0a04; font: italic 800 38px/1 var(--letra); text-transform: uppercase; }
+#correr:hover { background: #ff844d; }
+.carga { margin: 0; } .carga i { display: block; height: 5px; margin-top: 8px; background: rgba(246, 231, 214, .18); } .carga b { display: block; height: 100%; width: 0; background: var(--brasa); transition: width .2s; }
+
+/* Marcador */
+#marcador { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 10px rgba(20, 11, 18, .75); font-variant-numeric: tabular-nums; }
+#marcador button { pointer-events: auto; }
+.arriba { position: absolute; top: calc(18px + var(--sa)); left: calc(24px + var(--si)); display: flex; align-items: flex-end; gap: 26px; }
+.puesto { font: italic 800 84px/.75 var(--letra); } .puesto span { font-size: 34px; color: var(--polvo); } .puesto i { font-style: inherit; }
+.dato span { display: block; font-size: 17px; line-height: 1; color: var(--polvo); } .dato b { font-size: 32px; line-height: 1; font-weight: 700; }
+.redondo { position: absolute; top: calc(16px + var(--sa)); right: calc(20px + var(--sd)); width: 46px; height: 46px; border-radius: 50%; background: rgba(20, 11, 18, .5); padding: 11px; } .redondo svg { fill: currentColor; display: block; }
+#plano { position: absolute; left: calc(20px + var(--si)); bottom: calc(18px + var(--sb)); width: clamp(120px, 15vw, 210px); fill: none; stroke-linejoin: round; }
+#plano .borde { stroke: rgba(20, 11, 18, .7); stroke-width: 62; } #plano .via { stroke: var(--arena); stroke-width: 20; opacity: .85; }
+#plano circle { fill: #ff3b5f; } #plano circle.yo { fill: var(--marea); stroke: var(--noche); stroke-width: 12; }
+.reloj { position: absolute; right: calc(28px + var(--sd)); bottom: calc(24px + var(--sb)); width: clamp(180px, 20vw, 260px); }
+.cifras { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; } .cifras b { font: italic 800 clamp(76px, 9vw, 116px)/.78 var(--letra); } .cifras span { color: var(--polvo); }
+.cifras em { order: -1; margin-right: auto; font: italic 800 44px/1 var(--letra); color: var(--brasa); }
+.barra { height: 6px; margin-top: 10px; background: rgba(246, 231, 214, .2); overflow: hidden; } .barra i { display: block; height: 100%; transform-origin: left; background: var(--arena); } .barra i.corte { background: var(--brasa); }
+.barra.nitro { height: 13px; margin-top: 6px; } .barra.nitro i { background: var(--marea); }
+.cadena, .aviso, .cuenta { position: absolute; left: 0; right: 0; margin: 0; text-align: center; white-space: pre; }
+.cadena { top: 21%; font: italic 800 46px/1 var(--letra); color: var(--marea); opacity: 0; transition: opacity .25s; } .cadena.ver { opacity: 1; }
+.aviso { top: 30%; font: italic 800 clamp(30px, 5vw, 50px)/1 var(--letra); opacity: 0; transition: opacity .3s; } .aviso.ver { opacity: 1; } .aviso.mal { color: #ff6d7f; }
+.cuenta { top: 26%; font: italic 800 clamp(140px, 24vh, 240px)/1 var(--letra); opacity: 0; } .cuenta.late { animation: late .95s ease-out; }
+@keyframes late { 0% { opacity: 0; transform: scale(1.5); } 14% { opacity: 1; transform: none; } 65% { opacity: 1; } 100% { opacity: 0; } }
+
+#tactil { display: none; }
+.tactil #tactil { display: block; }
+#tactil button { position: relative; background: rgba(20, 11, 18, .42); box-shadow: inset 0 0 0 2px rgba(246, 231, 214, .35); border-radius: 50%; width: 82px; height: 82px; font-weight: 700; font-size: 19px; touch-action: none; }
+#tactil button.pulsado { background: rgba(246, 231, 214, .42); } #tactil svg { width: 38px; fill: currentColor; display: block; margin: auto; }
+.giros, .pedales { position: absolute; bottom: calc(26px + var(--sb)); display: flex; gap: 14px; } .giros { left: calc(18px + var(--si)); } .pedales { right: calc(18px + var(--sd)); align-items: flex-end; }
+#tactil .pedales [data-mando=nitro] { color: var(--marea); margin-bottom: 58px; }
+.tactil #plano { bottom: auto; top: calc(74px + var(--sa)); left: auto; right: calc(18px + var(--sd)); width: 108px; }
+.tactil .reloj { bottom: auto; top: calc(18px + var(--sa)); right: 50%; transform: translateX(50%); width: 170px; } .tactil .cifras b { font-size: 62px; }
+
+/* Panel */
+dialog { border: 0; padding: 26px 28px; width: min(92vw, 520px); max-height: 90vh; overflow: auto; background: rgba(28, 16, 24, .95); color: inherit; touch-action: pan-y; } dialog::backdrop { background: rgba(20, 11, 18, .45); }
+h2 { margin: 0 0 14px; font: italic 800 64px/.85 var(--letra); text-transform: uppercase; }
+dialog ol { list-style: none; margin: 0 0 20px; padding: 0; font-size: 24px; } dialog li { display: flex; gap: 14px; padding: 5px 10px; } dialog li b { width: 1.2em; } dialog li span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; } dialog li.yo { background: var(--arena); color: var(--noche); }
+dialog p { margin: 0 0 18px; font-size: 22px; } #panelCuerpo b.grande { display: block; font: italic 800 72px/1 var(--letra); color: var(--marea); }
+#panel .fila button:first-child { background: var(--brasa); color: #1c0a04; }
+
+@media (max-width: 760px) {
+  #menu { background: linear-gradient(0deg, rgba(20, 11, 18, .92) 45%, rgba(20, 11, 18, .3) 75%, transparent); } h1 { font-size: 92px; } .teclas { display: none; }
+  .arriba { gap: 16px; left: calc(16px + var(--si)); } .puesto { font-size: 58px; } .puesto span { font-size: 24px; } .dato b { font-size: 25px; }
+  .tactil .reloj { top: calc(92px + var(--sa)); right: auto; left: calc(16px + var(--si)); transform: none; } #tactil button { width: 74px; height: 74px; } .giros, .pedales { gap: 8px; }
+}
+@media (max-height: 560px) { #menu { justify-content: flex-start; } h1 { font-size: 72px; } fieldset { margin-bottom: 8px; } }
+@media (prefers-reduced-motion: reduce) { .cuenta.late { animation: none; opacity: 1; } }
