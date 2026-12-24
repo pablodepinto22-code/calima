@@ -1,9 +1,10 @@
 // Cadena final: escena HDR a menos píxeles -> oclusión y sombra de contacto -> acumulación temporal a tamaño completo ->
 // reflejos, resplandor y exposición -> desenfoque de movimiento, curva de cine, nitidez y grano.
 // La escena se dibuja en una región de un lienzo fijo: cambiar la resolución sobre la marcha no crea ni borra texturas.
+import { DIBUJO } from './estilo.js';
 import { uniformes } from './materiales.js';
 import {
-  DepthTexture, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NearestFilter, NoBlending, OrthographicCamera, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderTarget, AdditiveBlending,
+  DepthTexture, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NearestFilter, NoBlending, OrthographicCamera, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, UnsignedByteType, UnsignedIntType, RedFormat, Vector2, Vector3, Vector4, WebGLRenderTarget, AdditiveBlending,
 } from './three.min.js';
 
 const VS = 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -27,7 +28,7 @@ export function crearPosproceso(renderer) {
   const op = { type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false };
   const ligero = renderer.extensions.has('EXT_color_buffer_float') ? { type: R11G11B10, format: RGB } : {};
   const mat = (fragmentShader, uniforms, extra) => new ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, depthTest: false, depthWrite: false, blending: NoBlending, ...extra });
-  let rt, copia, tAO, tRayos, niveles = [], historia = [], nivel = { movimiento: true, muestras: 4, bloom: 5, reflejo: 0, oclusion: 0, temporal: 0 };
+  let rt, copia, tAO, tRayos, tTinta, niveles = [], historia = [], nivel = { movimiento: true, muestras: 4, bloom: 5, reflejo: 0, oclusion: 0, temporal: 0 };
   const reg = new Vector2(1, 1), comun = { uCerca: { value: new Vector2() }, uReg: { value: reg }, uTan: { value: new Vector2(1, 1) }, tProf: { value: null } }, movil = { uReproy: { value: new Matrix4() }, uCajaI: { value: Array.from({ length: CAJAS }, () => new Matrix4()) }, uCajaP: { value: Array.from({ length: CAJAS }, () => new Matrix4()) }, uCajaM: { value: Array.from({ length: CAJAS }, () => new Vector3()) }, uCajas: { value: 0 }, uYoC: { value: 0 } }, fase = { uFase: uniformes.uFase };
 
   const mBaja = mat(`varying vec2 vU; uniform sampler2D t; uniform vec2 px, uRe; uniform float corte;
@@ -97,7 +98,7 @@ export function crearPosproceso(renderer) {
     float l = s / w; vec2 a = texelFetch(tAntes, ivec2(0), 0).rg; gl_FragColor = uPaso < 0. ? vec4(l, l, 0., 1.) : vec4(mix(a.x, l, 1. - exp(-uPaso * 1.6)), mix(a.y, l, 1. - exp(-uPaso * .05)), 0., 1.); }`, { t: { value: null }, tAntes: { value: null }, uPaso: { value: -1 } });
   const pupila = [0, 1].map(() => new WebGLRenderTarget(1, 1, { ...op, minFilter: NearestFilter, magFilter: NearestFilter })); let pu = 0;
 
-  const mFinal = mat(`varying vec2 vU; uniform sampler2D tEsc, tBlo, tRayos; uniform float uMov, uTiempo, uVel, uNitro, uExp, uFundido, uGolpe, uAspecto, uContraste; uniform vec3 uTono; uniform vec2 uPx, uRegC; uniform vec3 uRayos; uniform sampler2D tPupila; ${PROF} ${VELOCIDAD}
+  const mFinal = mat(`varying vec2 vU; uniform sampler2D tEsc, tBlo, tRayos, tTinta; uniform float uMov, uTiempo, uVel, uNitro, uExp, uFundido, uGolpe, uAspecto, uContraste; uniform vec3 uTono; uniform vec2 uPx, uRegC; uniform vec3 uRayos; uniform sampler2D tPupila; ${PROF} ${VELOCIDAD}
     float az(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056,.00583715)))); }
     vec3 esc(vec2 u){ return min(texture2D(tEsc, clamp(u, uPx * .25, 1. - uPx * .25) * uRegC).rgb, vec3(60.)); }
     vec3 aces(vec3 v){
@@ -130,22 +131,30 @@ export function crearPosproceso(renderer) {
         }
       }
       #endif
+      #ifdef TINTA
+      { vec2 o = uPx * .22; float t = (texture2D(tTinta, (u + vec2(o.x, o.y * .4)) * uRegC).r + texture2D(tTinta, (u + vec2(-o.x * .4, o.y)) * uRegC).r + texture2D(tTinta, (u - vec2(o.x, o.y * .4)) * uRegC).r + texture2D(tTinta, (u - vec2(-o.x * .4, o.y)) * uRegC).r) * .25; col = mix(col, col * vec3(.05, .045, .10), t); }
+      #endif
       col = mix(col, texture2D(tBlo, u).rgb * BLO, .055 + .03 * uNitro); // la luz que esparce la lente sale de la propia imagen: no añade energía
       #ifdef RAYOS
       if (uRayos.z > .003) col += texture2D(tRayos, u).rgb;
       #endif
       vec2 pp = texelFetch(tPupila, ivec2(0), 0).rg; col = aces(col * uExp * .86 * clamp(exp((pp.y - pp.x) * .42), .74, 1.42));
       // Etalonaje: sombras frescas, luces de miel y el tono de cada ambiente
-      float L = dot(col, vec3(.2126,.7152,.0722)); col = mix(vec3(L), col, 1.045); col *= uTono; col = mix(col, col * col * (3. - 2. * col), clamp((uContraste - 1.) * 2., 0., 1.));
+      float L = dot(col, vec3(.2126,.7152,.0722)); col = mix(vec3(L), col, ${DIBUJO ? '1.20' : '1.045'}); col *= uTono; col = mix(col, col * col * (3. - 2. * col), clamp((uContraste - 1.) * 2., 0., 1.));
       col += vec3(.002,.003,.005) * (1. - smoothstep(0.,.30,L)); col *= mix(vec3(1.), vec3(1.025,1.,.96), smoothstep(.30,.9,L));
-      col *= 1. - smoothstep(.14,.72,r2) * (.22 + .14 * uVel);
+      col *= 1. - smoothstep(.14,.72,r2) * (${DIBUJO ? '.08' : '.22'} + .14 * uVel);
       col = mix(col * 12.92, 1.055 * pow(max(col, 1e-5), vec3(1. / 2.4)) - .055, step(.0031308, col));
-      col += (az(gl_FragCoord.xy + fract(uTiempo * 13.) * 91.) - .5) * .005;
+      col += (az(gl_FragCoord.xy + fract(uTiempo * 13.) * 91.) - .5) * ${DIBUJO ? '.002' : '.005'};
       gl_FragColor = vec4(col * uFundido, 1.);
     }`, {
     tEsc: { value: null }, tBlo: { value: null }, uMov: { value: 0 }, uTiempo: { value: 0 }, uVel: { value: 0 }, uNitro: { value: 0 }, uExp: { value: 1 }, uFundido: { value: 1 },
-    uGolpe: { value: 0 }, uTono: { value: new Vector3(1, 1, 1) }, uContraste: { value: 1 }, uAspecto: { value: 1.6 }, uPx: { value: new Vector2() }, uRayos: { value: new Vector3() }, tRayos: { value: null }, uRegC: { value: new Vector2(1, 1) }, tPupila: { value: null }, ...comun, ...movil,
+    uGolpe: { value: 0 }, uTono: { value: new Vector3(1, 1, 1) }, uContraste: { value: 1 }, uAspecto: { value: 1.6 }, uPx: { value: new Vector2() }, uRayos: { value: new Vector3() }, tRayos: { value: null }, uRegC: { value: new Vector2(1, 1) }, tPupila: { value: null }, tTinta: { value: null }, ...comun, ...movil,
   }, { defines: { MOVIMIENTO: 6 } });
+  // Contorno de tinta donde salta la distancia. La profundidad es lineal en pantalla sobre cualquier plano, así que un suelo de refilón no se raya
+  const mTinta = mat(`varying vec2 vU; uniform vec2 px; uniform float uGrosor; ${PROF}
+    void main(){ float z = hondo(vU); if (z > .99995) z = 1.; vec2 e = px * uGrosor; vec4 a = vec4(hondo(vU + vec2(e.x, 0.)), hondo(vU - vec2(e.x, 0.)), hondo(vU + vec2(0., e.y)), hondo(vU - vec2(0., e.y))), b = vec4(hondo(vU + e * .7), hondo(vU - e * .7), hondo(vU + vec2(e.x, -e.y) * .7), hondo(vU - vec2(e.x, -e.y) * .7));
+      vec4 s = abs(vec4(a.x + a.y, a.z + a.w, b.x + b.y, b.z + b.w) - 2. * z); float mi = min(z, min(min(a.x, a.y), min(a.z, a.w))), d = lineal(min(mi, .99995)), k = max(max(s.x, s.y), max(s.z, s.w)) / max(1. - mi, 1e-6);
+      gl_FragColor = vec4(smoothstep(.05, .13, k / (1. + d * .014)) * (1. - smoothstep(110., 380., d)) * .9); }`, { px: { value: new Vector2() }, uGrosor: { value: 1 }, ...comun });
   // Rayos del sol: se extienden en pequeño, que son difusos
   const mRayos = mat(`varying vec2 vU; uniform sampler2D t; uniform vec3 uRayos; uniform float uAspecto;
     void main(){ vec2 d = (uRayos.xy - vU) / 12.; vec3 s = vec3(0.); float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), k = 1.;
@@ -156,21 +165,22 @@ export function crearPosproceso(renderer) {
 
   const UNO = new Vector2(1, 1), regPrev = new Vector2(1, 1), pinta = (m, destino) => { quad.material = m; renderer.setRenderTarget(destino); renderer.render(esc, cam); };
   const vp = new Matrix4(), vpPrev = new Matrix4(), inv = new Matrix4(), frente = new Vector3(), solP = new Vector3(), luzV = new Vector3(); let hayPrev = false, cuadro = 0, W = 0, H = 0, rw = 0, rh = 0, kc = 2;
-  function liberar() { rt?.depthTexture?.dispose(); for (const q of [rt, copia, tAO, tRayos, ...niveles, ...historia]) q?.dispose(); rt = copia = tAO = tRayos = null; niveles = []; historia = []; uniformes.uPrevI.value.z = 0; uniformes.uPrevC.value = null; }
+  function liberar() { rt?.depthTexture?.dispose(); for (const q of [rt, copia, tAO, tRayos, tTinta, ...niveles, ...historia]) q?.dispose(); rt = copia = tAO = tRayos = tTinta = null; niveles = []; historia = []; uniformes.uPrevI.value.z = 0; uniformes.uPrevC.value = null; }
   // A tamaño completo la región es exacta; reducida, múltiplo de 4 para que su mitad caiga en píxeles enteros
   function region(f) {
     const lado = L => f > .995 ? L : Math.min(L, Math.max(8, Math.round(L * f / 4) * 4)), w = lado(W), h = lado(H); if (w === rw && h === rh) return; rw = w; rh = h; reg.set(w / W, h / H);
-    for (const [q, k] of [[rt, 1], [copia, kc], [tAO, 2]]) if (q) { q.viewport.set(0, 0, Math.ceil(w / k), Math.ceil(h / k)); q.scissor.copy(q.viewport); q.scissorTest = true; }
+    for (const [q, k] of [[rt, 1], [tTinta, 1], [copia, kc], [tAO, 2]]) if (q) { q.viewport.set(0, 0, Math.ceil(w / k), Math.ceil(h / k)); q.scissor.copy(q.viewport); q.scissorTest = true; }
   }
   function tamano(w, h, opciones = {}, f = 1) { hayPrev = false;
     nivel = { ...nivel, ...opciones }; W = w; H = h; rw = rh = 0; liberar();
     rt = new WebGLRenderTarget(w, h, { ...op, ...ligero, depthBuffer: true, samples: nivel.muestras }); rt.depthTexture = new DepthTexture(w, h, UnsignedIntType); rt.depthTexture.minFilter = rt.depthTexture.magFilter = NearestFilter;
     kc = nivel.ligero ? 4 : 2; if (nivel.reflejo) copia = new WebGLRenderTarget(Math.ceil(w / kc), Math.ceil(h / kc), { ...op, generateMipmaps: true, minFilter: LinearMipmapLinearFilter }); if (nivel.temporal) historia = [0, 1].map(() => new WebGLRenderTarget(w, h, op)); if (nivel.oclusion) tAO = new WebGLRenderTarget(Math.ceil(w / 2), Math.ceil(h / 2), op);
+    if (DIBUJO) tTinta = new WebGLRenderTarget(w, h, { ...op, type: UnsignedByteType, format: RedFormat });
     if (nivel.rayos) tRayos = new WebGLRenderTarget(Math.ceil(w / 4), Math.ceil(h / 4), { ...op, ...ligero }); region(f);
     const pr = nivel.ligero ? 4 : 2; let a = Math.ceil(w / pr), b = Math.ceil(h / pr);
     for (let i = 0; i < nivel.bloom && a > 4 && b > 4; i++) { niveles.push(new WebGLRenderTarget(a, b, { ...op, ...ligero })); a = Math.ceil(a / 2); b = Math.ceil(b / 2); }
     comun.tProf.value = rt.depthTexture;
-    const def = { ...(nivel.movimiento ? { MOVIMIENTO: nivel.movimiento } : {}), ...(nivel.nitidez ? { NITIDEZ: nivel.nitidez.toFixed(2) } : {}), BLO: (1 / Math.max(1, niveles.length)).toFixed(4), ...(nivel.rayos ? { RAYOS: 1 } : {}) };
+    const def = { ...(nivel.movimiento ? { MOVIMIENTO: nivel.movimiento } : {}), ...(nivel.nitidez ? { NITIDEZ: nivel.nitidez.toFixed(2) } : {}), BLO: (1 / Math.max(1, niveles.length)).toFixed(4), ...(nivel.rayos ? { RAYOS: 1 } : {}), ...(DIBUJO ? { TINTA: 1 } : {}) };
     if (JSON.stringify(mFinal.defines) !== JSON.stringify(def)) { mFinal.defines = def; mFinal.needsUpdate = true; } const dt = { ...(nivel.oclusion ? { OCLUSION: 1 } : {}), ...(nivel.ligero ? { LIGERO: 1 } : {}) }; if (JSON.stringify(mTiempo.defines) !== JSON.stringify(dt)) { mTiempo.defines = dt; mTiempo.needsUpdate = true; } if (nivel.oclusion && mAO.defines.MUESTRAS !== nivel.oclusion) { mAO.defines.MUESTRAS = nivel.oclusion; mAO.needsUpdate = true; }
   }
 
@@ -190,7 +200,7 @@ export function crearPosproceso(renderer) {
         pinta(mAO, tAO); }
       let src = rt.texture, w = rw, h = rh; f.uRegC.value.copy(reg);
       if (tem) { const u = mTiempo.uniforms, r = W / rw; u.tEsc.value = rt.texture; u.tHist.value = historia[1].texture; u.tAO.value = tAO?.texture || null; u.px.value.set(1 / rw, 1 / rh); u.uJit.value.set(jx, jy); u.uSal.value.set(W, H); u.uAlfa.value = hayPrev ? 1 : 0; u.uAfila.value = hayPrev ? 1.9 * r * r : 1.4; pinta(mTiempo, historia[0]); src = historia[0].texture; historia.reverse(); w = W; h = H; f.uRegC.value.copy(UNO); }
-      const color = src, cw = w, ch = h;
+      const color = src, cw = w, ch = h; if (tTinta) { mTinta.uniforms.px.value.set(1 / rw, 1 / rh); mTinta.uniforms.uGrosor.value = Math.max(1, Math.min(2, rh / 700)); pinta(mTinta, tTinta); f.tTinta.value = tTinta.texture; }
       if (moja) { mCopia.uniforms.tEsc.value = color; pinta(mCopia, copia); regPrev.copy(reg); }
       niveles.forEach((n, i) => { mBaja.uniforms.t.value = src; mBaja.uniforms.px.value.set(1 / w, 1 / h); mBaja.uniforms.uRe.value.copy(i ? UNO : f.uRegC.value); mBaja.uniforms.corte.value = i ? 0 : .03; pinta(mBaja, n); src = n.texture; w = n.width; h = n.height; });
       { const u = mPupila.uniforms; u.t.value = niveles[Math.min(2, niveles.length - 1)].texture; u.tAntes.value = pupila[pu].texture; u.uPaso.value = hayPrev ? Math.max(0, dt) : -1; pu ^= 1; pinta(mPupila, pupila[pu]); f.tPupila.value = pupila[pu].texture; }

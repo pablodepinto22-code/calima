@@ -1,6 +1,8 @@
 // Descarga y prepara texturas fotográficas, coches y árboles. Las licencias están en CREDITOS.md.
 import { BufferAttribute, BufferGeometry, ClampToEdgeWrapping, CompressedTexture, RGBA_ASTC_5x5_Format, RGBA_ASTC_6x6_Format, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RepeatWrapping, SRGBColorSpace, Texture } from './three.min.js';
 import { filtrar } from './filtro.js';
+import { DIBUJO } from './estilo.js';
+import { neutra, pintar, pintarCielo, recortar } from './dibujo.js';
 
 const COMUNES = ['asfalto', 'asfalto2', 'hormigon', 'revoco', 'tejas', 'acera'];
 const SUELTAS = { pino: 'tex/pino_c.jpg', palma: 'tex/palma_c.jpg', fachadas_c: 'tex/fachadas_c.webp', fachadas_n: 'tex/fachadas_n.jpg', hoja: 'plantas/palma_hoja.webp', matas: 'plantas/matas.webp' };
@@ -20,7 +22,7 @@ async function comprimida(ruta, reduce) {
   return { astc: (reduce ? info.niveles.slice(1) : info.niveles).map(([width, height, d, n]) => ({ width, height, data: new Uint8Array(b, base + d, n) })), formato: info.b === 5 ? RGBA_ASTC_5x5_Format : RGBA_ASTC_6x6_Format };
 }
 async function imagen(ruta, reduce) {
-  if (comprimidas) try { return await comprimida(ruta, reduce); } catch { /* falta esa versión: se usa la fotografía */ }
+  if (comprimidas && !DIBUJO) try { return await comprimida(ruta, reduce); } catch { /* falta esa versión: se usa la fotografía */ }
   const b = await (await bajar(ruta)).blob();
   try {
     const op = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
@@ -59,13 +61,15 @@ export function aGeometria(q) {
 
 // Reparte el avance entre varias descargas
 function tanda(avance) { const l = []; let hechas = 0; return { mas(p) { l.push(p.then(() => avance(++hechas / l.length))); }, fin: () => Promise.all(l) }; }
-const par = (T, k, archivo, reducidas) => ['c', 'n'].map(c => imagen(`tex/${archivo}_${c}.jpg`, reducidas).then(i => { (T[k] ||= {})[c] = textura(i, { srgb: c === 'c', aniso: (k.startsWith('asfalto') ? 8 : 4) / (c === 'c' ? 1 : 2) }); }));
+// En el aspecto dibujado no se descarga ninguna fotografía de suelo o pared
+async function silueta(ruta, op) { const im = await createImageBitmap(await (await bajar(ruta)).blob()); try { return recortar(im, op); } finally { im.close(); } }
+const par = (T, k, archivo, reducidas) => DIBUJO ? [Promise.resolve().then(() => { T[k] = { c: pintar(archivo), n: neutra(k === 'roca' ? .9 : .85) }; })] : ['c', 'n'].map(c => imagen(`tex/${archivo}_${c}.jpg`, reducidas).then(i => { (T[k] ||= {})[c] = textura(i, { srgb: c === 'c', aniso: (k.startsWith('asfalto') ? 8 : 4) / (c === 'c' ? 1 : 2) }); }));
 
 // Lo que comparten todos los circuitos
 export async function cargarComunes(avance = () => {}, { reducidas = false } = {}) {
   const T = {}, B = {}, L = tanda(avance);
   for (const k of COMUNES) par(T, k, k, reducidas).forEach(L.mas);
-  for (const [k, r] of Object.entries(SUELTAS)) L.mas(imagen(r, false).then(i => { T[k] = textura(i, { srgb: k !== 'fachadas_n', repetir: k === 'pino' || k === 'palma' }); }));
+  for (const [k, r] of Object.entries(SUELTAS)) L.mas(DIBUJO && !k.startsWith('fachadas') ? (k === 'pino' || k === 'palma' ? Promise.resolve(pintar(k)) : silueta(r, { lado: k === 'matas' ? 1024 : 512, engorda: .8, viveza: 1.6 })).then(t => { T[k] = t; }) : imagen(r, false).then(i => { T[k] = textura(i, { srgb: k !== 'fachadas_n', repetir: k === 'pino' || k === 'palma' }); }));
   for (const [k, r] of [['rueda', 'coches/rueda.bin'], ['rocas', 'plantas/rocas.bin']]) L.mas(bajar(r).then(x => x.arrayBuffer()).then(b => { B[k] = leerBinario(b); }));
   await L.fin(); return { T, B };
 }
@@ -73,10 +77,10 @@ export async function cargarComunes(avance = () => {}, { reducidas = false } = {
 export async function cargarPaisaje(paisaje, cielo, avance = () => {}, { reducidas = false } = {}) {
   const T = {}, B = {}, L = tanda(avance);
   for (const k of SUELO) par(T, k, PREFIJO[paisaje] + k, reducidas).forEach(L.mas);
-  L.mas(imagen(`tex/${cielo}.jpg`, false).then(i => { T.cielo = textura(i, { repetir: 'x' }); }));
-  for (const k of ['laminas', 'ramas']) L.mas(imagen(`plantas/${paisaje}_${k}.webp`, reducidas).then(i => { T[k] = textura(i, { repetir: false }); }));
+  L.mas(DIBUJO ? Promise.resolve().then(() => { T.cielo = pintarCielo(cielo); }) : imagen(`tex/${cielo}.jpg`, false).then(i => { T.cielo = textura(i, { repetir: 'x' }); }));
+  for (const k of ['laminas', 'ramas']) L.mas(DIBUJO ? silueta(`plantas/${paisaje}_${k}.webp`, { lado: reducidas ? 768 : 1024 }).then(t => { T[k] = t; }) : imagen(`plantas/${paisaje}_${k}.webp`, reducidas).then(i => { T[k] = textura(i, { repetir: false }); }));
   L.mas(bajar(`plantas/${paisaje}.bin`).then(x => x.arrayBuffer()).then(b => { B.arboles = leerBinario(b); }));
-  await L.fin(); return { T, B, liberar() { for (const t of Object.values(T)) for (const x of t.isTexture ? [t] : Object.values(t)) { x.dispose(); x.image?.close?.(); } } };
+  await L.fin(); return { T, B, liberar() { for (const t of Object.values(T)) for (const x of t.isTexture ? [t] : Object.values(t)) { if (x.isDataTexture) continue; x.dispose(); x.image?.close?.(); } } };
 }
 const coches = new Map();
 export function cargarCoche(id) {

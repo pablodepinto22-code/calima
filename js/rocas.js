@@ -29,6 +29,7 @@ export function crearRocas(t, suelo, sol, luces, R, cabe, ligero = false, sector
         gN += vec3(grano.x - .5, grano.y - .5, grano.x - .5) * .22;
       }
       diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(tB, vMundo.xz / 2.1).rgb, smoothstep(.55,.95, Nm.y + (m.g - .5) * .7) * .55);`,
+    dibujo: { albedo: 'vec3 Nm = normalize(vNorM), w = abs(Nm); vec2 uq = (w.y > max(w.x, w.z) ? vMundo.xz : w.x > w.z ? vMundo.zy : vMundo.xy) / 4.; diffuseColor.rgb *= texture2D(tR, uq).rgb; diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(tB, vMundo.xz / 2.1).rgb, smoothstep(.70, .76, Nm.y + (texture2D(uRuido, vMundo.xz * .09).g - .5) * .5) * .8);' },
     rugosidad: 'roughnessFactor = gRug;', normal: 'normal = normalize(normal + (viewMatrix * vec4(gN * 2., 0.)).xyz);',
   } });
   return S.filter(G => G.i.length).map(G => {

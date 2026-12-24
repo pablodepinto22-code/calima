@@ -47,7 +47,7 @@ export function materialesEntorno(T, urbe) {
         float humedo = uMojado * (1. - gMet) * vSol.z;
         diffuseColor.rgb *= 1. - .25 * humedo; gDes -= humedo * .27;`,
       rugosidad: 'roughnessFactor = mix(clamp(gDes + .05, .45, .95), .30 + .25 * gDes, gMet);', metal: 'metalnessFactor = gMet;',
-      normal: 'normal = normalize(normal + mat3(viewMatrix) * gHorm);',
+      normal: 'normal = normalize(normal + mat3(viewMatrix) * gHorm);', dibujo: { albedo: 'vec3 an = abs(vNorM); vec2 ug = (an.y > max(an.x, an.z) ? vMundo.xz : an.x > an.z ? vMundo.zy : vMundo.xy) / 5.; diffuseColor.rgb *= mix(dot(texture2D(tH, ug).rgb, vec3(.333)) / .36, 1., (1. - vSol.w) * .7);' },
     } }),
     // Fachadas: el alfa separa pared y carpintería; donde la textura es cristal se ve una habitación y el cielo reflejado
     fac: material({ vertexColors: true, roughness: .8, map: T.fachadas_c }, { clave: 'fac', luz: true, uniforms: { tN: { value: T.fachadas_n }, tR: { value: T.revoco.c }, tRn: { value: T.revoco.n } }, parches: {

@@ -65,6 +65,7 @@ export function crearDestrozosMalla(t, D, luces) {
     albedo: `diffuseColor.rgb *= mix(vec3(1.), vTin, step(.5, vMarca.x)); vec4 sucio = texture2D(uRuido, vLoc.xy * .31 + vLoc.zz * .23 + vTin.xy);
       if (vMarca.y > .5) { vec3 l = vMarca.z < .25 ? vLoc : vMarca.z < .75 ? vLoc.yzx : vLoc.zxy; float ve = texture2D(uRuido, vec2(l.x * .11 + vTin.x, (l.y + l.z) * 1.7)).g, nu = texture2D(uRuido, vec2(l.x * .5, (l.y + l.z) * 3.1)).r; diffuseColor.rgb *= .52 + .75 * ve + .22 * (nu - .5); gR = 1.1; }
       else gR = .55 + .5 * sucio.g; diffuseColor.rgb *= .74 + .46 * sucio.r; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.10,.055,.03), smoothstep(.62,.74, sucio.g) * vMetal * .8);`,
+    dibujo: { albedo: `diffuseColor.rgb *= mix(vec3(1.), vTin, step(.5, vMarca.x)); if (vMarca.y > .5) { vec3 l = vMarca.z < .25 ? vLoc : vMarca.z < .75 ? vLoc.yzx : vLoc.zxy; diffuseColor.rgb *= .86 + .26 * smoothstep(.48, .52, texture2D(uRuido, vec2(l.x * .11 + vTin.x, (l.y + l.z) * 1.7)).g); }` },
     rugosidad: 'roughnessFactor = clamp(gR * .8, .25, 1.);', metal: 'metalnessFactor = vMetal * .8;' } });
   const matLona = material({ map: telaLona(), roughness: .8 }, { sol: false, clave: 'lona', parches: { ...VERT, ...comun, emision: comun.emision + ' totalEmissiveRadiance += diffuseColor.rgb * uFarolas * .10;' } });
   const lotes = {}, mallas = [], M = new Matrix4(), P = new Vector3(), Q = new Quaternion(), UNO = new Vector3(1, 1, 1), col = new Color();

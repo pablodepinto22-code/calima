@@ -1,6 +1,6 @@
 // Calzada, arcenes, taludes y relieve de la isla.
 import { BufferAttribute, BufferGeometry, Mesh } from './three.min.js';
-import { GLSL_REFLEJO, material } from './materiales.js';
+import { GLSL_FOTO, GLSL_REFLEJO, material } from './materiales.js';
 import { GLSL_CHARCO } from './firme.js';
 import { ruido, suave } from './ruido.js';
 import { localizar, ZONAS } from './trazado.js';
@@ -58,6 +58,10 @@ const LUZ_TRASERA = /* glsl */`
 export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0 } = {}, t) {
   const sorteo = detalle && temporal > 0 && temporal < 1, lamparas = oclusion ? 5 : 3;
   const entre = (Math.round(FAROLAS / t.paso) * t.paso).toFixed(3), ficha = t.ficha;
+  const rayas = `float bl = linea(abs(q.x) - (medio - .62), .075), ej = linea(q.x, .065) * step(abs(fract(q.y / 12.) - .5) * 2., .42);
+        ${ficha.ciudad ? '' : 'float meta = (abs(q.y - 60.) < 1.6 && abs(q.x) < medio - .8) ? step(.5, fract((floor(q.x / .8) + floor((q.y - 60.) / .8)) * .5)) : 0.;'}
+        ${ficha.ciudad ? `float meta = 0., fin = vRuta.w; bl *= step(5.6, fin) * step(abs(q.x), 90.); ej *= step(9., fin); if (medio > 7.5) ej = max(ej, max(linea(abs(q.x) - medio * .5, .055) * step(abs(fract(q.y / 9.) - .5) * 2., .34) * step(9., fin), linea(abs(q.x) - .16, .06) * step(9., fin))); bl = max(bl, step(abs(fin - 5.9), .22) * step(.3, abs(q.x)) * step(abs(q.x), medio - .7));` : ''}
+        float ceb = 0.; ${ficha.ciudad ? 'ceb = step(abs(fin - 2.7), 1.6) * step(abs(q.x), medio - .7);' : ''} ${t.ficha.cebras.map(s => `ceb = max(ceb, step(abs(q.y - ${s.toFixed(1)}), 2.) * step(abs(q.x), medio - 1.));`).join(' ')} ceb *= step(.5, fract(q.x / 1.1 + .25));`, bordes = 'float linea(float x, float medio){ float a = fwidth(x) * .75; return 1. - smoothstep(medio - a, medio + a, abs(x)); }';
   return material({ color: 0xffffff, roughness: 1, metalness: 0 }, {
     clave: 'calzada' + detalle + sorteo + lamparas + t.ficha.nombre, luz: true,
     uniforms: { tA: { value: T.asfalto.c }, tAn: { value: T.asfalto.n }, tB: { value: T.asfalto2.c }, tBn: { value: T.asfalto2.n } },
@@ -114,10 +118,7 @@ export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0 
         alb = mix(alb, ${BORDE[t.ficha.paisaje]}, borde * .55); ${ficha.ciudad ? '' : 'alb = mix(alb, vec3(.16,.085,.040) * (.6 + r2.r), borde * vRuta.w * smoothstep(.35,.7, r2.b) * .9);'}
         // Pintura gastada, con grosor propio
         float gasto = smoothstep(.22,.58, dot(alb, vec3(2.4)) * .54 + r2.g * .48 + .1);
-        float bl = linea(abs(q.x) - (medio - .62), .075), ej = linea(q.x, .065) * step(abs(fract(q.y / 12.) - .5) * 2., .42);
-        ${ficha.ciudad ? '' : 'float meta = (abs(q.y - 60.) < 1.6 && abs(q.x) < medio - .8) ? step(.5, fract((floor(q.x / .8) + floor((q.y - 60.) / .8)) * .5)) : 0.;'}
-        ${ficha.ciudad ? `float meta = 0., fin = vRuta.w; bl *= step(5.6, fin) * step(abs(q.x), 90.); ej *= step(9., fin); if (medio > 7.5) ej = max(ej, max(linea(abs(q.x) - medio * .5, .055) * step(abs(fract(q.y / 9.) - .5) * 2., .34) * step(9., fin), linea(abs(q.x) - .16, .06) * step(9., fin))); bl = max(bl, step(abs(fin - 5.9), .22) * step(.3, abs(q.x)) * step(abs(q.x), medio - .7));` : ''}
-        float ceb = 0.; ${ficha.ciudad ? 'ceb = step(abs(fin - 2.7), 1.6) * step(abs(q.x), medio - .7);' : ''} ${t.ficha.cebras.map(s => `ceb = max(ceb, step(abs(q.y - ${s.toFixed(1)}), 2.) * step(abs(q.x), medio - 1.));`).join(' ')} ceb *= step(.5, fract(q.x / 1.1 + .25));
+        ${rayas}
         gPint = max(max(bl, ej), ceb) * gasto; gPint = max(gPint, meta * .92 * mix(gasto, 1., .5)) * (1. - brea);
         alb = mix(alb, vec3(.70,.69,.65) * (.86 + .28 * r2.g) * (1. - .18 * rod), gPint * .93); gRug = mix(gRug, .55, gPint * .7); gNor *= 1. - .4 * gPint;
         // Rejillas de fundición y juntas de dilatación junto al bordillo.
@@ -147,6 +148,19 @@ export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0 
       emision: LUZ_TRASERA + `if (uFarolas > .01) { vec3 V = -normalize(vCalima), F = normalize(vec3(vDir.x, 0., vDir.y)), D = vec3(-F.z, 0., F.x), v = vec3(dot(V, D), V.y, dot(V, F)), n = normalize(vec3(gNor.x * .35, 1., gNor.y * .35)); float k0 = floor(vRuta.y / ${entre}), g = mix(26., 420., 1. - smoothstep(.05, .75, gRug)), s = 0.;
         for (int i = ${lamparas > 3 ? -1 : 0}; i < ${lamparas > 3 ? 4 : 3}; i++) { float k = k0 + float(i) * sign(v.z + 1e-4) * -1.; vec3 l = vec3((mod(k, 2.) * 2. - 1.) * (vRuta.z * .5 - 1.5) - vRuta.x, 8.9, k * ${entre} - vRuta.y); float d = length(l); s += pow(max(dot(n, normalize(l / d + v)), 0.), g) * g / (d * d + 60.); }
         float re = .05 + .95 * pow(1. - max(V.y, 0.), 5.); totalEmissiveRadiance += vec3(1.,.66,.34) * s * re * 5.5 * clamp(dot(vLuz, vec3(4.)), 0., 1.) * uFarolas; }`,
+      // Dibujada: asfalto plano con rodadas y manchas de borde limpio, pintura entera y charcos que copian el cielo
+      dibujo: {
+        fPars: `varying vec4 vRuta; varying vec3 vDir; uniform sampler2D tA, uRuido; float gRug = .9, gAgua = 0.; vec2 gNor = vec2(0.); ${GLSL_FOTO} ${GLSL_CHARCO} ${bordes}`,
+        albedo: `vec2 q = vRuta.xy; float medio = vRuta.z * .5; vec4 r1 = texture2D(uRuido, q * .013), r2 = texture2D(uRuido, q * vec2(.09,.05) + .3); vec3 alb = texture2D(tA, q / 7.).rgb * mix(.90, 1.06, smoothstep(.49, .52, r1.g));
+          float carril = abs(abs(q.x) - medio * .47), rod = smoothstep(.46, .36, abs(carril - .82) + (r2.r - .5) * .2); alb *= 1. - .10 * rod;
+          float cur = smoothstep(.45, .9, abs(vDir.z)); alb *= 1. - .26 * cur * smoothstep(medio * .42, medio * .36, abs(q.x - sign(vDir.z) * medio * .30) + (r2.g - .5) * 1.6);
+          alb = mix(alb, ${BORDE[t.ficha.paisaje]} * 1.7, ${ficha.ciudad ? '.35' : '.8'} * smoothstep(medio - .42, medio - .34, abs(q.x) + (r2.g - .5) * 1.1));
+          ${rayas} alb = mix(alb, vec3(.86,.85,.80), max(max(max(bl, ej), ceb), meta));
+          float mojado = uMojado * mix(.12, 1., vSol.z); if (mojado > .01) { gAgua = mojado * smoothstep(.50, .55, charco(q, vRuta.z) + (r2.g - .5) * .42 + (r1.g - .5) * .3); alb *= 1. - .16 * mojado - .34 * gAgua; gRug = mix(.62, .10, gAgua) + (1. - mojado) * .25; } diffuseColor.rgb = alb;`,
+        emision: LUZ_TRASERA + `if (gAgua > .01) { vec3 V = normalize(vCalima); totalEmissiveRadiance += cieloFoto(vec3(V.x, abs(V.y) + .02, V.z), 3.) * vec3(.9,.8,.72) * gAgua * (.08 + .50 * pow(1. - abs(V.y), 4.)) * (1. - uTunel); } if (uFarolas > .01) { vec3 V = -normalize(vCalima), F = normalize(vec3(vDir.x, 0., vDir.y)), D = vec3(-F.z, 0., F.x), v = vec3(dot(V, D), V.y, dot(V, F)), n = normalize(vec3(gNor.x * .35, 1., gNor.y * .35)); float k0 = floor(vRuta.y / ${entre}), g = mix(26., 420., 1. - smoothstep(.05, .75, gRug)), s = 0.;
+        for (int i = ${lamparas > 3 ? -1 : 0}; i < ${lamparas > 3 ? 4 : 3}; i++) { float k = k0 + float(i) * sign(v.z + 1e-4) * -1.; vec3 l = vec3((mod(k, 2.) * 2. - 1.) * (vRuta.z * .5 - 1.5) - vRuta.x, 8.9, k * ${entre} - vRuta.y); float d = length(l); s += pow(max(dot(n, normalize(l / d + v)), 0.), g) * g / (d * d + 60.); }
+        float re = .05 + .95 * pow(1. - max(V.y, 0.), 5.); totalEmissiveRadiance += vec3(1.,.66,.34) * s * re * 5.5 * clamp(dot(vLuz, vec3(4.)), 0., 1.) * uFarolas; }`,
+      },
       normal: detalle ? `{ vec3 F = normalize(vec3(vDir.x, 0., vDir.y)), D = vec3(-F.z, 0., F.x); normal = normalize(normal + (viewMatrix * vec4((D * gNor.x + F * gNor.y) * .85, 0.)).xyz); }` : '',
     },
   });

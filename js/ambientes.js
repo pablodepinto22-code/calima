@@ -1,3 +1,4 @@
+import { DIBUJO } from './estilo.js';
 // Hora y tiempo de cada circuito. Colores lineales.
 // sol: elevación y azimut (este, sur). u: dónde está el sol en la fotografía del cielo. lejos/cerca: color del horizonte de espaldas y de cara al sol.
 // suelo/cielo: luz que rebota y luz que cae. foto: multiplicador del cielo. sat: saturación. dens: niebla. expo: exposición. faros, mojado, farolas y noche (ventanas encendidas) y neon (luz bajo los coches): de 0 a 1.
@@ -28,6 +29,15 @@ export const AMBIENTES = {
     suelo: [.050, .056, .070], cenit: [.125, .165, .285], foto: [.050, .070, .125], sat: 1, dens: .00015, expo: 1.75, disco: 0, faros: 1, mojado: .10, farolas: 1, noche: 1, neon: .6, tono: [.97, 1, 1.05], contraste: 1.05,
   },
 };
+// Los mismos ambientes con la paleta del aspecto dibujado: noches azules y claras, cielos vivos
+if (DIBUJO) for (const [k, v] of Object.entries({
+  tarde: { lejos: [.50, .72, .92], cerca: [.92, .94, .92], suelo: [.44, .42, .37], cenit: [.60, .64, .74], foto: [1, 1, 1], sat: 1.05, dens: .00016, fuerza: 5.6, color: [1, .93, .78], expo: 1.12, tono: [1, 1, 1], contraste: 1 },
+  ocaso: { lejos: [.62, .34, .52], cerca: [1.7, .86, .42], suelo: [.40, .24, .26], cenit: [.52, .40, .72], foto: [.8, .8, .8], sat: 1.05, fuerza: 5.2, expo: 1.15, tono: [1, 1, 1], contraste: 1 },
+  bruma: { lejos: [.56, .68, .70], cerca: [.72, .80, .80], suelo: [.28, .33, .28], cenit: [.66, .78, .84], foto: [.75, .8, .8], dens: .0026, fuerza: 1.5, expo: 1.12, tono: [1, 1, 1], contraste: 1 },
+  noche: { lejos: [.115, .080, .190], cerca: [.200, .110, .190], suelo: [.120, .075, .120], cenit: [.170, .180, .330], foto: [.22, .24, .34], sat: .9, fuerza: .8, expo: 1.72, tono: [1, 1, 1], contraste: 1 },
+  lluvia: { lejos: [.130, .100, .200], cerca: [.220, .125, .200], suelo: [.120, .085, .130], cenit: [.175, .180, .320], foto: [.20, .22, .32], sat: .9, fuerza: .6, dens: .0006, expo: 1.72, tono: [1, 1, 1], contraste: 1 },
+  sierra: { lejos: [.120, .165, .340], cerca: [.260, .210, .340], suelo: [.090, .100, .140], cenit: [.190, .250, .520], foto: [.26, .32, .50], sat: 1, fuerza: 2.6, expo: 1.45, tono: [1, 1, 1], contraste: 1 },
+})) Object.assign(AMBIENTES[k], v);
 // Mezcla dos ambientes: k 0 el primero, 1 el segundo. Escribe en `sal` para no crear nada en cada fotograma
 export function mezclar(a, b, k, sal) {
   for (const c in b) { const u = a[c] ?? 0, v = b[c]; if (typeof v === 'number') sal[c] = u + (v - u) * k; else if (Array.isArray(v)) { sal[c] ||= []; for (let i = 0; i < v.length; i++) sal[c][i] = u[i] + (v[i] - u[i]) * k; } else sal[c] = u; }
