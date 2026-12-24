@@ -87,9 +87,9 @@ function serpentear(ficha, r) {
 }
 
 
-// Ruta por las calles de la ciudad: el eje de cada calle, con un arco en cada esquina
-function trazarRuta(ficha) {
-  const plano = crearCallejero(), T = plano.esquinas(ficha.esquinas), N = T.length, CORTE = 22, c = { x: [], z: [], ancho: [] };
+// Ruta por las calles: el eje de cada una, con un arco en cada esquina
+function ejeDeRuta(ficha, plano) {
+  const T = ficha.nudos ? plano.vuelta(ficha.nudos) : plano.esquinas(ficha.esquinas), N = T.length, CORTE = 22, c = { x: [], z: [], ancho: [] };
   const largo = P => { const a = [0]; for (let i = 1; i < P.length; i++) a.push(a[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return a; }, en = (P, a, s) => { let i = 0; while (i < P.length - 2 && a[i + 1] < s) i++; const f = (s - a[i]) / (a[i + 1] - a[i]); return [P[i][0] + (P[i + 1][0] - P[i][0]) * f, P[i][1] + (P[i + 1][1] - P[i][1]) * f]; };
   const poner = (p, w) => { c.x.push(p[0]); c.z.push(p[1]); c.ancho.push(w); };
   T.forEach((q, k) => {
@@ -99,8 +99,15 @@ function trazarRuta(ficha) {
   let r = remuestrear(c); for (const [k, v] of [['x', 6], ['z', 6], ['ancho', 14]]) r.cols[k] = suavizar(r.cols[k], v);
   // El origen se adelanta un poco para que la parrilla quede entera en la recta
   const g = Math.round(16 / (r.largo / r.cols.x.length)); for (const k in r.cols) { const v = Array.from(r.cols[k]); r.cols[k] = Float64Array.from([...v.slice(g), ...v.slice(0, g)]); }
-  r.cols.y = new Float64Array(r.cols.x.length); r.cols.zona = new Float64Array(r.cols.x.length).fill(Z.ciudad);
-  const t = completar(ficha, remuestrear(r.cols), plano); return t;
+  r.cols.y = new Float64Array(r.cols.x.length); r.cols.zona = new Float64Array(r.cols.x.length).fill(Z.ciudad); return remuestrear(r.cols);
+}
+const trazarRuta = ficha => { const plano = crearCallejero(); return completar(ficha, ejeDeRuta(ficha, plano), plano); };
+
+// Solo el dibujo y la medida de un circuito, para mapas y menús: mucho más rápido que levantarlo entero
+const bosquejos = new Map();
+export function bosquejo(id) {
+  if (bosquejos.has(id)) return bosquejos.get(id); const ficha = RUTAS[id]; let b; if (!ficha) b = crearTrazado(id); else { const r = ejeDeRuta(ficha, crearCallejero()), { x, z } = r.cols, n = x.length; b = { ficha, n, paso: r.largo / n, largo: r.largo, x, z, tx: new Float64Array(n), tz: new Float64Array(n), atajos: [] }; for (let i = 0; i < n; i++) { const p = mod(i - 1, n), q = (i + 1) % n, l = Math.hypot(x[q] - x[p], z[q] - z[p]); b.tx[i] = (x[q] - x[p]) / l; b.tz[i] = (z[q] - z[p]) / l; } }
+  bosquejos.set(id, b); return b;
 }
 
 function completar(ficha, r, plano = null) {
@@ -127,7 +134,7 @@ function completar(ficha, r, plano = null) {
 
   // Distancia a otros tramos del circuito: sirve para no invadirlos con taludes ni edificios.
   const holgura = new Float64Array(n).fill(400), hueco = Math.round(90 / paso);
-  for (let i = 0; i < n; i += 2) {
+  if (!plano) for (let i = 0; i < n; i += 2) {
     let m = 400;
     for (let j = 0; j < n; j += 3) {
       const sep = Math.abs(i - j);

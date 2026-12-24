@@ -56,8 +56,8 @@ export function plantar(t, suelo, relieve, cabe, { densidad = 1 } = {}) {
   return arboles;
 }
 
-export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces = null } = {}) {
-  const K = PLANTAS[t.ficha.paisaje], TI = K.tinte.map(c => c.split(',').map(Number)), B = R.B.arboles, E = B.info.arboles, NE = E.length, mallas = [], sectores = Array.from({ length: NS }, () => []);
+export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces = null, NS: sectoresN = NS, NSH = 66, alcance = 0 } = {}) {
+  const K = PLANTAS[t.ficha.paisaje], TI = K.tinte.map(c => c.split(',').map(Number)), B = R.B.arboles, E = B.info.arboles, NE = E.length, mallas = [], sectores = Array.from({ length: sectoresN }, () => []);
   for (const a of arboles) { sectores[a.sec].push(a); }
   // --- Láminas ---
   const uL = { uCerca: { value: 40 }, tImp: { value: R.T.laminas }, uEsp: { value: E.map(e => [e.medio, e.alto]).flat() }, uTinte: { value: TI.map(c => new Vector3(...c)) } };
@@ -87,7 +87,7 @@ export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces 
     const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(pos, 3)); g.setAttribute('normal', new BufferAttribute(nor, 3)); g.setIndex(idx); const c = new Vector3(); let rad = 0; for (const a of l) c.add(new Vector3(a.x, a.y, a.z)); c.multiplyScalar(1 / l.length); for (const a of l) rad = Math.max(rad, Math.hypot(a.x - c.x, a.y - c.y, a.z - c.z));
     g.boundingSphere = new Sphere(c, rad + 20); const P = new Float32Array(l.length * 4), D = new Float32Array(l.length * 4); l.forEach((a, i) => { P.set([a.x, a.y, a.z, a.s], i * 4); D.set(datos(a), i * 4); }); g.setAttribute('aP', new InstancedBufferAttribute(P, 4)); g.setAttribute('aD', new InstancedBufferAttribute(D, 4)); g.instanceCount = l.length; return g;
   };
-  for (const l of sectores) if (l.length) { const m = new Mesh(lamina(4, base, normal, [0, 1, 2, 0, 2, 3], l, a => [a.sp, a.rot, a.tinte, a.lu]), matL); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = matSombra; m.matrixAutoUpdate = false; mallas.push(m); }
+  const laminas = []; for (const l of sectores) if (l.length) { const m = new Mesh(lamina(4, base, normal, [0, 1, 2, 0, 2, 3], l, a => [a.sp, a.rot, a.tinte, a.lu]), matL); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = matSombra; m.matrixAutoUpdate = false; mallas.push(m); laminas.push(m); }
 
   // --- Árboles cercanos ---
   const MEC = 'float mec = sin(uTiempo * 1.3 + instanceMatrix[3].x * .3) * .5 + sin(uTiempo * 2.9 + position.x * .8 + instanceMatrix[3].z) * .5; transformed.xz += mec * position.y * position.y * .00022;';
@@ -111,7 +111,7 @@ export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces 
   }
 
   // --- Hierba y matas junto a la carretera ---
-  const NSH = 66, trozos = Array.from({ length: NSH }, () => []), r = azar(91);
+  const trozos = Array.from({ length: NSH }, () => []), r = azar(91);
   for (let i = 0; i < t.n; i++) for (const lado of [-1, 1]) {
     const z = zonaEn(t, i), n = K.matas[z] || 0;
     for (let k = 0; k < n; k++) {
@@ -138,6 +138,6 @@ export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces 
   return {
     mallas, actualizar, laminas: matL,
     calidad({ hierba: f, lejos }) { uM.uLejosM.value = lejos; for (const m of hierba) { m.geometry.instanceCount = Math.round(m.userData.total * f); m.visible = f > 0; } },
-    visibles(cam) { for (const m of hierba) if (m.geometry.instanceCount) { const b = m.geometry.boundingSphere; m.visible = b.center.distanceTo(cam.position) < b.radius + uM.uLejosM.value; } },
+    visibles(cam) { if (alcance) for (const m of laminas) { const b = m.geometry.boundingSphere; m.visible = Math.hypot(b.center.x - cam.position.x, b.center.z - cam.position.z) - b.radius < alcance; } for (const m of hierba) if (m.geometry.instanceCount) { const b = m.geometry.boundingSphere; m.visible = b.center.distanceTo(cam.position) < b.radius + uM.uLejosM.value; } },
   };
 }

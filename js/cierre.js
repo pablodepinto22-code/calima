@@ -7,7 +7,7 @@ const mod = (a, n) => ((a % n) + n) % n;
 /** Fichas de los atajos de una ruta, en el sentido de la marcha. `aqui(x, z)` proyecta un punto en la ruta y devuelve { s, d, i } */
 export function fichasDeAtajos(t, plano, lista, aqui) {
   return (lista || []).map(q => {
-    const C = q.por.split('+').map(k => plano.calles.find(c => c.id === 'c' + k)); if (C.some(c => !c)) throw new Error('no hay pasaje en ' + q.por);
+    const C = q.por.split('+').map(k => plano.calles.find(c => c.id === (k[0] === '=' ? 'p-' + k.slice(1) : 'c' + k))); if (C.some(c => !c)) throw new Error('no hay pasaje en ' + q.por);
     let P = C[0].P.slice(); const pega = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < .5;
     if (C[1]) { let R = C[1].P.slice(); if (pega(P[0], R[0]) || pega(P[0], R.at(-1))) P.reverse(); if (pega(P.at(-1), R.at(-1))) R = R.reverse(); if (!pega(P.at(-1), R[0])) throw new Error('los pasajes no se tocan ' + q.por); P = [...P, ...R.slice(1)]; }
     let A = aqui(...P[0]), B = aqui(...P.at(-1)); if (Math.max(Math.abs(A.d), Math.abs(B.d)) > 9) throw new Error('el pasaje no sale a la ruta ' + q.por);
@@ -52,12 +52,12 @@ export function cerrar(t, plano) {
   const casa = (x, z) => { for (const b of plano.cerca(x, z) || []) { if (b.coche || b.arbol) continue; const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.hx + .15 && Math.abs(dx * b.s + dz * b.c) < b.hz + .15) return true; } return false; };
   const L = [], cabos = [];
   for (const v of vias) for (const l of [-1, 1]) {
-    const E = []; for (let i = 0; i < v.n; i++) { const d = l * (v.medio(i) + (v.boca?.(i) || 0)), x = v.x[i] - v.tz[i] * d, z = v.z[i] + v.tx[i] * d; if (dentro(x, z)) { E.push(null); continue; } const nx = v.tz[i] * l, nz = -v.tx[i] * l; 
+    const E = []; for (let i = 0; i < v.n; i++) { const d = l * (v.medio(i) + (v.boca?.(i) || 0)), x = v.x[i] - v.tz[i] * d, z = v.z[i] + v.tx[i] * d; if (dentro(x, z) || plano.enPuente(x, z)) { E.push(null); continue; } const nx = v.tz[i] * l, nz = -v.tx[i] * l; 
       // Entre este punto y el siguiente no puede quedar una rendija por la que quepa un coche
       let tapa = fondo(x, z, -nx, -nz); for (const h of [-.75, .75]) tapa = Math.max(tapa, fondo(x + v.tx[i] * h, z + v.tz[i] * h, -nx, -nz)); E.push({ x, z, tapa, nx, nz }); }
     const tramo = (ax, az, bx, bz, nx, nz, i) => { const w = Math.hypot(bx - ax, bz - az); if (w > .05) L.push({ ...caja((ax + bx) / 2, (az + bz) / 2, Math.atan2(bx - ax, bz - az), .5, w + .3), nx, nz, largo: w, via: v, i }); };
     // Un tramo por cada pareja en la que falta casa. Donde acaba, la barrera se dobla hasta la pared para no dejar rendijas
-    const m = v.cerrada ? v.n : v.n - 1; for (let i = 0; i < m; i++) { const a = E[i], b = E[(i + 1) % v.n]; if (!a !== !b) cabos.push({ ...(a || b), v, l, i, fin: !!a }); if (!a || !b || a.tapa < 9 && b.tapa < 9) continue; tramo(a.x, a.z, b.x, b.z, a.nx, a.nz, i); for (const q of [a, b]) if (q.tapa < 9) tramo(q.x, q.z, q.x - q.nx * q.tapa, q.z - q.nz * q.tapa, q === a ? v.tx[i] : -v.tx[i], q === a ? v.tz[i] : -v.tz[i], i); }
+    const m = v.cerrada ? v.n : v.n - 1; for (let i = 0; i < m; i++) { const a = E[i], b = E[(i + 1) % v.n]; if (!a !== !b) cabos.push({ ...(a || b), v, l, i, fin: !!a }); if (!a || !b || a.tapa < 9 && b.tapa < 9) continue; const e = E[(i + 2) % v.n]; if (e && i + 2 < m && Math.min(a.tapa, b.tapa, e.tapa) > 9 && !plano.enCiudad(a.x, a.z) && !plano.enCiudad(e.x, e.z)) { tramo(a.x, a.z, e.x, e.z, b.nx, b.nz, i); i++; continue; } tramo(a.x, a.z, b.x, b.z, a.nx, a.nz, i); for (const q of [a, b]) if (q.tapa < 9) tramo(q.x, q.z, q.x - q.nx * q.tapa, q.z - q.nz * q.tapa, q === a ? v.tx[i] : -v.tx[i], q === a ? v.tz[i] : -v.tz[i], i); }
   }
   // Bocas de los atajos: el borde de la calle y el del pasaje se cortan antes de tocarse. Se unen sus extremos para que por la esquina no quepa nadie
   const libre = (a, b) => { for (let f = .04; f < .97; f += .05) if (dentro(a.x + (b.x - a.x) * f, a.z + (b.z - a.z) * f, 0)) return false; return true; };

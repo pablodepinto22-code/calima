@@ -25,7 +25,7 @@ export const GLSL_CHARCO = /* glsl */`
 // En la ciudad abierta se puede rodar por la acera: resbala algo más y frena un poco
 export function leerCalle(c, t, vel) {
   const agua = humedad(t), acera = c.alto || 0;
-  c.agua = agua * .62; c.adherencia = (1 - acera * .10) * (1 - agua * (.115 + .035 * suave(12, 65, vel)));
+  const campo = c.campo || 0; c.agua = agua * .62 * (1 - campo); c.adherencia = (1 - acera * .10) * (1 - campo * .24) * (1 - agua * (.115 + .035 * suave(12, 65, vel)));
 }
 
 // Coeficiente relativo al asfalto seco. En agua profunda cae más al subir la velocidad.

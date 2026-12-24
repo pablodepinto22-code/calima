@@ -163,3 +163,11 @@ dialog p { margin: 0 0 18px; font-size: 22px; } #panelCuerpo b.grande { display:
 .cobro { position: sticky; bottom: 0; } .pagar { width: 100%; min-height: 54px; padding: 6px 10px; background: #ffc21a; color: #1c1304; font: italic 800 28px/1 var(--letra); } .pagar:hover { background: #ffd35c; } .pagar:disabled { background: rgb(38, 54, 60); color: var(--arena); font-style: normal; font-weight: 700; font-size: 22px; cursor: default; }
 #garaje small { margin-left: 8px; color: #ffc21a; font-size: .82em; font-weight: 700; } #garaje input:checked + span small { color: #7a4c00; } #garaje legend small { font-weight: 500; }
 @media (max-width: 760px) and (min-aspect-ratio: 1/1), (max-height: 560px) { .sal .ir, .ficha .correr { min-height: 46px; font-size: 25px; } .dinero { font-size: 18px; } .dinero b { font-size: 28px; } .invita { bottom: 34%; min-height: 54px; } .invita span { font-size: 25px; } .invita b { font-size: 22px; } .mejora { padding: 5px 0; } .mejora span { font-size: 16px; } .pagar { min-height: 46px; font-size: 23px; } .pagar:disabled { font-size: 19px; } .partes button { font-size: 16.5px; } }
+
+/* Mapa: ciudad o isla entera */
+.vistas { display: flex; gap: 6px; margin-bottom: 8px; } .vistas button { padding: 6px 16px; min-height: 40px; background: rgba(29, 43, 48, .86); } .vistas button[aria-pressed="true"] { background: var(--arena); color: var(--noche); } .vistas button.avisa { box-shadow: 0 0 0 3px #ff4a5f; } .lamina { position: relative; }
+.isla svg { --g: 1; } .costa { fill: rgba(94, 128, 92, .42); stroke: var(--arena); stroke-width: 10; stroke-linejoin: round; stroke-opacity: .55; } .cono { fill: rgba(16, 25, 29, .5); } .boca { fill: #ff6a2b; }
+.isla .calle { stroke-width: calc(11px * var(--g)); } .isla .calle.ancha { stroke-width: calc(17px * var(--g)); } .isla .calle.fina { stroke-width: calc(6px * var(--g)); } .isla .pista { stroke-width: calc(11px * var(--g)); } .isla .pista.sombra { stroke-width: calc(24px * var(--g)); }
+.isla text { font: 700 150px "Saira Extra Condensed", sans-serif; fill: var(--arena); text-anchor: middle; paint-order: stroke; stroke: rgba(16, 25, 29, .85); stroke-width: 22px; stroke-linejoin: round; }
+.bandas { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 760px) and (max-aspect-ratio: 1/1) { .bandas { grid-template-columns: 1fr 1fr; } }

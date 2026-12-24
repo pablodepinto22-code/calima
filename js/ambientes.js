@@ -22,4 +22,14 @@ export const AMBIENTES = {
     cielo: 'cielo_noche', elev: 40, az: [.55, .835], u: .558, color: [.55, .70, 1], fuerza: .32, lejos: [.085, .062, .068], cerca: [.15, .085, .070],
     suelo: [.060, .046, .044], cenit: [.058, .060, .092], foto: [.036, .040, .066], sat: 1, dens: .00080, expo: 1.50, disco: 0, faros: 1, mojado: 1, farolas: .85, noche: 1, neon: 1, lluvia: 1, tono: [.99, 1, 1.03], contraste: 1.08,
   },
+  // Fuera de la ciudad: luna alta, aire limpio y asfalto seco. Se mezcla con el de la carrera según dónde esté la cámara
+  sierra: {
+    cielo: 'cielo_noche', elev: 40, az: [.55, .835], u: .558, color: [.58, .74, 1], fuerza: 2.5, lejos: [.080, .105, .180], cerca: [.185, .165, .205],
+    suelo: [.050, .056, .070], cenit: [.125, .165, .285], foto: [.050, .070, .125], sat: 1, dens: .00015, expo: 1.75, disco: 0, faros: 1, mojado: .10, farolas: 1, noche: 1, neon: .6, tono: [.97, 1, 1.05], contraste: 1.05,
+  },
 };
+// Mezcla dos ambientes: k 0 el primero, 1 el segundo. Escribe en `sal` para no crear nada en cada fotograma
+export function mezclar(a, b, k, sal) {
+  for (const c in b) { const u = a[c] ?? 0, v = b[c]; if (typeof v === 'number') sal[c] = u + (v - u) * k; else if (Array.isArray(v)) { sal[c] ||= []; for (let i = 0; i < v.length; i++) sal[c][i] = u[i] + (v[i] - u[i]) * k; } else sal[c] = u; }
+  sal.lluvia = (a.lluvia || 0) * (1 - k); return sal;
+}

@@ -10,21 +10,29 @@ export const BANDAS = {
   bajamar: { nombre: 'Bajamar', jefe: 'Doramas', lema: 'Lo que baja, vuelve', color: '#ffd93b', coche: 'malpais', pintura: 'marea', barrio: BARRIOS.darsena, duelo: 'bocana', nivel: .872, taller: 0, bote: 1900, gente: [['Chaxi', 'tabaiba', .5], ['Rayco', 'perenquen', .8], ['Idaira', 'guirre', .5], ['Tanausú', 'mencey', .3]] },
   risco: { nombre: 'Risco Vivo', jefe: 'Yaiza', lema: 'Cuesta arriba se ve quién eres', color: '#ff4f93', coche: 'mencey', pintura: 'tajinaste', barrio: BARRIOS.riscos, duelo: 'mirador', nivel: .83, taller: 0, bote: 1200, gente: [['Aday', 'cernicalo', .7], ['Gara', 'perenquen', .6], ['Nauzet', 'jameo', .5], ['Fayna', 'tabaiba', .3]] },
   picon: { nombre: 'Picón', jefe: 'Tino', lema: 'Negro por fuera, fuego por dentro', color: '#ff8a1e', coche: 'jameo', pintura: 'brasa', barrio: BARRIOS.picon, duelo: 'cono', nivel: .90, taller: 1, bote: 2700, gente: [['Yeray', 'malpais', .8], ['Ayoze', 'tabaiba', .5], ['Cathaysa', 'alisio', .6], ['Zebenzui', 'perenquen', .4]] },
+  brezo: { nombre: 'Brezo', jefe: 'Ubay', lema: 'La niebla no se aparta: se atraviesa', color: '#8fdc5a', coche: 'perenquen', pintura: 'laurel', barrio: BARRIOS.cumbre, duelo: 'acantilado', nivel: .885, taller: 1, bote: 2400, gente: [['Dácil', 'mencey', .6], ['Airam', 'cernicalo', .7], ['Iballa', 'jameo', .5], ['Guacimara', 'tabaiba', .4]] },
+  cero: { nombre: 'Kilómetro Cero', jefe: 'Arminda', lema: 'Aquí se empieza a contar', color: '#b592ff', coche: 'guirre', pintura: 'basalto', barrio: BARRIOS.autopista, duelo: 'anillo', nivel: .94, taller: 2, bote: 4200, gente: [['Ancor', 'alisio', .8], ['Naira', 'malpais', .6], ['Bentejuí', 'mencey', .6], ['Teguise', 'jameo', .5]] },
 };
-// x, y: sitio en el mapa de la isla (0 a 100). marcas: tiempos o puntos de oro, plata y bronce
+// marcas: tiempos o puntos de oro, plata y bronce
 export const ZONAS_MAPA = {
-  cristal: { nombre: 'Paseo de Cristal', banda: 'alisios', circuito: 'cristal', modo: 'circuito', vueltas: 2, x: 61, y: 33 },
-  obsidiana: { nombre: 'Plaza Obsidiana', banda: 'alisios', circuito: 'obsidiana', modo: 'eliminacion', x: 72, y: 26 },
-  linea: { nombre: 'Línea Alta', banda: 'alisios', circuito: 'linea', modo: 'crono', x: 70, y: 41 },
-  muelle: { nombre: 'Muelle Viejo', banda: 'bajamar', circuito: 'muelle', modo: 'circuito', vueltas: 2, x: 66, y: 66 },
-  naves: { nombre: 'Las Naves', banda: 'bajamar', circuito: 'naves', modo: 'eliminacion', x: 77, y: 58 },
-  bocana: { nombre: 'La Bocana', banda: 'bajamar', circuito: 'bocana', modo: 'crono', x: 78, y: 72 },
-  flores: { nombre: 'Cuesta de las Flores', banda: 'risco', circuito: 'flores', modo: 'circuito', vueltas: 2, x: 41, y: 57 },
-  mirador: { nombre: 'Mirador Alto', banda: 'risco', circuito: 'mirador', modo: 'derrape', x: 47, y: 46 },
-  escaleras: { nombre: 'Las Escaleras', banda: 'risco', circuito: 'escaleras', modo: 'eliminacion', x: 51, y: 63 },
-  colada: { nombre: 'Colada Negra', banda: 'picon', circuito: 'colada', modo: 'circuito', vueltas: 2, x: 26, y: 40 },
-  cono: { nombre: 'Cono Norte', banda: 'picon', circuito: 'cono', modo: 'crono', x: 33, y: 29 },
-  jable: { nombre: 'El Jable', banda: 'picon', circuito: 'jable', modo: 'eliminacion', x: 20, y: 52 },
+  cristal: { nombre: 'Paseo de Cristal', banda: 'alisios', circuito: 'cristal', modo: 'circuito', vueltas: 2 },
+  obsidiana: { nombre: 'Plaza Obsidiana', banda: 'alisios', circuito: 'obsidiana', modo: 'eliminacion' },
+  linea: { nombre: 'Línea Alta', banda: 'alisios', circuito: 'linea', modo: 'crono' },
+  muelle: { nombre: 'Muelle Viejo', banda: 'bajamar', circuito: 'muelle', modo: 'circuito', vueltas: 2 },
+  naves: { nombre: 'Las Naves', banda: 'bajamar', circuito: 'naves', modo: 'eliminacion' },
+  bocana: { nombre: 'La Bocana', banda: 'bajamar', circuito: 'bocana', modo: 'crono' },
+  flores: { nombre: 'Cuesta de las Flores', banda: 'risco', circuito: 'flores', modo: 'circuito', vueltas: 2 },
+  mirador: { nombre: 'Mirador Alto', banda: 'risco', circuito: 'mirador', modo: 'derrape' },
+  escaleras: { nombre: 'Las Escaleras', banda: 'risco', circuito: 'escaleras', modo: 'eliminacion' },
+  colada: { nombre: 'Colada Negra', banda: 'picon', circuito: 'colada', modo: 'circuito', vueltas: 2 },
+  cono: { nombre: 'Cono Norte', banda: 'picon', circuito: 'cono', modo: 'crono' },
+  jable: { nombre: 'El Jable', banda: 'picon', circuito: 'jable', modo: 'eliminacion' },
+  cumbre: { nombre: 'Subida a La Cumbre', banda: 'brezo', circuito: 'cumbre', modo: 'circuito', vueltas: 1 },
+  pinar: { nombre: 'El Pinar', banda: 'brezo', circuito: 'pinar', modo: 'eliminacion' },
+  costa: { nombre: 'Costa del Viento', banda: 'brezo', circuito: 'costa', modo: 'crono' },
+  nudo: { nombre: 'Nudo Norte', banda: 'cero', circuito: 'nudo', modo: 'circuito', vueltas: 2 },
+  volcan: { nombre: 'Las Coladas', banda: 'cero', circuito: 'volcan', modo: 'eliminacion' },
+  aero: { nombre: 'El Aeródromo', banda: 'cero', circuito: 'aero', modo: 'crono' },
 };
 export const ALIADOS = {
   guaci: { nombre: 'Guaci', coche: 'cernicalo', otro: 'perenquen', pintura: 'retama', rol: 'baquiano', destreza: .90 },
@@ -32,6 +40,8 @@ export const ALIADOS = {
   doramas: { nombre: 'Doramas', coche: 'malpais', otro: 'tabaiba', pintura: 'marea', rol: 'cierre', destreza: .94, de: 'bajamar' },
   tino: { nombre: 'Tino', coche: 'jameo', otro: 'malpais', pintura: 'brasa', rol: 'cierre', destreza: .95, de: 'picon' },
   nira: { nombre: 'Nira', coche: 'alisio', otro: 'mencey', pintura: 'salitre', rol: 'estela', destreza: .97, de: 'alisios' },
+  ubay: { nombre: 'Ubay', coche: 'perenquen', otro: 'tabaiba', pintura: 'laurel', rol: 'baquiano', destreza: .95, de: 'brezo' },
+  arminda: { nombre: 'Arminda', coche: 'guirre', otro: 'alisio', pintura: 'basalto', rol: 'cierre', destreza: .97, de: 'cero' },
 };
 export const ROLES = {
   estela: { nombre: 'Rompevientos', texto: 'Se te pone delante y te abre el aire' },
@@ -57,7 +67,7 @@ export const cochesDe = e => Object.keys(PRECIOS).filter(k => e.bolsa.coches.inc
 export const dueloListo = (e, b) => !e.rendidas.includes(b) && zonasDe(b).every(z => e.mias.includes(z));
 export const terminada = e => e.rendidas.length === Object.keys(BANDAS).length;
 
-const CRONO = { linea: [68, 73, 80], bocana: [85, 91, 100], cono: [96, 102, 112] }, DERRAPE = [16000, 9000, 4000];
+const CRONO = { linea: [68, 73, 80], bocana: [85, 91, 100], cono: [96, 102, 112], costa: [147, 156, 170], aero: [106, 113, 124] }, DERRAPE = [16000, 9000, 4000];
 export const marcas = z => { const Z = ZONAS_MAPA[z]; return Z.modo === 'crono' ? CRONO[Z.circuito] : Z.modo === 'derrape' ? DERRAPE : null; };
 
 // Lo que hay que correr: id de zona, o 'duelo:banda'

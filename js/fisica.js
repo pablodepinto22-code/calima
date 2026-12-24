@@ -32,7 +32,7 @@ export function crearCoche(idModelo, t, s, d) {
     agua: 0, adherencia: 1, patina: 0, cargaDel: .5, apoyo: 1,
     mezcla: 0, tFreno: 0, tClavado: 0, tSale: 0, nSale: 0, balanceo: 0, cabeceo: 0, hunde: 0, vb: 0, vc: 0, vh: 0,
     via: null, sv: 0, dv: 0, iv: 0, // atajo por el que va, y su posición dentro de él
-    rueda: 0, alto: 0, gx: 0, gz: 0, perdido: false, caido: false, // en la ciudad: subido a la acera, cuesta, si está fuera del circuito y si ha caído al agua
+    rueda: 0, alto: 0, campo: 0, gx: 0, gz: 0, perdido: false, caido: false, // en la ciudad: subido a la acera, cuesta, si está fuera del circuito y si ha caído al agua
   };
 }
 
@@ -126,7 +126,7 @@ function suspension(c, dt, via, s) {
   const balanceo = acotar(-c.aLat * .0035 / rigidez, -.085, .085);
   const cabeceo = acotar(-c.aLong * .003 / rigidez, -.062, .055);
   const ondula = (Math.sin(s * .9) * Math.sin(s * .41) + .3 * Math.sin(s * 2.1)) * (1 - .8 * suave(18, 50, c.vel)); // deprisa se notaría como un temblor
-  const bache = c.enSuelo ? (via.tierra ? .033 : .005) * ondula : .04;
+  const bache = c.enSuelo ? (via.tierra ? .033 : .005 + .034 * c.campo) * ondula : .04;
   const altura = bache - (c.apoyo - 1) * .046;
   c.vb += ((balanceo - c.balanceo) * 157 * rigidez - c.vb * 15) * dt;
   c.vc += ((cabeceo - c.cabeceo) * 144 * rigidez - c.vc * 14) * dt;
@@ -213,7 +213,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   a = fuerzas.avance - resist * vF * Math.abs(vF);
   if (c.enSuelo) {
     a -= G * pendiente;
-    a -= Math.sign(vF) * (tierra * .85 + c.alto * 1.1 + c.agua * .00024 * vel * vel);
+    a -= Math.sign(vF) * (tierra * .85 + c.alto * 1.1 + c.campo * (1.5 + .0017 * vel * vel) + c.agua * .00024 * vel * vel);
     // El peralte empuja al interior y la pendiente tira cuesta abajo.
     vL += G * caida * dt;
   }
@@ -307,7 +307,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   }
 
   if (plano) { // el bordillo se sube con un bote
-    const sn = Math.sin(c.rumbo) * 1.3, co = Math.cos(c.rumbo) * 1.3, q0 = plano.en(c.x + sn, c.z + co), q1 = plano.en(c.x - sn, c.z - co), sube = (q0 > 1 ? .5 : 0) + (q1 > 1 ? .5 : 0); c.caido = !q0 && !q1;
+    const sn = Math.sin(c.rumbo) * 1.3, co = Math.cos(c.rumbo) * 1.3, q0 = plano.en(c.x + sn, c.z + co), q1 = plano.en(c.x - sn, c.z - co), alza = q => q === 2 || q === 3 ? .5 : 0, sube = alza(q0) + alza(q1), blando = (q0 === 4 ? .5 : q0 === 5 ? .2 : 0) + (q1 === 4 ? .5 : q1 === 5 ? .2 : 0); c.campo += (blando - c.campo) * Math.min(1, dt * 8); c.caido = !q0 && !q1;
     if (Math.abs(sube - c.alto) > .45 && vel1 > 5 && c.enSuelo) c.vh += .15 * Math.sign(sube - c.alto); c.alto += acotar(sube - c.alto, -dt * 9, dt * 9);
   }
   const suelo = plano ? pisoEn(t, c.x, c.z) + c.alto * .15 : alturaEn(T, loc.s, loc.d), dh = (suelo - c.y) / dt;

@@ -3,21 +3,27 @@ const COLOR = { via: '#fff4e2', borde: 'rgba(8, 13, 16, .9)', atajo: '#f2a11f', 
 
 // Mapa entero dibujado una vez, a `K` píxeles por metro
 function dibujarPlano(t, K) {
+  const M = 260; // en carrera basta con lo que rodea al circuito
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const v of [t, ...t.atajos]) for (let i = 0; i < v.n; i++) { x0 = Math.min(x0, v.x[i]); x1 = Math.max(x1, v.x[i]); z0 = Math.min(z0, v.z[i]); z1 = Math.max(z1, v.z[i]); }
-  const red = t.plano?.calles || []; for (const c of red) for (const [x, z] of c.P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
-  const m = 40, c = document.createElement('canvas'); c.width = Math.ceil((x1 - x0 + 2 * m) * K); c.height = Math.ceil((z1 - z0 + 2 * m) * K); const g = c.getContext('2d'); g.scale(K, K); g.translate(m - x0, m - z0); g.lineJoin = g.lineCap = 'round';
+  const red = (t.plano?.calles || []).filter(c => t.paseo || c.P.some(([x, z]) => x > x0 - M && x < x1 + M && z > z0 - M && z < z1 + M)); if (t.paseo) for (const c of red) for (const [x, z] of c.P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  const m = t.paseo ? 60 : t.plano ? M : 40, c = document.createElement('canvas'); c.width = Math.ceil((x1 - x0 + 2 * m) * K); c.height = Math.ceil((z1 - z0 + 2 * m) * K); const g = c.getContext('2d'); g.scale(K, K); g.translate(m - x0, m - z0); g.lineJoin = g.lineCap = 'round';
   const traza = (v, color, w) => { g.beginPath(); for (let i = 0; i < v.n; i += 3) g.lineTo(v.x[i], v.z[i]); if (!v.abierta) g.closePath(); g.strokeStyle = color; g.lineWidth = w; g.stroke(); };
   // En la ciudad se ven todas las calles; la de la carrera va encima y bien clara
-  for (const c of red) { g.beginPath(); for (const [x, z] of c.P) g.lineTo(x, z); g.strokeStyle = t.paseo ? 'rgba(255, 244, 226, .62)' : COLOR.calle; g.lineWidth = c.w * .8; g.stroke(); } if (t.paseo) return { c, x0: x0 - m, z0: z0 - m };
+  for (const c of red) { g.beginPath(); for (const [x, z] of c.P) g.lineTo(x, z); g.strokeStyle = c.tierra ? 'rgba(242, 161, 31, .42)' : t.paseo ? 'rgba(255, 244, 226, .62)' : COLOR.calle; g.lineWidth = c.w * .8; g.stroke(); } if (t.paseo) return { c, x0: x0 - m, z0: z0 - m };
   for (const v of [...t.atajos, t]) traza(v, COLOR.borde, 32); for (const a of t.atajos) { g.setLineDash([12, 14]); traza(a, COLOR.atajo, 11); g.setLineDash([]); } traza(t, COLOR.via, 17);
   const i = Math.round(60 / t.paso), w = 17; g.save(); g.translate(t.x[i], t.z[i]); g.rotate(Math.atan2(t.tz[i], t.tx[i])); for (let a = 0; a < 2; a++) for (let b = 0; b < 4; b++) { g.fillStyle = (a + b) % 2 ? '#10191d' : '#fff'; g.fillRect(a * 5 - 5, b * w / 2 - w, 5, w / 2); } g.restore();
   return { c, x0: x0 - m, z0: z0 - m };
 }
 
+// Píxeles por metro: los justos para que el dibujo quepa en la memoria de un móvil
+function medida(t, tope) {
+  if (t.paseo) return tope / (t.plano.mundo.X1 - t.plano.mundo.X0); if (!t.plano) return .8; let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < t.n; i += 4) { x0 = Math.min(x0, t.x[i]); x1 = Math.max(x1, t.x[i]); z0 = Math.min(z0, t.z[i]); z1 = Math.max(z1, t.z[i]); } return Math.min(.8, tope / (Math.max(x1 - x0, z1 - z0) + 600));
+}
+
 export function crearMinimapa(lienzo) {
-  const g = lienzo.getContext('2d'), K = .8; let P = null, t = null, zoom = 1, N = 0;
+  const g = lienzo.getContext('2d'), MAX = 2048; let K = .8, P = null, t = null, zoom = 1, N = 0;
   return {
-    preparar(e) { if (t !== e.t) { t = e.t; P = dibujarPlano(t, K); } zoom = 1; },
+    preparar(e) { if (t !== e.t) { t = e.t; K = medida(t, MAX); P = dibujarPlano(t, K); } zoom = 1; },
     pintar(e, alfa = 1) {
       const lado = lienzo.clientWidth; if (!lado || !P) return; const n = Math.round(lado * Math.min(2, devicePixelRatio || 1)); if (n !== N) { N = lienzo.width = lienzo.height = n; }
       const c = e.jugador, R = N / 2, r = R * .90, x = c.xa + (c.x - c.xa) * alfa, z = c.za + (c.z - c.za) * alfa, giro = -Math.PI / 2 - Math.atan2(Math.cos(c.rumbo), Math.sin(c.rumbo)); zoom += (1 - Math.min(.42, c.vel / 170) - zoom) * .04;

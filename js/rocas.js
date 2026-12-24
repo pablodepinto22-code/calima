@@ -8,12 +8,12 @@ import { punto, zonaEn } from './carretera.js';
 const NS = 16;
 // Rocas por cada 2 m de orilla y zona, y tamaño
 const CUANTAS = { pinar: { montana: .16, costa: .10, tunel: .1 }, niebla: { montana: .22, ciudad: .05 }, malpais: { lava: .62, montana: .50, costa: .30, ciudad: .04, tunel: .3 } };
-export function crearRocas(t, suelo, sol, luces, R, cabe, ligero = false) {
-  const F = R.B.rocas.info.rocas.map(f => ({ cerca: pieza(R.B.rocas, f.cerca, 3, 8), lejos: pieza(R.B.rocas, f.lejos, 3, 8) })), r = azar(555), K = CUANTAS[t.ficha.paisaje], S = Array.from({ length: NS }, () => ({ p: [], n: [], o: [], c: [], i: [] }));
+export function crearRocas(t, suelo, sol, luces, R, cabe, ligero = false, sectores = NS) {
+  const F = R.B.rocas.info.rocas.map(f => ({ cerca: pieza(R.B.rocas, f.cerca, 3, 8), lejos: pieza(R.B.rocas, f.lejos, 3, 8) })), r = azar(555), K = CUANTAS[t.ficha.paisaje], S = Array.from({ length: sectores }, () => ({ p: [], n: [], o: [], c: [], i: [] }));
   for (let i = 0; i < t.n; i++) for (const lado of [-1, 1]) {
     const q = K[zonaEn(t, i)] || 0; if (r() > q) continue;
     const cerca = r() < .5, e = cerca ? 2.6 + r() * 9 : 10 + r() ** 1.6 * 90, P = punto(t, i, lado * (t.ancho[i] / 2 + e)), T = (cerca ? .35 + r() ** 3 * 1.5 : .7 + r() ** 2.4 * 3.4) * (.6 + ruido(P[0] / 40, P[2] / 40) * .9); if (e < T * 2.1 + 1.6 || (T > .9 && zonaEn(t, i) === 'ciudad') || !cabe(P[0], P[2], T, 1.2)) continue;
-    const y = suelo.altura(P[0], P[2]); if (y < -.5) continue; const f = F[Math.floor(r() * F.length)][e < (ligero ? 7 : 26) ? 'cerca' : 'lejos'], a = r() * 6.283, c = Math.cos(a), s = Math.sin(a), al = T * (.7 + r() * .5), G = S[Math.floor(i / t.n * NS)], b = G.p.length / 3, to = .78 + r() * .4;
+    const y = suelo.altura(P[0], P[2]); if (y < -.5) continue; const f = F[Math.floor(r() * F.length)][e < (ligero ? 7 : 26) ? 'cerca' : 'lejos'], a = r() * 6.283, c = Math.cos(a), s = Math.sin(a), al = T * (.7 + r() * .5), G = S[Math.floor(i / t.n * sectores)], b = G.p.length / 3, to = .78 + r() * .4;
     for (let v = 0; v < f.p.length; v += 3) { const x = f.p[v], z = f.p[v + 2], nx = f.n[v], nz = f.n[v + 2]; G.p.push(P[0] + (x * c + z * s) * T, y - al * .16 + f.p[v + 1] * al, P[2] + (z * c - x * s) * T); G.n.push(nx * c + nz * s, f.n[v + 1], nz * c - nx * s); G.o.push(f.o[v / 3] / 255); G.c.push(to, to, to); }
     for (const v of f.i) G.i.push(b + v);
   }

@@ -285,7 +285,7 @@ export function orientar(idx, p) {
 
 
 // Pesos de hierba, monte, roca y grava, y tinte general, según la zona y la pendiente
-const pesos = (zona, info, x, z, h, pe, e, w, c) => {
+export const pesos = (zona, info, x, z, h, pe, e, w, c) => {
   const n = ruido(x / 34, z / 34), m = ruido(x / 9 + 9, z / 9), lava = zona === 'lava', monte = lava || info.roca > .25 || zona === 'montana' || zona === 'tunel';
   const roca = Math.min(1, suave(.42, .85, pe) + (monte ? suave(.70, .82, n) * .7 : 0)), playa = suave(3.2, 1.2, h), arcen = suave(2.3, .5, e + (m - .5) * 1.4);
   if (lava) { w[0] = .75 * suave(.52, .74, n); w[1] = 1.05 - .5 * suave(.55, .75, n); w[3] = .25 * suave(.6, .8, m); }

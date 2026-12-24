@@ -1,5 +1,5 @@
 // Arranque, menú provisional y bucle de la partida.
-import { crearTrazada, crearTrazado } from './trazado.js';
+import { crearTrazada, crearTrazado, bosquejo } from './trazado.js';
 import { COCHES } from './fisica.js';
 import { crearCarrera, cochesDe, DUREZAS, MODOS } from './carrera.js';
 import { crearPaseo, TRAFICO, trazadoPaseo } from './paseo.js';
@@ -70,10 +70,10 @@ async function verCoche() { const n = ++turno; await escena.traerCoches([miCoche
 function opciones(id, nombre, datos, texto) {
   const caja = $('#' + id);
   for (const [k, d] of Object.entries(datos)) {
-    const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span'); if (nombre === 'circuito') { const P = plano(trazado(k).t, 110), v = document.createElement('i'); v.innerHTML = `<svg viewBox="${P.caja}" aria-hidden="true"><path d="${P.d}"/></svg>`; l.append(v); }
+    const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span'); if (nombre === 'circuito') { const P = plano(bosquejo(k), 110), v = document.createElement('i'); v.innerHTML = `<svg viewBox="${P.caja}" aria-hidden="true"><path d="${P.d}"/></svg>`; l.append(v); }
     Object.assign(i, { type: 'radio', name: nombre, value: k, id: `${nombre}-${k}`, checked: op[nombre] === k }); s.textContent = d.nombre || k[0].toUpperCase() + k.slice(1); l.prepend(i); (l.querySelector('i') || l).append(s); caja.append(l);
   }
-  const pon = () => { const d = datos[op[nombre]]; if (texto) $('#' + texto).textContent = nombre === 'circuito' ? `${(trazado(op.circuito).t.largo / 1000).toFixed(1).replace('.', ',')} km. ${d.texto}` : d.texto || d.tipo; };
+  const pon = () => { const d = datos[op[nombre]]; if (texto) $('#' + texto).textContent = nombre === 'circuito' ? `${(bosquejo(op.circuito).largo / 1000).toFixed(1).replace('.', ',')} km. ${d.texto}` : d.texto || d.tipo; };
   caja.addEventListener('change', e => { op[nombre] = e.target.value; pon(); guardar(); if (nombre === 'coche') verCoche().catch(fallo); if (nombre === 'direccion' || nombre === 'ayuda') ajustar(); if (nombre === 'calidad') { op.fijada = true; op.ritmo = {}; guardar(); escena.reescalar(1); escena.ahorrar(0); escena.ponerCalidad(op.calidad); nuevoRitmo(); if (estado === 'menu') posar(); } if (nombre === 'fluidez') nuevoRitmo(); if (nombre === 'contador') $('#fps').hidden = op.contador !== 'si'; if (nombre === 'danos' && carrera) for (const c of carrera.coches) c.soloChapa = op.danos === 'chapa'; });
   pon();
 }
@@ -105,7 +105,7 @@ async function empezar(modo, extra) {
 // --- La ciudad abierta: sitios marcados y paseo entre carreras ------------------
 let posado = null, ultima = null; // dónde está mi coche en la ciudad
 function sitiosDe() {
-  const e = op.conquista, L = [], pon = (id, ruta, corre, q) => { const v = trazado(ruta).t, i = Math.round((60 + corre * v.largo) / v.paso) % v.n; L.push({ id, x: v.x[i], z: v.z[i], rumbo: Math.atan2(v.tx[i], v.tz[i]), ...q }); };
+  const e = op.conquista, L = [], pon = (id, ruta, corre, q) => { const v = bosquejo(ruta), i = Math.round((60 + corre * v.largo) / v.paso) % v.n; L.push({ id, x: v.x[i], z: v.z[i], rumbo: Math.atan2(v.tx[i], v.tz[i]), ...q }); };
   for (const [z, Z] of Object.entries(ZONAS_MAPA)) { const d = dueno(e, z); pon(z, Z.circuito, 0, { nombre: Z.nombre, accion: e.pulso?.zona === z ? 'Defender' : 'Correr', color: e.pulso?.zona === z ? '#ff4a5f' : d === 'tu' ? '#3fe6d2' : BANDAS[d].color }); }
   for (const [b, B] of Object.entries(BANDAS)) if (dueloListo(e, b)) pon('duelo:' + b, B.duelo, .5, { nombre: `El hilo de ${B.jefe}`, accion: 'Duelo', color: '#ffffff' });
   const g = trazado(PASEO).t.plano.calleEn(0, 0, {}); L.push({ id: 'garaje', x: g.x, z: g.z, rumbo: Math.atan2(g.tx, g.tz), nombre: 'Garaje', accion: 'Entrar', color: '#ffc21a' }); return L;

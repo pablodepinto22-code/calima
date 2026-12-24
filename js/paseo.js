@@ -22,7 +22,7 @@ export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = n
   const P = t.plano, r = azar(semilla), coches = [], modos = [], calle = {}, fijar = c => { c.xa = c.x; c.ya = c.y; c.za = c.z; c.ra = c.rumbo; };
   const colocar = (c, x, z, rumbo) => { const m = c.modelo, { nitro, nitroSeco, nitroEspera, dano } = c; Object.assign(c, crearCoche(m.id, t, 0, 0), { modelo: m, nitro, nitroSeco, nitroEspera, dano, x, z, y: P.altura(x, z), rumbo }); fijar(c); };
   // Deja un coche en su carril de la calle más cercana
-  const enCarril = (c, x, z, rumbo) => { const q = P.calleEn(x, z, calle) || P.calleEn(0, 0, calle), sg = q.tx * Math.sin(rumbo) + q.tz * Math.cos(rumbo) < 0 ? -1 : 1, d = q.calle.w * .23; colocar(c, q.x - q.tz * sg * d, q.z + q.tx * sg * d, Math.atan2(q.tx * sg, q.tz * sg)); };
+  const enCarril = (c, x, z, rumbo) => { const q = P.calleLejos(x, z, calle), sg = q.tx * Math.sin(rumbo) + q.tz * Math.cos(rumbo) < 0 ? -1 : 1, d = q.calle.w * .23; colocar(c, q.x - q.tz * sg * d, q.z + q.tx * sg * d, Math.atan2(q.tx * sg, q.tz * sg)); };
   const poner = (id, yo) => { const c = crearCoche(id, t, 0, 0); c.esJugador = yo; c.equipo = yo; c.nombre = yo ? 'Tú' : 'Tráfico'; c.fuera = 0; c.tiempoFin = c.vuelta = c.progreso = c.recorrido = 0; c.puesto = 1; c.nitro = 1; coches.push(c); return c; };
   const jugador = poner(modelo, true); jugador.modelo = afinar(mejorar(jugador.modelo, mejoras), puesta); jugador.soloChapa = soloChapa;
   const S = sitio && P.en(sitio.x, sitio.z) ? sitio : { x: t.x[20], z: t.z[20], rumbo: Math.atan2(t.tx[20], t.tz[20]) }; if (P.en(S.x, S.z) === 1 && S.exacto) colocar(jugador, S.x, S.z, S.rumbo); else enCarril(jugador, S.x, S.z, S.rumbo);
@@ -33,24 +33,31 @@ export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = n
   const suceso = (tipo, datos) => e.sucesos.push({ tipo, ...datos });
 
   // --- Tráfico: cada coche sigue su carril y en cada cruce elige por dónde seguir -------------
-  const nodos = [...P.nodos.values()].filter(n => !n.id.startsWith('m'));
+  const nodos = [...P.nodos.values()].filter(n => /^\d/.test(n.id));
   const tramo = (n, v) => ({ v, P: v.P, k: 0, de: n });
+  // Fuera de la ciudad las carreteras son largas: se elige un punto cualquiera de la que haya cerca, no un cruce
+  function nacerFuera(m, lejos) {
+    const a = r() * 6.283, d = lejos + r() * (290 - lejos), q = P.calleEn(jugador.x + Math.cos(a) * d, jugador.z + Math.sin(a) * d, calle); if (!q || !q.calle.fuera || q.calle.tierra || q.k < 6 || q.k > q.calle.P.length - 8 || Math.hypot(q.x - jugador.x, q.z - jugador.z) < lejos) return false;
+    const c = q.calle, ida = r() < .5, n = P.nodos.get(ida ? c.a : c.b), v = n.vecinos.find(o => o.calle === c && o.a.id === (ida ? c.b : c.a)), sg = ida ? 1 : -1, w = c.w * .23, x = q.x - q.tz * sg * w, z = q.z + q.tx * sg * w; if (coches.some(o => o !== m.c && Math.hypot(o.x - x, o.z - z) < 16)) return false;
+    m.T = tramo(n, v); m.T.k = Math.floor(ida ? q.k : c.P.length - 1 - q.k); m.quieto = 0; colocar(m.c, x, z, Math.atan2(q.tx * sg, q.tz * sg)); m.c.vx = q.tx * sg * 13; m.c.vz = q.tz * sg * 13; return true;
+  }
   function nacer(m, lejos) {
+    for (let q = 0; q < 12; q++) if (nacerFuera(m, lejos)) return;
     for (let q = 0; q < 40; q++) {
-      const n = nodos[Math.floor(r() * nodos.length)], d = Math.hypot(n.x - jugador.x, n.z - jugador.z); if (d < lejos || d > 290) continue; const salidas = n.vecinos.filter(v => !v.calle.callejon && v.l > 60); if (!salidas.length) continue; const T = tramo(n, salidas[Math.floor(r() * salidas.length)]), k = Math.floor(T.P.length * .45), a = T.P[k], b = T.P[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l, w = T.v.calle.w * .23;
+      const n = nodos[Math.floor(r() * nodos.length)], d = Math.hypot(n.x - jugador.x, n.z - jugador.z); if (d < lejos || d > 290) continue; const salidas = n.vecinos.filter(v => !v.calle.callejon && !v.calle.fuera && v.l > 60); if (!salidas.length) continue; const T = tramo(n, salidas[Math.floor(r() * salidas.length)]), k = Math.floor(T.P.length * .45), a = T.P[k], b = T.P[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l, w = T.v.calle.w * .23;
       const x = a[0] - tz * w, z = a[1] + tx * w; if (Math.hypot(x - jugador.x, z - jugador.z) < lejos || coches.some(o => o !== m.c && Math.hypot(o.x - x, o.z - z) < 16)) continue; T.k = k; m.T = T; m.quieto = 0; colocar(m.c, x, z, Math.atan2(tx, tz)); m.c.vx = tx * 9; m.c.vz = tz * 9; return;
     }
   }
   for (let k = 0; k < trafico; k++) { const c = poner(TRAFICO[k % 5], false), m = { c, T: null, quieto: 0, crucero: 10.5 + r() * 3.5, mandos: { gas: 0, freno: 0, giro: 0, mano: false, nitro: false, firme: true } }; modos.push(m); c.pintura = ['plata', 'salitre', 'noche', 'basalto', 'tierra'][k]; nacer(m, 70); }
   function conducir(m, dt) {
     const c = m.c, M = m.mandos; if (!m.T) { nacer(m, 130); if (!m.T) return M; } if (Math.hypot(c.x - jugador.x, c.z - jugador.z) > 330 || m.quieto > 6) { m.T = null; nacer(m, 140); if (!m.T) return M; }
-    const mira = 6 + c.vel * .55; let T = m.T, tope = m.crucero;
+    const mira = 6 + c.vel * .55; let T = m.T, tope = m.crucero * (T.v.calle.zona === 'autopista' ? 1.9 : T.v.calle.fuera ? 1.25 : 1);
     for (let v = 0; v < 60; v++) { // avanza por la línea hasta dejar atrás lo que ya ha pasado
-      if (T.k >= T.P.length - 2) { const n = T.v.a, op = n.vecinos.filter(q => q.a !== T.de && !q.calle.callejon), sig = op.length ? op[Math.floor(r() * op.length)] : n.vecinos[0]; T = m.T = tramo(n, sig); continue; }
+      if (T.k >= T.P.length - 2) { const n = T.v.a, op = n.vecinos.filter(q => q.a !== T.de && !q.calle.callejon && !q.calle.tierra), sig = op.length ? op[Math.floor(r() * op.length)] : n.vecinos[0]; T = m.T = tramo(n, sig); continue; }
       const a = T.P[T.k + 1], b = T.P[Math.min(T.P.length - 1, T.k + 2)]; if ((a[0] - c.x) * (b[0] - a[0]) + (a[1] - c.z) * (b[1] - a[1]) < mira * Math.hypot(b[0] - a[0], b[1] - a[1])) T.k++; else break;
     }
     const a = T.P[Math.min(T.P.length - 1, T.k + 1)], b = T.P[Math.min(T.P.length - 1, T.k + 2)], p = T.P[T.k], ux = b === a ? a[0] - p[0] : b[0] - a[0], uz = b === a ? a[1] - p[1] : b[1] - a[1], l = Math.hypot(ux, uz) || 1, w = T.v.calle.w * .23, x = a[0] - uz / l * w, z = a[1] + ux / l * w;
-    const error = -envolver(Math.atan2(x - c.x, z - c.z) - c.rumbo), sn = Math.sin(c.rumbo), co = Math.cos(c.rumbo); if (Math.abs(error) > .22) tope = 6.5; if (T.k > T.P.length - 6 || T.k < 3) tope = Math.min(tope, 8.5);
+    const error = -envolver(Math.atan2(x - c.x, z - c.z) - c.rumbo), sn = Math.sin(c.rumbo), co = Math.cos(c.rumbo); if (Math.abs(error) > .22) tope = 6.5; if (T.k > T.P.length - (T.v.calle.fuera ? 9 : 6) || T.k < 3) tope = Math.min(tope, 8.5);
     for (const o of coches) if (o !== c) { const dx = o.x - c.x, dz = o.z - c.z, av = dx * sn + dz * co, la = Math.abs(-dx * co + dz * sn); if (av > 0 && av < 7 + c.vel * 1.1 && la < 2.2) tope = Math.min(tope, Math.max(0, (o.vx * sn + o.vz * co)) * (av < 8 ? .5 : .95)); }
     const ex = c.vel - tope; M.giro = acotar(error * 2.4, -1, 1); M.gas = ex < 0 ? acotar(-ex * .3, .08, .55) : 0; M.freno = ex > 1 ? acotar(ex / 6, .1, .8) : tope < .5 && c.vel < 2 ? .3 : 0; m.quieto = c.vel < 1 ? m.quieto + dt : 0; return M;
   }

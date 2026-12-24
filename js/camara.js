@@ -39,7 +39,7 @@ export function crearCamara(cam, { calma = false } = {}) {
         const suelo = p.y - p.pend * D * (e.atras ? -1 : 1);
         const y = Math.max(suelo, p.y - 1.6) + h;
         if (e.y === null) { e.y = y; e.vy = 0; } else muelle(e, 'y', 'vy', y, 20, dt);
-        cam.position.set(x, e.y + sy, z);
+        cam.position.set(x, Math.max(e.y, t?.plano ? t.plano.altura(x, z) + .75 : -1e9) + sy, z); // cuesta abajo, el monte queda detrás y más alto
         cam.lookAt(p.x + s * 5 - q * e.lado * .4, p.y + e.mira + p.pend * 3.2 * (e.atras ? -1 : 1), p.z + q * 5 + s * e.lado * .4); cam.rotateY(-e.asoma);
         fov = 57 + k * 19 + nitro * 7;
       }

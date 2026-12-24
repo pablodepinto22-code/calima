@@ -3,7 +3,7 @@ import {
   DirectionalLight, FogExp2, Group, LinearSRGBColorSpace, Matrix4, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, BackSide, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from './three.min.js';
 import { GLSL_CIELO, GLSL_FOTO, ponerAmbiente, SOL, uniformes } from './materiales.js';
-import { AMBIENTES } from './ambientes.js';
+import { AMBIENTES, mezclar } from './ambientes.js';
 import { cargarCoche, cargarComunes, cargarDetalle, cargarPaisaje, usarComprimidas } from './recursos.js';
 import { ponerFiltro } from './filtro.js';
 import { texturaRuido } from './texturas.js';
@@ -118,8 +118,14 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
 
   // La ciudad abierta: se levanta una vez y sirve para todas sus carreras y para pasear
   function ambientar() {
-    A = AMBIENTES[t.ficha.ambiente]; ponerAmbiente(A, paisaje.T.cielo); escena.fog.density = A.dens; luzSol.color.setRGB(...A.color); luzSol.intensity = A.fuerza; luzSol.castShadow = false; uniformes.uFaros.value = A.faros; uniformes.uUrbe.value = 1; uniformes.uTunel.value = 0;
+    A = AMBIENTES[t.ficha.ambiente]; ponerAmbiente(A, paisaje.T.cielo); escena.fog.density = A.dens; luzSol.color.setRGB(...A.color); luzSol.intensity = A.fuerza; luzSol.castShadow = false; uniformes.uFaros.value = A.faros; uniformes.uUrbe.value = 1; uniformes.uTunel.value = 0; base = A; campo = -1;
     pos.u.uTono.value.set(...A.tono); pos.u.uContraste.value = A.contraste; pos.u.uExp.value = A.expo;
+  }
+  // Al salir de la ciudad el aire se limpia, el asfalto se seca y manda la luna
+  let base = null, campo = -1; const mezcla = {};
+  function airear() {
+    const L = t.plano.limites, { x, z } = camara.position, d = Math.hypot(Math.max(L.X0 - x, 0, x - L.X1), Math.max(L.Z0 - z, 0)), q = Math.min(1, Math.max(0, (d - 20) / 380)), k = Math.round(q * q * (3 - 2 * q) * 100) / 100; if (k === campo) return; campo = k;
+    A = k ? mezclar(base, AMBIENTES.sierra, k, mezcla) : base; ponerAmbiente(A, paisaje.T.cielo); escena.fog.density = A.dens; luzSol.color.setRGB(...A.color); luzSol.intensity = A.fuerza; uniformes.uUrbe.value = 1 - .7 * k; pos.u.uTono.value.set(...A.tono); pos.u.uContraste.value = A.contraste;
   }
   async function montarCiudad(P, avance) {
     ambientar(); avance(.58, 'Levantando la ciudad'); await respiro();
@@ -254,6 +260,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       const capo = !presentacion && camaraJuego.vista === 2; camara.layers.disable(CAPA_SOMBRA);
       camara.updateMatrixWorld();
       for (const k of coches) { const q = k.pos; k.m.raiz.visible = !(k.c.fuera && carrera.tiempo - k.c.fuera > 3 && k !== yo); k.m.detalle(Math.hypot(camara.position.x - q.x, camara.position.y - q.y, camara.position.z - q.z) + (Q.ligero && !presentacion && !api.camaraLibre && camaraJuego.vista < 2 ? 24 : 0), !(capo && k === yo) && ve(q.x, q.y + .6, q.z, 3.4)); }
+      if (urbe && base) airear();
       const s = Math.sin(p.rumbo), q = Math.cos(p.rumbo);
       uniformes.uCuenta.value = presentacion ? -4 : carrera.reloj;
       uniformes.uFreno.value = presentacion ? 0 : c.mano ? 1 : c.freno;
@@ -265,7 +272,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       uniformes.uSombra.value.set(cx, p.y, cz, S * .98);
       const dentro = t.zona[c.i] === 4 ? 1 : 0, tu = uniformes.uTunel, bo = uniformes.uBosque, f = Math.min(1, dt * 4); tu.value += (dentro - tu.value) * f; uniformes.uFaros.value = Math.max(tu.value, A.faros); bo.value += (MONTE[t.zona[c.i]] * (t.ficha.paisaje === 'malpais' ? .15 : 1) - bo.value) * f * .5;
       alumbrarCon(p);
-      trastos.actualizar(carrera.destrozos, camara, Q.trastos); aparcados?.actualizar(camara, Q.trastos * .68, ve); entorno?.actualizar(tiempo); lluvia.actualizar(tiempo, v3.set(c.vx, 0, c.vz).multiplyScalar(presentacion ? 0 : 1), p, (A.lluvia || 0) * (1 - tu.value)); if (urbe) urbe.actualizar(camara, carrera.destrozos, Q); else { vegetacion.actualizar(camara, Q.cerca); vegetacion.visibles(camara); } efectos.actualizar(dt, [c.vx, c.vy, c.vz]);
+      trastos.actualizar(carrera.destrozos, camara, Q.trastos); aparcados?.actualizar(camara, Q.trastos * .68, ve); entorno?.actualizar(tiempo); lluvia.actualizar(tiempo, v3.set(c.vx, 0, c.vz).multiplyScalar(presentacion ? 0 : 1), p, (A.lluvia || 0) * (1 - tu.value)); if (urbe) { urbe.actualizar(camara, carrera.destrozos, Q); urbe.mover(tiempo); } else { vegetacion.actualizar(camara, Q.cerca); vegetacion.visibles(camara); } efectos.actualizar(dt, [c.vx, c.vy, c.vz]);
       guia.actualizar(c, p, t, api.sinGuia ? null : trazada, carrera.alfa || 0, A.noche ? .8 : 1.5, dt);
       const u = pos.u; u.uExp.value += (A.expo * (1 + (A.noche ? .1 : .55) * tu.value) - u.uExp.value) * Math.min(1, dt * 1.6 + (dt ? 0 : 1)); u.uVel.value = Math.min(1, c.vel / 80) * (presentacion ? 0 : 1); u.uNitro.value += ((c.usandoNitro && !presentacion ? 1 : 0) - u.uNitro.value) * Math.min(1, dt * 6); u.uGolpe.value = Math.max(0, u.uGolpe.value - dt * 2.5);
       renderer.info.reset(); cajas.length = 0; for (const k of coches) if (k.m.raiz.visible) { cajas.push(k.caja); k.caja.yo = k === yo && !capo; } else k.caja.antes = null;

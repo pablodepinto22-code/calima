@@ -1,3 +1,4 @@
+import { NOMBRES_PISTA, ZONAS_ISLA } from './afueras.js';
 // Circuitos de la ciudad: rutas cerradas por el callejero, todas con paso por el centro. Esquinas [columna, fila] del plano.
 // La meta está en la primera recta. largos: vueltas de un duelo.
 // atajos: pasajes entre edificios. por: manzanas que atraviesa (con dos, se cruza la calle de en medio). salto: tiene rampa
@@ -17,4 +18,19 @@ export const RUTAS = {
   jable: ciudad('El Jable', 'Seis manzanas a fondo y luego, a frenar', 'picon', [[12, 5], [10, 5], [10, 6], [9, 6], [9, 5], [8, 5], [8, 6], [7, 6], [7, 5], [6, 5], [6, 4], [12, 4]], { ambiente: 'lluvia', atajos: [{ por: '11,4', nombre: 'Salto del Jable', salto: true }, { por: '8,5', nombre: 'Callejón del Hierro' }, { por: '7,5', nombre: 'Pasaje de la Aduana' }] }),
   entera: ciudad('La Ciudad Entera', 'Los cinco barrios en una sola vuelta', 'torres', [[5, 1], [3, 1], [3, 3], [1, 3], [1, 5], [3, 5], [3, 8], [7, 8], [7, 9], [9, 9], [9, 8], [11, 8], [11, 6], [10, 6], [10, 4], [11, 4], [11, 2], [9, 2], [9, 1], [7, 1], [7, 3], [5, 3]], { vueltas: 1, atajos: [{ por: '3,7', nombre: 'Pasaje de la Cal' }, { por: '10,6+10,7', nombre: 'Salto de los Depósitos', salto: true }, { por: '6,2', nombre: 'Pasaje del Reloj' }] }),
 };
-export const BARRIOS = { torres: 'Las Torres', darsena: 'La Dársena', riscos: 'Los Riscos', picon: 'El Picón', ensanche: 'El Ensanche' };
+// Rutas por el resto de la isla: vueltas cerradas por los nudos de las carreteras. Los atajos son pistas de tierra
+const isla = (nombre, texto, barrio, nudos, mas = {}) => ({ nombre, texto, barrio, nudos, ciudad: true, isla: true, ambiente: 'noche', paisaje: 'pinar', vueltas: 1, cebras: [], estilo: 'torres', largos: 1, atajos: [], ...mas });
+const por = (...L) => L.map(id => ({ por: '=' + id, nombre: NOMBRES_PISTA[id].nombre, salto: NOMBRES_PISTA[id].salto }));
+Object.assign(RUTAS, {
+  nudo: isla('Nudo Norte', 'Autopista a fondo y vuelta por las esquinas de la ciudad', 'autopista', ['norte', 'loma', '9,0', '10,0', '10,1', '7,1', '7,2', '6,2', '6,1', '5,1', '5,2', '4,2', '4,0', '3,0'], { vueltas: 2, atajos: [{ por: '6,1', nombre: 'Salto del Ensanche', salto: true }, { por: '4,1', nombre: 'Pasaje del Norte' }] }),
+  anillo: isla('La Circunvalación', 'Toda la autopista, el viaducto y la ciudad de lado a lado', 'autopista', ['norte', 'loma', 'este', 'llano', '12,5', '0,5', 'oeste', 'cruce'], { atajos: por('palmeral', 'retama') }),
+  playa: isla('Playa Larga', 'Curvas junto al mar y las naves del sur', 'sur', ['12,5', 'llano', 'pistaS', '12,8'], { vueltas: 2, atajos: por('salina', 'tarajal') }),
+  cumbre: isla('Subida a La Cumbre', 'Nueve horquillas de subida y bajada por el pinar', 'cumbre', ['cruce', 'pago', 'pinar', 'norte'], { atajos: por('arrieros', 'resina') }),
+  pinar: isla('El Pinar', 'Del bosque a los acantilados y vuelta por la lava', 'pinar', ['pinar', 'punta', 'ceniza', 'loma', 'norte'], { atajos: por('lenador', 'azufre', 'resina') }),
+  acantilado: isla('Acantilados del Norte', 'La carretera más alta sobre el mar', 'norte', ['cabo', 'punta', 'pinar', 'pago'], { atajos: por('pescador', 'lenador', 'arrieros') }),
+  costa: isla('Costa del Viento', 'Eses largas entre molinos y subida a Pago Alto', 'costa', ['oeste', 'cabo', 'pago', 'cruce'], { atajos: por('molinos', 'faro') }),
+  volcan: isla('Las Coladas', 'Alrededor del volcán, por carreteras de piedra negra', 'lava', ['loma', 'ceniza', 'coladas', 'este'], { atajos: por('azufre', 'lapilli', 'cantera') }),
+  aero: isla('El Aeródromo', 'Un kilómetro de pista de aterrizaje y curvas de malpaís', 'aero', ['este', 'coladas', 'pistaN', 'pistaS', 'llano'], { atajos: por('cantera', 'antena') }),
+  isla_entera: isla('Vuelta a Calima', 'La isla entera por la costa, de un tirón', 'costa', ['oeste', 'cabo', 'punta', 'ceniza', 'coladas', 'pistaN', 'pistaS', '12,8', '12,5', '0,5'], { atajos: por('molinos', 'pescador', 'lapilli') }),
+});
+export const BARRIOS = { ...ZONAS_ISLA, torres: 'Las Torres', darsena: 'La Dársena', riscos: 'Los Riscos', picon: 'El Picón', ensanche: 'El Ensanche' };

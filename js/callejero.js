@@ -1,6 +1,7 @@
 // La ciudad abierta: calles, manzanas, edificios macizos, relieve y caminos. Todo es inventado. Sin gráficos.
 // Metros; x este, z sur, y arriba. Es una cuadrícula deformada: ninguna calle es del todo recta.
 import { azar, suave } from './ruido.js';
+import { crearAfueras, MUNDO, poblar } from './afueras.js';
 
 export const NX = 12, NZ = 9, BORDILLO = .15, ACERA = 4.4;
 const PASO_X = 116, PASO_Z = 102, AV_X = [3, 6, 9], AV_Z = [2, 5, 8];
@@ -14,11 +15,12 @@ const ABIERTAS = { '5,3': 'plaza', '5,4': 'plaza', '2,6': 'parque', '2,7': 'parq
 export const barrioDe = (cx, cz) => cx >= 4 && cx <= 7 && cz >= 1 && cz <= 6 ? 'torres' : cx < 4 && cz < 4 ? 'riscos' : cx >= 8 && cz < 4 ? 'picon' : cx >= 5 && cz >= 6 || cx >= 9 ? 'darsena' : 'ensanche';
 
 // Relieve: el puerto está a ras de mar y la ciudad sube hacia el noroeste, con lomas que se notan al pasar rápido
-export function altura(x, z) {
+export function alturaCiudad(x, z) {
   const sube = suave(330, -430, z), oeste = suave(330, -520, x), llano = suave(430, 300, z);
   return 5.6 + 25 * sube * (.35 + .65 * oeste) + llano * (1.9 * Math.sin(x / 61 + .6) * Math.sin(z / 73) + 1.1 * Math.sin(z / 39 + x / 160) + 7 * Math.exp(-((x - 60) ** 2 + (z + 190) ** 2) / 26000));
 }
-export const gradiente = (x, z, s = {}) => { const e = .8; s.x = (altura(x + e, z) - altura(x - e, z)) / (2 * e); s.z = (altura(x, z + e) - altura(x, z - e)) / (2 * e); return s; };
+// Avenidas que siguen fuera de la ciudad: hacia dónde salen (u, v de la cuadrícula) y cuánto miden de ancho
+const SALIDAS = { '3,0': [0, -1], '9,0': [0, -1], '0,5': [-1, 0], '12,5': [1, 0], '12,8': [1, 0] }, ANCHO_SALIDA = { '12,8': 15 };
 
 const base = (u, v) => { const x = (u - NX / 2) * PASO_X, z = (v - NZ / 2) * PASO_Z; return [x + 24 * Math.sin(z / 88 + 1.1) + 11 * Math.sin(x / 140 + z / 210), z + 25 * Math.sin(x / 101 + .5) + 9 * Math.sin(z / 130 + x / 230)]; };
 const clave = (i, j) => i + ',' + j;
@@ -82,6 +84,8 @@ export function crearCallejero() {
   const unir = (a, b, calle, P) => { const A = nodo(a, P[0]), B = nodo(b, P[P.length - 1]), l = largoDe(P); A.vecinos.push({ a: B, calle, P, l }); B.vecinos.push({ a: A, calle, P: P.slice().reverse(), l }); };
   for (const c of calles.values()) if (c.medio) { const m = 'm' + c.id; unir(c.a, m, c, c.P.slice(0, K / 2 + 1)); unir(m, c.b, c, c.P.slice(K / 2)); } else unir(c.a, c.b, c, c.P);
 
+  const salida = id => { const [i, j] = id.split(',').map(Number), [u, v] = SALIDAS[id]; return { p: base(i, j), recta: [.14, .28, .42, .56, .72].map(k => base(i + u * k, j + v * k * 1.1)) }; }, abre = id => SALIDAS[id] ? (ANCHO_SALIDA[id] || 18) / 2 : 0;
+
   // --- Manzanas -----------------------------------------------------------------
   const manzanas = [], vistas = new Set(), rev = P => P.slice().reverse();
   const lado = (tipo, i, j, alReves) => { const c = C(tipo, i, j), P = c ? c.P : borde(tipo, i, j); return { P: alReves ? rev(P) : P, m: c ? c.w / 2 : 0 }; };
@@ -99,20 +103,27 @@ export function crearCallejero() {
     }[c.forma]()) alta(L, datos);
   }
   // Orla: la última fila de casas por fuera; al sur, el muelle
-  const FUERA = .56, orla = (u0, v0, u1, v1, dentro, w, datos) => { const S = []; const L = (a, b) => { const P = []; for (let k = 0; k <= K; k++) { const f = k / K; P.push(base(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)); } return P; }; const E = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]; for (let q = 0; q < 4; q++) S.push({ P: q === dentro.q ? dentro.P : L(E[q], E[(q + 1) % 4]), m: q === dentro.q ? w / 2 : 0 }); alta(S, { cel: '', uso: 'casas', orla: true, ...datos }); };
+  const FUERA = .56, orla = (u0, v0, u1, v1, dentro, w, datos, corta = []) => { const S = []; const L = (a, b) => { const P = []; for (let k = 0; k <= K; k++) { const f = k / K; P.push(base(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)); } return P; }; const E = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]; for (let q = 0; q < 4; q++) S.push({ P: q === dentro.q ? dentro.P : L(E[q], E[(q + 1) % 4]), m: q === dentro.q ? w / 2 : corta[q] || 0 }); alta(S, { cel: '', uso: 'casas', orla: true, ...datos }); };
   for (let i = -1; i <= NX; i++) {
     const u0 = i < 0 ? -FUERA : i, u1 = i < 0 ? 0 : i === NX ? NX + FUERA : i + 1, c = C('h', i, 0), s = C('h', i, NZ), b = barrioDe(Math.max(0, Math.min(NX - 1, i)), 0);
-    orla(u0, -FUERA, u1, 0, c ? { q: 2, P: rev(c.P) } : { q: -1 }, c?.w || 0, { barrio: b }); orla(u0, NZ, u1, NZ + .26, s ? { q: 0, P: s.P } : { q: -1 }, s?.w || 0, { barrio: 'darsena', uso: 'muelle' });
+    orla(u0, -FUERA, u1, 0, c ? { q: 2, P: rev(c.P) } : { q: -1 }, c?.w || 0, { barrio: b }, [0, abre(clave(i + 1, 0)), 0, abre(clave(i, 0))]); orla(u0, NZ, u1, NZ + .26, s ? { q: 0, P: s.P } : { q: -1 }, s?.w || 0, { barrio: 'darsena', uso: 'muelle' });
   }
-  for (let j = 0; j < NZ; j++) { const o = C('v', 0, j), e = C('v', NX, j); orla(-FUERA, j, 0, j + 1, { q: 1, P: o.P }, o.w, { barrio: barrioDe(0, j) }); orla(NX, j, NX + FUERA, j + 1, { q: 3, P: rev(e.P) }, e.w, { barrio: barrioDe(NX - 1, j) }); }
+  for (let j = 0; j < NZ; j++) { const o = C('v', 0, j), e = C('v', NX, j); orla(-FUERA, j, 0, j + 1, { q: 1, P: o.P }, o.w, { barrio: barrioDe(0, j) }, [j ? abre(clave(0, j)) : 0, 0, abre(clave(0, j + 1))]); orla(NX, j, NX + FUERA, j + 1, { q: 3, P: rev(e.P) }, e.w, { barrio: barrioDe(NX - 1, j) }, [j ? abre(clave(NX, j)) : 0, 0, abre(clave(NX, j + 1))]); }
 
   // --- Mapa de suelos: 0 vacío, 1 calzada, 2 acera, 3 solar (para las casas) ------
   let X0 = 1e9, X1 = -1e9, Z0 = 1e9, Z1 = -1e9; for (const m of manzanas) for (const [x, z] of m.P) { X0 = Math.min(X0, x); X1 = Math.max(X1, x); Z0 = Math.min(Z0, z); Z1 = Math.max(Z1, z); } X0 = Math.floor(X0) - 2; Z0 = Math.floor(Z0) - 2; const W = Math.ceil(X1) + 3 - X0, H = Math.ceil(Z1) + 3 - Z0, suelo = new Uint8Array(W * H);
   const rellenar = (P, v) => { let a = 1e9, b = -1e9; for (const p of P) { a = Math.min(a, p[1]); b = Math.max(b, p[1]); } for (let z = Math.ceil(a - Z0 - .5); z + Z0 + .5 <= b; z++) { const q = z + Z0 + .5, c = []; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > q) !== (P[j][1] > q)) c.push((P[j][0] - P[i][0]) * (q - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]); c.sort((m, n) => m - n); for (let k = 0; k + 1 < c.length; k += 2) for (let x = Math.ceil(c[k] - X0 - .5); x + X0 + .5 <= c[k + 1]; x++) if (x >= 0 && x < W && z >= 0 && z < H) suelo[z * W + x] = v; } };
-  const marco = []; for (let k = 0; k <= NX * 4; k++) marco.push(base(k / 4, 0)); for (let k = 1; k <= NZ * 4; k++) marco.push(base(NX, k / 4)); for (let k = 1; k <= NX * 4; k++) marco.push(base(NX - k / 4, NZ)); for (let k = 1; k < NZ * 4; k++) marco.push(base(0, NZ - k / 4)); rellenar(marco, 1);
+  const marco = []; for (let k = 0; k <= NX * 4; k++) marco.push(base(k / 4, 0)); for (let k = 1; k <= NZ * 4; k++) marco.push(base(NX, k / 4)); for (let k = 1; k <= NX * 4; k++) marco.push(base(NX - k / 4, NZ)); for (let k = 1; k < NZ * 4; k++) marco.push(base(0, NZ - k / 4)); rellenar(marco, 1); for (const id in SALIDAS) { const { p, recta } = salida(id), L = [p, ...recta], w = abre(id) + 1; rellenar([...paralela(L, -w), ...rev(paralela(L, w))], 1); }
   for (const c of calles.values()) if (!c.callejon) rellenar([...paralela(c.P, -c.w / 2 - 1), ...rev(paralela(c.P, c.w / 2 + 1))], 1);
   for (const m of manzanas) { rellenar(m.P, 2); m.solar = paralela(m.P, m.uso === 'muelle' ? 9 : !m.pasaje.length ? ACERA : p => m.pasaje.some(P => cercaDe(P, p[0], p[1]) < 4.5) ? ACERA_PASAJE : ACERA); rellenar(m.solar.filter(p => dentroDe(m.P, p[0], p[1])), 3); }
-  const en = (x, z) => { const a = Math.floor(x - X0), b = Math.floor(z - Z0); return a < 0 || b < 0 || a >= W || b >= H ? 0 : suelo[b * W + a]; };
+  // El resto de la isla. En la caja de la ciudad manda su relieve; fuera, el del monte, y entre los dos se pasa sin escalón
+  const limites = { X0, X1, Z0, Z1 }, A = crearAfueras({ ciudad: alturaCiudad, salida, caja: limites }), PEGA = 26;
+  for (const c of A.calles) { c.medio = false; calles.set(c.id, c); unir(c.a, c.b, c, c.P); }
+  const altura = (x, z) => { const d = Math.max(X0 - x, x - X1, Z0 - z, z - Z1); return d <= 0 ? alturaCiudad(x, z) : d >= PEGA ? A.altura(x, z) : alturaCiudad(x, z) + (A.altura(x, z) - alturaCiudad(x, z)) * suave(0, PEGA, d); };
+  const gradiente = (x, z, s = {}) => { const e = .8; s.x = (altura(x + e, z) - altura(x - e, z)) / (2 * e); s.z = (altura(x, z + e) - altura(x, z - e)) / (2 * e); return s; };
+  const enCiudad = (x, z) => { const a = Math.floor(x - X0), b = Math.floor(z - Z0); return a < 0 || b < 0 || a >= W || b >= H ? 0 : suelo[b * W + a]; };
+  /** 0 agua, 1 calzada, 2 acera, 3 solar, 4 campo, 5 pista de tierra */
+  const en = (x, z) => enCiudad(x, z) || (x > X0 && x < X1 && z > zMuelle(x) ? 0 : A.en(x, z)), orilla = Array.from({ length: NX * 4 + 9 }, (_, k) => base(k / 4 - 1, NZ)), zMuelle = x => { let k = 0; while (k < orilla.length - 2 && orilla[k + 1][0] < x) k++; const [a, b] = [orilla[k], orilla[k + 1]]; return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0]))); };
 
   // --- Edificios: cajas macizas. Las primeras dan a la calle; las de dentro rellenan ---
   const CEL = 24, reja = new Map(), edificios = [], guardar = b => { const R = Math.hypot(b.hx, b.hz) + 1.3; for (let i = Math.floor((b.x - R) / CEL); i <= Math.floor((b.x + R) / CEL); i++) for (let j = Math.floor((b.z - R) / CEL); j <= Math.floor((b.z + R) / CEL); j++) { const k = i * 4096 + j; if (!reja.has(k)) reja.set(k, []); reja.get(k).push(b); } };
@@ -131,12 +142,12 @@ export function crearCallejero() {
   // --- Lo que hay en las aceras: farolas (se tumban), árboles y coches (macizos) y trastos (se rompen) ---
   // corte: metros que el cruce le quita a la calle por cada punta
   const grueso = id => { let w = 0; for (const v of nodos.get(id).vecinos) w = Math.max(w, v.calle.w); return w; }, farolas = [], aparcados = [], muebles = [], f = azar(515);
-  for (const c of calles.values()) { c.corte = c.callejon ? [c.a, c.b].map(id => (grueso(id) / 2 + 3) * (c.forma.length > 1 ? 1.42 : 1)) : [c.a, c.b].map(id => grueso(id) / 2 + 9); c.acum = [0]; for (let k = 1; k < c.P.length; k++) c.acum.push(c.acum[k - 1] + Math.hypot(c.P[k][0] - c.P[k - 1][0], c.P[k][1] - c.P[k - 1][1])); }
+  for (const c of calles.values()) { c.corte = c.fuera ? [c.a, c.b].map(id => c.tierra ? grueso(id) / 2 - 1 : /\d$/.test(id) && !id.includes(',') ? 0 : grueso(id) / 2 + 9) : c.callejon ? [c.a, c.b].map(id => (grueso(id) / 2 + 3) * (c.forma.length > 1 ? 1.42 : 1)) : [c.a, c.b].map(id => grueso(id) / 2 + 9); c.acum = [0]; for (let k = 1; k < c.P.length; k++) c.acum.push(c.acum[k - 1] + Math.hypot(c.P[k][0] - c.P[k - 1][0], c.P[k][1] - c.P[k - 1][1])); }
   // Punto de una calle a `s` metros de su origen y `d` a la derecha
   const puntoCalle = (c, s, d = 0) => { let k = 0; const A = c.acum; while (k < A.length - 2 && A[k + 1] < s) k++; const p = c.P[k], q = c.P[k + 1], l = A[k + 1] - A[k], u = (s - A[k]) / l, tx = (q[0] - p[0]) / l, tz = (q[1] - p[1]) / l; return { x: p[0] + (q[0] - p[0]) * u - tz * d, z: p[1] + (q[1] - p[1]) * u + tx * d, tx, tz, rumbo: Math.atan2(tx, tz) }; };
   const TRASTOS = { torres: ['terraza', 'puesto', 'conos', 'cajas'], darsena: ['pales', 'bidones', 'cajas', 'conos'], riscos: ['terraza', 'puesto', 'cajas'], picon: ['bidones', 'pales', 'cajas', 'conos'], ensanche: ['terraza', 'puesto', 'cajas', 'bidones'] };
   for (const c of calles.values()) {
-    const L = c.largo - c.corte[0] - c.corte[1], w = c.w / 2, medio = puntoCalle(c, c.largo / 2), b = barrioDe(Math.min(NX - 1, c.i), Math.min(NZ - 1, c.j)), mitad = s => c.medio && Math.abs(s - c.largo / 2) < 27; c.barrio = b;
+    if (c.fuera) continue; const L = c.largo - c.corte[0] - c.corte[1], w = c.w / 2, medio = puntoCalle(c, c.largo / 2), b = barrioDe(Math.min(NX - 1, c.i), Math.min(NZ - 1, c.j)), mitad = s => c.medio && Math.abs(s - c.largo / 2) < 27; c.barrio = b;
     if (c.callejon) { const p = puntoCalle(c, c.largo / 2, w + .9); farolas.push({ ...p, lado: 1, brazo: 1.6, floja: true }); if (!c.salto) for (let s = c.corte[0] + 12, n = 0; s < c.largo - c.corte[1] - 8; s += 15 + f() * 9, n++) { const l = n % 2 ? 1 : -1, q = puntoCalle(c, s, l * (w - .75)); muebles.push({ ...q, lado: l, que: ['cajas', 'bidones', 'pales'][Math.floor(f() * 3)] }); } continue; }
     for (let k = 0; k * 32 < L; k++) {
       const s = c.corte[0] + k * 32, l = k % 2 ? 1 : -1; if (!k) for (const [u, q] of [[c.corte[0] + 1, 1], [c.largo - c.corte[1] - 1, -1]]) { const p = puntoCalle(c, u, q * (w + 1.15)); if (en(p.x, p.z) > 1) farolas.push({ ...p, lado: q, brazo: 3 }); }
@@ -149,21 +160,36 @@ export function crearCallejero() {
     }
   }
 
+  const cerca = (x, z) => reja.get(Math.floor(x / CEL) * 4096 + Math.floor(z / CEL));
+  const B = poblar({ puntoCalle, altura, en }, A, { caja, pisa, guardar, cerca }); edificios.push(...B.edificios); farolas.push(...B.farolas); macizos.push(...B.macizos);
+
   // --- Buscar calle y camino ---------------------------------------------------
   const CP = 30, hilos = new Map(); for (const c of calles.values()) for (let k = 0; k < c.P.length - 1; k++) { const x = (c.P[k][0] + c.P[k + 1][0]) / 2, z = (c.P[k][1] + c.P[k + 1][1]) / 2, q = Math.floor(x / CP) * 4096 + Math.floor(z / CP); if (!hilos.has(q)) hilos.set(q, []); hilos.get(q).push([c, k]); }
   // La calle más cercana: rumbo, desplazamiento y ancho
   const calleEn = (x, z, sal = {}) => { let m = Infinity; const a = Math.floor(x / CP), b = Math.floor(z / CP); sal.calle = null; for (let i = a - 2; i <= a + 2; i++) for (let j = b - 2; j <= b + 2; j++) for (const [c, k] of hilos.get(i * 4096 + j) || []) { const p = c.P[k], q = c.P[k + 1], ux = q[0] - p[0], uz = q[1] - p[1], l2 = ux * ux + uz * uz, f = Math.max(0, Math.min(1, ((x - p[0]) * ux + (z - p[1]) * uz) / l2)), px = p[0] + ux * f, pz = p[1] + uz * f, d = (x - px) ** 2 + (z - pz) ** 2; if (d < m) { const l = Math.sqrt(l2); m = d; sal.calle = c; sal.k = k + f; sal.x = px; sal.z = pz; sal.tx = ux / l; sal.tz = uz / l; sal.dist = Math.sqrt(d); } } return sal.calle ? sal : null; };
   // Camino más corto por las calles entre dos puntos: lista de [x, z]
   function camino(x0, z0, x1, z1) {
-    const A = calleEn(x0, z0, {}), B = calleEn(x1, z1, {}); if (!A || !B) return []; const K1 = K, corta = (c, k0, k1) => { const s = [], d = k1 > k0 ? 1 : -1; for (let k = d > 0 ? Math.ceil(k0) : Math.floor(k0); d > 0 ? k <= k1 : k >= k1; k += d) s.push(c.P[k]); return s; };
-    const extremos = c => c.medio ? [[c.a, 0], ['m' + c.id, K1 / 2], [c.b, K1]] : [[c.a, 0], [c.b, K1]]; if (A.calle === B.calle) return [[A.x, A.z], ...corta(A.calle, A.k, B.k), [B.x, B.z]];
-    const D = new Map(), de = new Map(), cola = [], meter = (id, d, q) => { if (d < (D.get(id) ?? Infinity)) { D.set(id, d); de.set(id, q); cola.push([d, id]); } }; for (const [id, k] of extremos(A.calle)) meter(id, Math.abs(k - A.k) / K1 * A.calle.largo, null);
-    const meta = new Map(extremos(B.calle).map(([id, k]) => [id, Math.abs(k - B.k) / K1 * B.calle.largo])); let mejor = Infinity, fin = null;
-    while (cola.length) { let m = 0; for (let i = 1; i < cola.length; i++) if (cola[i][0] < cola[m][0]) m = i; const [d, id] = cola.splice(m, 1)[0]; if (d > D.get(id)) continue; if (d >= mejor) break; if (meta.has(id) && d + meta.get(id) < mejor) { mejor = d + meta.get(id); fin = id; } for (const v of nodos.get(id).vecinos) meter(v.a.id, d + v.l * (v.calle.callejon ? 1.25 : 1), { id, P: v.P }); }
+    const A = calleEn(x0, z0, {}), B = calleEn(x1, z1, {}); if (!A || !B) return []; const K1 = c => c.P.length - 1, corta = (c, k0, k1) => { const s = [], d = k1 > k0 ? 1 : -1; for (let k = d > 0 ? Math.ceil(k0) : Math.floor(k0); d > 0 ? k <= k1 : k >= k1; k += d) s.push(c.P[k]); return s; };
+    const extremos = c => c.medio ? [[c.a, 0], ['m' + c.id, K1(c) / 2], [c.b, K1(c)]] : [[c.a, 0], [c.b, K1(c)]]; if (A.calle === B.calle) return [[A.x, A.z], ...corta(A.calle, A.k, B.k), [B.x, B.z]];
+    const D = new Map(), de = new Map(), cola = [], meter = (id, d, q) => { if (d < (D.get(id) ?? Infinity)) { D.set(id, d); de.set(id, q); cola.push([d, id]); } }; for (const [id, k] of extremos(A.calle)) meter(id, Math.abs(k - A.k) / K1(A.calle) * A.calle.largo, null);
+    const meta = new Map(extremos(B.calle).map(([id, k]) => [id, Math.abs(k - B.k) / K1(B.calle) * B.calle.largo])); let mejor = Infinity, fin = null;
+    while (cola.length) { let m = 0; for (let i = 1; i < cola.length; i++) if (cola[i][0] < cola[m][0]) m = i; const [d, id] = cola.splice(m, 1)[0]; if (d > D.get(id)) continue; if (d >= mejor) break; if (meta.has(id) && d + meta.get(id) < mejor) { mejor = d + meta.get(id); fin = id; } for (const v of nodos.get(id).vecinos) meter(v.a.id, d + v.l * (v.calle.callejon ? 1.25 : v.calle.tierra ? 1.5 : v.calle.zona === 'autopista' ? .8 : 1), { id, P: v.P }); }
     if (!fin) return []; const tr = []; let id = fin; while (de.get(id)) { tr.unshift(...de.get(id).P); id = de.get(id).id; } const kA = extremos(A.calle).find(q => q[0] === id)[1], kB = extremos(B.calle).find(q => q[0] === fin)[1]; return [[A.x, A.z], ...corta(A.calle, A.k, kA), ...tr, ...corta(B.calle, kB, B.k), [B.x, B.z]];
   }
+  // Como calleEn, pero sin límite de distancia: para volver desde el monte
+  const calleLejos = (x, z, sal = {}) => { const q = calleEn(x, z, sal); if (q) return q; let m = Infinity, p = null; for (const c of calles.values()) for (let k = 0; k < c.P.length; k += 4) { const d = (c.P[k][0] - x) ** 2 + (c.P[k][1] - z) ** 2; if (d < m) { m = d; p = c.P[k]; } } return calleEn(p[0], p[1], sal); };
+  // Vuelta cerrada por una lista de nudos: entre dos seguidos se va por la carretera que los une, o recto por la cuadrícula
+  function vuelta(L) {
+    const S = [], N = L.map(n => n.includes(',') ? n : 'a-' + n); for (let q = 0; q < N.length; q++) {
+      const a = N[q], b = N[(q + 1) % N.length]; if (a.includes(',') && b.includes(',')) { const [i, j] = a.split(',').map(Number), [k, l] = b.split(',').map(Number); S.push(...esquinas([[i, j], [k, l]], true)); continue; }
+      // Un tramo puede estar partido por pistas de tierra: se siguen sus trozos
+      const busca = (n, de, via, cam) => { for (const v of nodos.get(n).vecinos) { if (v.a.id === de || v.calle.tierra || !v.calle.fuera || via && v.calle.via !== via) continue; const R = [...cam, { calle: v.calle, P: v.P }]; if (v.a.id === b) return R; if (/\d$/.test(v.a.id) && !v.a.id.includes(',')) { const z = busca(v.a.id, n, v.calle.via, R); if (z) return z; } } return null; };
+      const R = busca(a, null, null, []); if (!R) throw new Error(`no hay carretera de ${a} a ${b}`); S.push(...R);
+    }
+    const dir = (P, fin) => { const n = P.length - 1, k = Math.min(3, n), [p, q] = fin ? [P[n - k], P[n]] : [P[0], P[k]]; return Math.atan2(q[0] - p[0], q[1] - p[1]); };
+    return S.map((t, i) => { const g = dir(t.P, false) - dir(S[(i + S.length - 1) % S.length].P, true); return { calle: t.calle, P: t.P, gira: Math.abs(Math.atan2(Math.sin(g), Math.cos(g))) > .32 }; });
+  }
   // Une esquinas en línea recta por la cuadrícula: [[i, j], ...] cerrada
-  function esquinas(E) { const S = []; for (let q = 0; q < E.length; q++) { const [a, b] = E[q], [c, d] = E[(q + 1) % E.length], di = Math.sign(c - a), dj = Math.sign(d - b); if ((di && dj) || (!di && !dj)) throw new Error(`tramo imposible ${E[q]} a ${c},${d}`); for (let i = a, j = b; i !== c || j !== d; i += di, j += dj) { const ca = di ? C('h', Math.min(i, i + di), j) : C('v', i, Math.min(j, j + dj)); if (!ca) throw new Error(`no hay calle en ${i},${j}`); S.push({ calle: ca, P: di + dj > 0 ? ca.P : rev(ca.P), gira: i === a && j === b }); } } return S; }
-  const cerca = (x, z) => reja.get(Math.floor(x / CEL) * 4096 + Math.floor(z / CEL));
-  return hecho = { calles: [...calles.values()], nodos, manzanas, edificios, macizos, farolas, aparcados, muebles, puntoCalle, altura, gradiente, en, cerca, calleEn, camino, esquinas, limites: { X0, X1, Z0, Z1 }, base };
+  function esquinas(E, abierta = false) { const S = []; for (let q = 0; q < E.length - (abierta ? 1 : 0); q++) { const [a, b] = E[q], [c, d] = E[(q + 1) % E.length], di = Math.sign(c - a), dj = Math.sign(d - b); if ((di && dj) || (!di && !dj)) throw new Error(`tramo imposible ${E[q]} a ${c},${d}`); for (let i = a, j = b; i !== c || j !== d; i += di, j += dj) { const ca = di ? C('h', Math.min(i, i + di), j) : C('v', i, Math.min(j, j + dj)); if (!ca) throw new Error(`no hay calle en ${i},${j}`); S.push({ calle: ca, P: di + dj > 0 ? ca.P : rev(ca.P), gira: i === a && j === b }); } } return S; }
+  return hecho = { calles: [...calles.values()], nodos, manzanas, edificios, macizos, farolas, aparcados, muebles, puntoCalle, altura, gradiente, en, cerca, calleEn, camino, esquinas, limites, base, enCiudad, vuelta, calleLejos, afueras: A, arboles: B.arboles, hitos: B.hitos, baranda: B.baranda, enPuente: (x, z) => B.baranda.some(b => Math.abs(b.x - x) < 14 && Math.abs(b.z - z) < 14), mundo: MUNDO };
 }

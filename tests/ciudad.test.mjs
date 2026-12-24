@@ -16,7 +16,7 @@ const curvas = t => { let n = 0, giro = 0; for (let i = 0; i < t.n; i++) { const
 test('las rutas de la ciudad van siempre por la calle, sin cruzar casas, y tienen curvas', () => {
   assert.ok(Object.keys(RUTAS).length >= 12);
   for (const id of Object.keys(RUTAS)) {
-    const { t } = ruta(id); assert.ok(t.largo > 1200, `${id}: ${t.largo}`); assert.ok(curvas(t) >= 6, `${id}: ${curvas(t)} curvas`);
+    const { t } = ruta(id); assert.ok(t.largo > 1200, `${id}: ${t.largo}`); assert.ok(curvas(t) >= (id === 'anillo' ? 2 : 6), `${id}: ${curvas(t)} curvas`); // la autopista es para correr
     for (let i = 0; i < t.n; i += 2) assert.ok(plano.en(t.x[i], t.z[i]), `${id} se sale en ${i * t.paso | 0} m`);
   }
 });

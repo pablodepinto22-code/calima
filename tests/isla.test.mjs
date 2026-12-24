@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { ZONAS_ISLA } from '../js/afueras.js';
+import { crearCallejero } from '../js/callejero.js';
+import { avanzarCoche, crearCoche } from '../js/fisica.js';
+import { crearPaseo, trazadoPaseo } from '../js/paseo.js';
+import { RUTAS } from '../js/rutas.js';
+import { bosquejo, crearTrazado } from '../js/trazado.js';
+
+const plano = crearCallejero(), A = plano.afueras, vias = A.calles.filter(c => !c.tierra), PASO = 1 / 120;
+
+test('la isla es mucho mayor que la ciudad y cada zona tiene carretera', () => {
+  const km = l => l.reduce((a, c) => a + c.largo, 0) / 1000; assert.ok(km(A.calles) > 25, `${km(A.calles)} km`); for (const z of Object.keys(ZONAS_ISLA)) assert.ok(A.calles.some(c => c.zona === z), z);
+  const L = plano.limites, W = plano.mundo; assert.ok((W.X1 - W.X0) * (W.Z1 - W.Z0) > 8 * (L.X1 - L.X0) * (L.Z1 - L.Z0));
+});
+test('las carreteras no se cruzan fuera de los nudos ni se meten en el mar', () => {
+  const S = []; A.calles.forEach((c, k) => { for (let i = 0; i < c.P.length - 1; i++) S.push([c, i, ...c.P[i], ...c.P[i + 1], k]); });
+  const reja = new Map(); for (const s of S) { const k = Math.floor(s[2] / 20) + ',' + Math.floor(s[3] / 20); if (!reja.has(k)) reja.set(k, []); reja.get(k).push(s); }
+  const lado = (a, b, c, d, e, f) => Math.sign((c - a) * (f - b) - (d - b) * (e - a)); for (const s of S) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of reja.get(Math.floor(s[2] / 20) + i + ',' + (Math.floor(s[3] / 20) + j)) || []) if (o[6] > s[6] && lado(s[2], s[3], s[4], s[5], o[2], o[3]) * lado(s[2], s[3], s[4], s[5], o[4], o[5]) < 0 && lado(o[2], o[3], o[4], o[5], s[2], s[3]) * lado(o[2], o[3], o[4], o[5], s[4], s[5]) < 0) { const cerca = [...A.nudos.values()].some(p => Math.hypot(p[0] - s[2], p[1] - s[3]) < 34); assert.ok(cerca, `${s[0].id} cruza ${o[0].id} en ${s[2] | 0},${s[3] | 0}`); }
+  for (const c of A.calles) for (const [x, z] of c.P) { assert.notEqual(plano.en(x, z), 0, `${c.id} en el agua`); assert.ok(plano.altura(x, z) > 2, `${c.id} a ras de mar`); }
+});
+test('ninguna carretera es un muro: cuestas y curvas que se pueden conducir', () => {
+  for (const c of vias) { let peor = 0; for (let s = 12; s < c.largo - 12; s += 4) { const p = plano.puntoCalle(c, s - 5), q = plano.puntoCalle(c, s + 5); peor = Math.max(peor, Math.abs(plano.altura(q.x, q.z) - plano.altura(p.x, p.z)) / 10); } assert.ok(peor < .19, `${c.id}: ${peor.toFixed(3)}`); }
+});
+test('se puede ir por carretera de la ciudad a cualquier zona y volver', () => {
+  for (const [id, p] of A.nudos) if (id.startsWith('a-')) { const q = plano.camino(0, 0, p[0], p[1]); assert.ok(q.length > 1, id); assert.ok(Math.hypot(q.at(-1)[0] - p[0], q.at(-1)[1] - p[1]) < 30, id); }
+});
+test('las rutas de la isla pasan por fuera de la ciudad y el dibujo del mapa mide lo mismo que el circuito', () => {
+  const R = Object.keys(RUTAS).filter(k => RUTAS[k].isla); assert.ok(R.length >= 10); for (const id of R) { const b = bosquejo(id); let fuera = 0; for (let i = 0; i < b.n; i++) if (!plano.enCiudad(b.x[i], b.z[i])) fuera++; assert.ok(fuera / b.n > .3, `${id}: ${fuera / b.n}`); } for (const id of ['cristal', 'playa']) assert.ok(Math.abs(bosquejo(id).largo - crearTrazado(id).largo) < 2, id);
+});
+test('por el campo se corre menos que por el asfalto, pero se puede', () => {
+  const t = trazadoPaseo(), punta = (x, z, g) => { const c = crearCoche('guirre', t, 0, 0); Object.assign(c, { x, z, y: plano.altura(x, z), rumbo: g }); for (let T = 0; T < 7; T += PASO) avanzarCoche(c, { gas: 1 }, PASO, t); return [c.vel, c.campo]; };
+  const c = A.calles.find(o => o.via === 'pista'), p = plano.puntoCalle(c, 60), q = plano.puntoCalle(c, 60, 32), [a] = punta(p.x, p.z, p.rumbo), [b, campo] = punta(q.x, q.z, q.rumbo); assert.ok(campo > .8, `campo ${campo}`); assert.ok(b < a * .85 && b > 15, `${a} y ${b}`);
+});
+test('quien cae al mar vuelve a la carretera más cercana, también lejos de la ciudad', () => {
+  const t = trazadoPaseo(), e = crearPaseo(t, { modelo: 'guirre', trafico: 0 }), c = e.jugador; for (const [x, z] of [[-2600, -400], [300, -2620], [2600, -1500]]) { Object.assign(c, { x, z, y: -3 }); for (let T = 0; T < 3; T += .1) e.avanzar(.1, {}); assert.ok([1, 4, 5].includes(plano.en(c.x, c.z)), `${x},${z} → ${c.x | 0},${c.z | 0} (${plano.en(c.x, c.z)})`); }
+});
+test('hay tráfico en la carretera, y no se queda parado', () => {
+  const t = trazadoPaseo(), c = A.calles.find(o => o.via === 'circ' && o.largo > 300), p = plano.puntoCalle(c, 150, 5), e = crearPaseo(t, { modelo: 'guirre', trafico: 5, semilla: 4, sitio: { x: p.x, z: p.z, rumbo: p.rumbo } }); let vel = 0, n = 0; for (let T = 0; T < 14; T += .1) { e.avanzar(.1, { gas: .45 }); e.sucesos.length = 0; for (const o of e.coches) if (o !== e.jugador && T > 5) { vel += o.vel; n++; } } assert.ok(n > 0); assert.ok(vel / n > 5, `media ${(vel / n).toFixed(1)}`);
+});
