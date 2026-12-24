@@ -8,6 +8,15 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.17: más físicas y objetos que se rompen
+- **Se parten de verdad** (`js/roturas.js`): cajas, tablones, bancos, maceteros, sandías, lunas y vallas se deshacen en astillas, cascotes, cristales, papeles y hojas. Los restos salen de una reserva fija que se reutiliza, así que la cuenta no crece.
+- **Reacción en cadena:** lo que sale despedido tira lo que encuentra: motos en fila, bolardos, cubos o la farola que derriba un coche aparcado.
+- **Bombonas:** revientan una décima después del golpe, prenden a las vecinas y apartan piezas y coches. Si estallan varias juntas, solo la primera lanza al coche.
+- **Árboles de la ciudad y de las afueras:** caen a partir de unos 32 km/h y vuelven a su sitio en la carrera siguiente. En los seis circuitos sueltos siguen siendo decorado.
+- **Objetos nuevos:** motos, cubos, bancos, bocas de riego (el chorro dura 15 s), bolardos, carteles, sandías, bombonas, marquesinas, kioscos, vallas publicitarias y torres de bidones. Se reparten con su propia serie de azar para no mover los de antes.
+- **Paredes:** un golpe fuerte deja una grieta y suelta cascotes o cristales. **Coche:** pierde chapa y tapacubos.
+- **Racha:** cada cuatro cosas seguidas dan un poco de turbo.
+
 ### 0.16: un solo aspecto, menús de tebeo y viñetas
 - **Solo el aspecto dibujado.** El realista se ha quitado entero, a petición del jugador: fuera `js/estilo.js`, las fotografías, las capas de detalle, las copias ASTC y los árboles escaneados. `recursos/` baja de unos 100 MB a 24.
 - **Dibujo:** tinta más limpia y más gruesa cerca, reflejos de tebeo en la chapa, asfalto menos sucio, árboles nuevos, estelas de los pilotos con el turbo y humo del volcán por bolas.
@@ -180,6 +189,7 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 | Un mueble nuevo cambiaba las carreras de siempre | El reparto de objetos comparte la serie de números al azar. Los muebles nuevos solo salen en la ciudad abierta | 0.13 |
 | En la caza la presa se escapaba siempre por unos metros | Aceleraba justo al tenerla cerca. Ahora solo espera un poco si se aleja mucho | 0.15 |
 | Humo por todas partes al salir y al correr | Cada rueda soltaba humo según el deslizamiento, que nunca es cero. Ahora hay un umbral de derrape de verdad | 0.16 |
+| El paso de los destrozos tardaba el doble y los aparcados se trataban como objetos sueltos | Un comentario `//` en mitad de una línea larga se comió la comprobación de distancia que iba detrás. En líneas largas, `/* */` | 0.17 |
 
 ## Rendimiento
 
@@ -216,8 +226,11 @@ La 0.15 frente a la 0.14, en Media: igual, dentro del error de medida (−2 % en
 
 La 0.16 frente a la 0.15, por imagen: igual en Media en Paseo de Cristal y −11 % en Vuelta a la isla; en Alta, entre un 6 y un 10 % más en Paseo de Cristal y −5 % en Vuelta a la isla.
 
+La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Cristal y 241 → 224 ms en Vuelta a la isla; en Alta, 400 → 403 ms en Paseo de Cristal. Son diferencias del tamaño del ruido de la medida. Con 439 piezas en marcha, un paso de destrozos cuesta unos 0,4 ms.
+
 ## Qué está comprobado y qué no
 
+- **Comprobado en la 0.17:** 129 pruebas automáticas (diez nuevas, en `tests/roturas.test.mjs`). En un móvil simulado: una prueba entera de cada modo de carrera rápida y el golpe a cada objeto nuevo, sin errores. Los tiempos de los rivales, con el mismo piloto, cambian menos de un segundo donde acabaron la carrera.
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.

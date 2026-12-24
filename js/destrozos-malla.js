@@ -4,7 +4,8 @@ import { material } from './materiales.js';
 import { Malla } from './malla.js';
 import { azar } from './ruido.js';
 import { lienzo, textura } from './texturas.js';
-import { PIEZAS, SUELTA } from './destruccion.js';
+import { crearRestos, PIEZAS, SUELTA } from './destruccion.js';
+import { RESTOS } from './roturas.js';
 
 // Marca por vértice: [se tiñe con el color de la pieza, lleva veta de madera, eje de la veta (0 x, .5 y, 1 z)]
 const T = [1, 0, 0], N = [0, 0, 0], VX = [0, 1, 0], VY = [0, 1, .5], VZ = [0, 1, 1];
@@ -41,11 +42,42 @@ const FORMA = {
   buzon(m) { cj(m, 0, -.08, 0, .50, .98, .44, [.95, .95, .95, .2], T); m.tubo([-.25, .41, 0], [.25, .41, 0], .22, .22, 14, [.95, .95, .95, .2], T); cj(m, 0, -.59, 0, .54, .08, .48, NEGRO); cj(m, 0, .28, .225, .34, .05, .02, [.02, .02, .02]); cj(m, 0, -.12, .225, .30, .30, .012, BLANCO); },
   macetero(m) { cj(m, 0, -.10, 0, 1.46, .52, .52, [.95, .95, .95], T); cj(m, 0, .15, 0, 1.52, .06, .58, [.8, .8, .8], T); cj(m, 0, .185, 0, 1.38, .02, .44, [.05, .035, .025]); const r = azar(12); for (let i = 0; i < 9; i++) { const x = -.6 + i * .15, z = (r() - .5) * .26, h = .16 + r() * .22; for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28 + r(), P = [x + Math.cos(a) * .15, .18 + h, z + Math.sin(a) * .15], L = [x + Math.cos(a + 1.1) * .07, .19, z + Math.sin(a + 1.1) * .07], c = i % 3 ? [.10, .26, .07] : [.62, .16, .20]; m.cara([x, .19, z], L, P, P, c); m.cara(L, [x, .19, z], P, P, c.map(v => v * .7)); } } },
   pilar(m) { cj(m, 0, 0, .07, .20, 3.4, .03, [.44, .20, .09, .4]); cj(m, 0, 0, -.07, .20, 3.4, .03, [.44, .20, .09, .4]); cj(m, 0, 0, 0, .03, 3.4, .14, [.38, .17, .08, .4]); cj(m, 0, -1.66, 0, .42, .06, .42, ZINC); },
+  bombona(m) { const c = [.95, .95, .95, .15]; aro(m, -.31, -.27, .13, .15, NEGRO); aro(m, -.27, .10, .165, .165, c, T, 14); aro(m, .10, .19, .165, .07, c, T, 14); aro(m, -.10, -.02, .168, .168, BLANCO, N, 14); aro(m, .19, .24, .035, .035, ZINC); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283, b = (i + 1) / 6 * 6.283, P = q => [Math.cos(q) * .11, .30, Math.sin(q) * .11]; m.tubo(P(a), P(b), .014, .014, 4, c, T); if (i % 2) m.tubo(P(a), [Math.cos(a) * .10, .13, Math.sin(a) * .10], .012, .012, 4, c, T); } },
+  hidrante(m) { const c = [.95, .95, .95, .1]; aro(m, -.41, -.34, .19, .19, c, T, 12); aro(m, -.34, .16, .125, .125, c, T, 12); aro(m, .16, .21, .16, .16, c, T, 12); aro(m, .21, .34, .13, .05, c, T, 12); aro(m, .34, .41, .04, .04, BLANCO, N, 6); tapa(m, .41, .04, BLANCO, N, 6); for (const s of [-1, 1]) { m.tubo([s * .10, .04, 0], [s * .21, .04, 0], .062, .062, 10, c, T); m.tubo([s * .20, .04, 0], [s * .235, .04, 0], .075, .075, 6, BLANCO); } m.tubo([0, .02, .10], [0, .02, .21], .08, .08, 10, c, T); m.tubo([0, .02, .20], [0, .02, .235], .092, .092, 6, BLANCO); },
+  bolardo(m) { aro(m, -.46, .32, .085, .075, [.12, .13, .15], N, 12); aro(m, .32, .42, .095, .08, [.12, .13, .15], N, 12); tapa(m, .42, .08, [.2, .21, .23], N, 12); aro(m, .16, .26, .084, .083, [.95, .95, .95], T, 12); },
+  // Escúter: el morro mira a +z
+  moto(m) {
+    const c = [.95, .95, .95], G = [.05, .05, .06];
+    for (const z of [-.60, .64]) { const n = 12; for (let i = 0; i < n; i++) { const P = (k, r, x) => { const a = k / n * 6.283; return [x, -.29 + Math.cos(a) * r, z + Math.sin(a) * r]; }; m.cara(P(i, .25, .06), P(i + 1, .25, .06), P(i + 1, .25, -.06), P(i, .25, -.06), G); for (const s of [-1, 1]) { const A = P(i, .25, s * .06), B = P(i + 1, .25, s * .06), C = P(i + 1, .13, s * .065), D = P(i, .13, s * .065), O = [s * .065, -.29, z]; m.cara(...(s > 0 ? [B, A, D, C] : [A, B, C, D]), G); m.cara(...(s > 0 ? [C, D, O, O] : [D, C, O, O]), ZINC); } } }
+    cj(m, 0, -.22, .08, .30, .07, .62, c, T); cj(m, 0, -.06, -.46, .34, .36, .72, c, T); cj(m, 0, .16, -.42, .30, .11, .74, [.16, .10, .07]); cj(m, 0, .01, .40, .40, .60, .09, c, T); cj(m, 0, .02, .455, .30, .46, .03, BLANCO); cj(m, 0, -.08, .66, .16, .07, .44, c, T);
+    m.tubo([0, .26, .42], [0, .46, .34], .04, .04, 7, ZINC); m.tubo([-.30, .46, .30], [.30, .46, .30], .022, .022, 6, G); cj(m, 0, .42, .42, .22, .17, .12, c, T); cj(m, 0, .42, .487, .13, .11, .02, [.95, .90, .62]); cj(m, 0, .0, -.835, .18, .07, .02, [.75, .06, .04]); m.tubo([.16, -.28, -.25], [.17, -.24, -.78], .035, .045, 7, ZINC); for (const s of [-1, 1]) { m.tubo([s * .25, .46, .30], [s * .29, .54, .30], .008, .008, 4, G); cj(m, s * .30, .54, .30, .11, .07, .02, G); }
+  },
+  cubo(m) { const c = [.95, .95, .95], q = (y0, a, b, y1, d, e) => { const P = (x, y, z) => [x, y, z], A = [[-a, y0, b], [a, y0, b], [a, y0, -b], [-a, y0, -b]], B = [[-d, y1, e], [d, y1, e], [d, y1, -e], [-d, y1, -e]]; for (let i = 0; i < 4; i++) { const k = (i + 1) % 4; m.cara(A[i], A[k], B[k], B[i], c, { emi: T }); } void P; }; q(-.44, .22, .25, .38, .28, .32); cj(m, 0, .42, 0, .60, .08, .70, c, T); cj(m, 0, .48, -.03, .52, .05, .56, c.map(v => v * .85), T); m.tubo([-.24, .44, -.37], [.24, .44, -.37], .025, .025, 6, NEGRO); for (const s of [-1, 1]) m.tubo([s * .25, -.42, -.24], [s * .31, -.42, -.24], .11, .11, 10, NEGRO); cj(m, 0, .04, .305, .26, .26, .02, BLANCO); cj(m, 0, .04, .318, .13, .13, .012, c, T); },
+  banco(m) { for (let i = 0; i < 3; i++) cj(m, 0, .03, -.20 + i * .16, 1.75, .05, .135, PINO, VX); for (let i = 0; i < 2; i++) cj(m, 0, .20 + i * .15, .25, 1.75, .12, .04, PINO, VX); for (const s of [-1, 1]) { cj(m, s * .68, -.20, -.18, .06, .42, .06, [.10, .11, .12]); cj(m, s * .68, 0, .215, .06, .82, .05, [.10, .11, .12]); cj(m, s * .68, -.01, .02, .06, .05, .44, [.10, .11, .12]); } },
+  cartel(m) { for (const s of [-1, 1]) { const P = (x, y, o) => [x, y, s * ((.52 - y) * .235 + .012 + o)], F = (x0, y0, x1, y1, o, c, e = N) => { const a = [P(x0, y0, o), P(x1, y0, o), P(x1, y1, o), P(x0, y1, o)]; if (s < 0) a.reverse(); m.cara(...a, c, { emi: e }); m.cara(...a.reverse(), c.map(v => v * .5), { emi: e }); }; F(-.33, -.52, .33, .52, 0, PINO, VY); F(-.27, -.36, .27, .46, .008, [.06, .09, .08]); F(-.20, .24, .20, .38, .014, [.95, .95, .95], T); for (let i = 0; i < 3; i++) F(-.18, .12 - i * .13, .06 + (i * 7 % 3) * .06, .155 - i * .13, .014, BLANCO); F(.09, -.30, .21, -.17, .014, AMBAR); } },
+  sandia(m) { const a = 6, b = 10; for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) { const P = (u, v) => { const f = u / a * Math.PI, g = v / b * Math.PI * 2; return [Math.sin(f) * Math.cos(g) * .165, Math.cos(f) * .155, Math.sin(f) * Math.sin(g) * .165]; }; m.cara(P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j), j % 2 ? [.045, .17, .045] : [.20, .42, .09]); } },
+  luna(m) { cj(m, 0, 0, 0, 1.37, 1.67, .022, [.42, .66, .70]); for (const s of [-1, 1]) { cj(m, s * .705, 0, 0, .05, 1.75, .05, ZINC); cj(m, 0, s * .855, 0, 1.45, .05, .05, ZINC); for (const o of [-.32, .20]) { const P = (x, y) => [x, y, s * .013], a = [P(o, -.80), P(o + .16, -.80), P(o + .52, .80), P(o + .36, .80)]; if (s < 0) a.reverse(); m.cara(...a, [.74, .90, .92]); } } },
+  montante(m) { aro(m, -1.2, 1.2, .042, .042, [.15, .17, .19], N, 8); },
+  techo(m) { cj(m, 0, 0, 0, 3.3, .14, 1.5, [.95, .95, .95, .1], T); cj(m, 0, .08, 0, 3.1, .03, 1.3, [.6, .62, .62]); for (const s of [-1, 1]) cj(m, 0, 0, s * .755, 3.0, .07, .01, BLANCO); },
+  tejadillo(m) { const c = [.95, .95, .95]; cj(m, 0, 0, 0, 2.3, .16, 2.1, c, T); cj(m, 0, .14, 0, 1.9, .14, 1.7, c.map(v => v * .85), T); for (let i = 0; i < 8; i++) for (const s of [-1, 1]) cj(m, -1.0 + i * .286, -.12, s * 1.04, .27, .14, .025, i % 2 ? BLANCO : c, i % 2 ? N : T); for (const s of [-1, 1]) cj(m, 0, .30, s * .02, 1.2, .26, .03, [.95, .90, .72]); },
+  panel(m) { cj(m, 0, 0, 0, 1.9, 1.0, .04, [.9, .9, .9], T); const r = azar(21); for (let i = 0; i < 7; i++) for (let j = 0; j < 2; j++) { const k = [[.76, .30, .16], [.16, .42, .50], [.84, .62, .16], BLANCO, [.34, .22, .46]][Math.floor(r() * 5)]; cj(m, -.78 + i * .26, -.22 + j * .44, .026, .20, .32, .012, k); cj(m, -.78 + i * .26, -.12 + j * .44, .034, .14, .05, .006, [.08, .08, .10]); } },
+  valla(m) { const F = s => { const a = [[-2.7, -1.25, s * .075], [2.7, -1.25, s * .075], [2.7, 1.25, s * .075], [-2.7, 1.25, s * .075]]; m.cara(...(s > 0 ? a : [a[1], a[0], a[3], a[2]]), [1, 1, 1], { uv: [0, 0, 1, 1] }); }; F(1); F(-1); for (const s of [-1, 1]) { m.caja(0, s * 1.27 - .05, 0, 5.5, .10, .20, 0, [.16, .10, .07], { base: true, uvs: () => [.002, .002, .003, .003] }); m.caja(s * 2.72, -1.27, 0, .10, 2.54, .20, 0, [.16, .10, .07], { base: true, uvs: () => [.002, .002, .003, .003] }); } },
+  rejilla(m) { for (let i = 0; i < 5; i++) cj(m, 0, 0, -.36 + i * .18, 1.5, .05, .04, ZINC); for (const x of [-.72, 0, .72]) cj(m, x, -.01, 0, .05, .04, .8, ZINC); },
+  // Restos
+  astilla(m) { const P = [[-.26, 0, -.045], [.20, 0, -.05], [.27, 0, .012], [-.12, 0, .05]], a = P.map(q => [q[0], .022, q[2]]), b = P.map(q => [q[0], -.022, q[2]]), c = [.95, .95, .95]; m.cara(a[3], a[2], a[1], a[0], c, { emi: T }); m.cara(...b, c.map(v => v * .7), { emi: T }); for (let i = 0; i < 4; i++) { const k = (i + 1) % 4; m.cara(b[k], b[i], a[i], a[k], c.map(v => v * .8), { emi: T }); } },
+  casco(m) { const P = [[-.12, -.06, -.08], [.11, -.06, -.06], [.08, -.06, .09], [-.09, -.06, .07]], a = P.map(([x, , z], i) => [x * .7, .03 + (i % 2) * .05, z * .7]), c = [.95, .95, .95]; m.cara(a[3], a[2], a[1], a[0], c, { emi: T }); m.cara(...P, c.map(v => v * .6), { emi: T }); for (let i = 0; i < 4; i++) { const k = (i + 1) % 4; m.cara(P[k], P[i], a[i], a[k], c.map(v => v * (.7 + i * .08)), { emi: T }); } },
+  vidrio(m) { const a = [[-.10, 0, -.06], [.11, 0, -.02], [-.02, 0, .10]], c = [.70, .92, .95]; m.cara(a[2], a[1], a[0], a[0], c); m.cara(a[0], a[1], a[2], a[2], c.map(v => v * .8)); },
+  chapa(m) { const c = [.95, .95, .95, .3], a = [[-.26, 0, -.13], [.24, .02, -.15], [.26, 0, .12], [-.20, -.02, .15]], u = [0, .06, 0]; for (let i = 0; i < 4; i++) { const A = a[i], B = a[(i + 1) % 4]; m.cara(B, A, u, u, c, { emi: T }); m.cara(A, B, u, u, c.map(v => v * .6), { emi: T }); } },
+  pulpa(m) { cj(m, 0, .01, 0, .15, .08, .11, [.80, .10, .10]); cj(m, 0, -.045, 0, .17, .03, .13, [.12, .34, .08]); cj(m, 0, -.026, 0, .16, .015, .12, [.86, .90, .66]); cj(m, .03, .052, .01, .02, .006, .03, [.03, .02, .02]); cj(m, -.04, .052, -.02, .02, .006, .03, [.03, .02, .02]); },
+  papel(m) { const a = [[-.13, 0, -.09], [.13, .02, -.09], [.13, 0, .09], [-.13, .02, .09]], c = [.95, .95, .95]; m.cara(a[3], a[2], a[1], a[0], c, { emi: T }); m.cara(...a, c.map(v => v * .8), { emi: T }); }, hoja(m) { const a = [[-.17, 0, 0], [0, .03, -.09], [.17, 0, 0], [0, .03, .09]], c = [.95, .95, .95]; m.cara(a[3], a[2], a[1], a[0], c, { emi: T }); m.cara(...a, c.map(v => v * .7), { emi: T }); },
+  tapacubos(m) { const c = [.72, .74, .76, .4]; aro(m, -.03, .03, .21, .20, c, N, 14); tapa(m, .03, .20, c, N, 14); tapa(m, -.03, .21, [.4, .41, .42], N, 14, false); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; cj(m, Math.cos(a) * .12, .032, Math.sin(a) * .12, .055, .006, .055, NEGRO); } },
   lona(m) { const a = [[-2.1, -.75, 0], [2.1, -.75, 0], [2.1, .75, 0], [-2.1, .75, 0]]; m.cara(...a, [1, 1, 1], { uv: [0, 0, 1, 1] }); m.cara(a[1], a[0], a[3], a[2], [1, 1, 1], { uv: [0, 0, 1, 1] }); },
 };
-const APARTE = new Set(['farola', 'coche']); // los dibujan postes.js y aparcados.js
+const APARTE = new Set(['farola', 'coche', 'arbol']); // los dibujan postes.js, aparcados.js y vegetacion.js
 const TINTES = {
   papelera: ['#2f6f5e', '#33475c', '#7a3b22'], buzon: ['#d0a02c', '#a5451f', '#2c6a78'], macetero: ['#b0573a', '#8d8a80', '#4a6a72'], senal: ['#c8402a', '#2a6ab0', '#d49a1e'],
+  bombona: ['#e8741c'], hidrante: ['#d23a26', '#d23a26', '#e0a81e'], bolardo: ['#e0a81e', '#d9d4c6'], moto: ['#e2574a', '#3aa0a0', '#f0c23a', '#e9e2cf', '#7a5bb0'], cubo: ['#2f7f4f', '#2f6fa8', '#e0a81e'], cartel: ['#e8741c', '#3aa0a0', '#e0567a'], techo: ['#1f7f86', '#c8502f', '#3c4a78'], tejadillo: ['#c8402a', '#2c7a5c', '#2f5f98'], panel: ['#7a4a2c', '#2c5a60', '#8a3a3a'], valla: ['#000000', '#808080', '#ffffff'],
+  astilla: ['#c98d4e', '#75604a'], casco: ['#b0573a', '#8d8a80', '#4a6a72', '#e6dcc6'], chapa: ['#2a2c30', '#aab0b4', '#e8741c'], papel: ['#f4efe0', '#dcd2b8', '#7fc4c8'], hoja: ['#4d8f34', '#2f6b2c', '#d8b04a', '#d8485c'],
   bidon: ['#2c6a78', '#a5451f', '#c98f1c', '#4c5c45', '#7c3b2a'], deposito: ['#c9bfa6'], caja: ['#a5451f', '#1f5560', '#c98f1c'], cesta: ['#2c6a78', '#c8c3b4', '#a5451f'], fruta: ['#e08a16', '#5f8a26', '#c23a1c', '#e2bd2a'], toldo: ['#a5451f', '#1f6a66', '#c98f1c', '#3c5a80'], sombrilla: ['#a5451f', '#1f6a66', '#d0a02c'],
   silla: ['#c8c3b4', '#1f6a66', '#a5451f'], contenedor: ['#1f5560', '#a5451f', '#b98a1e', '#5a6058'], tronco: ['#ffffff', '#d8cfc4', '#bdb0a2'], piedra: ['#ffffff', '#cdbfb8'],
 };
@@ -58,34 +90,46 @@ function telaLona() {
   return textura(c);
 }
 
+// Anuncios de las vallas, todos de la isla: tres, uno encima de otro
+function telaVallas() {
+  const W = 1024, H = 474, [c, g] = lienzo(W, H * 3), T2 = (t, x, y, px, col, borde) => { g.font = `900 ${px}px system-ui, sans-serif`; g.lineJoin = 'round'; g.lineWidth = px * .14; g.strokeStyle = borde; g.strokeText(t, x, y, 900); g.fillStyle = col; g.fillText(t, x, y, 900); }; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const rayos = (y, a, b, ox) => { g.save(); g.beginPath(); g.rect(0, y, W, H); g.clip(); g.fillStyle = a; g.fillRect(0, y, W, H); g.fillStyle = b; for (let i = 0; i < 18; i += 2) { const p = q => [ox + Math.cos(q / 18 * 6.283) * 1400, y + H * .6 + Math.sin(q / 18 * 6.283) * 1400]; g.beginPath(); g.moveTo(ox, y + H * .6); g.lineTo(...p(i)); g.lineTo(...p(i + 1)); g.fill(); } };
+  rayos(0, '#d8402a', '#e8662c', 780); g.fillStyle = '#1a1220'; g.beginPath(); g.roundRect(700, 90, 170, 330, 34); g.fill(); g.fillStyle = '#f0b428'; g.beginPath(); g.roundRect(712, 180, 146, 228, 26); g.fill(); g.fillStyle = '#c8281c'; g.fillRect(712, 232, 146, 110); g.fillStyle = '#f4ead2'; g.fillRect(744, 60, 82, 60); T2('MOJO', 350, 170, 190, '#fff4d8', '#1a1220'); T2('que pica', 350, 330, 110, '#ffd23c', '#1a1220'); g.restore();
+  rayos(H, '#1f8f98', '#2fa8ac', 240); g.fillStyle = '#1a1220'; g.beginPath(); g.arc(230, H + 250, 160, 0, 7); g.fill(); g.fillStyle = '#2c2f38'; g.beginPath(); g.arc(230, H + 250, 146, 0, 7); g.fill(); g.fillStyle = '#e8e2d2'; g.beginPath(); g.arc(230, H + 250, 84, 0, 7); g.fill(); g.fillStyle = '#1a1220'; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; g.beginPath(); g.arc(230 + Math.cos(a) * 50, H + 250 + Math.sin(a) * 50, 19, 0, 7); g.fill(); } T2('GOMAS', 680, H + 170, 170, '#fff4d8', '#1a1220'); T2('Guirre', 680, H + 330, 130, '#ffd23c', '#1a1220'); g.restore();
+  rayos(H * 2, '#3a2a68', '#4d3a86', 512); g.fillStyle = '#f0b428'; g.beginPath(); g.arc(512, H * 2 + 300, 150, Math.PI, 0); g.fill(); g.fillStyle = '#1a1220'; g.beginPath(); g.moveTo(180, H * 3); g.lineTo(470, H * 2 + 210); g.lineTo(560, H * 2 + 210); g.lineTo(860, H * 3); g.fill(); T2('RADIO CALIMA', 512, H * 2 + 100, 128, '#fff4d8', '#1a1220'); T2('toda la noche', 512, H * 2 + 390, 92, '#5fd6d0', '#1a1220'); g.restore();
+  g.fillStyle = '#2a1c14'; for (const k of [1, 2, 3]) g.fillRect(0, H * k - 4, 8, 4); return textura(c);
+}
+
 export function crearDestrozosMalla(t, D, luces) {
   const VERT = { vPars: 'attribute vec3 aMarca; attribute float aMetal; attribute float aLu; attribute vec3 aTinte; varying vec3 vMarca; varying float vMetal; varying float vLu; varying vec3 vTin; varying vec3 vLoc;', vFin: 'vMarca = aMarca; vMetal = aMetal; vLu = aLu; vTin = aTinte; vLoc = position;' };
   const comun = { fPars: 'varying vec3 vMarca; varying float vMetal; varying float vLu; varying vec3 vTin; varying vec3 vLoc; uniform sampler2D uRuido;', emision: 'if (vLu > .001) { vec3 nl = transpose(mat3(viewMatrix)) * normal; totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.68,.38) * min(vLu, 1.2) * (.16 + .34 * max(nl.y, 0.) + .12 * abs(nl.x)); } gSol *= 1. - uTunel;' };
   const mat = material({ vertexColors: true }, { sol: false, clave: 'destrozos', parches: { ...VERT, ...comun,
     albedo: `diffuseColor.rgb *= mix(vec3(1.), vTin, step(.5, vMarca.x)); if (vMarca.y > .5) { vec3 l = vMarca.z < .25 ? vLoc : vMarca.z < .75 ? vLoc.yzx : vLoc.zxy; diffuseColor.rgb *= .86 + .26 * smoothstep(.48, .52, texture2D(uRuido, vec2(l.x * .11 + vTin.x, (l.y + l.z) * 1.7)).g); }` } });
   const matLona = material({ map: telaLona() }, { sol: false, clave: 'lona', parches: { ...VERT, ...comun, emision: comun.emision + ' totalEmissiveRadiance += diffuseColor.rgb * uFarolas * .10;' } });
-  const lotes = {}, mallas = [], M = new Matrix4(), P = new Vector3(), Q = new Quaternion(), UNO = new Vector3(1, 1, 1), col = new Color();
-  const porTipo = {}; for (const p of D.piezas) if (!APARTE.has(p.tipo)) (porTipo[p.tipo] ||= []).push(p); // las farolas las dibuja la ciudad
+  const matValla = material({ map: telaVallas() }, { sol: false, clave: 'vallas', parches: { ...VERT, vFin: VERT.vFin + ' vMapUv.y = (vMapUv.y + (aTinte.r < .1 ? 2. : aTinte.r < .6 ? 1. : 0.)) / 3.;', ...comun, emision: comun.emision + ' totalEmissiveRadiance += diffuseColor.rgb * uFarolas * .16;' } });
+  const restos = crearRestos(D.piezas.length), lotes = {}, mallas = [], M = new Matrix4(), P = new Vector3(), Q = new Quaternion(), UNO = new Vector3(1, 1, 1), col = new Color();
+  const porTipo = {}; for (const p of [...D.piezas, ...restos]) if (!APARTE.has(p.tipo)) (porTipo[p.tipo] ||= []).push(p); // las farolas las dibuja la ciudad
   for (const [tipo, l] of Object.entries(porTipo)) {
     const m = new Malla(), g = new BufferGeometry(); FORMA[tipo](m); const A = (n, v, k) => g.setAttribute(n, new Float32BufferAttribute(v, k)); A('position', m.p, 3); A('normal', m.n, 3); A('uv', m.uv, 2); A('color', m.c, 3); A('aMarca', m.e, 3); A('aMetal', m.m, 1); g.setIndex(m.k);
     const tope = Math.min(l.length, 200), lu = new InstancedBufferAttribute(new Float32Array(tope), 1).setUsage(DynamicDrawUsage), ti = new InstancedBufferAttribute(new Float32Array(tope * 3), 3).setUsage(DynamicDrawUsage); g.setAttribute('aLu', lu); g.setAttribute('aTinte', ti);
-    const I = new InstancedMesh(g, tipo === 'lona' ? matLona : mat, tope); I.instanceMatrix.setUsage(DynamicDrawUsage); I.count = 0; I.frustumCulled = false; I.castShadow = tipo !== 'fruta'; I.receiveShadow = true; I.matrixAutoUpdate = false; mallas.push(I); lotes[tipo] = { I, lu, ti, tope, n: 0 };
+    const I = new InstancedMesh(g, tipo === 'lona' ? matLona : tipo === 'valla' ? matValla : mat, tope); I.instanceMatrix.setUsage(DynamicDrawUsage); I.count = 0; I.frustumCulled = false; I.castShadow = tipo !== 'fruta' && !RESTOS[tipo]; I.receiveShadow = true; I.matrixAutoUpdate = false; mallas.push(I); lotes[tipo] = { I, lu, ti, tope, n: 0 };
   }
   // Cada pieza guarda su color; la luz de las farolas se recalcula si se mueve. `piezas` puede cambiar de partida sin rehacer las mallas
-  const datos = D.piezas.map(p => { const T = TINTES[p.tipo]; col.set(T ? T[Math.floor(p.tinte * .999 * T.length)] : '#ffffff'); return { c: [col.r, col.g, col.b], x: NaN, lu: 0 }; });
+  const tonos = {}; for (const k in TINTES) tonos[k] = TINTES[k].map(v => { col.set(v); return [col.r, col.g, col.b]; });
+  const datos = [...D.piezas, ...restos].map(p => { const T = TINTES[p.tipo]; col.set(T ? T[Math.floor(p.tinte * .999 * T.length)] : '#ffffff'); return { c: [col.r, col.g, col.b], x: NaN, lu: 0 }; });
   const iluminar = (p, d) => { d.x = p.x + p.z; d.lu = luces ? luces.hornear([p.x, p.y + .3, p.z], [0, 1, 0])[0] / 255 * 8 : 0; };
   const dir = new Vector3();
   return {
     mallas,
     actualizar(E, camara, radio) {
       for (const k in lotes) lotes[k].n = 0; camara.getWorldDirection(dir); const cx = camara.position.x, cz = camara.position.z, R2 = radio * radio;
-      for (const p of E.piezas) {
-        const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz; if (d2 > R2 || APARTE.has(p.tipo) || p.estado === 2 || dx * dir.x + dz * dir.z < -14 || (d2 > 3600 && p.tipo === 'fruta')) continue;
+      for (const lista of [E.piezas, E.restos]) for (const p of lista) {
+        if (p.estado === 2) continue; const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz; if (d2 > R2 || APARTE.has(p.tipo) || dx * dir.x + dz * dir.z < -14 || (d2 > 2500 && (p.resto || p.tipo === 'fruta'))) continue;
         const L = lotes[p.tipo]; if (L.n >= L.tope) continue; const d = datos[p.k], i = L.n++; if (d.x !== p.x + p.z && (p.estado !== SUELTA || Number.isNaN(d.x) || i % 3 === 0)) iluminar(p, d);
-        M.compose(P.set(p.x, p.y, p.z), Q.set(p.q[0], p.q[1], p.q[2], p.q[3]), UNO.set(1, p.largo || 1, 1)); M.toArray(L.I.instanceMatrix.array, i * 16); L.lu.array[i] = d.lu; L.ti.array.set(d.c, i * 3);
+        M.compose(P.set(p.x, p.y, p.z), Q.set(p.q[0], p.q[1], p.q[2], p.q[3]), p.resto ? UNO.set(1.3, 1.3, 1.3) : UNO.set(1, p.largo || 1, 1)); /* los restos, algo más grandes y claros: de lejos el contorno se los comería */ M.toArray(L.I.instanceMatrix.array, i * 16); L.lu.array[i] = p.resto ? Math.max(d.lu, 1.1) : d.lu; L.ti.array.set(p.resto && tonos[p.tipo]?.[p.tono] || d.c, i * 3);
       }
       for (const k in lotes) { const L = lotes[k]; L.I.count = L.n; L.I.visible = L.n > 0; if (L.n) L.I.instanceMatrix.needsUpdate = L.lu.needsUpdate = L.ti.needsUpdate = true; }
     },
   };
 }
-export const TIPOS_CON_FORMA = Object.keys(FORMA), TIPOS = Object.keys(PIEZAS).filter(k => !APARTE.has(k));
+export const TIPOS_CON_FORMA = Object.keys(FORMA), TIPOS = [...Object.keys(PIEZAS), ...Object.keys(RESTOS)].filter(k => !APARTE.has(k));

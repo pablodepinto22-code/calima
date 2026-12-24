@@ -1,5 +1,5 @@
-// Árboles, matas y hierba de cada paisaje. De lejos cada árbol es una lámina fotografiada desde ocho lados; de cerca, una malla.
-import { BufferAttribute, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, ShaderMaterial, Sphere, Vector3, DynamicDrawUsage } from './three.min.js';
+// Árboles, matas y hierba de cada paisaje. De lejos cada árbol es una lámina dibujada desde ocho lados; de cerca, una malla.
+import { BufferAttribute, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, Quaternion, ShaderMaterial, Sphere, Vector3, DynamicDrawUsage } from './three.min.js';
 import { material, SOL, uniformes } from './materiales.js';
 import { azar, ruido } from './ruido.js';
 import { punto, zonaEn } from './carretera.js';
@@ -95,10 +95,22 @@ export function crearVegetacion(t, suelo, sol, arboles, { copias = 36, luces = n
   const cercanos = E.map((e, sp) => { const lu = new InstancedBufferAttribute(new Float32Array(copias), 1), g = mallaArbol(e, sp); g.setAttribute('aLu', lu); const b = new InstancedMesh(g, matD, copias); b.frustumCulled = false; b.receiveShadow = true; b.instanceMatrix.setUsage(DynamicDrawUsage); b.count = 0; mallas.push(b); return { b, lu }; });
   const rej = new Map(); for (const a of arboles) { const k = Math.floor(a.x / 24) * 4096 + Math.floor(a.z / 24); if (rej.has(k)) rej.get(k).push(a); else rej.set(k, [a]); }
   const M4 = new Matrix4(), ult = new Vector3(1e9, 0, 0);
+  // --- Los que se lleva un coche: desaparecen de su sitio y se dibujan caídos, siguiendo a su pieza ---
+  const CAIDOS = 14, sitio = new Map(), quita = new Set(), Q1 = new Quaternion(), Q2 = new Quaternion(), V1 = new Vector3(), V2 = new Vector3(), EJE = new Vector3(0, 1, 0), clave = (x, z) => Math.round(x * 10) + ',' + Math.round(z * 10); let caidos = null, previos = null, cuantos = 0;
+  if (sectoresN !== NS) { sectores.filter(l => l.length).forEach((l, k) => l.forEach((a, i) => { if (a.sp !== 4) sitio.set(clave(a.x, a.z), [laminas[k], i, a]); }));
+    const mat = material({ vertexColors: true }, { sol: false, clave: 'arbolCaido', faros: false, uniforms: uL, parches: { ...cerca, vFin: 'vO2 = aO; vLu = aLu; vQ = 0.;' } });
+    caidos = cercanos.map(({ b }) => { const g = b.geometry.clone(); g.setAttribute('aLu', new InstancedBufferAttribute(new Float32Array(CAIDOS), 1)); const m = new InstancedMesh(g, mat, CAIDOS); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.count = 0; m.visible = false; mallas.push(m); return m; }); }
+  const ver = (q, si) => { const [m, i, a] = q; a.caido = !si; m.geometry.attributes.aP.setW(i, si ? a.s : 0); m.geometry.attributes.aP.needsUpdate = true; ult.x = 1e9; };
+  function tumbar(E, lista) {
+    if (!caidos || !lista) return; if (lista !== previos || lista.length < cuantos) { for (const q of quita) ver(q, true); quita.clear(); previos = lista; cuantos = 0; }
+    for (; cuantos < lista.length; cuantos++) { const q = sitio.get(clave(lista[cuantos].x, lista[cuantos].z)); if (q) { quita.add(q); ver(q, false); } }
+    for (const m of caidos) m.count = 0; if (lista.length) for (const p of E.restos) if (p.tipo === 'arbol' && p.estado !== 2) { const q = sitio.get(clave(p.caja.x, p.caja.z)); if (!q) continue; const a = q[2], m = caidos[a.sp], i = m.count++; Q1.set(p.q[0], p.q[1], p.q[2], p.q[3]); V1.set(0, -p.T.hy, 0).applyQuaternion(Q1); M4.compose(V1.set(p.x + V1.x, p.y + V1.y, p.z + V1.z), Q1.multiply(Q2.setFromAxisAngle(EJE, a.rot)), V2.set(a.s, a.s, a.s)); m.setMatrixAt(i, M4); m.geometry.attributes.aLu.array[i] = a.lu; m.geometry.attributes.aLu.needsUpdate = m.instanceMatrix.needsUpdate = true; }
+    for (const m of caidos) m.visible = m.count > 0;
+  }
   function actualizar(cam, radio) {
     if (ult.distanceToSquared(cam.position) < 9) return; ult.copy(cam.position);
     const R1 = radio + 8, n = Math.ceil(R1 / 24), a = Math.floor(cam.position.x / 24), b = Math.floor(cam.position.z / 24), sel = E.map(() => []);
-    if (radio > 0) for (let i = a - n; i <= a + n; i++) for (let j = b - n; j <= b + n; j++) for (const q of rej.get(i * 4096 + j) || []) { const d = (q.x - cam.position.x) ** 2 + (q.y - cam.position.y) ** 2 + (q.z - cam.position.z) ** 2; if (d < R1 * R1) sel[q.sp].push([d, q]); }
+    if (radio > 0) for (let i = a - n; i <= a + n; i++) for (let j = b - n; j <= b + n; j++) for (const q of rej.get(i * 4096 + j) || []) { const d = (q.x - cam.position.x) ** 2 + (q.y - cam.position.y) ** 2 + (q.z - cam.position.z) ** 2; if (d < R1 * R1 && !q.caido) sel[q.sp].push([d, q]); }
     // Si hay más árboles que copias, se acorta la distancia: la lámina solo se retira donde hay malla
     let tope = radio; for (const l of sel) { l.sort((x, y) => x[0] - y[0]); if (l.length > copias) tope = Math.min(tope, Math.sqrt(l[copias][0]) - 8); } uL.uCerca.value = tope;
     cercanos.forEach((c, sp) => { const l = sel[sp].slice(0, copias); l.forEach(([, q], i) => { M4.makeRotationY(q.rot); M4.scale({ x: q.s, y: q.s, z: q.s }); M4.setPosition(q.x, q.y, q.z); c.b.setMatrixAt(i, M4); c.lu.array[i] = q.lu; }); c.b.count = l.length; c.b.visible = l.length > 0; c.b.instanceMatrix.needsUpdate = c.lu.needsUpdate = true; });
@@ -130,7 +142,7 @@ export function crearVegetacion(t, suelo, sol, arboles, { copias = 36, luces = n
   const cp = new Float32Array([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0, 0, 0, -.5, 0, 0, .5, 0, 1, .5, 0, 1, -.5]), cu = new Float32Array([0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1]), cn = new Float32Array(24).map((_, i) => i % 3 === 1 ? 1 : 0), hierba = [];
   for (const l of trozos) if (l.length) { l.sort((a, b) => a.o - b.o); const g = lamina(8, cp, cn, [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7], l, a => [a.c, a.rot, a.tin, a.lu]); g.setAttribute('uv', new BufferAttribute(cu, 2)); const m = new Mesh(g, matM); m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.total = l.length; hierba.push(m); mallas.push(m); }
   return {
-    mallas, actualizar, laminas: matL,
+    mallas, actualizar, tumbar, laminas: matL,
     calidad({ hierba: f, lejos }) { uM.uLejosM.value = lejos; for (const m of hierba) { m.geometry.instanceCount = Math.round(m.userData.total * f); m.visible = f > 0; } },
     visibles(cam) { if (alcance) for (const m of laminas) { const b = m.geometry.boundingSphere; m.visible = Math.hypot(b.center.x - cam.position.x, b.center.z - cam.position.z) - b.radius < alcance; } for (const m of hierba) if (m.geometry.instanceCount) { const b = m.geometry.boundingSphere; m.visible = b.center.distanceTo(cam.position) < b.radius + uM.uLejosM.value; } },
   };

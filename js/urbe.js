@@ -197,7 +197,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     actualizar(camara, E, Q2) {
       const { x, z } = camara.position; if ((x - ult[0]) ** 2 + (z - ult[1]) ** 2 > 100) { ult = [x, z]; for (const p of partes) if (p.silueta) p.m.visible = Math.hypot(p.x - x, p.z - z) + p.r > LEJOS.edi - 60; else p.m.visible = Math.hypot(p.x - x, p.z - z) - p.r < p.lejos * (p.capa === 'edi' ? 1 : Q2.lejos); campoA.ver(x, z, Q2.lejos); }
       postes.actualizar(E);
-      veg.actualizar(camara, Q2.cerca); veg.visibles(camara);
+      veg.tumbar(E, plano.arrancados); veg.actualizar(camara, Q2.cerca); veg.visibles(camara);
     },
   };
 }

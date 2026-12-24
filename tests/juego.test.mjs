@@ -205,7 +205,7 @@ test('se entra y se sale de todos los atajos sin saltos de posición, y también
 
 test('los objetos nacen quietos, fuera de la trazada y siempre iguales', () => {
   for (const [id, c, l] of trazados) {
-    const D = crearDestrozos(c, l), E = crearDestrozos(c, l); assert.ok(D.piezas.length > 250 && D.piezas.length < 900, `${id}: ${D.piezas.length}`); assert.equal(D.activas.size, 0); assert.ok(D.grandes.length >= 2, id);
+    const D = crearDestrozos(c, l), E = crearDestrozos(c, l); assert.ok(D.piezas.length > 250 && D.piezas.length < 1300, `${id}: ${D.piezas.length}`); assert.equal(D.activas.size, 0); assert.ok(D.grandes.length >= 2, id);
     D.piezas.forEach((p, i) => { assert.ok(PIEZAS[p.tipo]); assert.deepEqual([p.x, p.y, p.z], [E.piezas[i].x, E.piezas[i].y, E.piezas[i].z]); });
   }
 });

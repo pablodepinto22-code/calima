@@ -176,7 +176,7 @@ function pausar() { estado = 'pausa'; entrada.activa = false; abrir('Pausa', [],
 function seguir() { cerrar(); estado = 'juego'; entrada.activa = true; escena.pos.olvidar(); ritmo.olvidar(); }
 const nodo = (et, txt, clase) => { const n = document.createElement(et); if (txt !== undefined) n.textContent = txt; if (clase) n.className = clase; return n; };
 let ultimoRoce = 0;
-const roto = () => { const { cuenta: n, caidas: d } = carrera.destrozos; return `Destrozos: ${n}${d ? `, y ${d === 1 ? 'una estructura' : d + ' estructuras'} al suelo` : ''}.`; };
+const roto = () => { const { cuenta: n, caidas: d, racha: { mejor: m } } = carrera.destrozos; return `Destrozos: ${n}${d ? `, y ${d === 1 ? 'una estructura' : d + ' estructuras'} al suelo` : ''}.${m >= 4 ? ` Mejor racha: ${m} seguidos.` : ''}`; };
 let resuelta = null; // lo que ha movido esta prueba en la conquista: se cuenta una sola vez
 function resolverPrueba() {
   const c = carrera.jugador, M = carrera.modo; if (!P || resuelta) return;
@@ -226,7 +226,11 @@ function atender(x) {
   if (x.tipo === 'choque') { const yo = carrera.jugador, mio = x.a === yo || x.b === yo, o = x.a === yo ? x.b : x.a, dx = o.x - yo.x, dz = o.z - yo.z, d = Math.hypot(dx, dz), lado = (-dx * Math.cos(yo.rumbo) + dz * Math.sin(yo.rumbo)) / (d + 1); if (mio) { sonido.golpe(x.fuerza / 13, { lado }); vibrar(30); } else if (d < 60) sonido.golpe(x.fuerza / 16, { lado, lejos: d }); }
   if (x.tipo === 'aterriza' && x.coche.esJugador) { sonido.aterrizar(x.fuerza / 11); vibrar(Math.min(60, x.fuerza * 7)); }
   if (x.tipo === 'rompe' && x.coche.esJugador) { sonido.romper(x.clase, Math.min(1, .25 + x.fuerza / 55)); vibrar(Math.min(60, 10 + x.piezas * 4)); }
-  if (x.tipo === 'empuja') { const c = carrera.jugador, d = x.coche === c ? 0 : Math.hypot(x.x - c.x, x.z - c.z); if (d < 70) { sonido.golpe(x.fuerza / 14, { lejos: d }); for (const k of [0, 1, 2, 3]) setTimeout(() => sonido.pitido(k % 2 ? 620 : 780, .16, .10 / (1 + d * .06)), 420 + k * 260); } if (!d) vibrar(45); }
+  if (x.tipo === 'empuja') { const c = carrera.jugador, d = x.coche === c ? 0 : Math.hypot(x.x - c.x, x.z - c.z); if (d < 70) { if (x.arbol) { sonido.romper('madera', 1); sonido.golpe(x.fuerza / 20, { lejos: d }); } else sonido.golpe(x.fuerza / 14, { lejos: d }); if (!x.arbol) for (const k of [0, 1, 2, 3]) setTimeout(() => sonido.pitido(k % 2 ? 620 : 780, .16, .10 / (1 + d * .06)), 420 + k * 260); } if (!d) vibrar(45); }
+  if (x.tipo === 'explota') { const c = carrera.jugador, dx = x.x - c.x, dz = x.z - c.z, d = Math.hypot(dx, dz); if (d < 220) { const v = 1 / (1 + d * .025), lado = (-dx * Math.cos(c.rumbo) + dz * Math.sin(c.rumbo)) / (d + 4) * .6; sonido.derrumbe(v); sonido.suena('petardo', 1.3 * v, { r: .42, lado }); sonido.suena('choque', .9 * v, { r: .7, lado, tarda: .02 }); if (d < 30) vibrar([90, 30, 60]); } }
+  if (x.tipo === 'pared' && x.coche.esJugador) sonido.romper(x.casa ? 'cristal' : 'piedra', Math.min(1, x.fuerza / 26));
+  if (x.tipo === 'chorro') { const c = carrera.jugador, d = Math.hypot(x.x - c.x, x.z - c.z); if (d < 70) sonido.suena('chapuzon', .55 / (1 + d * .05), { r: 1.25 }); }
+  if (x.tipo === 'racha') { marcador.avisar(`Destrozo x${x.n}`, 'bien', 1300); sonido.pitido(560 + Math.min(12, x.n) * 40, .16, .18); }
   if (x.tipo === 'roza' && carrera.tiempo - ultimoRoce > .12) { ultimoRoce = carrera.tiempo; sonido.romper(x.clase, Math.min(.7, x.fuerza / 40)); }
   if (x.tipo === 'derrumbe') { const c = carrera.jugador, d = Math.hypot(x.x - c.x, x.z - c.z); if (d < 150) sonido.derrumbe(1 / (1 + d * .02)); if (x.coche.esJugador) { marcador.avisar(`${x.nombre} al suelo`, '', 2000); vibrar([60, 40, 120]); } }
   if (x.tipo === 'roto') {

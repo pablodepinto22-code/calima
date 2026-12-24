@@ -57,5 +57,5 @@ test('las farolas caen al chocar, en la ciudad y en los circuitos de la isla', a
 test('un coche aparcado se aparta al embestirlo y vuelve a su sitio en la partida siguiente', async () => {
   const { crearCallejero } = await import('../js/callejero.js'), { crearDestrozos } = await import('../js/destruccion.js'), plano = crearCallejero(), E = crearDestrozos({ plano }, null), p = E.piezas.find(q => q.tipo === 'coche'), b = p.caja, oido = [];
   b.suelto = true; plano.empujados.push({ b, c: { vx: 0, vz: 0, esJugador: true }, nx: -Math.cos(0), nz: 0, v: 14, x: p.x - .9, z: p.z + 1 }); for (let k = 0; k < 480; k++) E.paso([], 1 / 120, x => oido.push(x));
-  assert.deepEqual(oido, ['empuja']); assert.ok(Math.hypot(p.x - p.x0, p.z - p.z0) > 1, 'se mueve'); assert.equal(p.estado, 0, 'acaba quieto'); crearDestrozos({ plano }, null); assert.equal(b.suelto, false);
+  assert.equal(oido[0], 'empuja'); assert.equal(oido.filter(x => x === 'empuja').length, 1); assert.ok(Math.hypot(p.x - p.x0, p.z - p.z0) > 1, 'se mueve'); assert.equal(p.estado, 0, 'acaba quieto'); crearDestrozos({ plano }, null); assert.equal(b.suelto, false);
 });

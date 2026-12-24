@@ -20,7 +20,7 @@ export const LECCIONES = [
     mide: (e, dt, m) => { const c = e.jugador, o = e.amigo, va = o.recorrido - c.recorrido; e.apoyo.activo = Math.max(e.apoyo.activo, 1); m.cerca = va > 3 && va < 34 && Math.abs(o.d - c.d) < 3.2 && c.vel > 20; if (m.cerca) m.t = (m.t || 0) + dt; return (m.t || 0) / 2; } },
   { id: 'atajo', titulo: 'Coge un atajo', txt: 'Busca un arco ámbar entre las casas. En el minimapa salen del mismo color.', dedo: 'Frena un poco antes de entrar.', teclas: 'Frena un poco antes de entrar.', bien: 'En cada carrera hay dos o tres. Los rivales también los conocen.',
     mide: (e, dt, m, x, S) => { const c = e.jugador; if (c.via || S.some(s => s.tipo === 'atajo' && s.coche === c)) return 1; m.falta = proximo(e); return 0; } },
-  { id: 'romper', titulo: 'Rompe cosas', txt: 'Vallas, cajas, señales, farolas. Lo que no sea pared, cede.', dedo: 'Llévate tres por delante.', teclas: 'Llévate tres por delante.', bien: 'Con cabeza, que la chapa se abolla. Si se rompe del todo, pierdes unos segundos.', entra: (e, m) => { m.n = e.destrozos.cuenta; },
+  { id: 'romper', titulo: 'Rompe cosas', txt: 'Motos, farolas, vallas y hasta árboles. Las bombonas naranjas revientan.', dedo: 'Llévate tres por delante.', teclas: 'Llévate tres por delante.', bien: 'Con cabeza, que la chapa se abolla. Si se rompe del todo, pierdes unos segundos.', entra: (e, m) => { m.n = e.destrozos.cuenta; },
     mide: (e, dt, m) => (e.destrozos.cuenta - m.n) / 3 },
 ];
 /** Metros hasta la boca del atajo más cercano por delante */

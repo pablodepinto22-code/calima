@@ -205,13 +205,28 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   }
 
   // Astillas, polvo o agua en el punto del golpe
-  const COLOR = { chapa: [.42, .43, .45], madera: [.52, .40, .27], paja: [.74, .60, .30], piedra: [.24, .20, .18], tela: [.72, .68, .60], goma: [.45, .42, .38], metal: [.50, .48, .45], fruta: [.70, .42, .12] };
+  const COLOR = { chapa: [.42, .43, .45], madera: [.52, .40, .27], paja: [.74, .60, .30], piedra: [.24, .20, .18], tela: [.72, .68, .60], goma: [.45, .42, .38], metal: [.50, .48, .45], fruta: [.70, .42, .12], cristal: [.62, .76, .80] };
   function romper(x) {
     const c = x.coche, D = x.tipo === 'derrumbe', col = D ? [.60, .54, .46] : COLOR[x.clase], a = () => Math.random() - .5, pocos = calidad === 'baja' ? .5 : 1;
     if (c.esJugador) camaraJuego.golpear(D ? .85 : Math.min(.45, .08 + x.fuerza * .004 + x.piezas * .012));
     for (let n = (D ? 13 : 3) * pocos; n > 0; n--) efectos.bolita(x.x + a() * (D ? 5 : 1), x.y + Math.random() * (D ? 3 : .8), x.z + a() * (D ? 5 : 1), c.vx * (D ? .1 : .35) + a() * 4, 1 + Math.random() * 2.4, c.vz * (D ? .1 : .35) + a() * 4, D ? 1.5 : .5, D ? 1 : .5, x.agua && n % 2 ? AGUA : col);
     if (x.agua) for (let n = 22 * pocos; n > 0; n--) efectos.bolita(x.x + a() * 3, x.y + 3 + Math.random() * 2, x.z + a() * 3, a() * 8, a() * 3, a() * 8, .25 + Math.random() * .35, .9, AGUA, { peso: 9 });
     if (x.clase === 'metal' || x.clase === 'chapa' || D) for (let n = (D ? 30 : 8) * pocos; n > 0; n--) efectos.echarChispa(x.x + a(), x.y + Math.random() * (D ? 3 : .6), x.z + a(), c.vx * .6 + a() * 9, 1.5 + Math.random() * 5, c.vz * .6 + a() * 9);
+  }
+
+  const cercaDe = (x, d) => (camara.position.x - x.x) ** 2 + (camara.position.z - x.z) ** 2 < d * d;
+  // Bombona: fogonazo de tebeo, bolas de fuego que duran un suspiro, chispas y un tiznajo en el suelo
+  function reventar(x) {
+    const a = () => Math.random() - .5, pocos = calidad === 'baja' ? .5 : 1; efectos.estallar(x.x, x.y + 1.3, x.z, 8.5); efectos.estallar(x.x + a() * 3, x.y + 2.4 + a(), x.z + a() * 3, 4); efectos.marcar(x.x, x.y - .27, x.z, 0, 1, 0, 5, 1);
+    for (let n = 12 * pocos; n > 0; n--) efectos.bolita(x.x + a() * 1.6, x.y + .5 + Math.random(), x.z + a() * 1.6, a() * 13, 2 + Math.random() * 6, a() * 13, .8 + Math.random() * 1.1, .4 + Math.random() * .35, n % 3 ? [1.0, .42, .08] : [.20, .17, .20]);
+    for (let n = 30 * pocos; n > 0; n--) efectos.echarChispa(x.x, x.y + .6, x.z, a() * 26, 4 + Math.random() * 11, a() * 26);
+    const yo = coches.find(k => k.c.esJugador), d = yo ? Math.hypot(yo.c.x - x.x, yo.c.z - x.z) : 99; if (d < 45) { camaraJuego.golpear(Math.min(1, 1.1 - d / 45)); if (d < 14) pos.u.uGolpe.value = Math.min(1, 1.2 - d / 14); }
+  }
+  // Bocas de riego rotas: un chorro de gotas gordas
+  const CHORRO = [.30, .68, .98]; let gotea = 0, deQuien = null;
+  function regar(E, dt) {
+    if (E !== deQuien) { deQuien = E; efectos.borrar(); } if (!E?.chorros.length || dt <= 0) return; gotea += dt * (calidad === 'baja' ? 18 : 44); const n = Math.min(4, Math.floor(gotea)); gotea -= Math.floor(gotea);
+    for (const q of E.chorros) if (cercaDe(q, 90)) for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, f = Math.min(1, q.t / 2), v = .4 + Math.random() * 1.1; efectos.bolita(q.x, q.y + .3, q.z, Math.cos(a) * v, (9 + Math.random() * 2.5) * f, Math.sin(a) * v, .26 + Math.random() * .34, 1.3, CHORRO, { peso: 11, suelo: q.y }); }
   }
 
   const v3 = new Vector3(), m3 = new Matrix4(), cerca3 = [null, null, null], lejos3 = [0, 0, 0];
@@ -235,7 +250,9 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       if (x.tipo === 'agua') { const a = () => Math.random() - .5; for (let n = calidad === 'baja' ? 14 : 28; n > 0; n--) efectos.bolita(x.x + a() * 4, x.y + .4, x.z + a() * 4, a() * 6, 4 + Math.random() * 6, a() * 6, .3 + Math.random() * .6, 1.1, AGUA, { peso: 10 }); if (x.coche.esJugador) { camaraJuego.saltar(x.coche); pos.olvidar(); } }
       if (x.tipo === 'muro') { const k = coches.find(o => o.c === x.coche); if (k) { chispazo(x.coche, k.pos, Math.sin(k.pos.rumbo), Math.cos(k.pos.rumbo), Math.min(26, 5 + x.fuerza * 2)); if (x.fuerza > 5) efectos.estallar(k.pos.x + Math.cos(k.pos.rumbo) * x.lado * -1, k.pos.y + 1, k.pos.z - Math.sin(k.pos.rumbo) * x.lado * -1, Math.min(3, 1 + x.fuerza * .09)); } if (x.coche.esJugador) { camaraJuego.golpear(Math.min(.9, x.fuerza * .06)); pos.u.uGolpe.value = Math.min(1, x.fuerza * .08); } }
       if ((x.tipo === 'rompe' || x.tipo === 'derrumbe') && (camara.position.x - x.x) ** 2 + (camara.position.z - x.z) ** 2 < 120 ** 2) romper(x);
-      if (x.tipo === 'empuja' && (camara.position.x - x.x) ** 2 + (camara.position.z - x.z) ** 2 < 120 ** 2) romper({ ...x, clase: 'chapa', piezas: 6 });
+      if (x.tipo === 'empuja' && (camara.position.x - x.x) ** 2 + (camara.position.z - x.z) ** 2 < 120 ** 2) romper({ ...x, clase: x.arbol ? 'madera' : 'chapa', piezas: 6 });
+      if (x.tipo === 'pared' && cercaDe(x, 110)) { efectos.marcar(x.x + x.nx * .05, x.y + .15, x.z + x.nz * .05, x.nx, 0, x.nz, Math.min(2.6, 1 + x.fuerza * .05)); romper({ ...x, clase: x.casa ? 'cristal' : 'piedra', piezas: 3, fuerza: x.fuerza * .3 }); }
+      if (x.tipo === 'explota' && cercaDe(x, 190)) reventar(x);
       if (x.tipo === 'choque' && x.fuerza > 4 && (camara.position.x - x.a.x) ** 2 + (camara.position.z - x.a.z) ** 2 < 90 ** 2) efectos.estallar((x.a.x + x.b.x) / 2, Math.max(x.a.y, x.b.y) + 1, (x.a.z + x.b.z) / 2, Math.min(3, 1 + x.fuerza * .1));
       if (x.tipo === 'choque' && (x.a.esJugador || x.b.esJugador)) camaraJuego.golpear(Math.min(.6, x.fuerza * .05));
       if (x.tipo === 'roto') { const c = x.coche, a = () => Math.random() - .5, pocos = calidad === 'baja' ? .5 : 1; if ((camara.position.x - c.x) ** 2 + (camara.position.z - c.z) ** 2 < 150 ** 2) { for (let n = 34 * pocos; n > 0; n--) efectos.echarChispa(c.x + a() * 1.6, c.y + .3 + Math.random() * .8, c.z + a() * 1.6, c.vx * .6 + a() * 12, 2 + Math.random() * 6, c.vz * .6 + a() * 12); for (let n = 8 * pocos; n > 0; n--) efectos.bolita(c.x + a() * 2, c.y + .6, c.z + a() * 2, c.vx * .3 + a() * 6, 1.5 + Math.random() * 2.5, c.vz * .3 + a() * 6, .9, .8, [.16, .15, .17]); } if (c.esJugador) { camaraJuego.golpear(1); pos.u.uGolpe.value = 1; } }
@@ -261,7 +278,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       uniformes.uSombra.value.set(cx, p.y, cz, S * .98);
       const dentro = t.zona[c.i] === 4 ? 1 : 0, tu = uniformes.uTunel, bo = uniformes.uBosque, f = Math.min(1, dt * 4); tu.value += (dentro - tu.value) * f; uniformes.uFaros.value = Math.max(tu.value, A.faros); bo.value += (MONTE[t.zona[c.i]] * (t.ficha.paisaje === 'malpais' ? .15 : 1) - bo.value) * f * .5;
       alumbrarCon(p); uniformes.uCoches.value.forEach((v, i) => { const k = cajas[i]?.raiz; if (k) v.set(k.position.x, k.position.y, k.position.z, k.rotation.y); else v.set(0, -1e4, 0, 0); });
-      trastos.actualizar(carrera.destrozos, camara, Q.trastos); postes?.actualizar(carrera.destrozos); aparcados?.actualizar(camara, Q.trastos * .68, ve, carrera.destrozos); entorno?.actualizar(tiempo); lluvia.actualizar(tiempo, v3.set(c.vx, 0, c.vz).multiplyScalar(presentacion ? 0 : 1), p, (A.polvo || A.lluvia || 0) * (1 - tu.value), A.polvo || 0); if (urbe) { urbe.actualizar(camara, carrera.destrozos, Q); urbe.mover(tiempo); } else { vegetacion.actualizar(camara, Q.cerca); vegetacion.visibles(camara); } efectos.actualizar(dt, [c.vx, c.vy, c.vz]);
+      regar(carrera.destrozos, movimiento ? dt : 0); trastos.actualizar(carrera.destrozos, camara, Q.trastos); postes?.actualizar(carrera.destrozos); aparcados?.actualizar(camara, Q.trastos * .68, ve, carrera.destrozos); entorno?.actualizar(tiempo); lluvia.actualizar(tiempo, v3.set(c.vx, 0, c.vz).multiplyScalar(presentacion ? 0 : 1), p, (A.polvo || A.lluvia || 0) * (1 - tu.value), A.polvo || 0); if (urbe) { urbe.actualizar(camara, carrera.destrozos, Q); urbe.mover(tiempo); } else { vegetacion.actualizar(camara, Q.cerca); vegetacion.visibles(camara); } efectos.actualizar(dt, [c.vx, c.vy, c.vz]);
       guia.actualizar(c, p, t, api.sinGuia ? null : trazada, carrera.alfa || 0, A.noche ? .8 : 1.5, dt);
       const u = pos.u; u.uExp.value += (A.expo * (1 + (A.noche ? .1 : .55) * tu.value) - u.uExp.value) * Math.min(1, dt * 1.6 + (dt ? 0 : 1)); u.uVel.value = Math.min(1, c.vel / 80) * (presentacion ? 0 : 1); u.uRafaga.value += ((presentacion || api.camaraLibre ? 0 : Math.min(1, Math.max(0, (c.vel - 52) / 26) * .7 + (c.usandoNitro ? .55 : 0))) - u.uRafaga.value) * Math.min(1, dt * 5); u.uNitro.value += ((c.usandoNitro && !presentacion ? 1 : 0) - u.uNitro.value) * Math.min(1, dt * 6); u.uGolpe.value = Math.max(0, u.uGolpe.value - dt * 2.5);
       renderer.info.reset(); cajas.length = 0; for (const k of coches) if (k.m.raiz.visible) { cajas.push(k.caja); k.caja.yo = k === yo && !capo; } else k.caja.antes = null;

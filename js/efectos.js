@@ -1,6 +1,6 @@
 // Partículas y marcas: bolitas de humo, gotas, chispas, estallidos, motas de polvo, huellas, llama del turbo y estelas de los pilotos.
 import {
-  AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, SrcAlphaFactor, ZeroFactor,
+  AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, SrcAlphaFactor, Vector3, ZeroFactor,
 } from './three.min.js';
 import { GLSL_CIELO, uniformes } from './materiales.js';
 
@@ -49,6 +49,20 @@ export function crearEfectos(escena, { humo = 150, chispas = 160, motas = 200, h
     me.frustumCulled = false; me.renderOrder = 10; escena.add(me);
   }
   const estallar = (x, y, z, tam) => { Object.assign(E[ei = (ei + 1) % 10], { x, y, z, tam, v: .3 }); };
+
+  // --- Calcomanías: grietas donde se golpea una pared y tiznajo donde revienta una bombona ---
+  const NC = 20, mk = new InstancedMesh(new PlaneGeometry(1, 1), new ShaderMaterial({
+    ...mezclaAlfa, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+    vertexShader: 'attribute vec2 aK; varying vec2 vU, vK; void main(){ vU = uv * 2. - 1.; vK = aK; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec2 vU, vK; float az(float n){ return fract(sin(n * 12.9898 + vK.y * 7.31) * 43758.5453); }
+      void main(){ float r = length(vU), a = atan(vU.y, vU.x) / 6.2831853 + .5;
+        if (vK.x > .5) { float b = .62 + .26 * abs(fract(a * 9.) - .5) * 2. * (.6 + .4 * az(floor(a * 9.))); if (r > b) discard; gl_FragColor = vec4(r < b * .55 ? vec3(.012,.010,.014) : vec3(.035,.028,.030), .88); return; }
+        float n = 9., k = floor(a * n), m = abs(fract(a * n + (az(k + 30.) - .5) * .5 * sin(r * 9. + k)) - .5), largo = .5 + .5 * az(k), raya = m * r * 6.2831853 / n, hueco = .17 + .07 * abs(fract(a * 7.) - .5);
+        float h = r < hueco ? 1. : raya < .030 * (1. - r / largo) && r < largo ? 1. : 0.; float c2 = abs(r - .36 - .05 * az(k + 9.)) < .012 && az(k + 50.) > .45 ? 1. : 0.; if (max(h, c2) < .5) discard;
+        gl_FragColor = vec4(r < hueco * .8 ? vec3(.05,.035,.04) : vec3(.02,.015,.025), 1.); }`,
+  }), NC), kk = new InstancedBufferAttribute(new Float32Array(NC * 2), 2), mC = new Matrix4(), vN = new Vector3(), vX = new Vector3(), vY = new Vector3(); let ki = 0; mk.geometry.setAttribute('aK', kk); mk.count = 0; mk.frustumCulled = false; mk.renderOrder = 2; escena.add(mk);
+  const marcar = (x, y, z, nx, ny, nz, tam, tipo = 0) => { const i = ki++ % NC; vN.set(nx, ny, nz); vX.set(Math.abs(ny) > .8 ? 1 : 0, Math.abs(ny) > .8 ? 0 : 1, 0).cross(vN).normalize(); vY.crossVectors(vN, vX); mC.makeBasis(vX.multiplyScalar(tam), vY.multiplyScalar(tam), vN).setPosition(x, y, z); mk.setMatrixAt(i, mC); kk.setXY(i, tipo, i * 1.37); mk.count = Math.min(NC, ki); mk.instanceMatrix.needsUpdate = kk.needsUpdate = true; };
+  const borrar = () => { ki = 0; mk.count = 0; };
 
   // --- Motas de polvo a contraluz: una caja que se repite alrededor de la cámara ---
   const ga = new InstancedBufferGeometry(); ga.index = pl.index; ga.setAttribute('position', pl.attributes.position);
@@ -112,8 +126,8 @@ export function crearEfectos(escena, { humo = 150, chispas = 160, motas = 200, h
     cp.needsUpdate = ca.needsUpdate = true;
     { E.forEach((p, i) => { if (p.v <= 0) return ep.setW(i, 0); p.v -= dt; const f = 1 - Math.max(0, p.v) / .3; ep.setXYZW(i, p.x, p.y + f * .5, p.z, p.v <= 0 ? 0 : p.tam * (f < .3 ? .5 + f * 2.2 : f > .72 ? (1 - f) * 4 : 1.12)); }); ep.needsUpdate = true; }
   }
-  function limpiar() { for (const p of E) p.v = 0; for (const p of H) p.v = 0; vivas = gh.instanceCount = 0; for (const p of C) p.v = 0; sa.array.fill(0); sa.needsUpdate = true; }
-  return { bolita, echarChispa, estallar, huella, actualizar, limpiar };
+  function limpiar() { borrar(); for (const p of E) p.v = 0; for (const p of H) p.v = 0; vivas = gh.instanceCount = 0; for (const p of C) p.v = 0; sa.array.fill(0); sa.needsUpdate = true; }
+  return { bolita, echarChispa, estallar, marcar, borrar, huella, actualizar, limpiar };
 }
 
 // Llama del turbo: lengua de color liso con el corazón claro y la punta que baila

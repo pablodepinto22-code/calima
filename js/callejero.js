@@ -146,6 +146,8 @@ export function crearCallejero() {
   // Punto de una calle a `s` metros de su origen y `d` a la derecha
   const puntoCalle = (c, s, d = 0) => { let k = 0; const A = c.acum; while (k < A.length - 2 && A[k + 1] < s) k++; const p = c.P[k], q = c.P[k + 1], l = A[k + 1] - A[k], u = (s - A[k]) / l, tx = (q[0] - p[0]) / l, tz = (q[1] - p[1]) / l; return { x: p[0] + (q[0] - p[0]) * u - tz * d, z: p[1] + (q[1] - p[1]) * u + tx * d, tx, tz, rumbo: Math.atan2(tx, tz) }; };
   const TRASTOS = { torres: ['terraza', 'puesto', 'conos', 'papelera', 'macetero', 'senal', 'buzon', 'cajas'], darsena: ['pales', 'bidones', 'cajas', 'conos', 'senal', 'papelera'], riscos: ['terraza', 'puesto', 'cajas', 'macetero', 'papelera', 'senal'], picon: ['bidones', 'pales', 'cajas', 'conos', 'senal', 'papelera'], ensanche: ['terraza', 'puesto', 'cajas', 'bidones', 'buzon', 'papelera', 'macetero', 'senal'] };
+  const NUEVOS = { torres: ['motos', 'kiosco', 'marquesina', 'hidrante', 'cubos', 'banco', 'bolardos', 'cartel'], darsena: ['bombonas', 'cubos', 'bolardos', 'hidrante', 'sandias'], riscos: ['motos', 'sandias', 'banco', 'cubos', 'bombonas', 'hidrante', 'cartel'], picon: ['bombonas', 'cubos', 'hidrante', 'banco', 'motos'], ensanche: ['motos', 'kiosco', 'marquesina', 'hidrante', 'sandias', 'cubos', 'bombonas', 'banco'] };
+  const GRANDES = { torres: ['cartelon'], darsena: ['bidonada', 'deposito', 'cartelon'], riscos: ['cartelon', 'deposito'], picon: ['bidonada', 'tolva', 'cartelon'], ensanche: ['cartelon', 'deposito'] };
   for (const c of calles.values()) {
     if (c.fuera) continue; const L = c.largo - c.corte[0] - c.corte[1], w = c.w / 2, medio = puntoCalle(c, c.largo / 2), b = barrioDe(Math.min(NX - 1, c.i), Math.min(NZ - 1, c.j)), mitad = s => c.medio && Math.abs(s - c.largo / 2) < 27; c.barrio = b;
     if (c.callejon) { const p = puntoCalle(c, c.largo / 2, w + .9); farolas.push({ ...p, lado: 1, brazo: 1.6, floja: true }); if (!c.salto) for (let s = c.corte[0] + 12, n = 0; s < c.largo - c.corte[1] - 8; s += 15 + f() * 9, n++) { const l = n % 2 ? 1 : -1, q = puntoCalle(c, s, l * (w - .75)); muebles.push({ ...q, lado: l, que: ['cajas', 'bidones', 'pales'][Math.floor(f() * 3)] }); } continue; }
@@ -156,9 +158,13 @@ export function crearCallejero() {
         const q = s + e, z = f(), que = f(); if (q > c.largo - c.corte[1] - 7 || mitad(q)) continue; const p = puntoCalle(c, q, lado * (w + 1.28)); if (en(p.x, p.z) < 2) continue;
         if (z < .30) { const g = p.rumbo + (que < .3 ? Math.PI : 0) + (que - .5) * .05, B = caja(p.x, p.z, g, 1.76, 4.1); if (B && !macizos.some(o => Math.abs(o.x - p.x) < 5 && Math.abs(o.z - p.z) < 5)) { B.coche = true; macizos.push(B); guardar(B); aparcados.push({ x: p.x, z: p.z, giro: g, q: que, B }); } }
         else if (z < .56) muebles.push({ ...puntoCalle(c, q, lado * (w + 1.9)), lado, que: TRASTOS[b][Math.floor(que * TRASTOS[b].length)] });
+        else if (z < .72) muebles.push({ ...puntoCalle(c, q, lado * (w + 1.9)), lado, nuevo: true, que: NUEVOS[b][Math.floor(que * NUEVOS[b].length)] });
       }
     }
   }
+
+  // Alguna estructura grande que se viene abajo sobre la calle, donde quede acera libre
+  { const f2 = azar(9091); for (const c of calles.values()) { if (c.fuera || c.callejon || c.w < 11 || f2() > .34) continue; const lado = f2() < .5 ? 1 : -1, L = GRANDES[c.barrio], que = L[Math.floor(f2() * L.length)]; for (let s = c.corte[0] + 14; s < c.largo - c.corte[1] - 14; s += 4) { const p = puntoCalle(c, s, lado * (c.w / 2 + 2.1)), lejos = l => l.every(o => Math.hypot(o.x - p.x, o.z - p.z) > 6.2); if (c.medio && Math.abs(s - c.largo / 2) < 30 || [1.2, 3.1].some(d => { const q = puntoCalle(c, s, lado * (c.w / 2 + d)); return en(q.x, q.z) < 2; }) || !lejos(muebles) || !lejos(aparcados) || !lejos(farolas) || !lejos(macizos.filter(m => m.arbol))) continue; muebles.push({ ...p, lado, que }); break; } } }
 
   const cerca = (x, z) => reja.get(Math.floor(x / CEL) * 4096 + Math.floor(z / CEL));
   const B = poblar({ puntoCalle, altura, en }, A, { caja, pisa, guardar, cerca }); edificios.push(...B.edificios); farolas.push(...B.farolas); macizos.push(...B.macizos);
