@@ -12,13 +12,18 @@ import { crearEntrada } from './entrada.js';
 import { crearSonido } from './sonido.js';
 import { crearMarcador, miles, plano, tiempo } from './marcador.js';
 import { VISTAS } from './camara.js';
-import { BANDAS, dueloListo, dueno, medalla, prueba, resolver, revisar, ROLES, ZONAS_MAPA } from './conquista.js';
+import { BANDAS, dueloListo, dueno, medalla, prueba, resolver, revisar, ROLES, ZONAS_MAPA, ALIADOS, terminada } from './conquista.js';
 import { contar, crearMapaIsla } from './mapa-isla.js';
 import { GASTADO, revisarGaraje, SERIE } from './garaje.js';
 import { crearPanelGaraje } from './garaje-panel.js';
 import { apuro, asistir, FRENADAS } from './ayudas.js';
 import { crearCompas, crearRitmo, toca } from './ritmo.js';
 import { ASPECTO, ASPECTOS } from './estilo.js';
+import { ESCENAS, pendientes, revisarHistoria, vista } from './historia.js';
+import { crearPanelHistoria } from './historia-panel.js';
+import { crearRelato } from './relato.js';
+import { crearEscuela } from './escuela.js';
+import { retrato } from './retratos.js';
 
 const CIRCUITOS = { ...RUTAS, ...MONTE };
 const $ = s => document.querySelector(s);
@@ -26,12 +31,12 @@ const calma = matchMedia('(prefers-reduced-motion: reduce)').matches, dedo = mat
 const guardado = (() => { try { return JSON.parse(localStorage.getItem('calima') || '{}'); } catch { return {}; } })();
 const guardar = () => { try { localStorage.setItem('calima', JSON.stringify(op.vista === 'garaje' ? { ...op, vista: volver } : op)); } catch { /* sin almacenamiento */ } };
 const valida = (v, o, d) => Object.hasOwn(o, v) ? v : d;
-const DIRECCION = { suave: { nombre: 'Suave', recorrido: 1.35 }, normal: { nombre: 'Normal', recorrido: 1 }, rapida: { nombre: 'Rápida', recorrido: .72 } }, AYUDA = { si: { nombre: 'Sí' }, no: { nombre: 'No' } }, DANOS = { si: { nombre: 'Se rompe' }, chapa: { nombre: 'Solo se abolla' } }, FLUIDEZ = { 30: { nombre: '30' }, 60: { nombre: '60' }, max: { nombre: 'Sin tope' } }, VISTAS_MENU = { conquista: '#conquista', rapida: '#opciones', garaje: '#garaje' };
+const DIRECCION = { suave: { nombre: 'Suave', recorrido: 1.35 }, normal: { nombre: 'Normal', recorrido: 1 }, rapida: { nombre: 'Rápida', recorrido: .72 } }, AYUDA = { si: { nombre: 'Sí' }, no: { nombre: 'No' } }, DANOS = { si: { nombre: 'Se rompe' }, chapa: { nombre: 'Solo se abolla' } }, FLUIDEZ = { 30: { nombre: '30' }, 60: { nombre: '60' }, max: { nombre: 'Sin tope' } }, VISTAS_MENU = { conquista: '#conquista', rapida: '#opciones', garaje: '#garaje', historia: '#historia' };
 const op = { circuito: valida(guardado.circuito, CIRCUITOS, 'cristal'), dureza: valida(guardado.dureza, DUREZAS, 'dificil'), direccion: valida(guardado.direccion, DIRECCION, 'normal'), ayuda: valida(guardado.ayuda, AYUDA, dedo ? 'si' : 'no'), frenada: valida(guardado.frenada, FRENADAS, dedo ? 'suave' : 'no'), guia: valida(guardado.guia, AYUDA, dedo ? 'si' : 'no'), modo: valida(guardado.modo, MODOS, 'circuito'), coche: valida(guardado.coche, COCHES, 'guirre'), calidad: valida(guardado.calidad, CALIDADES, dedo ? 'media' : 'alta'), fijada: !!guardado.fijada, vista: guardado.vista === 'rapida' ? 'rapida' : 'conquista', conquista: revisar(guardado.conquista), garaje: revisarGaraje(guardado.garaje), fluidez: valida(guardado.fluidez, FLUIDEZ, '60'), contador: valida(guardado.contador, AYUDA, 'no'), danos: valida(guardado.danos, DANOS, 'si'), aspecto: ASPECTO, ritmo: guardado.ritmo && typeof guardado.ritmo === 'object' ? guardado.ritmo : {} };
-const bolsa = op.conquista.bolsa; respetar(bolsa, op.garaje); for (const id in op.garaje) op.garaje[id] = soloPagado(bolsa, id, op.garaje[id]);
+op.historia = revisarHistoria(guardado.historia, op.conquista); const bolsa = op.conquista.bolsa; respetar(bolsa, op.garaje); for (const id in op.garaje) op.garaje[id] = soloPagado(bolsa, id, op.garaje[id]);
 let P = null; // prueba de la conquista que se está corriendo
 let enTaller = null, volver = 'conquista'; // coche que se está mirando en el garaje
-const miCoche = () => op.vista === 'garaje' ? enTaller : op.vista === 'conquista' ? op.conquista.coche : op.coche;
+const miCoche = () => op.vista === 'garaje' ? enTaller : op.vista === 'rapida' ? op.coche : op.conquista.coche;
 // Cómo va vestido mi coche: el primero, comido por el óxido hasta que lo restauras
 const miEstilo = id => id === INICIAL && !bolsa.restaurado ? { ...op.garaje[id], ...GASTADO } : op.garaje[id];
 const PINTURA = Object.fromEntries(Object.entries(SERIE).map(([k, e]) => [k, e.color]));
@@ -60,7 +65,7 @@ function montarCarrera(modo, extra = {}) {
 // En el menú el coche posa de cara a la luz, sin que nada lo mueva
 function posar() { if (t.paseo) montarCarrera(PASEO, { trafico: 0, sitio: posado }); else montarCarrera('libre'); const c = carrera.jugador, [x, z] = AMBIENTES[t.ficha.ambiente].az; c.rumbo = c.ra = Math.atan2(x, z) - 1; }
 const avance = (f, txt) => { $('#cargaBarra').style.width = f * 100 + '%'; if (txt) $('#cargaTexto').textContent = txt; };
-const cargando = si => { $('#carga').hidden = !si; $('#pestanas').hidden = si; $('#opciones').hidden = si || op.vista !== 'rapida'; $('#conquista').hidden = si || op.vista !== 'conquista'; $('#garaje').hidden = si || op.vista !== 'garaje'; $('#menu').classList.toggle('espera', si); };
+const cargando = si => { $('#carga').hidden = !si; $('#pestanas').hidden = si; $('#opciones').hidden = si || op.vista !== 'rapida'; $('#conquista').hidden = si || op.vista !== 'conquista'; $('#garaje').hidden = si || op.vista !== 'garaje'; $('#historia').hidden = si || op.vista !== 'historia'; $('#menu').classList.toggle('espera', si); };
 // Levanta el circuito elegido si no es el que ya está en pantalla
 async function prepararCircuito(id = op.circuito) {
   const c = trazado(id); if (c.t === t) return;
@@ -93,7 +98,7 @@ function fallo(e) { console.error(e); cargando(true); $('#cargaTexto').textConte
 async function pantallaCompleta() { try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch { /* el navegador no lo permite */ } }
 const vibrar = v => { if (dedo) navigator.vibrate?.(v); };
 async function correr(id = null) {
-  if (estado === 'carga') return; estado = 'carga'; ultima = id || ultima; P = op.vista === 'conquista' ? prueba(op.conquista, id || P.id) : null; const circuito = P ? P.circuito : op.circuito, modo = P ? P.modo : op.modo, mio = miCoche(); sonido.despertar(); if (dedo) pantallaCompleta(); document.activeElement?.blur();
+  if (estado === 'carga') return; estado = 'carga'; escuela = null; if (op.vista === 'historia') op.vista = 'conquista'; ultima = id || ultima; P = op.vista === 'conquista' ? prueba(op.conquista, id || P.id) : null; const circuito = P ? P.circuito : op.circuito, modo = P ? P.modo : op.modo, mio = miCoche(); sonido.despertar(); if (dedo) pantallaCompleta(); document.activeElement?.blur();
   try {
     const falta = trazado(circuito).t !== t; if (falta) { $('#menu').hidden = false; $('#marcador').hidden = true; cargando(true); }
     await prepararCircuito(circuito); await escena.traerCoches([mio, ...(P ? [...P.elenco.map(q => q.coche), ...(P.aliado ? [P.aliado.coche] : [])] : cochesDe(modo, mio))]); cargando(false);
@@ -101,20 +106,49 @@ async function correr(id = null) {
   await empezar(modo, P ? { elenco: P.elenco, aliado: P.aliado, vueltas: P.vueltas } : {});
 }
 async function empezar(modo, extra) {
-  $('#menu').hidden = true; $('#marcador').hidden = false; cerrar(); document.body.classList.toggle('tactil', dedo);
-  montarCarrera(modo, extra); marcador.preparar(carrera); marcador.dinero(bolsa.dinero); estado = 'juego'; entrada.activa = true; entrada.medir(); resuelta = null; finEn = 0; ritmo.olvidar(); previo = performance.now();
+  $('#menu').hidden = true; $('#marcador').hidden = true; cerrar(); document.body.classList.toggle('tactil', dedo); montarCarrera(modo, extra);
+  if (P) { const L = pendientes(op.historia, op.conquista, 'antes', P); if (L.length) { await contarEscenas(L); escena.camaraJuego.saltar(carrera.jugador); escena.pos.olvidar(); } }
+  $('#marcador').hidden = false; $('#leccion').hidden = !escuela; document.body.classList.toggle('clase', !!escuela); marcador.preparar(carrera); marcador.dinero(bolsa.dinero); estado = 'juego'; entrada.activa = true; entrada.medir(); resuelta = null; finEn = 0; ritmo.olvidar(); previo = performance.now();
   await sonido.iniciar(carrera.coches, carrera.jugador); if (carrera.estado === 'cuenta' || modo === PASEO) sonido.arrancar();
 }
+// --- La historia: diálogos sobre la escena, con todo lo demás parado --------------
+let escuela = null; const relato = crearRelato($('#relato'), { alPasar: () => sonido.pitido(480, .05, .05) });
+async function contarEscenas(ids, repetidas = false) {
+  const antes = estado; let va = 'nada'; estado = 'relato'; entrada.activa = false; previo = performance.now();
+  for (const id of ids) { va = await relato.contar(id, repetidas); if (!repetidas) { vista(op.historia, id); guardar(); } } estado = antes; return va;
+}
+// Al volver al menú, lo que haya que contar
+async function novedades() { const L = op.vista === 'garaje' || (op.vista === 'rapida' && op.historia.vistas.includes('prologo')) ? [] : pendientes(op.historia, op.conquista, 'menu'); if (!L.length || estado !== 'menu') return; const va = await contarEscenas(L); if (va === 'escuela') irEscuela(); else verVista(); }
+// La escuela de Candelaria: la primera calle de la historia, sin rivales y con Guaci de ayudante
+async function irEscuela() {
+  if (estado === 'carga') return; estado = 'carga'; P = null; if (op.vista === 'rapida') op.vista = 'historia'; sonido.despertar(); if (dedo) pantallaCompleta(); document.activeElement?.blur(); const mio = miCoche(), G = ALIADOS.guaci, suyo = mio === G.coche ? G.otro : G.coche;
+  try { cerrar(); $('#menu').hidden = false; $('#marcador').hidden = true; cargando(true); await prepararCircuito('flores'); await escena.traerCoches([mio, suyo]); cargando(false); } catch (e) { fallo(e); return; }
+  escuela = true; await empezar('libre', { elenco: [], aliado: { ...G, coche: suyo, rol: 'estela' } }); escuela = crearEscuela(carrera); $('#leccion .cara').innerHTML = retrato('candelaria', 'normal'); dictar();
+}
+function dictar(bien = false) {
+  const L = escuela.leccion, c = $('#leccion'); if (!L) return; c.classList.toggle('bien', bien); c.querySelector('.cara').innerHTML = retrato('candelaria', bien ? 'risa' : 'normal'); c.querySelector('.nombre').textContent = `${escuela.indice + 1} de ${escuela.total}. ${L.titulo}`; c.querySelector('.pide').textContent = bien ? L.bien : L.txt; c.querySelector('.como').textContent = bien ? '' : dedo ? L.dedo : L.teclas;
+}
+function clase(q) { // lo que contesta la escuela en cada paso
+  const m = escuela.memoria, c = $('#leccion'); c.querySelector('.lleno u').style.width = `${(escuela.hecha ? 1 : escuela.avance) * 100}%`;
+  if (Number.isFinite(m.falta) && !escuela.hecha) { const t = `Próximo arco a ${Math.round(m.falta / 10) * 10} m`; if (c.querySelector('.como').textContent !== t) c.querySelector('.como').textContent = t; }
+  if (q === 'bien') { dictar(true); sonido.pitido(880, .25, .2); vibrar(30); } if (q === 'otra') dictar(); if (q === 'fin') finEscuela();
+}
+async function finEscuela() {
+  const primera = !op.historia.escuela; op.historia.escuela = true; escuela = null; entrada.activa = false; $('#marcador').hidden = true; if (primera) ganar(bolsa, 400); guardar(); await contarEscenas(['escuela:fin'], !primera); op.vista = 'conquista'; alMenu();
+}
+$('#leccion .pasar').onclick = () => { if (estado === 'juego' && escuela?.saltar) clase(escuela.saltar()); };
+
 // --- La ciudad abierta: sitios marcados y paseo entre carreras ------------------
 let posado = null, ultima = null; // dónde está mi coche en la ciudad
 function sitiosDe() {
   const e = op.conquista, L = [], pon = (id, ruta, corre, q) => { const v = bosquejo(ruta), i = Math.round((60 + corre * v.largo) / v.paso) % v.n; L.push({ id, x: v.x[i], z: v.z[i], rumbo: Math.atan2(v.tx[i], v.tz[i]), ...q }); };
   for (const [z, Z] of Object.entries(ZONAS_MAPA)) { const d = dueno(e, z); pon(z, Z.circuito, 0, { nombre: Z.nombre, accion: e.pulso?.zona === z ? 'Defender' : 'Correr', color: e.pulso?.zona === z ? '#ff4a5f' : d === 'tu' ? '#3fe6d2' : BANDAS[d].color }); }
   for (const [b, B] of Object.entries(BANDAS)) if (dueloListo(e, b)) pon('duelo:' + b, B.duelo, .5, { nombre: `El hilo de ${B.jefe}`, accion: 'Duelo', color: '#ffffff' });
+  if (terminada(e)) pon('vuelta', 'anillo', 0, { nombre: 'La Vuelta de Calima', accion: 'Correr', color: '#ff6a5a' });
   const g = trazado(PASEO).t.plano.calleEn(0, 0, {}); L.push({ id: 'garaje', x: g.x, z: g.z, rumbo: Math.atan2(g.tx, g.tz), nombre: 'Garaje', accion: 'Entrar', color: '#ffc21a' }); return L;
 }
 async function pasear(sitio = posado, destino = null) {
-  if (estado === 'carga') return; estado = 'carga'; P = null; op.vista = 'conquista'; sonido.despertar(); if (dedo) pantallaCompleta(); document.activeElement?.blur();
+  if (estado === 'carga') return; estado = 'carga'; P = null; escuela = null; op.vista = 'conquista'; sonido.despertar(); if (dedo) pantallaCompleta(); document.activeElement?.blur();
   try {
     if (!escena.urbe) { $('#menu').hidden = false; $('#marcador').hidden = true; cargando(true); }
     await prepararCircuito(PASEO); await escena.traerCoches([miCoche(), ...TRAFICO]); cargando(false);
@@ -126,7 +160,7 @@ async function pasear(sitio = posado, destino = null) {
 const guardarSitio = () => { const c = carrera?.jugador; if (c && t?.plano && t.plano.en(c.x, c.z)) posado = { x: c.x, z: c.z, rumbo: c.rumbo }; };
 function aceptar() { const s = carrera.junto; if (estado !== 'juego' || carrera.modo !== PASEO || !s || carrera.jugador.vel > 45) return; guardarSitio(); if (s.id === 'garaje') alGaraje(); else correr(s.id); }
 function alGaraje() { guardarSitio(); enTaller = op.conquista.coche; volver = 'conquista'; op.vista = 'garaje'; alMenu(); }
-function alMenu() { guardarSitio(); cerrar(); estado = 'menu'; entrada.activa = false; $('#marcador').hidden = true; $('#menu').hidden = false; P = null; verVista(); escena.traerCoches([miCoche()]).then(() => { if (estado === 'menu') { posar(); medirHueco(); } }).catch(fallo); }
+function alMenu() { guardarSitio(); cerrar(); escuela = null; estado = 'menu'; entrada.activa = false; $('#marcador').hidden = true; $('#menu').hidden = false; P = null; verVista(); escena.traerCoches([miCoche()]).then(() => { if (estado === 'menu') { posar(); medirHueco(); return novedades(); } }).catch(fallo); }
 const panel = $('#panel'); const cerrar = () => { if (panel.open) panel.close(); };
 function abrir(titulo, cuerpo, conSeguir, conAjustes = conSeguir) { $('#ajustes').hidden = !conAjustes; $('#panelListo').hidden = estado !== 'menu'; const libre = carrera?.modo === PASEO; for (const q of ['Repetir', 'Menu']) $('#panel' + q).hidden = estado === 'menu' || (q === 'Repetir' && libre); $('#panelPasear').hidden = !P || conSeguir || estado === 'menu'; $('#panelGaraje').hidden = estado === 'menu' || !(P && !conSeguir || libre); $('#panelMenu').textContent = P || libre ? 'Volver al mapa' : 'Salir al menú'; if (P?.modo === 'duelo' && resuelta?.gana) $('#panelRepetir').hidden = true; $('#panelTitulo').textContent = titulo; $('#panelCuerpo').replaceChildren(...cuerpo); $('#panelSeguir').hidden = !conSeguir; if (!panel.open) panel.showModal(); panel.scrollTop = 0; }
 function pausar() { estado = 'pausa'; entrada.activa = false; abrir('Pausa', [], true); }
@@ -135,13 +169,18 @@ const nodo = (et, txt, clase) => { const n = document.createElement(et); if (txt
 let ultimoRoce = 0;
 const roto = () => { const { cuenta: n, caidas: d } = carrera.destrozos; return `Destrozos: ${n}${d ? `, y ${d === 1 ? 'una estructura' : d + ' estructuras'} al suelo` : ''}.`; };
 let resuelta = null; // lo que ha movido esta prueba en la conquista: se cuenta una sola vez
-function resultado() {
-  const c = carrera.jugador, D = carrera.derrape, M = carrera.modo;
-  if (P && !resuelta) {
+function resolverPrueba() {
+  const c = carrera.jugador, D = carrera.derrape, M = carrera.modo; if (!P || resuelta) return;
+  {
     const m = P.marcas ? medalla(P, M === 'crono' ? c.tiempoFin : D.total) : 0, puesto = P.marcas ? m : carrera.puestoEquipo(), gana = M === 'duelo' ? carrera.ganaHilo : puesto === 1;
-    const repetida = !P.defensa && op.conquista.mias.includes(P.id), dinero = ganar(bolsa, premio(P, puesto, { gana, dureza: DUREZAS[op.dureza].pago, repetida }));
+    if (P.id === 'vuelta' && gana) op.historia.vueltas++; const repetida = !P.defensa && op.conquista.mias.includes(P.id) || P.id === 'vuelta' && op.historia.vueltas > 1, dinero = ganar(bolsa, premio(P, puesto, { gana, dureza: DUREZAS[op.dureza].pago, repetida }));
     resuelta = { puesto, gana, medalla: m, dinero, frases: contar(op.conquista, resolver(op.conquista, P, { puesto, gana })) }; guardar();
   }
+}
+// Primero se resuelve la prueba, después habla quien tenga algo que decir y al final salen los números
+async function terminar() { estado = 'final'; entrada.activa = false; resolverPrueba(); const L = P ? pendientes(op.historia, op.conquista, 'despues', P, resuelta) : []; if (L.length) { $('#marcador').hidden = true; await contarEscenas(L); } resultado(); }
+function resultado() {
+  const c = carrera.jugador, D = carrera.derrape, M = carrera.modo;
   if (P) {
     const L = resuelta.frases.map(f => { const n = nodo('p', f.txt, f.bien ? 'bien' : f.mal ? 'mal' : ''); if (f.barra) { const i = nodo('i', undefined, 'subida'), u = nodo('u'); u.style.width = f.barra[resuelta.vista ? 1 : 0] + '%'; i.append(u); n.append(i); if (!resuelta.vista) requestAnimationFrame(() => requestAnimationFrame(() => { u.style.width = f.barra[1] + '%'; })); } return n; });
     const pg = nodo('p', undefined, 'paga'); pg.append(nodo('span', `Ganas dinero. Tienes ${miles(bolsa.dinero)}`), nodo('b', `+${miles(resuelta.dinero)}`)); L.unshift(pg);
@@ -158,7 +197,7 @@ function listaPuestos() {
 }
 panel.addEventListener('cancel', e => { e.preventDefault(); if (estado === 'pausa') seguir(); else if (estado === 'menu') cerrar(); });
 $('#panelListo').onclick = cerrar; $('#ajustesArriba').onclick = () => abrir('Ajustes', [], false, true);
-$('#panelSeguir').onclick = seguir; $('#panelRepetir').onclick = () => { cerrar(); correr(P?.id); }; $('#panelMenu').onclick = alMenu; $('#panelPasear').onclick = () => { guardarSitio(); cerrar(); pasear(posado); }; $('#panelGaraje').onclick = alGaraje; $('#invita').onclick = aceptar; $('#botonPausa').onclick = () => estado === 'juego' && pausar();
+$('#panelSeguir').onclick = seguir; $('#panelRepetir').onclick = () => { cerrar(); escuela ? irEscuela() : correr(P?.id); }; $('#panelMenu').onclick = alMenu; $('#panelPasear').onclick = () => { guardarSitio(); cerrar(); pasear(posado); }; $('#panelGaraje').onclick = alGaraje; $('#invita').onclick = aceptar; $('#botonPausa').onclick = () => estado === 'juego' && pausar();
 $('#opciones').addEventListener('submit', e => { e.preventDefault(); correr(); });
 
 function atender(x) {
@@ -206,29 +245,30 @@ function bucle(ahora) {
   if (estado === 'juego') {
     const m = entrada.leer(); if (m.equipo && !conEquipo && carrera.modo === PASEO) aceptar(); conEquipo = m.equipo; if (estado !== 'juego') return; escena.camaraJuego.atras = m.atras;
     const F = FRENADAS[op.frenada], yo = carrera.jugador, corre = !t.paseo && carrera.modo !== 'derrape' && carrera.estado !== 'cuenta';
-    carrera.avanzar(dt, F.k && corre && !m.atras ? asistir(m, yo, apuro(yo, t, linea, F.margen), F.k) : m); for (const x of carrera.sucesos) atender(x); carrera.sucesos.length = 0;
+    carrera.avanzar(dt, F.k && corre && !m.atras ? asistir(m, yo, apuro(yo, t, linea, F.margen), F.k) : m); for (const x of carrera.sucesos) atender(x); if (escuela?.paso) { clase(escuela.paso(dt, m, carrera.sucesos)); if (estado !== 'juego') return; } carrera.sucesos.length = 0;
     marcador.pintar(carrera);
     if (carrera.contramano > 1.2) marcador.avisar('Sentido contrario', 'mal', 500);
-    if (finEn > 0 && (finEn -= dt) <= 0) { estado = 'final'; entrada.activa = false; resultado(); }
+    if (finEn > 0 && (finEn -= dt) <= 0) { terminar(); return; }
     vigilar(ms);
   } else if (estado === 'final') {
     const antes = carrera.coches.filter(c => c.tiempoFin).length; carrera.avanzar(dt, {}); carrera.sucesos.length = 0;
     if (carrera.modo === 'circuito' && carrera.coches.filter(c => c.tiempoFin).length !== antes) resultado();
   }
-  escena.dibujar(carrera, estado === 'pausa' ? 0 : dt, { presentacion: estado === 'menu' || estado === 'final', movimiento: estado === 'juego' || estado === 'final', guia: op.guia === 'si' && estado === 'juego' && carrera.modo !== 'derrape' ? linea : null, hueco: estado === 'menu' ? hueco : undefined });
+  escena.dibujar(carrera, estado === 'pausa' ? 0 : dt, { presentacion: estado === 'menu' || estado === 'final' || estado === 'relato', movimiento: estado === 'juego' || estado === 'final', guia: op.guia === 'si' && estado === 'juego' && carrera.modo !== 'derrape' ? linea : null, hueco: estado === 'menu' ? hueco : undefined });
   sonido.actualizar(estado === 'juego' || estado === 'final', carrera.zona(), escena.camaraJuego);
 }
 
 // Botón Atrás de Android: devuelve true si el juego lo ha usado
-globalThis.calimaAtras = () => { if (estado === 'juego') pausar(); else if (estado === 'pausa' || estado === 'final') alMenu(); else return false; return true; };
+globalThis.calimaAtras = () => { if (relato.abierto) relato.saltar(); else if (estado === 'juego') pausar(); else if (estado === 'pausa' || estado === 'final') alMenu(); else return false; return true; };
 
 try {
   escena = await crearEscena($('#lienzo'), { calidad: op.calidad, calma, reducidas: op.calidad === 'baja' || (navigator.deviceMemory || 8) <= 3, progreso: avance });
   const mapa = crearMapaIsla($('#conquista'), { dureza: () => op.dureza, alCorrer: correr, alIr: id => pasear(posado, id), alCambiar: () => { guardar(); verCoche().catch(fallo); } });
   const garaje = crearPanelGaraje($('#garaje'), { estado: () => ({ id: enTaller, garaje: op.garaje, bolsa }), alPagar: (id, seVe) => { if (bolsa.coches.includes(id)) op.conquista.coche = id; guardar(); pintarDinero(); sonido.pitido(740, .16, .2); if (seVe) escena.vestir(miEstilo(id)); }, alElegir: id => { probado(); enTaller = id; if (volver === 'conquista' && bolsa.coches.includes(id)) op.conquista.coche = id; if (volver === 'rapida') { op.coche = id; $('#coche-' + id).checked = true; $('#cocheTexto').textContent = COCHES[id].tipo; } guardar(); verCoche().catch(fallo); }, alCambiar: seVe => { guardar(); if (seVe) escena.vestir(miEstilo(enTaller)); }, alMirar: (v, parte) => { const O = escena.camaraJuego.orbita; escena.camaraJuego.orbita = { ...v, x: O?.x, y: O?.y, z: O?.z, nueva: !O }; escena.luzTaller = parte === 'Luces' ? .85 : 0; } });
+  const historia = crearPanelHistoria($('#historia'), { estado: () => ({ h: op.historia, e: op.conquista }), alCorrer: correr, alEscuela: irEscuela, alVer: id => contarEscenas([id], true).then(() => verVista()) });
   // Lo que te has probado sin pagar no sale del garaje
   const probado = () => { if (enTaller) op.garaje[enTaller] = soloPagado(bolsa, enTaller, op.garaje[enTaller]); }, pintarDinero = () => { $('#dinero b').textContent = miles(bolsa.dinero); $('#dinero').hidden = op.vista === 'rapida'; };
-  verVista = () => { pintarDinero(); for (const [k, q] of Object.entries(VISTAS_MENU)) $(q).hidden = op.vista !== k; if (op.vista === 'garaje') garaje.mostrar(); else { escena.camaraJuego.orbita = null; escena.luzTaller = 0; } $('#menu').classList.toggle('mapa', op.vista === 'conquista'); $('#menu').classList.toggle('taller', op.vista === 'garaje'); for (const b of document.querySelectorAll('#pestanas [data-vista]')) b.setAttribute('aria-pressed', b.dataset.vista === op.vista); if (op.vista === 'conquista') mapa.mostrar(op.conquista); medirHueco(); };
+  verVista = () => { pintarDinero(); for (const [k, q] of Object.entries(VISTAS_MENU)) $(q).hidden = op.vista !== k; if (op.vista === 'garaje') garaje.mostrar(); else { escena.camaraJuego.orbita = null; escena.luzTaller = 0; } if (op.vista === 'historia') historia.mostrar(); $('#menu').classList.toggle('mapa', op.vista === 'conquista' || op.vista === 'historia'); $('#menu').classList.toggle('taller', op.vista === 'garaje'); for (const b of document.querySelectorAll('#pestanas [data-vista]')) b.setAttribute('aria-pressed', b.dataset.vista === op.vista); if (op.vista === 'conquista') mapa.mostrar(op.conquista); medirHueco(); };
   for (const b of document.querySelectorAll('#pestanas [data-vista]')) b.onclick = () => { if (b.dataset.vista === op.vista) return; if (op.vista === 'garaje') probado(); if (b.dataset.vista === 'garaje') { enTaller = miCoche(); volver = op.vista; } op.vista = b.dataset.vista; guardar(); $('#menu').scrollTop = 0; verVista(); verCoche().catch(fallo); };
   // Girar el coche con el dedo o el ratón en la parte libre de la pantalla
   let agarre = null; const zona = $('#menu');
@@ -238,9 +278,9 @@ try {
   $('#menu').classList.toggle('mapa', op.vista === 'conquista'); await prepararCircuito(op.vista === 'conquista' ? PASEO : op.circuito); await escena.traerCoches([miCoche()]);
   opciones('circuitos', 'circuito', CIRCUITOS, 'circuitoTexto'); opciones('modos', 'modo', MODOS, 'modoTexto'); opciones('coches', 'coche', COCHES, 'cocheTexto'); opciones('calidades', 'calidad', CALIDADES); opciones('aspectos', 'aspecto', ASPECTOS, 'aspectoTexto'); opciones('durezas', 'dureza', DUREZAS, 'durezaTexto'); opciones('direcciones', 'direccion', DIRECCION); opciones('ayudas', 'ayuda', AYUDA); opciones('frenadas', 'frenada', FRENADAS, 'frenadaTexto'); opciones('guias', 'guia', AYUDA); opciones('fluideces', 'fluidez', FLUIDEZ); opciones('contadores', 'contador', AYUDA); opciones('danos', 'danos', DANOS); $('#fps').hidden = op.contador !== 'si'; ajustar(); nuevoRitmo();
   posar(); addEventListener('resize', () => { escena.tamano(); escena.pos.olvidar(); medirHueco(); });
-  cargando(false); estado = 'menu'; verVista(); sonido.cargar();
+  cargando(false); estado = 'menu'; verVista(); sonido.cargar(); novedades().catch(fallo);
   requestAnimationFrame(a => { previo = a; bucle(a); });
-  globalThis.calima = { escena, entrada, op, get t() { return t; }, get linea() { return linea; }, get carrera() { return carrera; }, get estado() { return estado; }, correr, pasear, aceptar };
+  globalThis.calima = { escena, entrada, op, get t() { return t; }, get linea() { return linea; }, get carrera() { return carrera; }, get estado() { return estado; }, correr, pasear, aceptar, irEscuela, get escuela() { return escuela; } };
 } catch (e) {
   console.error(e); $('#cargaTexto').textContent = 'No se ha podido iniciar el juego. Hace falta conexión la primera vez y un navegador con WebGL 2 y aceleración gráfica.'; $('#cargaBarra').parentElement.hidden = true;
 }

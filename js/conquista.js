@@ -70,8 +70,16 @@ export const terminada = e => e.rendidas.length === Object.keys(BANDAS).length;
 const CRONO = { linea: [68, 73, 80], bocana: [85, 91, 100], cono: [96, 102, 112], costa: [147, 156, 170], aero: [106, 113, 124] }, DERRAPE = [16000, 9000, 4000];
 export const marcas = z => { const Z = ZONAS_MAPA[z]; return Z.modo === 'crono' ? CRONO[Z.circuito] : Z.modo === 'derrape' ? DERRAPE : null; };
 
-// Lo que hay que correr: id de zona, o 'duelo:banda'
+// La última carrera: la isla entera contra cuatro de los jefes, con tu compañero al lado
+const FINAL = ['cero', 'alisios', 'picon', 'brezo', 'bajamar', 'risco'];
+function laVuelta(e) {
+  const A = ALIADOS[e.aliado], usados = new Set([e.coche]), dar = (...l) => { const k = [...l, ...TODOS].find(q => !usados.has(q)); usados.add(k); return k; };
+  const elenco = FINAL.filter(b => BANDAS[b].jefe !== A.nombre).slice(0, 4).map((b, k) => ({ nombre: BANDAS[b].jefe, coche: dar(BANDAS[b].coche), destreza: .965 - k * .012, arrojo: .8, pintura: BANDAS[b].pintura, mejoras: iguales(2) }));
+  return { id: 'vuelta', banda: 'cero', modo: 'circuito', defensa: false, circuito: 'anillo', vueltas: 1, bote: 9000, elenco, aliado: { nombre: A.nombre, coche: dar(A.coche, A.otro), pintura: A.pintura, destreza: A.destreza, arrojo: .6, rol: A.rol, mejoras: iguales(3) }, marcas: null, nombre: 'La Vuelta de Calima' };
+}
+// Lo que hay que correr: id de zona, 'duelo:banda' o 'vuelta'
 export function prueba(e, id) {
+  if (id === 'vuelta') return laVuelta(e);
   const duelo = id.startsWith('duelo:'), b = duelo ? id.slice(6) : ZONAS_MAPA[id].banda, B = BANDAS[b], Z = ZONAS_MAPA[id], defensa = !duelo && e.pulso?.zona === id, modo = duelo ? 'duelo' : defensa && (Z.modo === 'crono' || Z.modo === 'derrape') ? 'circuito' : Z.modo;
   const nivel = Math.min(1.01, B.nivel + e.mias.length * .004 + (defensa ? .012 : 0)), jefe = { nombre: B.jefe, coche: B.coche, destreza: Math.min(1.02, nivel + (duelo ? .015 : .01)), arrojo: .85, pintura: B.pintura, mejoras: iguales(Math.min(3, B.taller + (duelo ? 1 : 0))) };
   const gente = B.gente.map(([nombre, coche, arrojo], k) => ({ nombre, coche, destreza: nivel - .006 - k * .013, arrojo, mejoras: iguales(B.taller) })), A = ALIADOS[e.aliado], conAliado = modo === 'circuito' || modo === 'eliminacion';
@@ -89,6 +97,7 @@ const suerte = e => { e.semilla = (e.semilla * 16807) % 2147483647; return e.sem
 /** Aplica el resultado de una prueba. puesto: 1 a n contando solo rivales (o la medalla). Devuelve lo ocurrido, para contarlo. */
 export function resolver(e, P, { puesto, gana = puesto === 1 }) {
   const pasa = [], B = BANDAS[P.banda]; e.pruebas++; if (gana) e.victorias++;
+  if (P.id === 'vuelta') { pasa.push({ tipo: 'vuelta', gana }); return pasa; }
   if (P.modo === 'duelo') { if (e.rendidas.includes(P.banda)) return pasa; if (gana) { e.rendidas.push(P.banda); const suyo = B.coche, tenia = e.bolsa.coches.includes(suyo); if (!tenia) e.bolsa.coches.push(suyo); if (e.pulso && ZONAS_MAPA[e.pulso.zona].banda === P.banda) e.pulso = null; pasa.push({ tipo: 'rendida', banda: P.banda, coche: suyo, dinero: tenia ? ganar(e.bolsa, PRECIOS[suyo] / 2) : 0, aliado: Object.keys(ALIADOS).find(a => ALIADOS[a].de === P.banda) }); if (terminada(e)) pasa.push({ tipo: 'isla' }); } else pasa.push({ tipo: 'dueloPerdido', banda: P.banda }); }
   else if (P.defensa) { e.pulso = null; if (puesto && puesto <= 2) pasa.push({ tipo: 'defendida', zona: P.id }); else pasa.push(perder(e, P.id)); }
   else {

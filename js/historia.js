@@ -1,0 +1,182 @@
+// La historia de Rebufo: quién habla, qué dice y cuándo toca. Solo datos y reglas, sin pantalla.
+// Hace veinticinco años la Vuelta de Calima se cortó en una noche de polvo. El hilo de meta se partió en seis trozos, uno por banda.
+// Quien los reúna puede volver a tenderlo. Las bandas se ganan en cualquier orden, así que cada escena se entiende sin las demás.
+import { BANDAS, dueloListo, dueno, terminada, ZONAS_MAPA, zonasDe } from './conquista.js';
+
+export const GENTE = {
+  candelaria: { nombre: 'Candelaria', oficio: 'La del taller', color: '#ff6a2b', casa: true },
+  guaci: { nombre: 'Guaci', oficio: 'Copiloto', color: '#3fe6d2', casa: true },
+  ...Object.fromEntries(Object.entries(BANDAS).map(([b, B]) => [B.jefe.toLowerCase(), { nombre: B.jefe, oficio: B.nombre, color: B.color, banda: b }])),
+};
+const C = 'candelaria', G = 'guaci', Y = 'yaiza', D = 'doramas', T = 'tino', N = 'nira', U = 'ubay', A = 'arminda';
+
+// cuando: en qué momento puede salir. si: además, qué tiene que haber pasado. lineas: quién, con qué gesto y qué dice
+export const ESCENAS = {
+  prologo: { titulo: 'El coche de la lona', cuando: 'menu', si: () => true, lineas: [
+    [C, 'risa', 'Cuidado con esa puerta, que se queda en la mano. Soy Candelaria, y esto es lo que queda de mi taller.'],
+    [C, 'normal', 'El Cernícalo lleva veinticinco años bajo la lona. La última vez que corrió, iba primero en la Vuelta de Calima.'],
+    [G, 'normal', 'La Vuelta entera: ciudad, costa, volcán y cumbre en una sola noche. No se ha vuelto a correr desde entonces.'],
+    [C, 'serio', 'Se levantó la calima y el polvo tapó la isla. El hilo de la meta acabó partido en seis trozos, uno por banda, y cada banda cerró su carretera.'],
+    [G, 'risa', 'Con los seis trozos se vuelve a tender el hilo. Y con el hilo tendido, la Vuelta se corre. Es la norma.'],
+    [C, 'normal', 'A mí ya me faltan reflejos. A ti te sobran ganas. Coge las llaves: ¿te enseño a llevarlo o sales ya?'],
+  ], opciones: [{ txt: 'Enséñame', va: 'escuela' }, { txt: 'Salgo ya' }] },
+
+  // --- La primera vez que corres contra cada banda
+  'banda:risco': { titulo: 'Risco Vivo', cuando: 'antes', lineas: [
+    [Y, 'risa', '¿Ese coche sale del taller de Candelaria? Creía que allí ya solo vivían las gallinas.'],
+    [Y, 'serio', 'En Los Riscos se sube con pulmón, no con motor. Quítame las tres calles y hablamos del hilo.'],
+    [G, 'normal', 'Frena antes de cada esquina y sal con el gas a fondo. Aquí las rectas duran un suspiro.'] ] },
+  'banda:bajamar': { titulo: 'Bajamar', cuando: 'antes', lineas: [
+    [D, 'serio', 'Este puerto no se abre por las buenas. O entras con la marea, o te quedas fuera.'],
+    [D, 'normal', 'Mi hermano guardó un trozo de ese hilo. Si lo quieres, llévate mis muelles, uno a uno.'],
+    [G, 'normal', 'Entre contenedores no se ve la salida de la curva. Mira el minimapa y no te fíes.'] ] },
+  'banda:picon': { titulo: 'Picón', cuando: 'antes', lineas: [
+    [T, 'risa', '¡Por fin alguien que viene a mancharse! Aquí se corre con ceniza en el pelo y fuego en el escape.'],
+    [T, 'normal', '¿Buscas el hilo? Con mi trozo ato la caja de herramientas. Ven a por él, si puedes.'],
+    [G, 'normal', 'Tino cierra todos los huecos. Pásalo por donde no esté mirando.'] ] },
+  'banda:brezo': { titulo: 'Brezo', cuando: 'antes', lineas: [
+    [U, 'serio', 'Habla bajo. Aquí arriba la niebla escucha.'],
+    [U, 'normal', 'Mi madre vio la última Vuelta desde este mirador. Te contaré lo que vio si llegas antes que yo.'],
+    [G, 'serio', 'Montaña: horquillas, barrancos y pocas segundas oportunidades. Frena con tiempo.'] ] },
+  'banda:alisios': { titulo: 'Los Alisios', cuando: 'antes', lineas: [
+    [N, 'normal', 'Las Torres tienen ascensor. Tú has subido por la escalera, y se te nota.'],
+    [N, 'serio', 'Mi padre ganó la última Vuelta. El nombre que hay en lo alto de esta isla es el nuestro.'],
+    [G, 'normal', 'Nira corre limpio y muy deprisa. Pégate a su rebufo y no lo sueltes.'] ] },
+  'banda:cero': { titulo: 'Kilómetro Cero', cuando: 'antes', lineas: [
+    [A, 'normal', 'Kilómetro Cero. Todas las carreteras de la isla salen de aquí, y todas acaban debiéndome algo.'],
+    [A, 'serio', '¿Te ha contado Candelaria lo de aquella noche? No. Claro que no.'],
+    [G, 'serio', '¿Qué ha querido decir? Luego lo pienso. Esto es autopista: guarda turbo para las rectas.'] ] },
+
+  // --- El duelo por cada trozo
+  'reto:risco': { titulo: 'El trozo del retrovisor', cuando: 'antes', lineas: [
+    [Y, 'serio', 'Mis tres calles. No me las quitaba nadie desde que aprendí a conducir.'],
+    [Y, 'risa', 'El trozo cuelga de mi retrovisor. Tú y yo, sin nadie más. ¡Tira!'] ] },
+  'reto:bajamar': { titulo: 'La marea baja', cuando: 'antes', lineas: [
+    [D, 'normal', 'Te has llevado mis muelles y no se ha quejado ni un vecino. Eso es correr bien.'],
+    [D, 'serio', 'Queda el hilo, y ese no lo regalo. A la bocana.'] ] },
+  'reto:picon': { titulo: 'La caja de herramientas', cuando: 'antes', lineas: [
+    [T, 'risa', '¡Me has dejado sin calles! Tendré que aparcar en casa de mi suegra.'],
+    [T, 'serio', 'El último nudo se deshace en el Cono. Aviso: por allí yo no freno.'] ] },
+  'reto:brezo': { titulo: 'Sobre el acantilado', cuando: 'antes', lineas: [
+    [U, 'normal', 'Has pasado por mi niebla sin tocar el claxon ni una vez. Bien.'],
+    [U, 'serio', 'Queda el acantilado. Quien va delante manda; quien va detrás, mira el mar.'] ] },
+  'reto:alisios': { titulo: 'El nombre de lo alto', cuando: 'antes', lineas: [
+    [N, 'serio', 'Mi gente dice que has tenido suerte. Yo cuento las curvas, y suerte no es.'],
+    [N, 'normal', 'La ciudad entera, de punta a punta. Si pierdo, el hilo es tuyo. Si ganas, no me des las gracias.'] ] },
+  'reto:cero': { titulo: 'La deuda', cuando: 'antes', lineas: [
+    [A, 'serio', 'Llevo veinticinco años ganando para no tener que hablar.'],
+    [A, 'pena', 'Si me ganas, hablo. Venga, arranca antes de que me arrepienta.'] ] },
+
+  // --- Cada trozo trae un recuerdo de aquella noche
+  'hilo:risco': { titulo: 'La foto', cuando: 'despues', lineas: [
+    [Y, 'normal', 'Toma. Venía con esta foto: el Cernícalo parado a doscientos metros de la meta, con la puerta abierta.'],
+    [Y, 'serio', 'Aquí siempre se dijo que Candelaria se asustó. Pero quien se asusta no deja el motor en marcha.'],
+    [Y, 'risa', 'Me voy contigo. Quiero saber cómo acaba esto.'] ] },
+  'hilo:bajamar': { titulo: 'La radio del puerto', cuando: 'despues', lineas: [
+    [D, 'normal', 'Aquella noche yo llevaba la radio del puerto. Lo último que dijo el Cernícalo fue: «Paro. Hay luces abajo».'],
+    [D, 'pena', 'Nadie me preguntó, así que no lo conté. Ya ves qué orgullo más tonto.'],
+    [D, 'risa', 'Cuenta conmigo. Se me da bien cerrar puertas.'] ] },
+  'hilo:picon': { titulo: 'El cable', cuando: 'despues', lineas: [
+    [T, 'normal', 'Al día siguiente subí con la grúa. En el barranco del viaducto había un coche blanco con un cable atado.'],
+    [T, 'serio', 'El cable era del Cernícalo. Alguien tiró de aquel coche hasta quemar el embrague.'],
+    [T, 'risa', 'No dije nada porque me lo pidieron con un bocadillo. ¡Era un buen bocadillo! Voy contigo.'] ] },
+  'hilo:brezo': { titulo: 'Lo que se vio desde arriba', cuando: 'despues', lineas: [
+    [U, 'normal', 'Mi madre lo contaba así: unos faros se salieron en el viaducto y se apagaron en el barranco.'],
+    [U, 'serio', 'El coche que iba primero frenó. A doscientos metros de ganar, frenó.'],
+    [U, 'pena', 'La isla entera lo llamó cobardía. Te llevaré por los atajos: es lo menos que puedo hacer.'] ] },
+  'hilo:alisios': { titulo: 'La copa del armario', cuando: 'despues', lineas: [
+    [N, 'normal', 'Mi padre cruzó la meta primero y no celebró nada. Metió la copa en un armario.'],
+    [N, 'pena', 'Decía que esa Vuelta la había ganado otra persona. Por eso partió el hilo: para que nadie presumiera de él.'],
+    [N, 'risa', 'Yo sí presumía. Se acabó. Corro contigo.'] ] },
+  'hilo:cero': { titulo: 'Las luces de abajo', cuando: 'despues', lineas: [
+    [A, 'pena', 'Las luces de abajo eran las mías. Mandaron parar por el polvo, y yo no paré.'],
+    [A, 'pena', 'Candelaria bajó con un cable y me sacó. Perdió la Vuelta por mí, y dejé que la isla la llamara cobarde.'],
+    [A, 'normal', 'El hilo es tuyo. La verdad la contaré yo, delante de quien haga falta.'] ] },
+
+  // --- En el taller, según avanzas
+  hilos1: { titulo: 'El primer trozo', cuando: 'menu', si: e => e.rendidas.length >= 1, lineas: [
+    [C, 'risa', '¡Un trozo! Huele igual que entonces: a gasolina y a salitre.'],
+    [G, 'normal', '¿Qué pasó de verdad aquella noche?'],
+    [C, 'serio', 'Que se levantó polvo. Anda, que quedan cinco.'] ] },
+  hilos3: { titulo: 'Medio hilo', cuando: 'menu', si: e => e.rendidas.length >= 3, lineas: [
+    [G, 'risa', 'Tres trozos. En los pueblos ya barren las cunetas, por si acaso.'],
+    [C, 'pena', 'No corras por mí. Corre porque la carretera es de quien la usa.'],
+    [G, 'serio', 'Sigue sin contarme lo de aquella noche. ¿Te has fijado?'] ] },
+  hilos5: { titulo: 'Falta uno', cuando: 'menu', si: e => e.rendidas.length >= 5, lineas: [
+    [C, 'normal', 'Cinco. Mira, el nudo me sale solo. Las manos se acuerdan.'],
+    [G, 'risa', 'Falta uno. Uno solo.'],
+    [C, 'serio', 'A quien quede, gánale sin humillar. Aquella noche ya hubo bastante.'] ] },
+  isla: { titulo: 'Seis trozos, un hilo', cuando: 'menu', si: e => terminada(e), lineas: [
+    [A, 'serio', 'Vengo a decirlo delante de todos: Candelaria no huyó. Paró para sacarme del barranco.'],
+    [C, 'pena', 'No lo conté porque no me tocaba a mí contarlo.'],
+    [C, 'risa', 'Y ahora no me lloréis encima del hilo, que destiñe.'],
+    [G, 'risa', 'Seis trozos, un hilo. ¡Se corre la Vuelta de Calima!'] ] },
+  'vuelta:antes': { titulo: 'La Vuelta de Calima', cuando: 'antes', lineas: [
+    [N, 'normal', 'Hoy corremos todos. Nadie te va a regalar un metro.'],
+    [A, 'risa', 'Yo menos que nadie. Se lo debo a quien enseñó a conducir a media isla.'],
+    [C, 'normal', 'Es la Circunvalación entera, de una tirada. Y si en el viaducto ves luces abajo…'],
+    [G, 'serio', '… paramos.'] ] },
+  'vuelta:gana': { titulo: 'El hilo se rompe', cuando: 'despues', lineas: [
+    [G, 'risa', '¡El hilo! ¡Has roto el hilo de meta!'],
+    [A, 'pena', 'Veinticinco años tarde, pero el taller de Candelaria ha llegado primero.'],
+    [C, 'pena', 'Doscientos metros. Qué cortos eran, vistos desde aquí.'],
+    [C, 'risa', 'Ponle otro nudo a ese hilo, que el año que viene se corre otra vez. Y la que viene, y la otra.'] ] },
+  'vuelta:pierde': { titulo: 'El hilo sigue entero', cuando: 'despues', lineas: [
+    [C, 'risa', 'Has llegado a la meta. Yo no puedo decir lo mismo.'],
+    [G, 'normal', 'Mañana lo tendemos otra vez. El hilo no tiene prisa.'] ] },
+
+  'escuela:fin': { titulo: 'Se acabó la clase', cuando: 'escuela', lineas: [
+    [C, 'risa', 'Pues ya está. Lo demás lo enseña la carretera, y cobra más caro que yo.'],
+    [G, 'normal', 'Te espera Risco Vivo en la Cuesta de las Flores. Es esta misma calle, pero con gente dentro.'] ] },
+
+  // --- Consejos la primera vez que pasa algo
+  victoria: { titulo: 'La primera', cuando: 'despues', si: (e, q) => q.gana, lineas: [
+    [G, 'risa', '¡Primera victoria! Con dos como esta, la zona es tuya.'],
+    [C, 'normal', 'Con lo que has ganado, pásate por el garaje: quítale el óxido o cómprale frenos. Tú verás.'] ] },
+  derrota: { titulo: 'Otra vez', cuando: 'despues', si: (e, q) => !q.gana, lineas: [
+    [G, 'normal', 'Hoy no. Acabar también paga, y el circuito ya te lo sabes un poco más.'],
+    [G, 'risa', 'Si los rivales aprietan demasiado, puedes cambiarlo en Ajustes. No se lo cuento a nadie.'] ] },
+  pulso: { titulo: 'Nos la quieren quitar', cuando: 'menu', si: e => !!e.pulso, lineas: [
+    [G, 'serio', 'Una banda quiere recuperar lo suyo. En el mapa, la zona parpadea en rojo.'],
+    [G, 'normal', 'Córrela antes de hacer otras dos pruebas. Si quedas entre los dos primeros, sigue siendo tuya.'] ] },
+  restaurado: { titulo: 'Como aquella noche', cuando: 'menu', si: e => e.bolsa.restaurado && !e.bolsa.antigua, lineas: [
+    [C, 'pena', 'Ahí está. Así brillaba en la salida.'],
+    [C, 'risa', 'Ahora píntalo como quieras. Yo ya lo tuve mi color.'] ] },
+  coche: { titulo: 'Dos en el garaje', cuando: 'menu', si: e => e.bolsa.coches.length > 1, lineas: [
+    [G, 'risa', '¿Coche nuevo? El Cernícalo no se ofende. Bueno, un poco.'],
+    [G, 'normal', 'Las mejoras se compran para cada coche. Las llantas, los vinilos y los alerones sirven para todos.'] ] },
+  'modo:eliminacion': { titulo: 'Último fuera', cuando: 'antes', lineas: [ [G, 'normal', 'Esto es Último fuera: cada pocos segundos cae quien va en cola. Lo urgente no es ir delante, es no ir detrás.'] ] },
+  'modo:crono': { titulo: 'Contrarreloj', cuando: 'antes', lineas: [ [G, 'normal', 'Contrarreloj: corres a solas. Gasta el turbo en las rectas y usa los atajos, que el reloj no perdona.'] ] },
+  'modo:derrape': { titulo: 'Bajada', cuando: 'antes', lineas: [ [G, 'normal', 'Aquí puntúan los derrapes, no el tiempo. Gira a fondo, toca el freno y encadena curvas sin rozar el muro.'] ] },
+  'modo:duelo': { titulo: 'El hilo', cuando: 'antes', lineas: [ [C, 'serio', 'El hilo se gana tirando. Tira quien va delante, y más cuanta más ventaja lleve. Tráelo entero a tu lado.'] ] },
+};
+
+export const nuevaHistoria = () => ({ v: 1, vistas: [], escuela: false, vueltas: 0 });
+// Si la partida es de antes de la historia, lo ya vivido se da por visto y solo se cuenta el principio
+export function revisarHistoria(g, e) {
+  const h = nuevaHistoria();
+  if (g && g.v === 1) { h.vistas = Object.keys(ESCENAS).filter(k => Array.isArray(g.vistas) && g.vistas.includes(k)); h.escuela = g.escuela === true; h.vueltas = Number.isFinite(g.vueltas) ? Math.max(0, Math.floor(g.vueltas)) : 0; return h; }
+  if (e.pruebas) h.vistas = Object.keys(ESCENAS).filter(k => k !== 'prologo' && k !== 'isla' && vivida(e, k)); return h;
+}
+function vivida(e, k) {
+  const [q, b] = k.split(':'); if (q === 'vuelta') return false; if (q === 'modo') return b === 'duelo' ? e.rendidas.length > 0 : Object.keys(ZONAS_MAPA).some(z => ZONAS_MAPA[z].modo === b && e.influencia[z] > 0);
+  if (q === 'banda') return e.rendidas.includes(b) || zonasDe(b).some(z => e.influencia[z] > 0); if (q === 'reto' || q === 'hilo') return e.rendidas.includes(b); if (q === 'victoria') return e.victorias > 0; if (q === 'derrota') return e.pruebas > e.victorias; return ESCENAS[k].cuando === 'menu' && !!ESCENAS[k].si(e);
+}
+/** Escenas que tocan ahora, en orden. momento: 'menu', 'antes' (P, la prueba) o 'despues' (P y su resultado) */
+export function pendientes(h, e, momento, P = null, q = {}) {
+  const L = [], pon = k => { if (ESCENAS[k] && !h.vistas.includes(k)) L.push(k); };
+  if (momento === 'menu') { for (const [k, S] of Object.entries(ESCENAS)) if (S.cuando === 'menu' && S.si(e)) pon(k); const hitos = L.filter(k => /^hilos/.test(k)); return L.filter(k => !hitos.includes(k) || (k === hitos[hitos.length - 1] && !L.includes('isla'))); }
+  if (momento === 'antes') { if (P.id === 'vuelta') { pon('vuelta:antes'); return L; } if (P.modo === 'duelo') { pon('reto:' + P.banda); pon('modo:duelo'); } else { pon('banda:' + P.banda); pon('modo:' + P.modo); } return L; }
+  if (P.id === 'vuelta') { if (q.gana) return h.vueltas > 1 ? [] : ['vuelta:gana']; pon('vuelta:pierde'); return L; }
+  if (P.modo === 'duelo') { if (q.gana) pon('hilo:' + P.banda); return L; } pon(q.gana ? 'victoria' : 'derrota'); return L;
+}
+export const vista = (h, k) => { if (!h.vistas.includes(k)) h.vistas.push(k); };
+
+const ORDEN = Object.keys(BANDAS).sort((a, b) => BANDAS[a].nivel - BANDAS[b].nivel);
+/** Lo próximo que conviene hacer: { id, txt, accion } */
+export function siguiente(h, e) {
+  if (terminada(e)) return { id: 'vuelta', accion: 'Correr la Vuelta', txt: h.vueltas ? 'La Vuelta se corre cuando quieras. El hilo ya está tendido.' : 'El hilo está entero. Corre la Vuelta de Calima.' };
+  if (e.pulso) return { id: e.pulso.zona, accion: 'Defender', txt: `${BANDAS[ZONAS_MAPA[e.pulso.zona].banda].nombre} va a por ${ZONAS_MAPA[e.pulso.zona].nombre}. Defiéndela.` };
+  const b = ORDEN.find(q => dueloListo(e, q)); if (b) return { id: 'duelo:' + b, accion: 'Tirar del hilo', txt: `${BANDAS[b].jefe} se juega su trozo de hilo contigo.` };
+  const f = ORDEN.find(q => !e.rendidas.includes(q)), L = zonasDe(f), z = L.find(q => dueno(e, q) !== 'tu'), n = L.filter(q => dueno(e, q) === 'tu').length; return { id: z, accion: 'Correr', txt: `${n ? `Llevas ${n} de las 3 zonas de` : 'Quítale sus 3 zonas a'} ${BANDAS[f].nombre}. Toca ${ZONAS_MAPA[z].nombre}.` };
+}

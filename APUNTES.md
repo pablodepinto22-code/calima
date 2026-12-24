@@ -8,6 +8,12 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.13: aspecto dibujado, farolas que caen, historia y escuela
+- **Farolas y más cosas que se mueven** (`js/postes.js`, `js/destruccion.js`): las farolas caen al golpearlas y su luz se apaga, también la que dejan en el suelo. Los coches aparcados se empujan y les salta la alarma. En la ciudad abierta hay papeleras, señales, buzones y maceteros.
+- **Aspecto dibujado** (`js/estilo.js`, `js/dibujo.js`): colores planos, luz en dos escalones, contorno de tinta y cielos pintados. Es el de serie. En Ajustes, «Aspecto» permite volver al realista, que no ha cambiado; al elegirlo el juego se recarga con la partida guardada.
+- **Historia** (`js/historia.js`, `js/relato.js`, `js/retratos.js`): hace veinticinco años la Vuelta de Calima se cortó en una noche de polvo y su hilo de meta quedó en seis trozos, uno por banda. Cada jefe entrega el suyo al perder el duelo, con un recuerdo de aquella noche. Las bandas se ganan en cualquier orden. Con los seis se corre la Vuelta, que es el final. Hay ocho personajes y cada escena se puede saltar y volver a ver en la pestaña Historia.
+- **La escuela de Candelaria** (`js/escuela.js`): nueve lecciones que se superan conduciendo: acelerar, girar, frenar, derrapar, turbo, compañero, rebufo, atajos y romper cosas. Paga 400 la primera vez. Aparte, la primera vez que sale cada modo, Guaci lo explica en una frase.
+
 ### 0.12: la isla entera, turbo que se agota y coches que se rompen
 - **Turbo** (`js/turbo.js`): el depósito dura unos 3,3 s a fondo y tarda cerca de un minuto en llenarse solo. Vacío del todo, hay que soltar el botón y esperar a que tenga un 30 %. Derrapar, coger rebufo y romper cosas lo adelantan.
 - **Golpes** (`js/danos.js`): la chapa se hunde donde toca, hasta en ocho sitios, y el marcador enseña las cuatro partes del coche. Muchos golpes lo rompen: humea, se para unos 3 s y vuelve a la pista. Un solo golpe nunca rompe un coche sano. En Ajustes se puede dejar en «Solo se abolla».
@@ -143,6 +149,8 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 | Atajos que hacían perder tiempo | En una recta rápida, cortar no compensa el giro. Los atajos van donde el circuito obliga a frenar | 0.12 |
 | Cielo negro en la ciudad | Faltaba añadir el cielo a la escena de la ciudad abierta | 0.10 |
 | Coches aparcados sin ruedas | Los triángulos de la rueda sencilla estaban al revés y solo se veían desde dentro | 0.9 |
+| Las farolas no se podían romper | La altura se comparaba con el centro de la pieza, que en una farola queda por encima del coche. Ahora se mira su base | 0.13 |
+| Un mueble nuevo cambiaba las carreras de siempre | El reparto de objetos comparte la serie de números al azar. Los muebles nuevos solo salen en la ciudad abierta | 0.13 |
 
 ## Rendimiento
 
@@ -169,10 +177,13 @@ En Media se dibuja algo más de una cuarta parte menos de triángulos. Las textu
 
 La 0.11 frente a la 0.10, en Media y en los mismos puntos: −15 % en Paseo de Cristal, aun con más detalle, y −23 % en el pinar. Casi todo viene del filtrado: el asfalto leía sus fotografías con anisotropía 8 y en Media basta con 2.
 
+El aspecto dibujado frente al realista, por imagen y sin tarjeta gráfica: en Media, 165 ms frente a 327 en Paseo de Cristal y 192 frente a 331 en Subida a La Cumbre. En Alta, 207 frente a 323 en Paseo de Cristal.
+
 La 0.12 frente a la 0.11, en Media: −3 % en Paseo de Cristal y −7 % en Vuelta a la isla, con el mundo mucho mayor. Los puntos medidos en las zonas nuevas cuestan entre un 25 % menos y un 2 % más que Paseo de Cristal. La memoria de JavaScript al llegar al menú baja de 597 a 286 MB.
 
 ## Qué está comprobado y qué no
 
+- **Comprobado en la 0.13:** 110 pruebas automáticas, entre ellas la historia entera con tres partidas distintas y la escuela aprobada por un piloto automático. En el navegador, en un móvil simulado: primera escena, escuela, saludo y final de un duelo, escena de la isla entera y salida de la Vuelta, además del cambio de aspecto.
 - **Comprobado en la 0.12:** 103 pruebas automáticas, carreras completas sin gráficos en los diez circuitos nuevos, búsqueda de escapes en todos ellos, partidas completas en el navegador en Subida a La Cumbre y El Aeródromo, y tirones en tres rutas.
 - **Comprobado en la 0.11:** 84 pruebas automáticas, carreras completas sin gráficos en ocho rutas de la ciudad, partidas completas en el navegador en Paseo de Cristal y Vuelta a la isla, búsqueda de escapes en cuatro circuitos y los mandos táctiles en un móvil simulado. El sonido se grabó y se revisó en espectrogramas: no satura ni da chasquidos, pero nadie lo ha escuchado todavía. La aplicación de Android compila y contiene los mismos archivos que el repositorio.
 - **Sin comprobar:** FPS, sonido y tacto de los mandos en un móvil real. La dificultad y el ritmo de la economía están ajustados con un piloto automático.
@@ -186,6 +197,6 @@ La 0.12 frente a la 0.11, en Media: −3 % en Paseo de Cristal y −7 % en Vuelt
 ## Pendiente
 
 - [ ] Probar en móviles reales y ajustar calidad y dificultad.
-- [ ] Historia de las bandas, personajes y música.
+- [ ] Música. Más escenas durante las carreras.
 - [ ] Interfaz definitiva.
 - [ ] Clave de firma propia para publicar la aplicación.

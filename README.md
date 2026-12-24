@@ -33,10 +33,15 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/piloto.js`: rivales. Conducen con los mismos mandos y la misma física que el jugador.
   - `js/carrera.js`: modos, salida, vueltas, posiciones, puntuación de derrape, eliminación, duelo del hilo y ayuda del compañero.
   - `js/conquista.js`: bandas, zonas, influencia, pulsos, compañeros y premios. Cada prueba mueve la influencia de su zona; con 100 es tuya, y con las tres de una banda su jefe acepta el duelo.
+  - `js/historia.js`: escenas, personajes, cuándo sale cada diálogo y qué conviene correr después.
+  - `js/escuela.js`: lecciones de conducir y cómo se mide que están superadas.
   - `js/garaje.js`: colores, acabados, vinilos, llantas, luces, piezas y puesta a punto que se pueden elegir, cómo sale cada coche de serie (`SERIE`) y revisión de lo guardado. La puesta a punto da por un lado lo que quita por el otro.
   - `js/ritmo.js`: fluidez. Baja la resolución lo justo para llegar a las imágenes por segundo elegidas, la recupera cuando sobra y solo cambia el nivel de calidad si el jugador no lo ha fijado.
   - `js/ayudas.js`: ayuda para frenar (no, suave, completa).
 - **Dibujo** (lee la partida, nunca la modifica):
+  - `js/estilo.js`, `js/dibujo.js`: aspecto dibujado o realista, y las texturas pintadas del primero.
+  - `js/relato.js`, `js/retratos.js`, `js/historia-panel.js`: diálogos, retratos en vectores y pestaña Historia.
+  - `js/postes.js`: farolas, con su luz, que caen al golpearlas.
   - `js/escena.js`: monta y desmonta cada circuito (`montar`), coches, sol, sombras y calidades (baja, media, alta y máxima).
   - `js/ambientes.js`: hora y tiempo (`AMBIENTES`): tarde, ocaso, bruma, noche y lluvia.
   - `js/recursos.js`: carga lo común, el paisaje de cada circuito y los coches cuando hacen falta.
