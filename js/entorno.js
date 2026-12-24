@@ -432,11 +432,13 @@ export function crearVolcan(T, { x: X, z: Z, radio: R, alto: H, humo }) {
   }));
   const penacho = new Mesh(new PlaneGeometry(1900, 1500), new ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: uniformes, vertexShader: 'varying vec2 vU; varying vec3 vM; void main(){ vU = uv; vec4 m = modelMatrix * vec4(position,1.); vM = m.xyz; gl_Position = projectionMatrix * viewMatrix * m; }',
-    fragmentShader: `uniform sampler2D uRuido; uniform float uTiempo; ${GLSL_CIELO} varying vec2 vU; varying vec3 vM;
+    // Penacho de tebeo: bolas que suben, engordan con el viento y encogen arriba, con su sombra y su filo
+    fragmentShader: `uniform float uTiempo; ${GLSL_CIELO} varying vec2 vU; varying vec3 vM;
       void main(){
-        vec2 p = vec2(vU.x - .36 - vU.y * vU.y * .30, vU.y); float an = .030 + p.y * .20, n = texture2D(uRuido, vec2(vU.x * 1.1 - uTiempo * .002, vU.y * .9 - uTiempo * .006)).r * .6 + texture2D(uRuido, vec2(vU.x * 3.2, vU.y * 2.6 - uTiempo * .011)).g * .4;
-        float d = smoothstep(an, an * .15, abs(p.x + (n - .5) * .16)) * smoothstep(.34,.66, n + .22 * (1. - p.y)) * smoothstep(1.,.45,p.y) * smoothstep(0.,.02,p.y);
-        vec3 c = mix(uCenit * .8, uCenit * .7 + uCerca2 * .55, smoothstep(.02,-.05, p.x + (n - .5) * .22)); gl_FragColor = vec4(mix(c, horizonte(normalize((vM - cameraPosition).xz)), .38), d * .62);
+        vec2 q = vec2(vU.x * 1.267, vU.y); float d = 9., luz = 0.;
+        for (int i = 0; i < 20; i++) { float k = float(i), f = fract(k / 20. + uTiempo * .005), r = (.034 + .088 * f) * smoothstep(1., .72, f) * (.86 + .28 * fract(k * .618)); vec2 o = q - vec2(.456 + f * f * .36 + sin(k * 2.4) * .034 * (.35 + f * 1.3), f * .84 + .01); float e = length(o) - r; if (e < d) { d = e; luz = (o.x * .5 + o.y) / max(r, .001); } }
+        float w = fwidth(q.y) * 1.2; vec3 c = mix(uCenit * .8, uCenit * .7 + uCerca2 * .55, smoothstep(-.12, -.04, luz)); c = mix(c, horizonte(normalize((vM - cameraPosition).xz)), .30);
+        gl_FragColor = vec4(mix(c * .35, c, smoothstep(-.0030, -.0030 - w, d)), smoothstep(w, -w, d) * .94);
       }`,
   }));
   penacho.position.set(X + 270, H - 40 + 750, Z + 40); penacho.renderOrder = -4; cono.renderOrder = 2; cono.frustumCulled = false; return humo ? [cono, penacho] : [cono];

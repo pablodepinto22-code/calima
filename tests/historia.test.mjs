@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BANDAS, CALDERA, campeon, dueloListo, nueva, polvoListo, prueba, resolver, retoDe, terminada, ZONAS_MAPA } from '../js/conquista.js';
-import { ESCENAS, GENTE, nuevaHistoria, pendientes, revisarHistoria, siguiente, vista } from '../js/historia.js';
+import { capitulo, ESCENAS, GENTE, nuevaHistoria, pendientes, revisarHistoria, siguiente, vista } from '../js/historia.js';
 import { GESTOS, RETRATADOS, retrato } from '../js/retratos.js';
+import { NOCHE, vineta, VINETAS } from '../js/vinetas.js';
 import { crearEscuela, LECCIONES } from '../js/escuela.js';
 import { crearCarrera } from '../js/carrera.js';
 import { crearRadio, FRASES } from '../js/radio.js';
@@ -16,6 +17,15 @@ test('cada escena tiene quien la diga, con retrato, gesto y un texto que cabe', 
   for (const b of Object.keys(BANDAS)) for (const q of ['banda', 'reto', 'tirar', 'pierde', 'hilo', 'final', 'fin']) assert.ok(ESCENAS[`${q}:${b}`], q + b);
   for (const z of Object.keys(ZONAS_MAPA)) assert.ok(ESCENAS['zona:' + z], z); for (const q of [...Object.values(ZONAS_MAPA).flatMap(Z => Z.pruebas), ...CALDERA.pruebas]) assert.ok(q.modo === 'circuito' || ESCENAS['modo:' + q.modo], q.modo);
   for (const p of RETRATADOS) for (const g of GESTOS) assert.ok(!/undefined|NaN/.test(retrato(p, g)), p + g);
+});
+test('las viñetas existen, su texto cabe y cada banda cuenta un recuerdo', () => {
+  for (const [k, S] of Object.entries(ESCENAS)) for (const [v, txt] of S.vinetas || []) { assert.ok(VINETAS.includes(v), `${k}: ${v}`); assert.ok(txt.length > 3 && txt.length <= 90, `${k}: ${txt}`); }
+  for (const k of VINETAS) assert.ok(/^<svg/.test(vineta(k)) && !/undefined|NaN/.test(vineta(k)), k);
+  assert.deepEqual(NOCHE.map(n => n[0]).sort(), Object.keys(BANDAS).sort()); for (const b of Object.keys(BANDAS)) assert.equal(ESCENAS['hilo:' + b].vinetas[0][0], b);
+});
+test('los nueve capítulos van en orden y ninguno se salta', () => {
+  const e = nueva(5), h = nuevaHistoria(), V = [capitulo(e).n]; let n = 0; while (!campeon(e) && n++ < 260) { const P = prueba(e, siguiente(h, e).id); resolver(e, P, { puesto: 1, gana: true }); const K = capitulo(e).n; if (K !== V[V.length - 1]) V.push(K); }
+  assert.deepEqual(V, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
 });
 // Juega la historia siguiendo siempre lo que propone, y apunta las escenas en el orden en que salen
 function jugar(semilla, falla = 0) {

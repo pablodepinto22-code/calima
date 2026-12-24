@@ -12,7 +12,7 @@ La historia del proyecto, versión a versión, está en [`APUNTES.md`](./APUNTES
 
 ## Gráficos y conducción
 
-El HTML portátil funciona en navegadores modernos con WebGL 2, aceleración gráfica y soporte de mapas de importación. Puedes elegir **Alta** o **Máxima** en los ajustes para ver los reflejos en la pintura, las sombras de contacto y los rayos de sol. En **Media** se conservan el relieve de los materiales y la acumulación temporal, y se quitan la oclusión y el desenfoque. En **Baja** se usan solo las fotografías y los materiales básicos. Esta opción evita decodificar las cuatro capas adicionales. El HTML portátil incluye los datos de todas las calidades.
+El HTML portátil funciona en navegadores modernos con WebGL 2, aceleración gráfica y soporte de mapas de importación. El juego tiene un solo aspecto, de tebeo: colores planos, luz en dos escalones y contorno de tinta. Las calidades (**Baja**, **Media**, **Alta** y **Máxima**) cambian la resolución, las sombras, la distancia y el resplandor, no el estilo.
 
 La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla, centro de gravedad y reparto de par. Frenar en plena curva deja menos agarre para girar. Con lluvia, las rodadas acumulan agua y el coche pierde adherencia a alta velocidad. En tierra, la tracción integral ayuda a salir de las curvas. Al saltar se conserva el impulso y el nitro queda suspendido hasta tocar el suelo.
 
@@ -42,9 +42,9 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/ritmo.js`: fluidez. Baja la resolución lo justo para llegar a las imágenes por segundo elegidas, la recupera cuando sobra y solo cambia el nivel de calidad si el jugador no lo ha fijado.
   - `js/ayudas.js`: ayuda para frenar (no, suave, completa).
 - **Dibujo** (lee la partida, nunca la modifica):
-  - `js/estilo.js`, `js/dibujo.js`: aspecto dibujado o realista, y las texturas pintadas del primero.
-  - `js/relato.js`, `js/retratos.js`, `js/historia-panel.js`: diálogos, retratos en vectores y pestaña Historia.
-  - `js/postes.js`: farolas, con su luz, que caen al golpearlas. `js/arcos.js`: arcos de radares y puertas. `js/arbolado.js`: árboles del aspecto dibujado.
+  - `js/dibujo.js`: suelos, fachadas, cielos y palmas pintados al arrancar.
+  - `js/relato.js`, `js/retratos.js`, `js/vinetas.js`, `js/historia-panel.js`: diálogos, retratos y viñetas en vectores, y pestaña Historia.
+  - `js/postes.js`: farolas, con su luz, que caen al golpearlas. `js/arcos.js`: arcos de radares y puertas. `js/arbolado.js`: árboles y matas pintados.
   - `js/escena.js`: monta y desmonta cada circuito (`montar`), coches, sol, sombras y calidades (baja, media, alta y máxima).
   - `js/ambientes.js`: hora y tiempo (`AMBIENTES`): tarde, ocaso, bruma, noche, lluvia y calima.
   - `js/recursos.js`: carga lo común, el paisaje de cada circuito y los coches cuando hacen falta.
@@ -59,7 +59,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/vinilos.js`, `js/llantas.js`: vinilos y llantas, dibujados por código.
   - `js/destrozos-malla.js`: aspecto de los objetos, por lotes alrededor de la cámara.
   - `js/materiales.js`, `js/sol.js`, `js/luces.js`, `js/texturas.js`: cielo, calima, materiales, sombra lejana y lámparas horneadas por vértice, rótulos.
-  - `js/posproceso.js`: acumulación temporal con reconstrucción, oclusión y sombra de contacto, reflejos, rayos de sol, resplandor, exposición, desenfoque por velocidad, nitidez y tono.
+  - `js/posproceso.js`: contorno de tinta, resplandor, exposición, desenfoque por velocidad y tono.
   - `js/efectos.js`, `js/camara.js`: humo, huellas, chispas, polvo y cámaras.
 - **Partida**: `js/principal.js` (menú y bucle), `js/entrada.js` (teclado, mando y táctil), `js/sonido.js` (motores por capas de régimen, choques y roturas grabados), `js/musica.js` (secuenciador que toca los temas y sube de intensidad), `js/marcador.js`, `js/minimapa.js` (redondo, gira con el coche), `js/mapa-isla.js` (pantalla de la conquista) y `js/garaje-panel.js` (pantalla del garaje).
 - `js/three.min.js`: Three.js 0.187 (licencia MIT en `js/three-LICENSE.txt`) recortado con `scripts/three-entrada.js`.
@@ -95,9 +95,7 @@ Lo que hay en `recursos/` ya está preparado; `scripts/recursos/` guarda cómo s
 
 `recursos/sonidos.bin` y `sonidos.json` son el banco de sonidos. Se generan con `scripts/recursos/sonidos.py` a partir de las grabaciones de `CREDITOS.md`. `recursos/musica.bin` y `musica.json` son los instrumentos de la música y se sintetizan con `python3 scripts/recursos/musica.py`. El icono sale de `scripts/recursos/icono.cjs`, que fotografía el Guirre GT del juego.
 
-Se pueden regenerar las cuatro capas de detalle de 2048 × 2048 con `node scripts/recursos/detalle.mjs` desde la raíz. El generador usa ImageMagick (`convert`) y una semilla fija. No hace falta ejecutarlo para jugar. Las fotos aportan el color de base y las capas añaden el relieve del árido y los poros, las marcas de reparación y fisuras y la textura del barniz. En dispositivos que declaran hasta 3 GB de memoria se decodifican a 1024 × 1024.
-
-`recursos/astc/` contiene las mismas texturas en ASTC, el formato que leen directamente las gráficas de móvil. Se usan si el equipo lo admite; si no, se cargan las fotografías. Al cambiar una imagen, regenera la suya con `python scripts/recursos/astc.py <ruta>`.
+No hay fotografías: suelos, fachadas, cielos y plantas se pintan por código al arrancar.
 
 ## Estado
 
@@ -114,4 +112,4 @@ Se pueden regenerar las cuatro capas de detalle de 2048 × 2048 con `node script
 - [x] Turbo que se agota, coches que se abollan y se rompen, e isla entera con diez circuitos fuera de la ciudad.
 - [x] Aspecto dibujado, historia, escuela, mapa conjunto de la isla y setenta y dos pruebas.
 - [x] Música propia, voces en carrera, jefes en dos partes, La Caldera y el rival final.
-- [ ] Interfaz definitiva.
+- [x] Un solo aspecto de tebeo, menús a juego y viñetas de la historia.

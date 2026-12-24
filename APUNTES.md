@@ -8,6 +8,13 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.16: un solo aspecto, menús de tebeo y viñetas
+- **Solo el aspecto dibujado.** El realista se ha quitado entero, a petición del jugador: fuera `js/estilo.js`, las fotografías, las capas de detalle, las copias ASTC y los árboles escaneados. `recursos/` baja de unos 100 MB a 24.
+- **Dibujo:** tinta más limpia y más gruesa cerca, reflejos de tebeo en la chapa, asfalto menos sucio, árboles nuevos, estelas de los pilotos con el turbo y humo del volcán por bolas.
+- **Humo:** solo sale al derrapar, con el freno de mano y un instante al arrancar. Rodando recto no sale nada. Son bolas opacas de dos tonos que encogen (`js/efectos.js`).
+- **Menús:** papel, tinta y trama de puntos. La carrera rápida va en tres pasos: circuito, coche y modo. El coche ya no queda detrás del panel.
+- **Historia** (`js/vinetas.js`): trece viñetas, nueve capítulos con portada, la página «Qué pasó aquella noche», que se completa con cada trozo de hilo, y ocho charlas nuevas en el taller.
+
 ### 0.15: música, voces, La Caldera y el rival final
 - **Música** (`js/musica.js`, `js/temas.js`): once temas propios escritos nota a nota y tocados en directo por un secuenciador, con 51 instrumentos sintetizados (`scripts/recursos/musica.py`, 3,8 MB), entre ellos timple, chácaras y tambor. Hay uno para el taller, otro para pasear, uno por banda, el del hilo, el de La Caldera y el de Polvo. Suben de intensidad en tres escalones: al ir primero, en el tramo final o con el hilo casi decidido. En pausa suena apagada y en los diálogos solo queda el fondo.
 - **Pruebas** (`js/conquista.js`, `js/carrera.js`): entran el tropel (ocho coches) y la caza (alcanza al que huye). Sale la bajada de derrape, a petición del jugador. Derrapar sigue recargando el turbo.
@@ -138,6 +145,7 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 
 ## Decisiones
 
+- **Un solo aspecto, el de tebeo.** No se añaden fotografías ni materiales realistas.
 - **Sin ayudas al empezar.** Quien las quiera las enciende en Ajustes, no al revés. Una ayuda nueva nace apagada.
 - **La música se escribe, no se graba.** Así pesa poco, cambia con la carrera y no necesita recursos ajenos.
 - **Sin proceso de build.** El navegador carga los módulos tal cual y la aplicación de Android lleva dentro los mismos archivos.
@@ -171,6 +179,7 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 | Las farolas no se podían romper | La altura se comparaba con el centro de la pieza, que en una farola queda por encima del coche. Ahora se mira su base | 0.13 |
 | Un mueble nuevo cambiaba las carreras de siempre | El reparto de objetos comparte la serie de números al azar. Los muebles nuevos solo salen en la ciudad abierta | 0.13 |
 | En la caza la presa se escapaba siempre por unos metros | Aceleraba justo al tenerla cerca. Ahora solo espera un poco si se aleja mucho | 0.15 |
+| Humo por todas partes al salir y al correr | Cada rueda soltaba humo según el deslizamiento, que nunca es cero. Ahora hay un umbral de derrape de verdad | 0.16 |
 
 ## Rendimiento
 
@@ -205,8 +214,11 @@ La 0.14 frente a la 0.13, en Media y con el aspecto dibujado: −6 % en Paseo de
 
 La 0.15 frente a la 0.14, en Media: igual, dentro del error de medida (−2 % en Las Torres y −1 % en Vuelta a la isla). La música ocupa entre un 2 y un 5 % de un núcleo en el hilo de audio y menos del 0,5 % en el principal.
 
+La 0.16 frente a la 0.15, por imagen: igual en Media en Paseo de Cristal y −11 % en Vuelta a la isla; en Alta, entre un 6 y un 10 % más en Paseo de Cristal y −5 % en Vuelta a la isla.
+
 ## Qué está comprobado y qué no
 
+- **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
 - **Comprobado en la 0.13:** 110 pruebas automáticas, entre ellas la historia entera con tres partidas distintas y la escuela aprobada por un piloto automático. En el navegador, en un móvil simulado: primera escena, escuela, saludo y final de un duelo, escena de la isla entera y salida de la Vuelta, además del cambio de aspecto.
@@ -225,5 +237,4 @@ La 0.15 frente a la 0.14, en Media: igual, dentro del error de medida (−2 % en
 
 - [ ] Probar en móviles reales y ajustar calidad y dificultad.
 - [ ] Escuchar la música en un móvil y ajustar su volumen frente al motor.
-- [ ] Interfaz definitiva.
 - [ ] Clave de firma propia para publicar la aplicación.
