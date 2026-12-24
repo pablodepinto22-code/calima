@@ -1,6 +1,11 @@
 // Acumulador de geometría: une muchas piezas en una sola malla. El cuarto valor del color es cuánto metal lleva; `oc` es el cielo que ve.
 import { BufferAttribute, BufferGeometry, Float32BufferAttribute } from './three.min.js';
 
+// Normales en cuatro bytes y brillos en media precisión: menos memoria y menos datos por vértice para la gráfica
+const normales = v => { const n = v.length / 3, d = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) d[i * 4 + k] = Math.round(Math.max(-1, Math.min(1, v[i * 3 + k])) * 127); return new BufferAttribute(d, 4, true); };
+const f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer), media = v => { f32[0] = Math.min(65000, Math.max(0, v)); const b = u32[0], e = (b >>> 23) - 112; return e <= 0 ? 0 : e << 10 | b >>> 13 & 1023; };
+const brillos = v => { const n = v.length / 3, d = new Uint16Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) if (v[i * 3 + k]) d[i * 4 + k] = media(v[i * 3 + k]); const a = new BufferAttribute(d, 4); a.isFloat16BufferAttribute = true; return a; };
+
 export class Malla {
   constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.e = []; this.k = []; this.m = []; this.o = []; this.oc = 1; }
   get vacia() { return !this.k.length; }
@@ -51,10 +56,11 @@ export class Malla {
   // sol: horneador de sol.js. luces: lámparas. emi/color: si el material los usa.
   geometria(sol, { luces = null, emi = false, arboles = true } = {}) {
     const g = new BufferGeometry(), a = (n, v, k) => g.setAttribute(n, new Float32BufferAttribute(v, k));
-    a('position', this.p, 3); a('normal', this.n, 3); a('uv', this.uv, 2); a('color', this.c, 3); if (emi) a('aEmi', this.e, 3);
+    a('position', this.p, 3); g.setAttribute('normal', normales(this.n)); a('uv', this.uv, 2); a('color', this.c, 3); if (emi) g.setAttribute('aEmi', brillos(this.e));
     const s = sol.hornear(this.p, this.n, { arboles, extra: i => this.o[i] }); for (let i = 0; i < this.m.length; i++) s[i * 4 + 3] = 255 * (1 - this.m[i]);
     g.setAttribute('aSol', new BufferAttribute(s, 4, true)); if (luces) g.setAttribute('aLuz', new BufferAttribute(luces.hornear(this.p, this.n), 3, true));
     g.setIndex(this.k); g.computeBoundingSphere();
+    for (const k of ['p', 'n', 'uv', 'c', 'e', 'k', 'm', 'o']) this[k] = null; // ya no hacen falta, y ocupan varias veces más que la malla
     return g;
   }
 }

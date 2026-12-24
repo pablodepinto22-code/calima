@@ -85,7 +85,8 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     g.add(...crearCalzada(t, sol, luces, mats.calzada));
     for (const a of t.atajos) { const k = 'atajo_' + a.firme; mats[k] ||= materialAtajo(T, Q, t, a.firme); g.add(...crearCalzada(a, sol, luces, mats[k], t)); }
     avance(.80, 'Echando sombras'); await respiro();
-    g.add(...suelo.construir(sol, luces, mats.suelo), ...crearRocas(t, suelo, sol, luces, P, entorno.cabe, Q.ligero));
+    const tierra = suelo.construir(sol, luces, mats.suelo); for (const m of tierra) if (m.material === mats.suelo) m.renderOrder = 2; // después de lo que la tapa
+    g.add(...tierra, ...crearRocas(t, suelo, sol, luces, P, entorno.cabe, Q.ligero));
     avance(.87, 'Pintando fachadas'); await respiro();
     g.add(...entorno.construir(P));
     avance(.92, 'Últimos retoques'); await respiro();
