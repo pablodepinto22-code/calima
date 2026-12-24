@@ -1,5 +1,5 @@
 // Descarga y prepara texturas fotográficas, coches y árboles. Las licencias están en CREDITOS.md.
-import { BufferAttribute, BufferGeometry, ClampToEdgeWrapping, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RepeatWrapping, SRGBColorSpace, Texture } from './three.min.js';
+import { BufferAttribute, BufferGeometry, ClampToEdgeWrapping, CompressedTexture, RGBA_ASTC_5x5_Format, RGBA_ASTC_6x6_Format, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RepeatWrapping, SRGBColorSpace, Texture } from './three.min.js';
 
 const COMUNES = ['asfalto', 'asfalto2', 'hormigon', 'revoco', 'tejas', 'acera'];
 const SUELTAS = { pino: 'tex/pino_c.jpg', palma: 'tex/palma_c.jpg', fachadas_c: 'tex/fachadas_c.webp', fachadas_n: 'tex/fachadas_n.jpg', hoja: 'plantas/palma_hoja.webp', matas: 'plantas/matas.webp' };
@@ -11,7 +11,15 @@ async function bajar(ruta) {
   if (!r || !r.ok) throw new Error('No se pudo cargar ' + ruta);
   return r;
 }
+// Las gráficas de móvil leen ASTC sin descomprimirlo: ocupa unas ocho veces menos y mueve menos memoria en cada imagen. Donde no lo hay, JPG
+let comprimidas = false;
+export const usarComprimidas = v => { comprimidas = v; };
+async function comprimida(ruta, reduce) {
+  const { info, b, base } = leerBinario(await (await bajar('astc/' + ruta.replace(/\.\w+$/, '.astc'))).arrayBuffer());
+  return { astc: (reduce ? info.niveles.slice(1) : info.niveles).map(([width, height, d, n]) => ({ width, height, data: new Uint8Array(b, base + d, n) })), formato: info.b === 5 ? RGBA_ASTC_5x5_Format : RGBA_ASTC_6x6_Format };
+}
 async function imagen(ruta, reduce) {
+  if (comprimidas) try { return await comprimida(ruta, reduce); } catch { /* falta esa versión: se usa la fotografía */ }
   const b = await (await bajar(ruta)).blob();
   try {
     const op = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
@@ -26,8 +34,8 @@ async function imagen(ruta, reduce) {
     finally { URL.revokeObjectURL(im.src); }
   }
 }
-function textura({ im, volteada }, { srgb = true, repetir = true, aniso = 4 } = {}) {
-  const t = new Texture(im); t.flipY = !volteada; t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace; t.wrapS = repetir ? RepeatWrapping : ClampToEdgeWrapping; t.wrapT = repetir === true ? RepeatWrapping : ClampToEdgeWrapping;
+function textura({ im, volteada, astc, formato }, { srgb = true, repetir = true, aniso = 4 } = {}) {
+  const t = astc ? new CompressedTexture(astc, astc[0].width, astc[0].height, formato) : new Texture(im); t.flipY = !astc && !volteada; t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace; t.wrapS = repetir ? RepeatWrapping : ClampToEdgeWrapping; t.wrapT = repetir === true ? RepeatWrapping : ClampToEdgeWrapping;
   t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = aniso; t.needsUpdate = true;
   return t;
 }

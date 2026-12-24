@@ -21,6 +21,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
 - **Lógica, sin gráficos** (se prueba con Node):
   - `js/circuitos.js`: ficha de cada circuito (`CIRCUITOS`): puntos, vueltas, ambiente, paisaje, marcas, atajos (`atajos`) y estructuras que se derrumban (`derrumbes`). Se corren con el interior a la izquierda.
   - `js/callejero.js`, `js/rutas.js`: calles, cruces, manzanas y edificios de la ciudad abierta, y las rutas de carrera que la recorren.
+  - `js/cierre.js`: barreras que cierran el circuito durante la carrera, bocas de los atajos y rampas.
   - `js/paseo.js`: conducir libremente por la ciudad, con tráfico y guiado hasta la siguiente prueba.
   - `js/economia.js`: dinero, precios, mejoras, premios y paso de las partidas antiguas.
   - `js/trazado.js`: calzada a partir de la ficha, consultas geométricas y trazada ideal.
@@ -61,7 +62,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
 | Cámara, mirar atrás | C, B | Y, LB |
 | Volver a la pista, pausa, sonido | R, P, M | Select, Start |
 
-En pantalla táctil: joystick analógico a la izquierda y botones de acelerar, freno y turbo a la derecha. El joystick aparece donde se apoya el pulgar. El turbo también acelera, y frenar mientras se gira inicia el derrape. El pulgar puede resbalar de un botón a otro y basta con tocar cerca. En Ajustes se elige la rapidez de la dirección y la ayuda en las curvas.
+En pantalla táctil: joystick analógico a la izquierda y botones de acelerar, freno y turbo a la derecha. El joystick aparece donde se apoya el pulgar. El turbo también acelera, y girar a fondo con el freno mantenido inicia el derrape. El pulgar puede resbalar de un botón a otro y basta con tocar cerca. En Ajustes se elige la rapidez de la dirección y la ayuda en las curvas.
 
 ## Aplicación móvil
 
@@ -81,6 +82,8 @@ Lo que hay en `recursos/` ya está preparado; `scripts/recursos/` guarda cómo s
 
 Se pueden regenerar las cuatro capas de detalle de 2048 × 2048 con `node scripts/recursos/detalle.mjs` desde la raíz. El generador usa ImageMagick (`convert`) y una semilla fija. No hace falta ejecutarlo para jugar. Las fotos aportan el color de base y las capas añaden el relieve del árido y los poros, las marcas de reparación y fisuras y la textura del barniz. En dispositivos que declaran hasta 3 GB de memoria se decodifican a 1024 × 1024.
 
+`recursos/astc/` contiene las mismas texturas en ASTC, el formato que leen directamente las gráficas de móvil. Se usan si el equipo lo admite; si no, se cargan las fotografías. Al cambiar una imagen, regenera la suya con `python scripts/recursos/astc.py <ruta>`.
+
 ## Estado
 
 - [x] Fase 1: conducción, circuito, rivales, gráficos y sonido.
@@ -92,5 +95,6 @@ Se pueden regenerar las cuatro capas de detalle de 2048 × 2048 con `node script
 - [x] Garaje para personalizar los ocho coches y dibujo más ligero, con resolución que se adapta al equipo.
 - [x] Materiales con detalle 2K, lluvia sobre la calzada, suspensión y choques según la masa y las dimensiones de cada vehículo.
 - [x] Ciudad abierta con trece rutas, economía, deportivos de peor a mejor, rivales más duros e imagen con acumulación temporal.
+- [x] Circuitos cerrados en carrera, atajos entre edificios con rampas, dirección suave a alta velocidad y texturas comprimidas para móvil.
 - [ ] Fase 2: interfaz definitiva.
 - [ ] Fase 3: historia, personajes y música.

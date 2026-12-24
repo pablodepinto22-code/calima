@@ -4,6 +4,7 @@
 import { CIRCUITOS } from './circuitos.js';
 import { RUTAS } from './rutas.js';
 import { crearCallejero } from './callejero.js';
+import { cerrar, fichasDeAtajos, rampasDe, rejilla } from './cierre.js';
 
 export const ZONAS = ['puerto', 'ciudad', 'puente', 'montana', 'tunel', 'costa', 'lava'];
 const Z = Object.fromEntries(ZONAS.map((z, i) => [z, i]));
@@ -159,7 +160,10 @@ function completar(ficha, r, plano = null) {
     }
     return sal;
   };
-  t.atajos = (ficha.atajos || []).map((a, i) => crearAtajo(t, a, i));
+  t.atajos = (plano ? fichasDeAtajos(t, plano, ficha.atajos, (x, z) => localizar(t, x, z, -1, {})) : ficha.atajos || []).map((a, i) => crearAtajo(t, a, i));
+  if (plano) { // las barreras solo se calculan cuando se va a correr
+    let C = null; t.rampas = rampasDe(t, plano); t.cierre = () => C ||= { barreras: cerrar(t, plano), cerca: null }; t.cerca = (x, z) => { const c = t.cierre(); c.cerca ||= rejilla([...c.barreras, ...t.rampas.flatMap(r => r.lados)]); return c.cerca(x, z); };
+  }
   t.abierto = bocas(t, t.atajos);
   // El atajo más cercano a un punto, si su borde queda a menos de `margen` metros (e < 0: dentro de él)
   const CA = 40, reja = new Map(); for (const a of t.atajos) for (let i = 0; i < a.n; i++) { const k = Math.floor(a.x[i] / CA) + ',' + Math.floor(a.z[i] / CA); if (!reja.has(k)) reja.set(k, []); reja.get(k).push([a, i]); }
@@ -190,7 +194,7 @@ function bocas(t, otras) {
 // Tiene las mismas columnas que el trazado, y además `sm`: a qué metro del circuito equivale cada punto.
 export function crearAtajo(t, f, indice = 0) {
   const lado = f.lado, ladoFin = f.ladoFin ?? lado, sale = f.a > f.de ? f.a : f.a + t.largo, W = f.ancho;
-  const d0 = lado * (valor(t, 'ancho', f.de) / 2 - W / 2 - .2), d1 = ladoFin * (valor(t, 'ancho', sale) / 2 - W / 2 - .2);
+  const d0 = f.d0 ?? lado * (valor(t, 'ancho', f.de) / 2 - W / 2 - .2), d1 = f.d1 ?? ladoFin * (valor(t, 'ancho', sale) / 2 - W / 2 - .2);
   const ini = posicionEn(t, f.de, d0), fin = posicionEn(t, sale, d1), P = [[ini.x, ini.z], ...(f.puntos || []), [fin.x, fin.z]], N = P.length;
   const cuerda = i => Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
   const tan = P.map((q, i) => { // tangentes: la de la pista en los extremos, la de los vecinos en medio
@@ -225,6 +229,7 @@ export function crearAtajo(t, f, indice = 0) {
     a.zona[i] = t.zona[M[S < .5 ? e : s].i];
   }
   for (let i = 0; i < n; i++) if (i <= e || i >= s) a.zona[i] = t.zona[M[i].i];
+  if (t.plano) for (let i = 0; i < n; i++) a.y[i] = t.plano.altura(a.x[i], a.z[i]);
   der(a.y, a.pend); a.recorta = a.sm[n - 1] - a.sm[0] - largo;
   // Velocidad de paso: por las curvas, y frenando para volver a la pista
   const lat = a.tierra ? 11.5 : 14; a.v = col(); for (let i = 0; i < n; i++) { let k = 0; for (let j = -3; j <= 3; j++) k += Math.abs(a.curva[acotar(i + j, 1, n - 2)]) / 7; a.v[i] = Math.min(a.tierra ? 52 : 62, Math.sqrt(lat / Math.max(k, 1e-4))); }

@@ -11,7 +11,7 @@ export const crearPiloto = (destreza, carril = 0, arrojo = .5) =>
 // ¿Coge el próximo atajo? Lo decide una vez por vuelta, unos metros antes; los más lanzados lo hacen más a menudo.
 const PROBAR = {};
 function elegirAtajo(p, c, t) {
-  if (p.atajo && !c.via) { const r = lejos(t, c.s, p.atajo.sm[p.atajo.n - 1]); if (r > -4) { p.salida = { d: p.atajo.d1, desde: c.recorrido - 35 }; p.atajo = null; } }
+  if (p.atajo && !c.via) { const r = lejos(t, c.s, p.atajo.sm[p.atajo.n - 1]); if (r > -4) { p.salida = { d: p.atajo.d1, desde: c.recorrido - 35 }; p.atajo = null; } else if (t.plano && lejos(t, c.s, p.atajo.de) > p.atajo.entra * p.atajo.paso + 16) p.atajo = null; } // se le ha pasado la entrada
   for (const a of t.atajos) {
     const falta = -lejos(t, c.s, a.de); if (falta < 70 || falta > 190) continue;
     const clave = a.indice + ':' + Math.floor((c.recorrido + falta) / t.largo); if (p.visto === clave) continue;
@@ -82,6 +82,8 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
     vMeta = Math.min(vMeta, Math.sqrt((linea.v[cerca] * ritmo) ** 2 + 2 * 8.5 * vel * .48));
   }
   if (!A && Math.abs(c.d - linea.d[i]) > 3.5) vMeta *= .97;
+  // Si se está abriendo hacia el borde, levanta antes de tocarlo
+  if (!A && !t.plano) { const abre = -c.vx * t.tz[i] + c.vz * t.tx[i], sitio = t.ancho[i] / 2 - 1.1 - c.d * Math.sign(abre); if (abre * Math.sign(abre) * .45 > sitio) vMeta *= .93; }
   vMeta = Math.min(vMeta, tope);
   const exceso = c.vel - vMeta;
   const m = p.mandos;

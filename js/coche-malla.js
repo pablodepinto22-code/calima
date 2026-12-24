@@ -192,7 +192,7 @@ export function crearCocheMalla(R, id, estilo, { calidad = 2, yo = false } = {})
   const neon = plano(4.3, I.largo * 1.52, hoja('neon', texturaNeon), neonC, 1, true, -3); neon.position.set(0, .03, (I.zMin + I.zMax) / 2); neon.visible = false;
   let nivel = 0, visto = true, luz = 0;
   const poner = () => { niveles.forEach((g, i) => { g.visible = visto && i === nivel; }); if (placa) placa.visible = visto && nivel < 2; gomas.visible = visto; pinzas.visible = visto && nivel === 0; contacto.visible = visto && apoya; neon.visible = visto && luz > .01; };
-  const cortes = yo ? [calidad ? 24 : 0, 60] : calidad > 1 ? [6.5, 40] : calidad ? [5, 34] : [0, 26];
+  const cortes = yo ? [calidad ? 24 : 0, 60] : calidad > 1 ? [6.5, 40] : calidad ? [4, 42] : [0, 40];
   poner(); rodar({ modelo: COCHES[id], vF: 0, giroVel: 0, gas: 0, patina: 0, mano: false, enSuelo: true }, 0, 0);
   return {
     raiz, chasis, spec: I, radio: I.radio, escapes: I.escapes, altura: ALTURAS[e.altura].y, via: G.via, rodar,

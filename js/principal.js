@@ -170,6 +170,7 @@ function atender(x) {
   if (x.tipo === 'rompe' && x.coche.esJugador) { sonido.romper(x.clase, Math.min(1, .25 + x.fuerza / 55)); vibrar(Math.min(60, 10 + x.piezas * 4)); }
   if (x.tipo === 'roza' && carrera.tiempo - ultimoRoce > .12) { ultimoRoce = carrera.tiempo; sonido.romper(x.clase, Math.min(.7, x.fuerza / 40)); }
   if (x.tipo === 'derrumbe') { const c = carrera.jugador, d = Math.hypot(x.x - c.x, x.z - c.z); if (d < 150) sonido.derrumbe(1 / (1 + d * .02)); if (x.coche.esJugador) { marcador.avisar(`${x.nombre} al suelo`, '', 2000); vibrar([60, 40, 120]); } }
+  if (x.tipo === 'repuesto') { escena.camaraJuego.saltar(x.coche); escena.pos.olvidar(); marcador.avisar('De vuelta a la pista', '', 1400); }
   if (x.tipo === 'atajo' && x.coche.esJugador) marcador.avisar(x.atajo.nombre, '', 1800);
   if (x.tipo === 'apoyo') { marcador.avisar(`${x.nombre}: ${ROLES[x.rol].nombre}`, 'bien', 1800); sonido.pitido(520, .18, .2); vibrar(25); }
   if (x.tipo === 'eliminado') { marcador.avisar(x.coche.esJugador ? 'Te han echado' : `${x.nombre}, fuera`, x.coche.esJugador ? 'mal' : '', 1800); sonido.pitido(300, .35, .22); }

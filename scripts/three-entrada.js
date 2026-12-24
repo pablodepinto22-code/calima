@@ -6,7 +6,7 @@ export {
   Color, Matrix3, Matrix4, Quaternion, Euler, Mesh, InstancedMesh, Points, Group, Object3D, BufferGeometry, BufferAttribute,
   Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, PlaneGeometry, SphereGeometry, ShaderMaterial, RawShaderMaterial,
   MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, MeshPhysicalMaterial, PMREMGenerator, DirectionalLight, HemisphereLight,
-  FogExp2, Texture, CanvasTexture, DataTexture, DepthTexture, ShaderChunk, RepeatWrapping, ClampToEdgeWrapping,
+  FogExp2, Texture, CompressedTexture, RGBA_ASTC_5x5_Format, RGBA_ASTC_6x6_Format, CanvasTexture, DataTexture, DepthTexture, ShaderChunk, RepeatWrapping, ClampToEdgeWrapping,
   LinearFilter, LinearMipmapLinearFilter, NearestFilter, RGBAFormat, DepthFormat, HalfFloatType, FloatType,
   UnsignedByteType, UnsignedIntType, SRGBColorSpace, NoColorSpace, LinearSRGBColorSpace, NoToneMapping,
   AdditiveBlending, NormalBlending, NoBlending, CustomBlending, OneFactor, ZeroFactor, SrcAlphaFactor,

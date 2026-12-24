@@ -1,5 +1,5 @@
 // Guarda el juego en el dispositivo para instalarlo y jugar sin conexión. Primero la red; si falla, la copia.
-const COPIA = 'calima-9';
+const COPIA = 'calima-10';
 self.addEventListener('install', e => e.waitUntil(caches.open(COPIA).then(c => c.addAll(['./', 'index.html', 'css/juego.css', 'calima.webmanifest'])).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('calima-') && k !== COPIA).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

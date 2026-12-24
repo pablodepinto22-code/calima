@@ -8,6 +8,13 @@ CALIMA es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.10: circuitos cerrados, conducción suave y menos trabajo para el móvil
+- **Circuito cerrado en carrera** (`js/cierre.js`): barreras bajas con una línea de luz tapan los huecos entre casas por los que se podía cortar en línea recta. Solo se ponen al empezar una prueba; al pasear, la ciudad sigue abierta. Si un coche acaba fuera de la ruta, vuelve a la pista.
+- **Atajos entre edificios:** dos o tres en cada ruta de la ciudad, 38 en total, con un arco ámbar en la entrada. Trece llevan rampa y salto, y tienen las flechas rojas. Los rivales también los toman.
+- **Conducción** (`js/fisica.js`): la dirección tarda más en girar cuanto más rápido se va y el joystick es progresivo cerca del centro. Frenar en curva ya no cruza el coche: el derrape se pide con el volante a fondo y el freno mantenido. Los roces con el muro enderezan sin latigazo y la cámara vibra menos.
+- **Fluidez:** texturas ASTC para móvil, asfalto y suelo con menos lecturas por píxel, mallas sencillas antes, reflejos y resplandor a menor resolución en Media y Baja.
+- **Imagen:** vuelve el cielo de la ciudad, laderas con luces al fondo, losas y humedad en las aceras y más nitidez en movimiento.
+
 ### 0.9: ciudad abierta, economía e imagen nueva
 - **Ciudad abierta:** un callejero de calles, cruces y manzanas (`js/callejero.js`) que se levanta una vez (`js/urbe.js`) y sirve para trece rutas nuevas (`js/rutas.js`) y para conducir libremente entre carreras (`js/paseo.js`), con tráfico, guiado en el minimapa y un punto de luz en cada prueba. La conquista se corre ahora en estas calles.
 - **Economía** (`js/economia.js`): se empieza con 600 monedas y un Cernícalo 16 viejo y oxidado. Las carreras pagan, y con eso se compran coches, mejoras de motor, turbo, frenos y neumáticos, y piezas. Las partidas de antes conservan sus coches y lo que llevaban puesto, y reciben dinero por cada zona.
@@ -94,6 +101,9 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 | Rayas oscuras en el asfalto | La sombra de contacto leía la profundidad en la frontera entre dos píxeles | 0.7 |
 | Moteado en los reflejos de la chapa | Ventanas reflejadas más pequeñas que un píxel; ahora se funden en su brillo medio | 0.7 |
 | Asfalto sin dibujar al rizar los circuitos | Una marca con decimales llegaba al material como `904.7.`: los números que se escriben en un sombreador, siempre con `toFixed` | 0.9 |
+| Coche que se cruza solo al frenar en curva | El derrape saltaba con cualquier frenada y medio giro. Se vio con un piloto que imita un pulgar: retraso de 0,15 s y temblor | 0.10 |
+| Se podía salir del circuito cerrado | Rendijas en las esquinas de los atajos. Una búsqueda que lanza el coche contra cada borde encontró unas ochenta; un ejemplo quedó como prueba | 0.10 |
+| Cielo negro en la ciudad | Faltaba añadir el cielo a la escena de la ciudad abierta | 0.10 |
 | Coches aparcados sin ruedas | Los triángulos de la rueda sencilla estaban al revés y solo se veían desde dentro | 0.9 |
 
 ## Rendimiento
@@ -109,9 +119,19 @@ La 0.8 tarda más por fotograma que la 0.7 a cambio del detalle nuevo: un 26 % e
 
 La 0.9 dibuja menos píxeles y reconstruye el resto: con la misma medida, un fotograma cuesta un 39 % menos que en la 0.8 en el pinar y un 42 % menos en Las Torres, y la ciudad abierta queda por debajo de las dos.
 
+La 0.10 frente a la 0.9, en los mismos puntos:
+
+| Punto | Calidad | Tiempo |
+| --- | --- | --- |
+| Paseo de Cristal | Media | −20 % |
+| Vuelta a la isla, pinar | Media | −7 % |
+| Paseo de Cristal | Alta | −10 % |
+
+En Media se dibuja algo más de una cuarta parte menos de triángulos. Las texturas de la ciudad ocupan 35 MB de memoria gráfica en vez de 289 si el equipo admite ASTC, como casi todos los móviles actuales. Lo que eso gana en un móvil no se puede leer en la tabla, medida sin tarjeta gráfica.
+
 ## Qué está comprobado y qué no
 
-- **Comprobado en la 0.9:** 69 pruebas automáticas, partidas completas simuladas en los seis circuitos primeros y en parte de las rutas (las demás, sin gráficos) y los mandos táctiles en un móvil simulado. La aplicación de Android compila y contiene los mismos archivos que el repositorio.
+- **Comprobado en la 0.10:** 76 pruebas automáticas, carreras completas sin gráficos en las trece rutas, partidas completas en el navegador en Paseo de Cristal, Muelle Viejo, Línea Alta y Vuelta a la isla y los mandos táctiles en un móvil simulado. La aplicación de Android compila y contiene los mismos archivos que el repositorio.
 - **Sin comprobar:** FPS, sonido y tacto de los mandos en un móvil real. La dificultad y el ritmo de la economía están ajustados con un piloto automático.
 
 ## Al sacar una versión

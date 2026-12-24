@@ -62,6 +62,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
     pilotos.push(esJugador ? piloto : crearPiloto(ficha.destreza, p % 2 ? .8 : -.8, ficha.arrojo));
   }
   const dura = DUREZAS[dureza] || DUREZAS.dificil; for (const p of pilotos) if (p && p !== piloto) { p.dura = dura; if (M.hilo) p.elastico = true; }
+  coches[puestoJugador].exhibe = modo === 'derrape'; // en esas pruebas basta un toque de freno para cruzarlo
   const jugador = coches[puestoJugador], amigo = coches.find(c => c.equipo && !c.esJugador) || null, suPiloto = amigo && pilotos[coches.indexOf(amigo)];
 
   const e = {
@@ -147,7 +148,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
           p.salida = { d: c.d, desde: c.recorrido }; p.atasco = 0;
         } else {
           m = decidir(p, c, coches, t, linea, c.esJugador ? 0 : c.recorrido - jugador.recorrido, dt);
-          p.perdido = t.plano && c.d === 60 ? (p.perdido || 0) + dt : 0; if ((p.atasco > 2 || p.perdido > 2.5) && !c.fuera) { reponer(c); p.atasco = p.perdido = 0; }
+          if ((p.atasco > 2 || c.tPerdido > 1.5) && !c.fuera) { reponer(c); p.atasco = c.tPerdido = 0; }
           if (c.fuera) { m.gas = 0; m.nitro = false; m.freno = .7; }
         }
       }
@@ -162,6 +163,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
       const antesVia = c.via; avanzarCoche(c, m, dt, t, bloqueado);
       if (c.via && c.via !== antesVia) { suceso('atajo', { coche: c, atajo: c.via }); if (c.esJugador && e.apoyo?.activo > 0 && e.apoyo.rol === 'baquiano') c.nitro = 1; }
       if (!bloqueado) c.nitro = Math.min(1, c.nitro + dt * (.014 + (c.esJugador ? 0 : .012) + c.rebufo * .05));
+      c.tPerdido = c.perdido && t.plano ? (c.tPerdido || 0) + dt : 0; if (c.tPerdido > 2.5) { reponer(c); if (c.esJugador) suceso('repuesto', { coche: c }); }
       if (c.caido) { suceso('agua', { coche: c, x: c.x, y: c.y, z: c.z }); reponer(c); }
       if (c.golpe > 1.2) suceso('muro', { coche: c, fuerza: c.golpe, lado: c.golpeLado });
       if (c.aterriza > 2) suceso('aterriza', { coche: c, fuerza: c.aterriza });
@@ -202,7 +204,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
     if (e.estado === 'carrera') {
       puntuarDerrape(dt);
       const v = jugador.via || t, i = jugador.via ? jugador.iv : jugador.i, avance = jugador.vx * v.tx[i] + jugador.vz * v.tz[i];
-      e.contramano = avance < -4 && jugador.d !== 60 ? e.contramano + dt : 0;
+      e.contramano = avance < -4 && !jugador.perdido ? e.contramano + dt : 0;
     }
   }
 

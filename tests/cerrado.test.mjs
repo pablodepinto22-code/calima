@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import test from 'node:test';
+import { ACERA } from '../js/callejero.js';
+import { avanzarCoche, crearCoche, recolocar } from '../js/fisica.js';
+import { trazadoPaseo } from '../js/paseo.js';
+import { RUTAS } from '../js/rutas.js';
+import { crearTrazado } from '../js/trazado.js';
+
+const PASO = 1 / 120, hecho = {}, ruta = id => hecho[id] ||= crearTrazado(id);
+// Metros que hay hasta el borde de la calle o del atajo más cercano
+const fuera = (t, x, z) => { let m = Infinity; for (const v of [t, ...t.atajos]) for (let i = 0; i < v.n; i++) m = Math.min(m, Math.hypot(v.x[i] - x, v.z[i] - z) - v.ancho[i] / 2); return m; };
+
+test('cada carrera de la ciudad tiene dos o tres atajos, y solo alguno lleva rampa', () => {
+  for (const id of Object.keys(RUTAS)) { const t = ruta(id), n = t.atajos.length, r = t.rampas.length; assert.ok(n === 2 || n === 3, `${id}: ${n}`); assert.ok(r >= 1 && r < n, `${id}: ${r} rampas`); assert.equal(r, t.atajos.filter(a => a.salto).length); }
+});
+test('el circuito está cerrado: ningún coche se sale de la ruta por mucho que empuje', () => {
+  for (const id of ['cristal', 'flores', 'naves']) { const t = ruta(id); let peor = 0, donde = '';
+    for (let s = 20; s < t.largo; s += 74) for (const l of [-1, 1]) {
+      const c = crearCoche('malpais', t, s, 0); recolocar(c, t, s, 0); c.rumbo += -l * 1.15; c.vx = Math.sin(c.rumbo) * 32; c.vz = Math.cos(c.rumbo) * 32;
+      for (let T = 0; T < 3; T += PASO) avanzarCoche(c, { gas: 1 }, PASO, t); const f = fuera(t, c.x, c.z); if (f > peor) { peor = f; donde = `${s} ${l}`; }
+    }
+    assert.ok(peor < ACERA + 9, `${id}: a ${peor.toFixed(1)} m en ${donde}`);
+  }
+});
+test('las rampas hacen volar, y se cae dentro del atajo', () => {
+  const t = ruta('cristal'), R = t.rampas[0], c = crearCoche('guirre', t, 0, 0); Object.assign(c, { x: R.x - R.tx * 40, z: R.z - R.tz * 40, rumbo: Math.atan2(R.tx, R.tz) }); c.y = t.plano.altura(c.x, c.z); c.vx = R.tx * 34; c.vz = R.tz * 34; let aire = 0;
+  for (let T = 0; T < 3; T += PASO) { avanzarCoche(c, { gas: 1 }, PASO, t); if (!c.enSuelo) aire += PASO; } assert.ok(aire > .4 && aire < 2, `${aire.toFixed(2)} s`); assert.ok(c.vel > 25);
+});
+test('al pasear, las calles están abiertas y sin rampas', () => { const t = trazadoPaseo(); assert.ok(!t.cerca && !t.rampas && !t.atajos.length); assert.ok(ruta('entera').cerca, 'la carrera por toda la ciudad sí se cierra'); });
+test('frenar en curva no cruza el coche; con el volante a fondo y el freno mantenido, sí', () => {
+  const t = crearTrazado('isla'), ancho = { ...t, ancho: new Float64Array(t.n).fill(600) }, maximo = giro => { const c = crearCoche('guirre', ancho, 100, 0); c.vx = Math.sin(c.rumbo) * 34; c.vz = Math.cos(c.rumbo) * 34; let m = 0; for (let T = 0; T < 1.1; T += PASO) { avanzarCoche(c, { giro, freno: 1, directo: true }, PASO, ancho); m = Math.max(m, Math.abs(c.angulo)); } return m; };
+  assert.ok(maximo(.7) < .12, `${maximo(.7)}`); assert.ok(maximo(1) > .25, `${maximo(1)}`);
+});
+test('un temblor del pulgar apenas se nota a toda velocidad', () => {
+  const t = crearTrazado('isla'), ancho = { ...t, ancho: new Float64Array(t.n).fill(600) }, c = crearCoche('guirre', ancho, 100, 0); c.vx = Math.sin(c.rumbo) * 62; c.vz = Math.cos(c.rumbo) * 62; let m = 0; for (let T = 0; T < 2; T += PASO) { avanzarCoche(c, { gas: 1, giro: .2 * Math.sin(T * 25), directo: true }, PASO, ancho); m = Math.max(m, Math.abs(c.giroVel)); } assert.ok(m < .06, `${m}`);
+});
+test('cada textura tiene su versión comprimida, con todos los niveles', () => {
+  const raiz = new URL('../recursos/', import.meta.url); let n = 0;
+  for (const d of ['tex', 'plantas', 'detalle']) for (const f of readdirSync(new URL(d, raiz))) { if (!/\.(jpg|webp)$/.test(f)) continue; const r = new URL(`astc/${d}/${f.replace(/\.\w+$/, '.astc')}`, raiz); assert.ok(existsSync(r), f); const b = readFileSync(r), k = b.readUInt32LE(0), I = JSON.parse(b.subarray(4, 4 + k)), u = I.niveles.at(-1); n++;
+    assert.deepEqual(u.slice(0, 2), [1, 1], f); assert.equal(4 + k + u[2] + u[3], b.length, f); for (const [w, h, , l] of I.niveles) assert.equal(l, Math.ceil(w / I.b) * Math.ceil(h / I.b) * 16, f); }
+  assert.ok(n > 50);
+});

@@ -13,7 +13,7 @@ const acotar = (v, a, b) => Math.min(b, Math.max(a, v)), envolver = a => Math.at
 export const TRAFICO = ['jameo', 'mencey', 'perenquen', 'guirre', 'cernicalo'], CERCA = 13;
 let base = null;
 /** Trazado que sirve de soporte al paseo: el plano es el que manda */
-export function trazadoPaseo(ambiente = 'noche') { base ||= crearTrazado('entera'); return { ...base, paseo: true, ficha: { ...base.ficha, nombre: 'Calima', ambiente } }; }
+export function trazadoPaseo(ambiente = 'noche') { base ||= crearTrazado('entera'); return { ...base, paseo: true, cerca: null, cierre: null, rampas: null, atajos: [], /* sin carrera, las calles están abiertas */ ficha: { ...base.ficha, nombre: 'Calima', ambiente } }; }
 
 /** sitio: { x, z, rumbo } donde aparece. sitios: [{ id, x, z, tipo }] marcados en la calle */
 export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = null, sitio = null, sitios = [], trafico = 5, semilla = 3 } = {}) {

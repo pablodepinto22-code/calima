@@ -14,13 +14,13 @@ export function crearCamara(cam, { calma = false } = {}) {
       e.t += dt;
       const k = ac(c.vel / 75, 0, 1.2), der = c.vel > 6 ? env(Math.atan2(c.vx, c.vz) - p.rumbo) : 0;
       const quiere = p.rumbo + der * .42 + (e.atras ? Math.PI : 0);
-      e.rumbo = e.atras ? quiere : e.rumbo + env(quiere - e.rumbo) * (1 - Math.exp(-dt * (5.2 + k * 4)));
+      e.rumbo = e.atras ? quiere : e.rumbo + env(quiere - e.rumbo) * (1 - Math.exp(-dt * (4.8 + k * 2.6)));
       const nitro = c.usandoNitro ? 1 : 0;
       e.dist = mez(e.dist, (c.aLong || 0) * .030 + nitro * .55, 1 - Math.exp(-dt * 3.2));
       e.lado = mez(e.lado, ac(c.aLat * .018, -.4, .4), 1 - Math.exp(-dt * 3));
       const s = Math.sin(e.rumbo), q = Math.cos(e.rumbo);
       e.sacudida = Math.max(0, e.sacudida - dt * 2.4);
-      const viv = calma ? 0 : 1, am = viv * (e.sacudida ** 2 * .34 + k * k * .009 + nitro * .014), tz = e.t * 31;
+      const viv = calma ? 0 : 1, am = viv * (e.sacudida ** 2 * .34 + k * k * .0035 + nitro * .009), tz = e.t * 31;
       const sx = (Math.sin(tz * 1.1) + Math.sin(tz * 2.3)) * am * .5, sy = (Math.sin(tz * 1.7 + 1) + Math.sin(tz * 2.9)) * am * .5;
       let fov;
       if (VISTAS[e.vista] === 'capo') {

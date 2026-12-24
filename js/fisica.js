@@ -1,6 +1,8 @@
 // Conducción arcade con derrape. Determinista y sin gráficos: metros, segundos y radianes.
 import { leerCalle, leerFirme } from './firme.js';
-import { alturaEn, localizar, valor } from './trazado.js';
+import { suave } from './ruido.js';
+import { alturaEn, indiceDe, localizar, valor } from './trazado.js';
+import { rampaEn } from './cierre.js';
 
 // kg, metros y fracción del par en el eje delantero. Batallas y anchos según las mallas.
 export const COCHES = {
@@ -26,9 +28,9 @@ export function crearCoche(idModelo, t, s, d) {
     derrapando: false, enSuelo: true, nitro: .5, usandoNitro: false, marcha: 1, rpm: 1000, corte: 0,
     aLong: 0, aLat: 0, volante: 0, gas: 0, freno: 0, mano: false, rebufo: 0, golpe: 0, golpeLado: 0, roce: 0, aterriza: 0,
     agua: 0, adherencia: 1, patina: 0, cargaDel: .5, apoyo: 1,
-    balanceo: 0, cabeceo: 0, hunde: 0, vb: 0, vc: 0, vh: 0,
+    mezcla: 0, tFreno: 0, balanceo: 0, cabeceo: 0, hunde: 0, vb: 0, vc: 0, vh: 0,
     via: null, sv: 0, dv: 0, iv: 0, // atajo por el que va, y su posición dentro de él
-    alto: 0, gx: 0, gz: 0, lejos: 0, lejos0: 0, caido: false, // en la ciudad: subido a la acera, cuesta, metros fuera de la ruta y si ha caído al agua
+    rueda: 0, alto: 0, gx: 0, gz: 0, perdido: false, caido: false, // en la ciudad: subido a la acera, cuesta, si está fuera del circuito y si ha caído al agua
   };
 }
 
@@ -72,35 +74,47 @@ function ubicar(c, t) {
   return t;
 }
 
-// --- La ciudad abierta: no hay vallas. Para el coche solo lo que de verdad es macizo ---
-const cuesta = {}, delante = {}, detras = {}, calle = {};
-function muros(c, P) {
+// --- La ciudad: es macizo lo que de verdad lo es y, en carrera, también las barreras que cierran el circuito ---
+const cuesta = {}, delante = {}, detras = {}, calle = {}, rampa = {};
+const pisoEn = (t, x, z) => t.plano.altura(x, z) + (rampaEn(t, x, z, rampa)?.h || 0);
+const cuestaEn = (t, x, z, g) => { t.plano.gradiente(x, z, g); if (rampaEn(t, x, z, rampa)) { g.x += rampa.x; g.z += rampa.z; } };
+const NADA = [];
+// Lo que cuesta un golpe y cuánto gira el morro en ese instante. Sin tope, la imagen daba un latigazo
+const pierde = vn => Math.max(.6, 1 - Math.max(0, vn - 2) * .02), endereza = (dif, vn, tope = .035) => acotar(dif * (.06 + vn * .03), -tope, tope);
+function muros(c, P, t) {
   const m = c.modelo, a = m.largo / 2 - m.semi;
   for (const k of [1, -1, 0]) {
-    const sn = Math.sin(c.rumbo), co = Math.cos(c.rumbo), px = c.x + sn * a * k, pz = c.z + co * a * k, lista = P.cerca(px, pz); if (!lista) continue;
-    for (const b of lista) {
+    const sn = Math.sin(c.rumbo), co = Math.cos(c.rumbo), px = c.x + sn * a * k, pz = c.z + co * a * k, unas = P.cerca(px, pz) || NADA, otras = t.cerca && t.cerca(px, pz) || NADA, n = unas.length + otras.length;
+    for (let q = 0; q < n; q++) {
+      const b = q < unas.length ? unas[q] : otras[q - unas.length]; if (b.top !== undefined && c.y + c.gx * sn * a * k + c.gz * co * a * k > P.altura(px, pz) + b.top - .42) continue; // por encima de la rampa se pasa
       const dx = px - b.x, dz = pz - b.z, lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c, qx = acotar(lx, -b.hx, b.hx), qz = acotar(lz, -b.hz, b.hz); let ux = lx - qx, uz = lz - qz, pen; const dist = Math.hypot(ux, uz);
       if (dist > 1e-6) { if (dist >= m.semi) continue; ux /= dist; uz /= dist; pen = m.semi - dist; } else if (b.hx - Math.abs(lx) < b.hz - Math.abs(lz)) { ux = Math.sign(lx) || 1; uz = 0; pen = b.hx - Math.abs(lx) + m.semi; } else { ux = 0; uz = Math.sign(lz) || 1; pen = b.hz - Math.abs(lz) + m.semi; }
       const nx = ux * b.c + uz * b.s, nz = -ux * b.s + uz * b.c, vn = -(c.vx * nx + c.vz * nz), lado = -nx * co + nz * sn > 0 ? -1 : 1; c.x += nx * pen; c.z += nz * pen; c.golpeLado = lado; c.roce = 1; if (vn <= 0) break;
-      const rebote = 1 + .26 / (1 + vn * .055), roza = Math.max(.62, 1 - vn * .022); c.vx += nx * vn * rebote; c.vz += nz * vn * rebote; if (vn > 1.2) { c.vx *= roza; c.vz *= roza; c.golpe = Math.max(c.golpe, vn); }
+      const rebote = 1 + .22 / (1 + vn * .06), roza = pierde(vn); c.vx += nx * vn * rebote; c.vz += nz * vn * rebote; if (vn > 1.2) { c.vx *= roza; c.vz *= roza; c.golpe = Math.max(c.golpe, vn); }
       // El morro resbala por la pared hacia el lado que ya llevaba, para que nadie se quede clavado
-      const ta = sn * nz - co * nx >= 0 ? 1 : -1, dif = envolver(Math.atan2(nz * ta, -nx * ta) - c.rumbo); if (Math.abs(dif) < 1.5) c.rumbo += dif * Math.min(1, .06 + vn * .03);
-      if (vn > 5) { c.derrapando = false; c.giroVel *= .35; } c.vb += lado * Math.min(.95, vn * .045); break;
+      const ta = sn * nz - co * nx >= 0 ? 1 : -1, dif = envolver(Math.atan2(nz * ta, -nx * ta) - c.rumbo); if (Math.abs(dif) < 1.5) c.rumbo += endereza(dif, vn);
+      if (vn > 5) { c.derrapando = false; c.giroVel *= .5; } c.vb += lado * Math.min(.95, vn * .045); break;
     }
   }
 }
-// Por dónde va de la ruta. Se puede atajar por cualquier calle, pero al volver solo cuenta un avance acorde a lo recorrido fuera
-const HASTA = 460;
-function seguirRuta(c, t, dt) {
-  let m = Infinity, i0 = c.i; for (let k = -8; k <= 8; k++) { const i = (c.i + k + t.n) % t.n, q = (t.x[i] - c.x) ** 2 + (t.z[i] - c.z) ** 2; if (q < m) { m = q; i0 = i; } }
-  if (Math.sqrt(m) > t.ancho[i0] / 2 + 11) {
-    c.lejos += c.vel * dt; c.lejos0 += dt; if (c.lejos0 > .1) {
-      c.lejos0 = 0; const sn = Math.sin(c.rumbo), co = Math.cos(c.rumbo), fin = Math.round(Math.min(HASTA, 50 + c.lejos * 1.7) / t.paso); let mm = Infinity, j = -1;
-      for (let k = -30; k <= fin; k++) { const i = (c.i + k + t.n) % t.n; if (sn * t.tx[i] + co * t.tz[i] < .2) continue; const q = (t.x[i] - c.x) ** 2 + (t.z[i] - c.z) ** 2; if (q < mm && q < (t.ancho[i] / 2 + 2) ** 2) { mm = q; j = i; } }
-      if (j >= 0) { c.i = j; c.lejos = 0; i0 = j; } else { c.d = 60; return; }
-    } else { c.d = 60; return; }
-  } else c.lejos = 0;
-  const dx = c.x - t.x[i0], dz = c.z - t.z[i0]; c.i = i0; c.s = (i0 * t.paso + acotar(dx * t.tx[i0] + dz * t.tz[i0], -t.paso, t.paso) + t.largo) % t.largo; c.d = -dx * t.tz[i0] + dz * t.tx[i0];
+// Por dónde va: la calle del circuito o uno de sus atajos. El circuito está cerrado, así que no hay otra; si algo lo echa fuera, no avanza
+const cabe = (v, l, m) => Math.abs(l.d) <= v.ancho[l.i] / 2 + m;
+function seguirRuta(c, t) {
+  if (c.via) {
+    const a = c.via; localizar(a, c.x, c.z, c.iv, aux); if (aux.i > 0 && aux.i < a.n - 1 && cabe(a, aux, 5)) {
+      const s = valor(a, 'sm', aux.s); let fuera = true;
+      if (aux.i <= a.entra || aux.i >= a.sale) { localizar(t, c.x, c.z, indiceDe(t, s), loc); fuera = Math.abs(loc.d) - t.ancho[loc.i] / 2 > Math.abs(aux.d) - a.ancho[aux.i] / 2; }
+      if (fuera) { c.iv = aux.i; c.sv = aux.s; c.dv = aux.d; c.s = ((s % t.largo) + t.largo) % t.largo; c.i = indiceDe(t, c.s); c.d = a.lado * 60 + aux.d; c.perdido = false; return; }
+    }
+    c.via = null; c.i = indiceDe(t, valor(a, 'sm', aux.s));
+  }
+  localizar(t, c.x, c.z, c.i, loc); let salto = Math.abs(loc.i - c.i); salto = Math.min(salto, t.n - salto);
+  if (salto < 40 && cabe(t, loc, 1)) { c.i = loc.i; c.s = loc.s; c.d = loc.d; c.perdido = false; return; }
+  for (const a of t.atajos) {
+    let ds = c.s - a.de; if (ds < -t.largo / 2) ds += t.largo; else if (ds > t.largo / 2) ds -= t.largo; if (ds < -12 || ds > a.sm[a.n - 1] - a.de + 12) continue;
+    localizar(a, c.x, c.z, -1, aux); if (aux.i > a.entra - 4 && aux.i < a.sale + 4 && cabe(a, aux, 2)) { c.via = a; c.iv = aux.i; c.sv = aux.s; c.dv = aux.d; return; }
+  }
+  if (salto < 40 && cabe(t, loc, 9)) { c.i = loc.i; c.s = loc.s; c.d = loc.d; c.perdido = false; } else c.perdido = true;
 }
 
 // Se integra a la misma frecuencia que los neumáticos. Los baches se fijan
@@ -109,7 +123,7 @@ function suspension(c, dt, via, s) {
   const m = c.modelo, rigidez = .5 / m.cdg;
   const balanceo = acotar(-c.aLat * .0035 / rigidez, -.085, .085);
   const cabeceo = acotar(-c.aLong * .003 / rigidez, -.062, .055);
-  const ondula = Math.sin(s * 1.18) * Math.sin(s * .53) + .4 * Math.sin(s * 3.19);
+  const ondula = (Math.sin(s * .9) * Math.sin(s * .41) + .3 * Math.sin(s * 2.1)) * (1 - .8 * suave(18, 50, c.vel)); // deprisa se notaría como un temblor
   const bache = c.enSuelo ? (via.tierra ? .033 : .005) * ondula : .04;
   const altura = bache - (c.apoyo - 1) * .046;
   c.vb += ((balanceo - c.balanceo) * 157 * rigidez - c.vb * 15) * dt;
@@ -146,9 +160,11 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   const gas = bloqueado ? 0 : acotar(mandos.gas || 0, 0, 1), freno = bloqueado ? 1 : acotar(mandos.freno || 0, 0, 1);
   const mano = !bloqueado && !!mandos.mano;
   c.gas = bloqueado ? acotar(mandos.gas || 0, 0, 1) : gas; c.freno = freno; c.mano = mano;
-  // Las teclas necesitan un volante que se mueva poco a poco; el joystick ya es progresivo y responde al momento
-  const respuesta = mandos.directo ? 24 : Math.abs(mandos.giro || 0) > Math.abs(c.volante) ? 7 : 11;
-  c.volante += (acotar(mandos.giro || 0, -1, 1) - c.volante) * Math.min(1, respuesta * dt);
+  // Cuanto más rápido, más pesa el volante: se mueve más despacio y el centro es más fino, así un temblor del pulgar no llega a las ruedas.
+  // Las teclas necesitan además un recorrido poco a poco. `firme`: los rivales, que ya corrigen solos
+  const rapido = suave(16, 62, c.vel), pide = acotar(mandos.giro || 0, -1, 1), volante = mandos.firme ? pide : Math.sign(pide) * Math.abs(pide) ** (1 + .25 * rapido * (1 - c.mezcla));
+  const respuesta = mandos.firme ? Math.abs(pide) > Math.abs(c.volante) ? 7 : 11 : Math.abs(volante) > Math.abs(c.volante) ? (mandos.directo ? 18 - 4 * rapido : 7 - 2.4 * rapido) : (mandos.directo ? 20 - 4 * rapido : 11 - 3 * rapido);
+  c.volante += (volante - c.volante) * Math.min(1, respuesta * dt);
 
   const sen = Math.sin(c.rumbo), cos = Math.cos(c.rumbo);
   let vF = c.vx * sen + c.vz * cos, vL = -c.vx * cos + c.vz * sen;
@@ -161,7 +177,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   let pendiente = pe * alFrente - ba * aDerecha, caida = pe * aDerecha + ba * alFrente;
   let cambio = (valor(via, 'pend', sVia + 3) - valor(via, 'pend', sVia - 3)) / 6;
   if (plano) {
-    plano.gradiente(c.x, c.z, cuesta); plano.gradiente(c.x + sen * 3, c.z + cos * 3, delante); plano.gradiente(c.x - sen * 3, c.z - cos * 3, detras); c.gx = cuesta.x; c.gz = cuesta.z;
+    cuestaEn(t, c.x, c.z, cuesta); plano.gradiente(c.x + sen * 3, c.z + cos * 3, delante); plano.gradiente(c.x - sen * 3, c.z - cos * 3, detras); c.gx = cuesta.x; c.gz = cuesta.z;
     pendiente = cuesta.x * sen + cuesta.z * cos; caida = cuesta.x * cos - cuesta.z * sen; cambio = ((delante.x - detras.x) * sen + (delante.z - detras.z) * cos) / 6;
   }
   c.apoyo = c.enSuelo ? acotar(1 + cambio * vel * vel / G, .62, 1.32) : 0;
@@ -204,19 +220,23 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   // Entrada y salida del derrape. ang: positivo si el morro apunta a la derecha de la trayectoria.
   let ang = vel > 3 && vF > 0 ? envolver(psi0 - c.rumbo) : 0;
   const curva = Math.abs(c.volante);
-  if (!c.derrapando && c.enSuelo && vF > 13 && ((mano && curva > .18) || (freno > .5 && curva > (mandos.directo ? .72 : .55) && vF > 20 && !mandos.firme) || Math.abs(ang) > .2)) {
+  // El derrape se busca: volante a fondo y freno mantenido un momento. Frenar girando un poco solo frena; antes cruzaba el coche sin querer
+  c.tFreno = freno > .5 && curva > (c.exhibe ? .6 : .85) && vF > 15 && vF < 48 && !mandos.firme && c.enSuelo ? c.tFreno + dt : 0;
+  if (!c.derrapando && c.enSuelo && vF > 13 && ((mano && curva > .18) || c.tFreno > (c.exhibe ? .15 : .35) || Math.abs(ang) > (mandos.firme ? .2 : .32))) {
     c.derrapando = true; c.ladoDerrape = Math.sign(Math.abs(ang) > .2 ? ang : c.volante); c.tDerrape = 0;
   }
   if (c.derrapando) {
     c.tDerrape += dt;
-    if (vF < 8 || (!mano && c.tDerrape > .35 && Math.abs(ang) < .07)) c.derrapando = false;
+    if (vF < 8 || (!mano && c.tDerrape > .35 && Math.abs(ang) < .09)) c.derrapando = false;
   }
 
-  // Agarre lateral: el neumático anula la velocidad lateral hasta su límite.
+  // Entre agarrar y derrapar se pasa poco a poco, tanto al entrar como al salir
+  c.mezcla = acotar(c.mezcla + (c.derrapando ? dt * (mano || mandos.firme ? 6 : 3) : -dt * (mandos.firme ? 20 : 3)), 0, 1); const mz = c.mezcla * c.mezcla * (3 - 2 * c.mezcla);
+  // Agarre lateral: el neumático trabaja con algo de deslizamiento, que crece con la fuerza, hasta su límite.
   const total = fuerzas.lateral;
-  const agarre = c.derrapando ? total * (.74 + .52 * Math.min(Math.abs(ang), .8)) * m.derrape * (mano ? .82 : 1) : total * 1.12;
+  const agarre = total * 1.12 * (1 - mz) + mz * total * (.74 + .52 * Math.min(Math.abs(ang), .8)) * m.derrape * (mano ? .82 : 1);
   // Cada fotograma el giro del morro convierte parte del avance en velocidad lateral; esto la corrige.
-  const quita = acotar(-vL, -agarre * dt, agarre * dt);
+  const quita = acotar(mandos.firme ? -vL : -vL * (1 - Math.exp(-dt * (26 + 60 * c.mezcla))), -agarre * dt, agarre * dt);
   vL += quita;
   c.aLat += (quita / dt - c.aLat) * Math.min(1, 9 * dt);
 
@@ -228,31 +248,30 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   const dPsi = -envolver(psi1 - psi0) / dt;
   if (!c.enSuelo) {
     c.giroVel *= Math.exp(-dt * .55);
-  } else if (c.derrapando) {
-    const lado = c.ladoDerrape, meta = c.volante * lado;
-    const beta = lado * (meta > 0 ? .3 + .42 * meta * (gas > .2 ? 1 : .8) : Math.max(0, .24 + .5 * meta)) * (mano ? 1.12 : 1);
-    objetivo = dPsi + (beta - ang) * 3.6;
-    objetivo = acotar(objetivo, -2.4, 2.4);
-    c.giroVel += (objetivo - c.giroVel) * Math.min(1, 9 * dt);
   } else {
+    let cruza = 0; if (mz > 0) { // cruzado: el volante pide un ángulo, menor cuanto más rápido
+      const lado = c.ladoDerrape, meta = c.volante * lado, corre = 1 - .38 * suave(28, 62, vel);
+      const beta = lado * (meta > 0 ? (mandos.firme ? .3 : .22) + .44 * meta * (gas > .2 ? 1 : .8) : Math.max(0, .2 + .7 * meta)) * (mano ? 1.12 : 1) * corre;
+      cruza = acotar(dPsi + (beta - ang) * (mandos.firme ? 3.6 : 2.9), -1.8, 1.8);
+    }
     const apoyoGiro = Math.max(0, total * .98 + G * caida * Math.sign(c.volante * vF));
     const limite = Math.min(Math.abs(vF) * .40 / m.batalla, apoyoGiro / Math.max(Math.abs(vF), 1), 1.9);
     objetivo = c.volante * limite * Math.sign(vF || 1);
     // Si aún hay deslizamiento, el coche tiende a alinearse con su trayectoria.
-    objetivo -= ang * 2.2;
-    if (mandos.ayuda && c.enSuelo && vF > 6) { // acompaña la curva y endereza con el volante suelto
-      const libre = plano && (t.paseo || c.lejos > 0), Ca = libre ? plano.calleEn(c.x, c.z, calle) : null, sg = Ca && Ca.tx * sen + Ca.tz * cos < 0 ? -1 : 1, enCalle = !libre || Ca && Ca.dist < Ca.calle.w / 2 + 1;
+    objetivo -= ang * 2.2 * (1 - mz);
+    if (mandos.ayuda && !mz && vF > 6) { // acompaña la curva y endereza con el volante suelto
+      const libre = plano && (t.paseo || c.perdido), Ca = libre ? plano.calleEn(c.x, c.z, calle) : null, sg = Ca && Ca.tx * sen + Ca.tz * cos < 0 ? -1 : 1, enCalle = !libre || Ca && Ca.dist < Ca.calle.w / 2 + 1;
       const dif = Ca ? envolver(Math.atan2(Ca.tx * sg, Ca.tz * sg) - c.rumbo) : envolver(Math.atan2(via.tx[iVia], via.tz[iVia]) - c.rumbo), suelto = 1 - Math.min(1, curva * 1.6);
       if (enCalle && Math.abs(dif) < (libre ? .5 : .9)) objetivo += mandos.ayuda * (acotar((libre ? 0 : via.curva[iVia]) * vF, -limite, limite) * (.25 + .5 * suelto) - dif * 1.5 * suelto);
     }
-    c.giroVel += (objetivo - c.giroVel) * Math.min(1, 10 * dt * 2.64 / m.batalla);
+    objetivo += (cruza - objetivo) * mz; c.giroVel += (objetivo - c.giroVel) * Math.min(1, (mandos.firme ? 10 : 10 - 2.5 * rapido) * dt * 2.64 / m.batalla);
   }
   c.rumbo -= c.giroVel * dt;
 
   // Traslación y suelo
   c.x += c.vx * dt; c.z += c.vz * dt;
   c.golpe = 0; c.roce = Math.max(0, c.roce - dt * 6); const T = plano ? t : ubicar(c, t), lim = plano ? Infinity : limite(c, T, loc.i);
-  if (plano) { muros(c, plano); if (!t.paseo) seguirRuta(c, t, dt); }
+  if (plano) { muros(c, plano, t); if (!t.paseo) seguirRuta(c, t); }
   else if (Math.abs(loc.d) > lim) {
     const lado = Math.sign(loc.d), nx = -T.tz[loc.i] * lado, nz = T.tx[loc.i] * lado, exceso = Math.abs(loc.d) - lim;
     c.x -= nx * exceso; c.z -= nz * exceso; loc.d = lado * lim;
@@ -260,13 +279,13 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
     if (vn > 0) {
       const rebote = 1 + .26 / (1 + vn * .055);
       c.vx -= nx * vn * rebote; c.vz -= nz * vn * rebote;
-      const roza = Math.max(.62, 1 - vn * .022);
+      const roza = pierde(vn);
       if (vn > 1.2) { c.vx *= roza; c.vz *= roza; c.golpe = vn; c.golpeLado = lado; }
       c.roce = 1; c.golpeLado = lado;
       // Endereza el morro hacia la marcha para que el muro nunca atrape al coche.
       const recto = Math.atan2(T.tx[loc.i], T.tz[loc.i]), dif = envolver(recto - c.rumbo);
-      if (Math.abs(dif) < 1.5) c.rumbo += dif * Math.min(1, .1 + vn * .03);
-      if (vn > 5) { c.derrapando = false; c.giroVel *= .35; }
+      if (Math.abs(dif) < 1.5) c.rumbo += endereza(dif, vn + 1.4, mandos.firme ? 1 : .035);
+      if (vn > 5) { c.derrapando = false; c.giroVel *= .5; }
       c.vb += lado * Math.min(.95, vn * .045);
     }
   }
@@ -276,12 +295,12 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
 
   if (plano) { // el bordillo se sube con un bote
     const sn = Math.sin(c.rumbo) * 1.3, co = Math.cos(c.rumbo) * 1.3, q0 = plano.en(c.x + sn, c.z + co), q1 = plano.en(c.x - sn, c.z - co), sube = (q0 > 1 ? .5 : 0) + (q1 > 1 ? .5 : 0); c.caido = !q0 && !q1;
-    if (Math.abs(sube - c.alto) > .45 && vel1 > 5 && c.enSuelo) c.vh += .30 * Math.sign(sube - c.alto); c.alto += acotar(sube - c.alto, -dt * 9, dt * 9);
+    if (Math.abs(sube - c.alto) > .45 && vel1 > 5 && c.enSuelo) c.vh += .15 * Math.sign(sube - c.alto); c.alto += acotar(sube - c.alto, -dt * 9, dt * 9);
   }
-  const suelo = plano ? plano.altura(c.x, c.z) + c.alto * .15 : alturaEn(T, loc.s, loc.d), dh = (suelo - c.y) / dt;
+  const suelo = plano ? pisoEn(t, c.x, c.z) + c.alto * .15 : alturaEn(T, loc.s, loc.d), dh = (suelo - c.y) / dt;
   const balistica = c.y + (c.vy - .5 * G * dt) * dt;
   c.aterriza = 0;
-  if (c.enSuelo ? vel1 > 24 && cambio * vel1 * vel1 < -G && balistica > suelo : balistica > suelo) {
+  if (c.enSuelo ? plano && c.y - suelo > .22 || vel1 > 24 && cambio * vel1 * vel1 < -G && balistica > suelo : balistica > suelo) {
     c.enSuelo = false; c.y = balistica; c.vy -= G * dt;
   } else {
     if (!c.enSuelo) {
@@ -298,7 +317,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   c.vel = Math.hypot(c.vx, c.vz);
   c.angulo = c.vel > 3 && c.vF > 0 ? envolver(Math.atan2(c.vx, c.vz) - c.rumbo) : 0;
   c.aLong += ((c.vF - vF0) / dt - c.aLong) * Math.min(1, 8 * dt);
-  suspension(c, dt, T, plano ? c.x + c.z : loc.s);
+  suspension(c, dt, T, plano ? (c.rueda += vel1 * dt) : loc.s);
   const base = MARCHAS[c.marcha - 1] * .62, frac = acotar((Math.abs(c.vF) - base) / (MARCHAS[c.marcha] - base), 0, 1.04);
   const rpm = bloqueado ? 1100 + c.gas * 5200 : 1000 + frac * (RPM_MAX - 1000) + (c.derrapando ? 500 : 0);
   c.rpm += (Math.min(RPM_MAX, rpm) - c.rpm) * Math.min(1, 13 * dt);
