@@ -36,10 +36,16 @@ const FORMA = {
   andamio(m) { for (let i = 0; i < 3; i++) cj(m, 0, 0, -.3 + i * .3, 2.5, .045, .28, [.50, .51, .51, .7]); for (const x of [-1.2, 1.2]) cj(m, x, .0, 0, .05, .07, .9, AMBAR); },
   viga(m) { for (const y of [-.11, .11]) for (const z of [-.06, .06]) m.tubo([-2.8, y, z], [2.8, y, z], .024, .024, 6, AMBAR, N); for (let i = 0; i < 14; i++) { const x = -2.8 + i * .4, s = i % 2 ? 1 : -1; for (const z of [-.06, .06]) m.tubo([x, -.11 * s, z], [x + .4, .11 * s, z], .013, .013, 5, AMBAR, N); } },
   contenedor(m) { cj(m, 0, 0, 0, 2.2, 2.2, 4.5, [.8, .8, .8, .2], T); for (const s of [-1, 1]) { for (let i = 0; i < 17; i++) cj(m, s * 1.11, 0, -2.08 + i * .26, .05, 2.1, .13, [.95, .95, .95, .2], T); for (const x of [-1, 1]) cj(m, x * 1.09, 0, s * 2.24, .14, 2.3, .14, [.55, .55, .55, .3], T); for (const y of [-1, 1]) cj(m, 0, y * 1.09, s * 2.24, 2.3, .12, .12, [.55, .55, .55, .3], T); } for (const x of [-.55, .55]) { cj(m, x, 0, 2.27, .96, 2.0, .03, [.9, .9, .9, .2], T); for (const o of [-.2, .2]) m.tubo([x + o, -1, 2.31], [x + o, 1, 2.31], .022, .022, 6, ZINC); } },
+  papelera(m) { aro(m, -.44, .34, .21, .24, [.9, .9, .9, .3], T, 14); aro(m, .34, .40, .26, .26, ZINC, N, 14); tapa(m, .36, .235, [.05, .05, .05], N, 14); tapa(m, -.44, .21, ZINC, N, 14, false); for (const y of [-.2, .06]) aro(m, y - .02, y + .02, .245, .25, ZINC, N, 14); },
+  senal(m) { aro(m, -1.25, 1.2, .034, .034, ZINC, N, 8); const n = 20, D = (z, r, c, e, s) => { for (let i = 0; i < n; i += 2) { const p = k => { const a = s * k / n * Math.PI * 2; return [Math.cos(a) * r, .92 + Math.sin(a) * r, z]; }; m.cara([0, .92, z], p(i), p(i + 1), p(i + 2), c, { emi: e }); } }; D(.045, .32, BLANCO, N, 1); D(.052, .275, [.95, .95, .95], T, 1); D(.036, .32, ZINC, N, -1); cj(m, 0, .92, .058, .34, .085, .006, BLANCO); m.cara([.12, .80, .062], [.26, .92, .062], [.12, 1.04, .062], [.12, .92, .062], BLANCO); },
+  buzon(m) { cj(m, 0, -.08, 0, .50, .98, .44, [.95, .95, .95, .2], T); m.tubo([-.25, .41, 0], [.25, .41, 0], .22, .22, 14, [.95, .95, .95, .2], T); cj(m, 0, -.59, 0, .54, .08, .48, NEGRO); cj(m, 0, .28, .225, .34, .05, .02, [.02, .02, .02]); cj(m, 0, -.12, .225, .30, .30, .012, BLANCO); },
+  macetero(m) { cj(m, 0, -.10, 0, 1.46, .52, .52, [.95, .95, .95], T); cj(m, 0, .15, 0, 1.52, .06, .58, [.8, .8, .8], T); cj(m, 0, .185, 0, 1.38, .02, .44, [.05, .035, .025]); const r = azar(12); for (let i = 0; i < 9; i++) { const x = -.6 + i * .15, z = (r() - .5) * .26, h = .16 + r() * .22; for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28 + r(), P = [x + Math.cos(a) * .15, .18 + h, z + Math.sin(a) * .15], L = [x + Math.cos(a + 1.1) * .07, .19, z + Math.sin(a + 1.1) * .07], c = i % 3 ? [.10, .26, .07] : [.62, .16, .20]; m.cara([x, .19, z], L, P, P, c); m.cara(L, [x, .19, z], P, P, c.map(v => v * .7)); } } },
   pilar(m) { cj(m, 0, 0, .07, .20, 3.4, .03, [.44, .20, .09, .4]); cj(m, 0, 0, -.07, .20, 3.4, .03, [.44, .20, .09, .4]); cj(m, 0, 0, 0, .03, 3.4, .14, [.38, .17, .08, .4]); cj(m, 0, -1.66, 0, .42, .06, .42, ZINC); },
   lona(m) { const a = [[-2.1, -.75, 0], [2.1, -.75, 0], [2.1, .75, 0], [-2.1, .75, 0]]; m.cara(...a, [1, 1, 1], { uv: [0, 0, 1, 1] }); m.cara(a[1], a[0], a[3], a[2], [1, 1, 1], { uv: [0, 0, 1, 1] }); },
 };
+const APARTE = new Set(['farola', 'coche']); // los dibujan postes.js y aparcados.js
 const TINTES = {
+  papelera: ['#2f6f5e', '#33475c', '#7a3b22'], buzon: ['#d0a02c', '#a5451f', '#2c6a78'], macetero: ['#b0573a', '#8d8a80', '#4a6a72'], senal: ['#c8402a', '#2a6ab0', '#d49a1e'],
   bidon: ['#2c6a78', '#a5451f', '#c98f1c', '#4c5c45', '#7c3b2a'], deposito: ['#c9bfa6'], caja: ['#a5451f', '#1f5560', '#c98f1c'], cesta: ['#2c6a78', '#c8c3b4', '#a5451f'], fruta: ['#e08a16', '#5f8a26', '#c23a1c', '#e2bd2a'], toldo: ['#a5451f', '#1f6a66', '#c98f1c', '#3c5a80'], sombrilla: ['#a5451f', '#1f6a66', '#d0a02c'],
   silla: ['#c8c3b4', '#1f6a66', '#a5451f'], contenedor: ['#1f5560', '#a5451f', '#b98a1e', '#5a6058'], tronco: ['#ffffff', '#d8cfc4', '#bdb0a2'], piedra: ['#ffffff', '#cdbfb8'],
 };
@@ -62,7 +68,7 @@ export function crearDestrozosMalla(t, D, luces) {
     rugosidad: 'roughnessFactor = clamp(gR * .8, .25, 1.);', metal: 'metalnessFactor = vMetal * .8;' } });
   const matLona = material({ map: telaLona(), roughness: .8 }, { sol: false, clave: 'lona', parches: { ...VERT, ...comun, emision: comun.emision + ' totalEmissiveRadiance += diffuseColor.rgb * uFarolas * .10;' } });
   const lotes = {}, mallas = [], M = new Matrix4(), P = new Vector3(), Q = new Quaternion(), UNO = new Vector3(1, 1, 1), col = new Color();
-  const porTipo = {}; for (const p of D.piezas) if (p.tipo !== 'farola') (porTipo[p.tipo] ||= []).push(p); // las farolas las dibuja la ciudad
+  const porTipo = {}; for (const p of D.piezas) if (!APARTE.has(p.tipo)) (porTipo[p.tipo] ||= []).push(p); // las farolas las dibuja la ciudad
   for (const [tipo, l] of Object.entries(porTipo)) {
     const m = new Malla(), g = new BufferGeometry(); FORMA[tipo](m); const A = (n, v, k) => g.setAttribute(n, new Float32BufferAttribute(v, k)); A('position', m.p, 3); A('normal', m.n, 3); A('uv', m.uv, 2); A('color', m.c, 3); A('aMarca', m.e, 3); A('aMetal', m.m, 1); g.setIndex(m.k);
     const tope = Math.min(l.length, 200), lu = new InstancedBufferAttribute(new Float32Array(tope), 1).setUsage(DynamicDrawUsage), ti = new InstancedBufferAttribute(new Float32Array(tope * 3), 3).setUsage(DynamicDrawUsage); g.setAttribute('aLu', lu); g.setAttribute('aTinte', ti);
@@ -77,7 +83,7 @@ export function crearDestrozosMalla(t, D, luces) {
     actualizar(E, camara, radio) {
       for (const k in lotes) lotes[k].n = 0; camara.getWorldDirection(dir); const cx = camara.position.x, cz = camara.position.z, R2 = radio * radio;
       for (const p of E.piezas) {
-        const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz; if (d2 > R2 || p.tipo === 'farola' || p.estado === 2 || dx * dir.x + dz * dir.z < -14 || (d2 > 3600 && p.tipo === 'fruta')) continue;
+        const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz; if (d2 > R2 || APARTE.has(p.tipo) || p.estado === 2 || dx * dir.x + dz * dir.z < -14 || (d2 > 3600 && p.tipo === 'fruta')) continue;
         const L = lotes[p.tipo]; if (L.n >= L.tope) continue; const d = datos[p.k], i = L.n++; if (d.x !== p.x + p.z && (p.estado !== SUELTA || Number.isNaN(d.x) || i % 3 === 0)) iluminar(p, d);
         M.compose(P.set(p.x, p.y, p.z), Q.set(p.q[0], p.q[1], p.q[2], p.q[3]), UNO.set(1, p.largo || 1, 1)); M.toArray(L.I.instanceMatrix.array, i * 16); L.lu.array[i] = d.lu; L.ti.array.set(d.c, i * 3);
       }
@@ -85,4 +91,4 @@ export function crearDestrozosMalla(t, D, luces) {
     },
   };
 }
-export const TIPOS_CON_FORMA = Object.keys(FORMA), TIPOS = Object.keys(PIEZAS).filter(k => k !== 'farola');
+export const TIPOS_CON_FORMA = Object.keys(FORMA), TIPOS = Object.keys(PIEZAS).filter(k => !APARTE.has(k));

@@ -44,3 +44,18 @@ test('roto en carrera: se para, vuelve a la pista y sigue corriendo', () => {
   const e = crearCarrera(t, { linea }), c = e.jugador; while (e.estado === 'cuenta') e.avanzar(PASO * 4, {}); for (let T = 0; T < 5; T += PASO * 4) e.avanzar(PASO * 4, { gas: 1 }); c.dano.tregua = 0; c.dano.total = .99; e.sucesos.length = 0; morro(c, 30); const V = [];
   for (let T = 0; T < 4.5; T += PASO * 4) { e.avanzar(PASO * 4, { gas: 1 }); for (const x of e.sucesos) if (x.coche === c) V.push(x.tipo); e.sucesos.length = 0; } assert.ok(V.includes('roto') && V.includes('repuesto'), V.join()); assert.ok(c.dano.total < .6 && !c.dano.roto); const s = c.recorrido; for (let T = 0; T < 1.5; T += PASO * 4) e.avanzar(PASO * 4, { gas: 1 }); assert.ok(c.recorrido > s + 3);
 });
+
+test('las farolas caen al chocar, en la ciudad y en los circuitos de la isla', async () => {
+  const { crearCallejero } = await import('../js/callejero.js'), { crearDestrozos, postesDe } = await import('../js/destruccion.js'), { COCHES } = await import('../js/fisica.js'), { crearTrazado, crearTrazada } = await import('../js/trazado.js'), { crearDano } = await import('../js/danos.js');
+  const plano = crearCallejero(), t = crearTrazado('noche'), casos = [[crearDestrozos({ plano }, null), p => plano.altura(p.x0, p.z0)], [crearDestrozos(t, crearTrazada(t)), p => p.y0 - 4.3]]; assert.ok(postesDe(t).length > 30);
+  for (const [E, suelo] of casos) for (const p of E.piezas.filter(q => q.tipo === 'farola').slice(0, 40)) {
+    const c = { x: p.x0, z: p.z0 - 2.1, y: suelo(p), rumbo: 0, vx: 0, vz: 20, vel: 20, modelo: COCHES.guirre, esJugador: true, nitro: 0, nitroEspera: 0, dano: crearDano() }, oido = []; for (let k = 0; k < 420; k++) { E.paso(k < 2 ? [c] : [], 1 / 120, tipo => oido.push(tipo)); }
+    assert.ok(oido.includes('rompe'), 'cae'); const alto = 1 - 2 * (p.q[0] ** 2 + p.q[2] ** 2); assert.ok(Math.abs(alto) < .5, `tumbada: ${alto.toFixed(2)}`); assert.ok(Math.hypot(p.x - p.x0, p.z - p.z0) < 45);
+  }
+});
+
+test('un coche aparcado se aparta al embestirlo y vuelve a su sitio en la partida siguiente', async () => {
+  const { crearCallejero } = await import('../js/callejero.js'), { crearDestrozos } = await import('../js/destruccion.js'), plano = crearCallejero(), E = crearDestrozos({ plano }, null), p = E.piezas.find(q => q.tipo === 'coche'), b = p.caja, oido = [];
+  b.suelto = true; plano.empujados.push({ b, c: { vx: 0, vz: 0, esJugador: true }, nx: -Math.cos(0), nz: 0, v: 14, x: p.x - .9, z: p.z + 1 }); for (let k = 0; k < 480; k++) E.paso([], 1 / 120, x => oido.push(x));
+  assert.deepEqual(oido, ['empuja']); assert.ok(Math.hypot(p.x - p.x0, p.z - p.z0) > 1, 'se mueve'); assert.equal(p.estado, 0, 'acaba quieto'); crearDestrozos({ plano }, null); assert.equal(b.suelto, false);
+});

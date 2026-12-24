@@ -6,7 +6,8 @@ import { localizar } from './trazado.js';
 import { crearCiudad, crearTranvia, ESTILOS } from './ciudad.js';
 import { materialFachada, materialLetreros } from './fachadas.js';
 import { azar, cresta, fbm, suave } from './ruido.js';
-import { extruir, FAROLAS, libreDe, punto, zonaEn } from './carretera.js';
+import { postesDe } from './destruccion.js';
+import { extruir, libreDe, punto, zonaEn } from './carretera.js';
 import { ROTULOS, texturaMeta, texturaRotulos, texturaVallas, VALLAS } from './texturas.js';
 
 const por = (c, k) => [c[0] * k, c[1] * k, c[2] * k, c[3] || 0];
@@ -80,7 +81,7 @@ export function materialesEntorno(T, urbe) {
 }
 
 export function crearEntorno(t, suelo, relieve, luces, sol) {
-  const NS = 22, r = azar(77), mallas = [], F = t.ficha, noche = uniformes.uFarolas.value, blanco = F.paisaje === 'malpais', lamparas = [], urbe = ESTILOS[F.estilo]; let ciudad = null, tranvia = null;
+  const NS = 22, r = azar(77), mallas = [], F = t.ficha, noche = uniformes.uFarolas.value, blanco = F.paisaje === 'malpais', lamparas = [], urbe = ESTILOS[F.estilo]; let ciudad = null, tranvia = null, apagaHalo = null, matPoste = null;
   const sectores = Array.from({ length: NS }, () => Object.fromEntries(CAPAS.map(k => [k, new Malla()])));
   const sec = i => sectores[Math.floor((((i % t.n) + t.n) % t.n) / t.n * NS)];
   const cada = (metros, fn) => { const p = Math.round(metros / t.paso); for (let i = 0, k = 0; i < t.n - p * .5; i += p, k++) fn(i, k); };
@@ -100,17 +101,8 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
   const lz = {}, enPista = P => { localizar(t, P[0], P[2], -1, lz); return Math.abs(lz.d) < t.ancho[lz.i] / 2 + 1.1; };
 
   // --- Farolas y postes de la luz ---------------------------------------
-  function farola(i, lado, { alto = 8.6, brazo = 3, v = t, fuerza = 1 } = {}) {
-    const w = v.ancho[libreDe(v, i)] / 2, m = secDe(v, i).gen, G = [.30, .32, .33, .7], a = rumbo(i, v);
-    const pie = punto(v, i, lado * (w + 1.5), -.3), cima = [pie[0], pie[1] + alto, pie[2]], ext = punto(v, i, lado * (w + 1.5 - brazo), 0); if (v === t && enAtajo(pie, .8)) return; ext[1] = cima[1] + .55;
-    m.tubo(pie, [pie[0], pie[1] + 1.2, pie[2]], .16, .15, 8, G); m.tubo(pie, cima, .11, .075, 8, G); m.tubo(cima, ext, .06, .045, 6, G);
-    m.caja(ext[0], ext[1] - .1, ext[2], .8, .13, .34, a, G, { base: true });
-    if (noche) { m.caja(ext[0], ext[1] - .15, ext[2], .62, .05, .28, a, [0, 0, 0], { emi: [15 * noche, 10 * noche, 5.4 * noche], base: true }); luces.poner(ext[0], ext[1] - .2, ext[2], 620 * noche * fuerza, 410 * noche * fuerza, 220 * noche * fuerza, { alcance: 46 }); lamparas.push([ext[0], ext[1] - .2, ext[2]]); }
-  }
-  cada(FAROLAS, (i, k) => {
-    const z = zonaEn(t, i), lado = k % 2 ? 1 : -1;
-    if (z === 'puerto' || z === 'ciudad') farola(i, lado); else if (z === 'puente') farola(i, lado, { alto: 9.5 }); else if (z === 'costa' && k % 3 === 0) farola(i, -1);
-  });
+  // Los postes son piezas que se tumban (postes.js); aquí solo se ponen sus luces
+  if (noche) for (const f of postesDe(t)) { const c = Math.cos(f.rumbo), n = Math.sin(f.rumbo), x = f.x + c * f.lado * 2, y = f.y + 8.95, z = f.z - n * f.lado * 2; luces.poner(x, y, z, 620 * noche * f.fuerza, 410 * noche * f.fuerza, 220 * noche * f.fuerza, { alcance: 46 }); lamparas.push([x, y, z]); }
   let ultimo = null;
   cada(44, i => { // tendido de madera por el monte
     const z = zonaEn(t, i), w = t.ancho[i] / 2;
@@ -184,7 +176,6 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
     for (const u of [-.8, .8]) { const p = en(u, 0, -.05); m.tubo([p[0], p[1] - .6, p[2]], [p[0], p[1] + 2.9, p[2]], .055, .055, 7, ACERO); }
     m.caja(P[0], P[1] + 1.2, P[2], 2.3, 1.7, .1, a, [.035, .036, .04], { base: true });
     for (const o of [-.75, -.05]) for (const [v0, v1, u0, u1] of [[1.4, 2.05, 0, .5], [2.05, 2.7, .5, 0]]) { const p = [en(di * (o + u0), v0), en(di * (o + u0 + .34), v0), en(di * (o + u1 + .34), v1), en(di * (o + u1), v1)]; m.cara(...(di > 0 ? p : p.reverse()), AMBAR, { emi: [2.6, 1.25, .12] }); }
-    if (noche && urbano) for (let i = Math.round(14 / A.paso), n = 0; i < A.n - 6; i += Math.round(30 / A.paso), n++) if (i > A.entra - 6 && i < A.sale + 6) farola(i, n % 2 ? 1 : -1, { alto: 6.4, brazo: 2.2, v: A, fuerza: .42 });
   }
 
   // --- Pueblo y puerto ---------------------------------------------------
@@ -390,9 +381,9 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
   }
 
   return {
-    cabe, lamparas, get ciudad() { return ciudad; }, actualizar(tiempo) { tranvia?.actualizar(tiempo); },
+    cabe, lamparas, get matPoste() { return matPoste; }, halo: (k, si) => apagaHalo?.(k, si), get ciudad() { return ciudad; }, actualizar(tiempo) { tranvia?.actualizar(tiempo); },
     construir(R) {
-      const T = R.T, M = materialesEntorno(T, !!urbe);
+      const T = R.T, M = materialesEntorno(T, !!urbe); matPoste = M.gen;
       const agregar = (malla, mat, sombra, op) => { if (malla.vacia) return; const m = new Mesh(malla.geometria(sol, op), mat); m.matrixAutoUpdate = false; m.receiveShadow = true; m.castShadow = sombra; if (mat === M.edi) m.renderOrder = -1; mallas.push(m); };
       for (const s of sectores) for (const k of CAPAS) agregar(s[k], M[k], k !== 'ace' && k !== 'rot' && k !== 'neo', { luces: k === 'val' || k === 'neo' ? null : luces, emi: k === 'gen' || k === 'val', arboles: k !== 'hoja' && k !== 'tro' });
       agregar(lona, material({ map: texturaMeta(F.nombre), roughness: .68 }, {
@@ -402,7 +393,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
       agregar(agua, materialAgua({ rosa: true }), false, {});
       if (ciudad) {
         for (const m of ciudad.lejanos) agregar(m, M.edi, false, { luces });
-        const sod = [1, .62, .30], h = ciudad.crearHalos(noche ? lamparas.flatMap(([x, y, z]) => [[x, y, z, 2.6, ...sod.map(v => v * 1.5 * noche), 0], [x, y, z, 4.6, ...sod.map(v => v * .30 * noche), 8.4]]) : []); if (h) mallas.push(h);
+        const sod = [1, .62, .30], h = ciudad.crearHalos(noche ? lamparas.flatMap(([x, y, z]) => [[x, y, z, 2.6, ...sod.map(v => v * 1.5 * noche), 0], [x, y, z, 4.6, ...sod.map(v => v * .30 * noche), 8.4]]) : []); if (h) { mallas.push(h); if (noche) apagaHalo = (k, si) => { const n = h.geometry.instanceCount - lamparas.length * 2 + k * 2; h.poner(n, si); h.poner(n + 1, si); }; }
         if (ciudad.tren) { tranvia = crearTranvia(t, ciudad.tren, M.gen, sol, luces, ciudad.linea); mallas.push(tranvia.grupo); }
       }
       return mallas;

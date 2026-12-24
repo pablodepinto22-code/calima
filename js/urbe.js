@@ -1,6 +1,6 @@
 // Dibuja la ciudad abierta entera: calles, cruces, aceras, edificios, parques, muelles y lo que se ve a lo lejos.
 // Se monta una vez; cada carrera solo añade encima su salida y las flechas de luz de su ruta.
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, AdditiveBlending, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, Quaternion, ShaderMaterial, Vector3 } from './three.min.js';
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, AdditiveBlending, Float32BufferAttribute, Group, Mesh, ShaderMaterial, Vector3 } from './three.min.js';
 import { material, uniformes } from './materiales.js';
 import { Malla } from './malla.js';
 import { Luces } from './luces.js';
@@ -13,6 +13,7 @@ import { crearMonte, hiloDeAfueras } from './monte.js';
 import { crearRocas } from './rocas.js';
 import { barrioDe, caja, dentroDe, paralela, BORDILLO, NX, NZ } from './callejero.js';
 import { repartirCiudad } from './destruccion.js';
+import { crearPostes } from './postes.js';
 import { texturaMeta } from './texturas.js';
 import { azar, fbm, ruido, suave } from './ruido.js';
 
@@ -157,20 +158,17 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   }
   for (const [m, mat, lz] of [[orilla, monteM, null], [lejanos, M.edi, luces]]) { const o = new Mesh(m.geometria(solNoche, { luces: lz }), mat); o.matrixAutoUpdate = false; grupo.add(o); }
   for (const m of siluetas.values()) { const o = poner(m.geometria(solNoche, { luces: null }), M.edi, 'edi', -1); partes.at(-1).silueta = true; o.visible = false; void o; }
-  { const sod = [1, .62, .30], h = crearResplandores([...halos, ...lamparas.flatMap(([x, y, z]) => [[x, y, z, 2.6, ...sod.map(v => v * 1.5), 0], [x, y, z, 4.6, ...sod.map(v => v * .30), 8.4]])]); grupo.add(h);
+  let apagaHalo; { const sod = [1, .62, .30], h = crearResplandores([...halos, ...lamparas.flatMap(([x, y, z]) => [[x, y, z, 2.6, ...sod.map(v => v * 1.5), 0], [x, y, z, 4.6, ...sod.map(v => v * .30), 8.4]])]); grupo.add(h);
     // Desde lejos, la ciudad y los pueblos son un mar de luces
-    const mar = lamparas.map(([x, y, z], k) => [x, y, z, 2.2, ...(k % 7 ? sod : [.8, .9, 1]).map(v => v * 1.15), 0]); for (let k = 0; k < 420; k++) { const x = (r() - .5) * 3600, z = 1045 + r() ** 1.6 * 420; mar.push([x, hOrilla(x, z) + 4 + r() ** 3 * 60, z, 2.4, ...(r() < .75 ? sod : [.7, .85, 1]).map(v => v * 1.2), 0]); } grupo.add(crearResplandores(mar, 5200, 300), crearResplandores(campoA.lejanas, 6000)); }
+    const mar = lamparas.map(([x, y, z], k) => [x, y, z, 2.2, ...(k % 7 ? sod : [.8, .9, 1]).map(v => v * 1.15), 0]); for (let k = 0; k < 420; k++) { const x = (r() - .5) * 3600, z = 1045 + r() ** 1.6 * 420; mar.push([x, hOrilla(x, z) + 4 + r() ** 3 * 60, z, 2.4, ...(r() < .75 ? sod : [.7, .85, 1]).map(v => v * 1.2), 0]); } const M2 = crearResplandores(mar, 5200, 300); grupo.add(M2, crearResplandores(campoA.lejanas, 6000)); apagaHalo = (k, si) => { h.poner(halos.length + k * 2, si); h.poner(halos.length + k * 2 + 1, si); M2.poner(k, si); }; }
   const mar = { altura: (x, z) => x > X0 && x < X1 && z > Z1 - 45 && plano.en(x, z) === 0 ? -14 : campoA.dibujada(x, z), caja: { X0: plano.mundo.X0 + 70, X1: plano.mundo.X1 - 70, Z0: plano.mundo.Z0 + 70, Z1: plano.mundo.Z1 - 70 } }; grupo.add(crearMar(mar));
   const hilo = hiloDeAfueras(plano), suelo = { altura: plano.altura, caja: mar.caja }, cabe = (x, z, r) => plano.en(x, z) === 4 && plano.afueras.borde(x, z) > r + 1.6 && !(plano.cerca(x, z) || []).some(b => Math.hypot(b.x - x, b.z - z) < Math.hypot(b.hx, b.hz) + r);
   const veg = crearVegetacion(hilo, suelo, solNoche, P, arboles, { luces, NS: 22 + zonasA.size, NSH: 170, alcance: 1500 }); grupo.add(...veg.mallas); await respiro();
   for (const m of crearRocas(hilo, suelo, solNoche, luces, P, cabe, Q.ligero, 110)) { m.castShadow = false; grupo.add(m); const e = m.geometry.boundingSphere; partes.push({ m, x: e.center.x, z: e.center.z, r: e.radius, capa: 'roca', lejos: 420 }); }
 
-  // --- Postes de farola: un lote por zona. Los tumbados se mueven con su pieza ------------
-  const D = repartirCiudad(plano), postes = D.piezas.filter(p => p.tipo === 'farola'), lotes = new Map(), fm = new Malla(); formaFarola(fm); const nf = fm.p.length, fg = fm.geometria(solNoche, { emi: true }); fg.setAttribute('aLuz', new BufferAttribute(new Uint8Array(nf).fill(3), 3, true));
-  for (const p of postes) { const k = Math.floor(p.x0 / 260) + ',' + Math.floor(p.z0 / 260); if (!lotes.has(k)) lotes.set(k, []); lotes.get(k).push(p); }
-  const M4 = new Matrix4(), V3 = new Vector3(), QT = new Quaternion(), UNO = new Vector3(1, 1, 1), sitioDe = new Map(), conPos = (p, x, y, z, q) => M4.compose(V3.set(x, y, z), QT.set(q[0], q[1], q[2], q[3]), UNO);
-  for (const l of lotes.values()) { const I = new InstancedMesh(fg, M.gen, l.length); I.instanceMatrix.setUsage(DynamicDrawUsage); I.matrixAutoUpdate = false; I.receiveShadow = false; l.forEach((p, i) => { I.setMatrixAt(i, conPos(p, p.x0, p.y0, p.z0, p.q0)); sitioDe.set(p.k, { I, i }); }); I.computeBoundingSphere(); I.boundingSphere.radius += 20; grupo.add(I); partes.push({ m: I, capa: 'lamp', x: I.boundingSphere.center.x, z: I.boundingSphere.center.z, r: I.boundingSphere.radius, lejos: LEJOS.lamp }); }
-  const movidas = new Set(); let destrozos = null, ult = [1e9, 0];
+  // --- Postes de farola: se dibujan por zonas; los tumbados se mueven con su pieza ------------
+  const postes = crearPostes(repartirCiudad(plano).piezas.filter(p => p.tipo === 'farola'), lamparas, M.gen, solNoche, { halo: apagaHalo });
+  for (const I of postes.mallas) { grupo.add(I); partes.push({ m: I, capa: 'lamp', x: I.boundingSphere.center.x, z: I.boundingSphere.center.z, r: I.boundingSphere.radius, lejos: LEJOS.lamp }); } let ult = [1e9, 0];
 
   // --- Lo propio de cada carrera: salida, meta y flechas de luz en las esquinas --------------
   let ruta = null; const flecha = new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, uniforms: { uTiempo: uniformes.uTiempo }, vertexShader: 'varying vec2 vU; varying float vD; void main(){ vU = uv; vec4 p = modelViewMatrix * vec4(position, 1.); vD = -p.z; gl_Position = projectionMatrix * p; }',
@@ -196,8 +194,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     calidad(Q2, regen) { veg.calidad(Q2.hierba); if (regen) { const v = calzada; calzada = materialCalzada(T, Q2, { ficha: FICHA_CIUDAD, paso: 1 }); for (const m of vias) m.material = calzada; v.dispose(); campoA.ajustar(Q2); } },
     actualizar(camara, E, Q2) {
       const { x, z } = camara.position; if ((x - ult[0]) ** 2 + (z - ult[1]) ** 2 > 100) { ult = [x, z]; for (const p of partes) if (p.silueta) p.m.visible = Math.hypot(p.x - x, p.z - z) + p.r > LEJOS.edi - 60; else p.m.visible = Math.hypot(p.x - x, p.z - z) - p.r < p.lejos * (p.capa === 'edi' ? 1 : Q2.lejos); campoA.ver(x, z, Q2.lejos); }
-      if (E !== destrozos) { for (const k of movidas) { const p = D.piezas[k], s = sitioDe.get(k); s.I.setMatrixAt(s.i, conPos(p, p.x0, p.y0, p.z0, p.q0)); s.I.instanceMatrix.needsUpdate = true; } movidas.clear(); destrozos = E; }
-      if (E) for (const p of E.activas) if (p.tipo === 'farola') movidas.add(p.k); for (const k of movidas) { const p = E.piezas[k], s = sitioDe.get(k); if (p.estado === 0 && !E.activas.has(p) && s.quieta === E) continue; s.quieta = p.estado === 0 ? E : null; s.I.setMatrixAt(s.i, p.estado === 2 ? M4.makeScale(0, 0, 0) : conPos(p, p.x, p.y, p.z, p.q)); s.I.instanceMatrix.needsUpdate = true; }
+      postes.actualizar(E);
       veg.actualizar(camara, Q2.cerca); veg.visibles(camara);
     },
   };
@@ -234,11 +231,6 @@ function cierreDeRuta(t, g, Y) {
     for (let k = 0; k < 3; k++) for (const l of [-1, 1]) for (let j = 0; j < 4; j++) { const w0 = R.W * .82 * j / 4, w1 = R.W * .82 * (j + 1) / 4, u = w => R.L * (.40 + k * .21) - w * .42, q = (w, d) => P(Math.max(0, u(w) + d), l * w, alto(Math.max(0, u(w) + d)) + .015); hacia([0, 1, 0], q(w0, 0), q(w1, 0), q(w1, .62), q(w0, .62), [.52, .28, .02, .05]); }
     hacia([R.tx, 0, R.tz], P(R.L, R.W, -.3), P(R.L, -R.W, -.3), P(R.L, -R.W, R.h), P(R.L, R.W, R.h), [.12, .12, .13, .3]); for (let v = -R.W + .5; v < R.W; v += 1) g.tubo(P(R.L + .02, v, -.2), P(R.L + .02, v, R.h - .1), .05, .05, 4, CHAPA);
   }
-}
-
-// Poste centrado en su eje; el brazo sale hacia +x, sobre la calzada
-function formaFarola(m) {
-  const G = [.30, .32, .33, .7]; m.tubo([0, -4.4, 0], [0, -3.1, 0], .16, .15, 8, G); m.tubo([0, -4.4, 0], [0, 4.3, 0], .11, .075, 8, G); m.tubo([0, 4.3, 0], [3, 4.85, 0], .06, .045, 6, G); m.caja(3, 4.75, 0, .8, .13, .34, 0, G, { base: true }); m.caja(3, 4.70, 0, .62, .05, .28, 0, [0, 0, 0], { emi: [15, 10, 5.4], base: true });
 }
 
 // Columna de luz que marca un sitio: carreras, taller, concesionario

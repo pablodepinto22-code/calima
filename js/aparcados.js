@@ -1,5 +1,5 @@
 // Coches aparcados junto a la acera: una versión ligera de los del juego, repetida solo donde mira la cámara.
-import { Color, InstancedMesh, Matrix4 } from './three.min.js';
+import { Color, InstancedMesh, Matrix4, Quaternion, Vector3 } from './three.min.js';
 import { mallasAparcado, materialesAparcado } from './coche-malla.js';
 
 const BLANCO = new Color(1, 1, 1);
@@ -11,13 +11,16 @@ export function crearAparcados(R, sitios) {
   const M = materialesAparcado(), g = MODELOS.map(id => {
     const G = mallasAparcado(R, id), pon = (geo, mat) => { const o = new InstancedMesh(geo, mat, MAX); o.frustumCulled = false; o.count = 0; return o; }, chapa = pon(G.chapa, M.chapa), resto = pon(G.resto, M.resto); chapa.castShadow = true; chapa.setColorAt(0, BLANCO); /* el color por coche cambia el programa: que exista desde el principio */ return { chapa, resto, n: 0 };
   });
-  const lista = sitios.map((s, i) => ({ s, k: i, q: g[Math.floor(s.q * 977) % g.length], m: new Matrix4().makeRotationY(s.giro).setPosition(s.x, s.y, s.z), c: COLORES[Math.floor(s.q * 7919) % COLORES.length], d: 0 })); let antes = '';
+  const lista = sitios.map((s, i) => ({ s, k: i, q: g[Math.floor(s.q * 977) % g.length], m: new Matrix4().makeRotationY(s.giro).setPosition(s.x, s.y, s.z), c: COLORES[Math.floor(s.q * 7919) % COLORES.length], d: 0, p: null })); let antes = '', deE = null; const V = new Vector3(), Q4 = new Quaternion(), UNO = new Vector3(1, 1, 1);
   return {
     mallas: g.flatMap(q => [q.chapa, q.resto]),
     // ve(x, y, z, r): si una esfera entra en pantalla. El margen deja sitio a las sombras de los que quedan justo fuera
-    actualizar(camara, radio, ve) {
+    actualizar(camara, radio, ve, E) {
+      // Los que alguien ha empujado siguen a su pieza
+      if (E !== deE) { deE = E; antes = ''; const P = E?.piezas.filter(p => p.tipo === 'coche') || []; for (const a of lista) { a.p = P[a.k] || null; if (a.movido) { a.m.makeRotationY(a.s.giro).setPosition(a.s.x, a.s.y, a.s.z); a.x = a.s.x; a.z = a.s.z; a.movido = false; } } }
+      if (E) for (const p of E.activas) if (p.tipo === 'coche') { const a = lista[p.k - (deE.base ??= E.piezas.find(q => q.tipo === 'coche').k)]; if (a) { a.movido = true; a.m.compose(V.set(0, -p.T.hy, 0).applyQuaternion(Q4.set(...p.q)).add({ x: p.x, y: p.y, z: p.z }), Q4, UNO); a.x = p.x; a.y = p.y; a.z = p.z; antes = ''; } }
       const { x, z } = camara.position, R2 = radio * radio, cerca = []; let clave = '';
-      for (const a of lista) { a.d = (a.s.x - x) ** 2 + (a.s.z - z) ** 2; if (a.d < R2 && ve(a.s.x, a.s.y, a.s.z, 7)) cerca.push(a); } cerca.sort((a, b) => a.d - b.d); for (const a of cerca) clave += a.k + ','; if (clave === antes) return; antes = clave;
+      for (const a of lista) { const X = a.movido ? a.x : a.s.x, Z = a.movido ? a.z : a.s.z; a.d = (X - x) ** 2 + (Z - z) ** 2; if (a.d < R2 && ve(X, a.movido ? a.y : a.s.y, Z, 7)) cerca.push(a); } cerca.sort((a, b) => a.d - b.d); for (const a of cerca) clave += a.k + ','; if (clave === antes) return; antes = clave;
       for (const q of g) q.n = 0; for (const a of cerca) { const q = a.q; if (q.n >= MAX) continue; q.chapa.setMatrixAt(q.n, a.m); q.resto.setMatrixAt(q.n, a.m); q.chapa.setColorAt(q.n, a.c); q.n++; }
       for (const q of g) { for (const o of [q.chapa, q.resto]) { o.count = q.n; o.visible = q.n > 0; o.instanceMatrix.needsUpdate = true; } if (q.chapa.instanceColor) q.chapa.instanceColor.needsUpdate = true; }
     },
