@@ -2,13 +2,14 @@
 import { Color, InstancedMesh, Matrix4 } from './three.min.js';
 import { mallasAparcado, materialesAparcado } from './coche-malla.js';
 
+const BLANCO = new Color(1, 1, 1);
 export const MODELOS = ['cernicalo', 'tabaiba', 'mencey'];
 const COLORES = ['#8d9399', '#15171b', '#c9cac6', '#3a1410', '#122236', '#4a4d50', '#6a5a3c', '#0f2a26'].map(c => new Color(c)), MAX = 22;
 
 export function crearAparcados(R, sitios) {
   if (!sitios.length) return null;
   const M = materialesAparcado(), g = MODELOS.map(id => {
-    const G = mallasAparcado(R, id), pon = (geo, mat) => { const o = new InstancedMesh(geo, mat, MAX); o.frustumCulled = false; o.count = 0; return o; }, chapa = pon(G.chapa, M.chapa), resto = pon(G.resto, M.resto); chapa.castShadow = true; return { chapa, resto, n: 0 };
+    const G = mallasAparcado(R, id), pon = (geo, mat) => { const o = new InstancedMesh(geo, mat, MAX); o.frustumCulled = false; o.count = 0; return o; }, chapa = pon(G.chapa, M.chapa), resto = pon(G.resto, M.resto); chapa.castShadow = true; chapa.setColorAt(0, BLANCO); /* el color por coche cambia el programa: que exista desde el principio */ return { chapa, resto, n: 0 };
   });
   const lista = sitios.map((s, i) => ({ s, k: i, q: g[Math.floor(s.q * 977) % g.length], m: new Matrix4().makeRotationY(s.giro).setPosition(s.x, s.y, s.z), c: COLORES[Math.floor(s.q * 7919) % COLORES.length], d: 0 })); let antes = '';
   return {

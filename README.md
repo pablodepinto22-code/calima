@@ -1,6 +1,6 @@
 # Rebufo
 
-**Rebufo** (hasta la 0.10 se llamaba Calima, que sigue siendo el nombre de la isla) es un juego original de carreras por islas volcánicas, para móvil y navegador: una ciudad abierta que se conquista barrio a barrio, diecinueve circuitos con objetos que se rompen, ocho deportivos que se compran, se mejoran y se personalizan, y seis modos. Nombres, bandas, barrios, coches, mapa y arte son propios. HTML, CSS y ES Modules con Three.js, sin proceso de build. La aplicación de Android lleva dentro los mismos archivos.
+**Rebufo** (hasta la 0.10 se llamaba Calima, que sigue siendo el nombre de la isla) es un juego original de carreras por islas volcánicas, para móvil y navegador: una isla abierta, con ciudad, autopista, montaña, costa y volcán, que se conquista zona a zona, veintinueve circuitos con objetos que se rompen, ocho deportivos que se compran, se mejoran y se personalizan, y seis modos. Nombres, bandas, barrios, coches, mapa y arte son propios. HTML, CSS y ES Modules con Three.js, sin proceso de build. La aplicación de Android lleva dentro los mismos archivos.
 
 ```
 npm start      # http://localhost:8080
@@ -21,6 +21,8 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
 - **Lógica, sin gráficos** (se prueba con Node):
   - `js/circuitos.js`: ficha de cada circuito (`CIRCUITOS`): puntos, vueltas, ambiente, paisaje, marcas, atajos (`atajos`) y estructuras que se derrumban (`derrumbes`). Se corren con el interior a la izquierda.
   - `js/callejero.js`, `js/rutas.js`: calles, cruces, manzanas y edificios de la ciudad abierta, y las rutas de carrera que la recorren.
+  - `js/afueras.js`: la isla fuera de la ciudad: carreteras, pistas, relieve, pueblos y árboles.
+  - `js/turbo.js`, `js/danos.js`: depósito del turbo, y abolladuras y averías de los golpes.
   - `js/cierre.js`: barreras que cierran el circuito durante la carrera, bocas de los atajos y rampas.
   - `js/paseo.js`: conducir libremente por la ciudad, con tráfico y guiado hasta la siguiente prueba.
   - `js/economia.js`: dinero, precios, mejoras, premios y paso de las partidas antiguas.
@@ -40,6 +42,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/recursos.js`: carga lo común, el paisaje de cada circuito y los coches cuando hacen falta.
   - `js/terreno.js`, `js/carretera.js`, `js/entorno.js`, `js/vegetacion.js`, `js/rocas.js`: relieve, calzada, pueblo, puerto, túnel, puente, mar, cielo, volcán, árboles y peñascos. Se colocan por código con semilla fija.
   - `js/urbe.js`: levanta la ciudad abierta por trozos y pone encima las señales de cada ruta.
+  - `js/monte.js`: dibuja las afueras por losetas, con viaducto, faro, molinos, observatorio, aeródromo y volcán.
   - `js/ciudad.js`, `js/fachadas.js`: los tres barrios de noche (`ESTILOS`): fachadas con interiores, letreros, pantallas, puerto y tranvía. Todo se genera por código.
   - `js/tiendas.js`: lo que se ve en los escaparates. `js/guia.js`: flechas de frenada sobre el suelo. `js/filtro.js`: filtrado de texturas según la calidad.
   - `js/aparcados.js`, `js/lluvia.js`: coches junto a la acera y lluvia.
@@ -100,5 +103,6 @@ Se pueden regenerar las cuatro capas de detalle de 2048 × 2048 con `node script
 - [x] Materiales con detalle 2K, lluvia sobre la calzada, suspensión y choques según la masa y las dimensiones de cada vehículo.
 - [x] Ciudad abierta con trece rutas, economía, deportivos de peor a mejor, rivales más duros e imagen con acumulación temporal.
 - [x] Circuitos cerrados en carrera, atajos entre edificios con rampas, dirección suave a alta velocidad y texturas comprimidas para móvil.
+- [x] Turbo que se agota, coches que se abollan y se rompen, e isla entera con diez circuitos fuera de la ciudad.
 - [ ] Fase 2: interfaz definitiva.
 - [ ] Fase 3: historia, personajes y música.

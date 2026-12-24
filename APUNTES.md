@@ -8,6 +8,13 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.12: la isla entera, turbo que se agota y coches que se rompen
+- **Turbo** (`js/turbo.js`): el depósito dura unos 3,3 s a fondo y tarda cerca de un minuto en llenarse solo. Vacío del todo, hay que soltar el botón y esperar a que tenga un 30 %. Derrapar, coger rebufo y romper cosas lo adelantan.
+- **Golpes** (`js/danos.js`): la chapa se hunde donde toca, hasta en ocho sitios, y el marcador enseña las cuatro partes del coche. Muchos golpes lo rompen: humea, se para unos 3 s y vuelve a la pista. Un solo golpe nunca rompe un coche sano. En Ajustes se puede dejar en «Solo se abolla».
+- **Isla** (`js/afueras.js`, `js/monte.js`): la tierra por la que se conduce pasa de 1,5 a 13 km², y a los 30 km de calles se suman 26 km de carretera y 5 de pistas. Hay autopista con viaducto, La Cumbre y sus horquillas, el Pinar, la Costa del Viento, los acantilados, Las Coladas con el volcán, el aeródromo y Playa Larga. Por el campo se puede conducir, más despacio.
+- **Diez circuitos nuevos** fuera de la ciudad, con dos o tres atajos cada uno, y dos bandas más: Brezo, en la montaña, y Kilómetro Cero, en la autopista. La conquista pasa a 18 zonas, y el mapa tiene vista de ciudad y de isla.
+- **Memoria y fluidez:** las mallas sueltan sus listas al terminar, y la tierra se pinta después de lo que la tapa.
+
 ### 0.11: Rebufo. Conducción más viva, sonido nuevo y más fluidez
 - **Nombre e icono:** el juego pasa a llamarse Rebufo, la estela que se coge a otro coche y que aquí ya empujaba. Calima queda como nombre de la isla. El icono es el Guirre GT. No cambian el identificador de la aplicación ni la clave de guardado, para conservar las partidas.
 - **Conducción:** el volante responde antes sin perder el filtro del temblor. A 230 km/h llega al 90 % del giro en 0,22 s en vez de 0,35. Un coche clavado de morro contra un muro da marcha atrás y sale solo. La cámara sigue con un muelle amortiguado y se asoma a la curva.
@@ -86,6 +93,21 @@ La rama `work` (`5e65fdc`), hecha con ChatGPT, partía de la 0.6 y no tenía el 
 | Las Torres | Lluvia | 3,0 km | 3 | 3 | 3 |
 | Los Riscos | Noche | 3,2 km | 2 | 3 | 3 |
 
+Fuera de la ciudad, siempre de noche y por carretera abierta:
+
+| Circuito | Zona | Longitud | Vueltas | Atajos |
+| --- | --- | --- | --- | --- |
+| Nudo Norte | Autopista y ciudad | 3,2 km | 2 | 2 |
+| La Circunvalación | Autopista | 6,7 km | 1 | 2 |
+| Playa Larga | Sur | 2,9 km | 2 | 2 |
+| Subida a La Cumbre | Montaña | 5,3 km | 1 | 2 |
+| El Pinar | Montaña | 5,3 km | 1 | 3 |
+| Acantilados del Norte | Costa norte | 6,3 km | 1 | 3 |
+| Costa del Viento | Costa oeste | 5,2 km | 1 | 2 |
+| Las Coladas | Volcán | 5,1 km | 1 | 3 |
+| El Aeródromo | Aeródromo | 4,1 km | 1 | 2 |
+| Vuelta a Calima | Toda la isla | 13,3 km | 1 | 3 |
+
 Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, Línea Alta, Muelle Viejo, Las Naves, La Bocana, Cuesta de las Flores, Mirador Alto, Las Escaleras, Colada Negra, Cono Norte, El Jable y La Ciudad Entera.
 
 - **Coches:** Guirre GT, Perenquén RS, Malpaís V8, Cernícalo 16, Tabaiba GT4, Alisio LM, Jameo Spyder y Mencey GT.
@@ -114,6 +136,11 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 | Tirones la primera vez que aparecía algo | Los programas y texturas se creaban al verse por primera vez: 118 veces en una carrera de la ciudad | 0.11 |
 | Ventanas punteadas | La semilla de cada fachada se redondeaba distinto en cada píxel. Ahora se lee como un entero | 0.11 |
 | La frenada automática cruzaba el coche | Frenar girando a fondo es la orden de derrape. Las ayudas avisan con `asistido` | 0.11 |
+| Más de 700 MB de memoria | Cada `Malla` conservaba sus listas de JavaScript después de crear la geometría. `geometria()` las suelta, así que solo se puede llamar una vez | 0.12 |
+| El campo iba más lento que la ciudad | La tierra se pintaba bajo la carretera y los coches. Ahora va con `renderOrder` 2, después de lo que la tapa | 0.12 |
+| Tirón al entrar en la ciudad | Los coches aparcados estrenaban color por copia en plena carrera, y eso cambia el programa. El color existe desde la carga | 0.12 |
+| Se caía uno del viaducto a gran velocidad | La barandilla era más fina que lo que avanza el coche en un paso. Es maciza hacia fuera | 0.12 |
+| Atajos que hacían perder tiempo | En una recta rápida, cortar no compensa el giro. Los atajos van donde el circuito obliga a frenar | 0.12 |
 | Cielo negro en la ciudad | Faltaba añadir el cielo a la escena de la ciudad abierta | 0.10 |
 | Coches aparcados sin ruedas | Los triángulos de la rueda sencilla estaban al revés y solo se veían desde dentro | 0.9 |
 
@@ -142,8 +169,11 @@ En Media se dibuja algo más de una cuarta parte menos de triángulos. Las textu
 
 La 0.11 frente a la 0.10, en Media y en los mismos puntos: −15 % en Paseo de Cristal, aun con más detalle, y −23 % en el pinar. Casi todo viene del filtrado: el asfalto leía sus fotografías con anisotropía 8 y en Media basta con 2.
 
+La 0.12 frente a la 0.11, en Media: −3 % en Paseo de Cristal y −7 % en Vuelta a la isla, con el mundo mucho mayor. Los puntos medidos en las zonas nuevas cuestan entre un 25 % menos y un 2 % más que Paseo de Cristal. La memoria de JavaScript al llegar al menú baja de 597 a 286 MB.
+
 ## Qué está comprobado y qué no
 
+- **Comprobado en la 0.12:** 103 pruebas automáticas, carreras completas sin gráficos en los diez circuitos nuevos, búsqueda de escapes en todos ellos, partidas completas en el navegador en Subida a La Cumbre y El Aeródromo, y tirones en tres rutas.
 - **Comprobado en la 0.11:** 84 pruebas automáticas, carreras completas sin gráficos en ocho rutas de la ciudad, partidas completas en el navegador en Paseo de Cristal y Vuelta a la isla, búsqueda de escapes en cuatro circuitos y los mandos táctiles en un móvil simulado. El sonido se grabó y se revisó en espectrogramas: no satura ni da chasquidos, pero nadie lo ha escuchado todavía. La aplicación de Android compila y contiene los mismos archivos que el repositorio.
 - **Sin comprobar:** FPS, sonido y tacto de los mandos en un móvil real. La dificultad y el ritmo de la economía están ajustados con un piloto automático.
 
