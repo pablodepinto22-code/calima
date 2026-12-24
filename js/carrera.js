@@ -1,6 +1,8 @@
 // Reglas de la carrera: parrilla, salida, vueltas, posiciones, derrape y llegada. Sin gráficos.
 import { avanzarCoche, chocar, crearCoche, recolocar } from './fisica.js';
 import { crearDestrozos } from './destruccion.js';
+import { pasarDano, remendar } from './danos.js';
+import { GOTEO, rellenar } from './turbo.js';
 import { afinar } from './garaje.js';
 import { mejorar } from './economia.js';
 import { crearPiloto, decidir } from './piloto.js';
@@ -40,7 +42,7 @@ export const cochesDe = (modo, modelo) => MODOS[modo].rivales ? RIVALES.slice(0,
 // Posición del paso anterior: el dibujo interpola entre las dos
 const fijar = c => { c.xa = c.x; c.ya = c.y; c.za = c.z; c.ra = c.rumbo; };
 
-export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = crearTrazada(t), piloto = null, elenco = null, aliado = null, vueltas = null, puesta = null, mejoras = null, dureza = 'dificil' } = {}) {
+export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = crearTrazada(t), piloto = null, elenco = null, aliado = null, vueltas = null, puesta = null, mejoras = null, dureza = 'dificil', soloChapa = false } = {}) {
   // elenco: rivales propios de la prueba. aliado: compañero con su oficio
   const L = t.largo, M = { ...MODOS[modo], vueltas: vueltas ?? MODOS[modo].vueltas ?? t.ficha.vueltas }; if (elenco) M.rivales = elenco.length + (aliado ? 1 : 0);
   const gente = elenco ? [...elenco, ...(aliado ? [{ ...aliado, equipo: true }] : [])] : RIVALES;
@@ -55,6 +57,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
     const esJugador = p === puestoJugador, ficha = esJugador ? null : gente[r++];
     const c = crearCoche(esJugador ? modelo : otros[r - 1], t, inicio - 9 - p * 8.5, total === 1 ? 0 : (p % 2 ? 3 : -3));
     c.modelo = esJugador ? afinar(mejorar(c.modelo, mejoras), puesta) : mejorar(c.modelo, ficha.mejoras); c.nombre = esJugador ? 'Tú' : ficha.nombre; c.esJugador = esJugador; c.equipo = esJugador || !!ficha.equipo; c.pintura = ficha?.pintura; c.fuera = 0;
+    c.fragil = esJugador ? 1 : .6; c.soloChapa = soloChapa; c.dano.tregua = CUENTA + 2; // en el lío de la salida la chapa aguanta
     c.vuelta = 0; c.progreso = 0; c.tiempoFin = 0; c.mejorVuelta = 0; c.inicioVuelta = 0; c.puesto = p + 1;
     c.sPrev = c.s; c.recorrido = inicio - 9 - p * 8.5 - META;
     if (M.baja) c.recorrido -= L;
@@ -89,7 +92,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
       D.activo = true; D.pausa = 0; D.tiempo += dt;
       D.cadena += Math.abs(c.angulo) * c.vel * 9 * dt;
       D.mult = 1 + Math.min(4, Math.floor(D.tiempo / 1.6));
-      c.nitro = Math.min(1, c.nitro + dt * Math.min(.17, Math.abs(c.angulo) * c.vel * .0065));
+      rellenar(c, dt * Math.min(.06, Math.abs(c.angulo) * c.vel * .0024));
     } else if (D.activo) {
       D.pausa += dt;
       if (D.pausa > 1.3) {
@@ -107,7 +110,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
   // El compañero: se le llama, trabaja unos segundos y descansa
   function apoyar(dt, pide) {
     const A = e.apoyo; if (!A || e.estado !== 'carrera' || amigo.fuera) return;
-    if (A.activo > 0) { A.activo = Math.max(0, A.activo - dt); jugador.nitro = Math.min(1, jugador.nitro + dt * (A.rol === 'estela' ? .055 : .025)); if (!A.activo) suceso('apoyoFin'); } else { A.carga = Math.min(1, A.carga + dt / 20); if (pide && A.carga >= 1) { A.carga = 0; A.activo = 8; suceso('apoyo', { rol: A.rol, nombre: A.nombre }); } }
+    if (A.activo > 0) { A.activo = Math.max(0, A.activo - dt); rellenar(jugador, dt * (A.rol === 'estela' ? .03 : .012)); if (!A.activo) suceso('apoyoFin'); } else { A.carga = Math.min(1, A.carga + dt / 20); if (pide && A.carga >= 1) { A.carga = 0; A.activo = 8; suceso('apoyo', { rol: A.rol, nombre: A.nombre }); } }
     const p = suPiloto, va = amigo.recorrido - jugador.recorrido, on = A.activo > 0; p.extra = 1; p.dMeta = undefined;
     if (on && A.rol === 'estela') { p.extra = Math.max(.72, Math.min(1.20, 1 + (15 - va) / 90)); if (va > 3 && va < 60) p.dMeta = jugador.d; }
     else if (on && A.rol === 'cierre') { let o = null, m = 45; for (const c of coches) if (!c.equipo && !c.fuera) { const d = amigo.recorrido - c.recorrido; if (d > 2 && d < m) { m = d; o = c; } } p.extra = va > 8 ? .84 : va < -30 ? 1.1 : 1; if (o) p.dMeta = o.d; }
@@ -148,7 +151,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
           p.salida = { d: c.d, desde: c.recorrido }; p.atasco = 0;
         } else {
           m = decidir(p, c, coches, t, linea, c.esJugador ? 0 : c.recorrido - jugador.recorrido, dt);
-          if ((p.atasco > 2 || c.tPerdido > 1.5) && !c.fuera) { reponer(c); p.atasco = c.tPerdido = 0; }
+          if (c.dano.roto) p.atasco = 0; if ((p.atasco > 2 || c.tPerdido > 1.5) && !c.fuera) { reponer(c); p.atasco = c.tPerdido = 0; }
           if (c.fuera) { m.gas = 0; m.nitro = false; m.freno = .7; }
         }
       }
@@ -161,16 +164,20 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
       }
       c.rebufo += (reb - c.rebufo) * Math.min(1, 3 * dt);
       const antesVia = c.via; avanzarCoche(c, m, dt, t, bloqueado);
-      if (c.via && c.via !== antesVia) { suceso('atajo', { coche: c, atajo: c.via }); if (c.esJugador && e.apoyo?.activo > 0 && e.apoyo.rol === 'baquiano') c.nitro = 1; }
-      if (!bloqueado) c.nitro = Math.min(1, c.nitro + dt * (.014 + (c.esJugador ? 0 : .012) + c.rebufo * .05));
+      if (c.via && c.via !== antesVia) { suceso('atajo', { coche: c, atajo: c.via }); if (c.esJugador && e.apoyo?.activo > 0 && e.apoyo.rol === 'baquiano') rellenar(c, .35, true); }
+      if (!bloqueado) rellenar(c, dt * (GOTEO + c.rebufo * .02));
       c.tPerdido = c.perdido && t.plano ? (c.tPerdido || 0) + dt : 0; if (c.tPerdido > 2.5) { reponer(c); if (c.esJugador) suceso('repuesto', { coche: c }); }
       if (c.caido) { suceso('agua', { coche: c, x: c.x, y: c.y, z: c.z }); reponer(c); }
-      if (c.esJugador && c.nSale > 3 && !t.paseo) { c.nSale = 0; c.tSale = 0; reponer(c); suceso('repuesto', { coche: c }); } // ni maniobrando sale
+      if (c.esJugador && c.nSale > 3 && !t.paseo && !c.dano.roto) { c.nSale = 0; c.tSale = 0; reponer(c); suceso('repuesto', { coche: c }); } // ni maniobrando sale
       if (c.golpe > 1.2 && c.tSale <= 0) suceso('muro', { coche: c, fuerza: c.golpe, lado: c.golpeLado });
+      const q = c.fuera ? '' : pasarDano(c, dt);
+      if (q === 'roto') { const mio = c !== jugador && !c.equipo && c.tocadoPor === jugador && e.tiempo - c.tocadoEn < 1.5; if (mio) rellenar(jugador, .3, true); suceso('roto', { coche: c, mio }); }
+      else if (q) { remendar(c); reponer(c); if (pilotos[k]) pilotos[k].atasco = 0; if (c.esJugador) suceso('repuesto', { coche: c }); }
       if (c.aterriza > 2) suceso('aterriza', { coche: c, fuerza: c.aterriza });
     }
     for (let a = 0; a < coches.length; a++) for (let b = a + 1; b < coches.length; b++) {
       if (coches[a].fuera || coches[b].fuera) continue; const f = chocar(coches[a], coches[b]);
+      if (f > 0) { const A = coches[a], B = coches[b]; A.tocadoPor = B; B.tocadoPor = A; A.tocadoEn = B.tocadoEn = e.tiempo; }
       if (f > 1) suceso('choque', { a: coches[a], b: coches[b], fuerza: f });
     }
 
@@ -218,7 +225,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
     }
     e.alfa = e.resto / PASO;
   };
-  e.reponer = () => reponer(jugador);
+  e.reponer = () => { if (!jugador.dano.roto) reponer(jugador); };
   e.zona = () => jugador.via ? nombreZona(jugador.via, jugador.sv) : nombreZona(t, jugador.s);
   coches.forEach(fijar);
   return e;

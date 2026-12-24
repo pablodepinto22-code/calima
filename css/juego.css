@@ -53,7 +53,9 @@ legend { padding: 0; margin-bottom: 6px; color: var(--polvo); }
 .cifras { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; } .cifras b { font: italic 800 clamp(76px, 9vw, 116px)/.78 var(--letra); } .cifras span { color: var(--polvo); }
 .cifras em { order: -1; margin-right: auto; font: italic 800 44px/1 var(--letra); color: var(--brasa); }
 .barra { height: 6px; margin-top: 10px; background: rgba(255, 244, 226, .2); overflow: hidden; } .barra i { display: block; height: 100%; transform-origin: left; background: var(--arena); } .barra i.corte { background: var(--brasa); }
-.barra.nitro { height: 13px; margin-top: 6px; } .barra.nitro i { background: var(--marea); }
+.barra.nitro { height: 13px; margin-top: 6px; } .barra.nitro i { background: var(--marea); } .barra.nitro i.seco { background: var(--polvo); }
+#dano { position: absolute; right: calc(100% + 16px); bottom: 0; width: 32px; height: auto; filter: drop-shadow(0 1px 4px rgba(16, 25, 29, .7)); } #dano path { transition: fill .25s; fill: rgba(255, 244, 226, .55); } #dano .techo { fill: rgba(16, 25, 29, .6); stroke: rgba(255, 244, 226, .5); stroke-width: 1.5; } #dano.grave { animation: grave .7s ease-in-out infinite alternate; }
+@keyframes grave { to { opacity: .45; } } @media (prefers-reduced-motion: reduce) { #dano.grave { animation: none; } }
 .cadena, .aviso, .cuenta { position: absolute; left: 0; right: 0; margin: 0; text-align: center; white-space: pre; }
 .cadena { top: 21%; font: italic 800 46px/1 var(--letra); color: var(--marea); opacity: 0; transition: opacity .25s; } .cadena.ver { opacity: 1; }
 .aviso { top: 30%; font: italic 800 clamp(30px, 5vw, 50px)/1 var(--letra); opacity: 0; transition: opacity .3s; } .aviso.ver { opacity: 1; } .aviso.mal { color: #ff6d7f; }
@@ -76,7 +78,7 @@ legend { padding: 0; margin-bottom: 6px; color: var(--polvo); }
 #pedales .freno { right: calc(var(--p) * 1.62); bottom: 0; width: calc(var(--p) * 1.12); height: calc(var(--p) * 1.12); }
 #pedales .turbo { right: calc(var(--p) * 1.06); bottom: calc(var(--p) * 1.40); width: calc(var(--p) * 1.04); height: calc(var(--p) * 1.04); color: var(--marea); }
 #pedales .turbo::before { content: ""; position: absolute; inset: -5px; border-radius: 50%; background: conic-gradient(var(--marea) calc(var(--n, 0) * 360deg), rgba(16, 25, 29, .45) 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); }
-#pedales .pulsado { transform: scale(.93); background: var(--arena); color: var(--noche); } #pedales .gas.pulsado { background: var(--brasa); } #pedales .turbo.pulsado { background: var(--marea); }
+#pedales .pulsado { transform: scale(.93); background: var(--arena); color: var(--noche); } #pedales .gas.pulsado { background: var(--brasa); } #pedales .turbo.pulsado { background: var(--marea); } #pedales .turbo.seco { color: rgba(255, 244, 226, .45); background: rgba(16, 25, 29, .46); } #pedales .turbo.seco::before { opacity: .55; }
 .tactil #plano { inset: calc(10px + var(--sa)) calc(84px + var(--sd)) auto auto; width: clamp(96px, 32vh, 136px); }
 .tactil .reloj { right: 50%; bottom: calc(12px + var(--sb)); transform: translateX(50%); width: 168px; } .tactil .cifras b { font-size: 62px; } .tactil .barra.nitro { display: none; }
 

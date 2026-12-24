@@ -170,10 +170,10 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   // Cambia el aspecto del coche del jugador sin tocar lo demás
   function vestir(estilo) {
     const k = coches.find(o => o.c.esJugador); if (!k) return; const m = crearCocheMalla(R, k.c.modelo.id, estilo, { calidad: Q.coche, yo: true }); m.raiz.traverse(o => { if (o.isMesh && !o.renderOrder) o.renderOrder = -2; });
-    m.raiz.position.copy(k.m.raiz.position); m.raiz.rotation.copy(k.m.raiz.rotation); for (const l of k.llamas) m.chasis.add(l); escena.remove(k.m.raiz); k.m.liberar(); k.m = m; k.caja.raiz = m.raiz; escena.add(m.raiz);
+    m.raiz.position.copy(k.m.raiz.position); m.raiz.rotation.copy(k.m.raiz.rotation); for (const l of k.llamas) m.chasis.add(l); escena.remove(k.m.raiz); k.m.liberar(); k.m = m; k.dano = null; k.caja.raiz = m.raiz; escena.add(m.raiz);
   }
   function moverCoche(k, alfa, dt) {
-    const { c, m, pos: p } = k, E = m.spec; m.alumbrar(Math.max(c.enSuelo ? (A.neon || 0) * .73 : 0, api.luzTaller));
+    const { c, m, pos: p } = k, E = m.spec, D = c.dano; if (k.dano !== D || k.version !== D.version) { k.dano = D; k.version = D.version; m.abollar(D); } m.alumbrar(Math.max(c.enSuelo ? (A.neon || 0) * .73 : 0, api.luzTaller));
     p.x = c.xa + (c.x - c.xa) * alfa; p.y = c.ya + (c.y - c.ya) * alfa; p.z = c.za + (c.z - c.za) * alfa; p.rumbo = c.ra + env2(c.rumbo - c.ra) * alfa;
     const V = c.via || t, W = t.plano, sv = c.via ? c.sv : c.s, s = Math.sin(p.rumbo), q = Math.cos(p.rumbo), tx = W ? 0 : valor(V, 'tx', sv), tz = W ? 0 : valor(V, 'tz', sv), pe = W ? 0 : valor(V, 'pend', sv), ba = W ? 0 : Math.tan(valor(V, 'peralte', sv));
     // Pendiente en ejes del coche: gradiente del plano de la calzada
@@ -203,6 +203,8 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       }
       if (c.enSuelo && c.via && c.via.tierra && !A.mojado && c.vel > 9 && Math.random() < dt * (calidad === 'baja' ? 12 : 26)) efectos.echarHumo(p.x - s * 2 + q * (Math.random() - .5) * 1.8, p.y + .2, p.z - q * 2 - s * (Math.random() - .5) * 1.8, c.vx * .2, .8 + Math.random(), c.vz * .2, 1.5, .10 + c.vel * .004, 2, POLVO);
       const zona = t.zona[c.i]; if (c.enSuelo && !c.via && zona >= 3 && zona !== 4 && !A.mojado && c.vel > 32 && Math.random() < dt * 12) efectos.echarHumo(p.x - s * 2, p.y + .15, p.z - q * 2, c.vx * .3, .6, c.vz * .3, 1.2, .10, 1.4, POLVO);
+      // Humo del motor: claro cuando va tocado, negro y con brasas cuando se rompe
+      const mal = D.roto ? 1 : Math.max(0, (D.total - .5) * 1.5); if (mal > 0 && Math.random() < dt * (calidad === 'baja' ? 14 : 32) * (.35 + mal)) { const z = (E.ejes[0] || 1.2) + .25, x = (Math.random() - .5) * .8, g = D.roto ? .10 : .62 - mal * .38; efectos.echarHumo(p.x + s * z + q * x, p.y + .78, p.z + q * z - s * x, c.vx * .45 + (Math.random() - .5) * .8, 1.2 + Math.random() * 1.3, c.vz * .45 + (Math.random() - .5) * .8, D.roto ? 1.3 : .55, D.roto ? .8 : .14 + mal * .34, 1.3 + mal * 1.1, [g, g * .98, g * .95]); if (D.roto && Math.random() < .35) efectos.echarChispa(p.x + s * z, p.y + .8, p.z + q * z, c.vx * .5 + (Math.random() - .5) * 3, 2 + Math.random() * 2.5, c.vz * .5 + (Math.random() - .5) * 3); }
       if (c.roce > .5 && c.vel > 9) for (let n = 0; n < 2; n++) if (Math.random() < dt * 60) chispazo(c, p, s, q, 1);
     }
   }
@@ -241,6 +243,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       if (x.tipo === 'muro') { const k = coches.find(o => o.c === x.coche); if (k) chispazo(x.coche, k.pos, Math.sin(k.pos.rumbo), Math.cos(k.pos.rumbo), Math.min(26, 5 + x.fuerza * 2)); if (x.coche.esJugador) { camaraJuego.golpear(Math.min(.9, x.fuerza * .06)); pos.u.uGolpe.value = Math.min(1, x.fuerza * .08); } }
       if ((x.tipo === 'rompe' || x.tipo === 'derrumbe') && (camara.position.x - x.x) ** 2 + (camara.position.z - x.z) ** 2 < 120 ** 2) romper(x);
       if (x.tipo === 'choque' && (x.a.esJugador || x.b.esJugador)) camaraJuego.golpear(Math.min(.6, x.fuerza * .05));
+      if (x.tipo === 'roto') { const c = x.coche, a = () => Math.random() - .5, pocos = calidad === 'baja' ? .5 : 1; if ((camara.position.x - c.x) ** 2 + (camara.position.z - c.z) ** 2 < 150 ** 2) { for (let n = 34 * pocos; n > 0; n--) efectos.echarChispa(c.x + a() * 1.6, c.y + .3 + Math.random() * .8, c.z + a() * 1.6, c.vx * .6 + a() * 12, 2 + Math.random() * 6, c.vz * .6 + a() * 12); for (let n = 14 * pocos; n > 0; n--) efectos.echarHumo(c.x + a() * 2, c.y + .5, c.z + a() * 2, c.vx * .3 + a() * 5, 1.5 + Math.random() * 2.5, c.vz * .3 + a() * 5, 1.4, .42, 2, [.13, .125, .12]); } if (c.esJugador) { camaraJuego.golpear(1); pos.u.uGolpe.value = 1; } }
       if (x.tipo === 'aterriza' && x.coche.esJugador) camaraJuego.golpear(Math.min(.5, x.fuerza * .05));
     },
     dibujar(carrera, dt, { presentacion = false, movimiento = true, hueco, guia: trazada = null } = {}) {

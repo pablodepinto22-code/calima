@@ -161,7 +161,7 @@ test('derrapar en las curvas de la bajada suma puntos y recarga nitro', () => {
   }
   assert.equal(e.estado, 'fin');
   assert.ok(e.derrape.total > 1500, `puntos: ${e.derrape.total}, golpes: ${golpes}`);
-  assert.ok(max > .6, `nitro: ${max}`);
+  assert.ok(max > .35, `nitro: ${max}`);
 });
 
 test('el joystick tiene zona muerta, es simétrico y llega a tope', () => {

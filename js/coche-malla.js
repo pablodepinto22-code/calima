@@ -1,6 +1,6 @@
 // Coches: carrocería, cristales, interior y ruedas a partir de las mallas de recursos/coches y de lo elegido en el garaje.
 // Cada coche se dibuja con muy pocas mallas: chapa, resto de piezas (unidas), cristales y ruedas.
-import { AddEquation, BufferAttribute, CanvasTexture, Color, CustomBlending, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, SrcAlphaFactor, SRGBColorSpace, Vector3, ZeroFactor } from './three.min.js';
+import { AddEquation, BufferAttribute, CanvasTexture, Color, CustomBlending, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, SrcAlphaFactor, SRGBColorSpace, Vector3, Vector4, ZeroFactor } from './three.min.js';
 import { GLSL_REFLEJO, material, uniformes } from './materiales.js';
 import { aGeometria, pieza } from './recursos.js';
 import { lienzo, texturaContacto, texturaFlanco, texturaNeon } from './texturas.js';
@@ -8,9 +8,34 @@ import { llanta } from './llantas.js';
 import { accesorios, planas, PZ, rueda, unir } from './piezas-coche.js';
 import { ACABADOS, ALTURAS, CAIDAS, COLORES, deSerie, LUNAS, NEONES, PINZAS, TALLAS, TINTES } from './garaje.js';
 import { COCHES } from './fisica.js';
+import { ABOLLADURAS } from './danos.js';
 import { GLSL_VINILO, TIPOS } from './vinilos.js';
 import { GLSL_CIUDAD } from './fachadas.js';
 
+// --- Abolladuras: la malla es común a todos los coches iguales, así que cada uno la hunde en el sombreador con sus propios golpes.
+// uAbo: punto y radio. uHon: hacia dónde y cuánto. La normal se rehace con la chapa ya movida
+const ABOLLA = /* glsl */`
+  uniform int uGolpes; uniform vec4 uAbo[${ABOLLADURAS}]; uniform vec3 uHon[${ABOLLADURAS}]; varying float vAbo;
+  float arruga(vec3 p){ return sin(p.x * 11. + p.y * 7.) * sin(p.y * 13. - p.z * 6.) + .5 * sin(p.z * 19. + p.x * 15. + p.y * 9.); }
+  vec3 hundir(vec3 p, out float w){
+    vec3 s = vec3(0.); w = 0.;
+    for (int i = 0; i < ${ABOLLADURAS}; i++) { if (i >= uGolpes) break; vec3 q = (p - uAbo[i].xyz) * vec3(1., 1.15, 1.); float k = 1. - smoothstep(0., uAbo[i].w, length(q)); s += uHon[i] * k; w = max(w, k * min(1., length(uHon[i]) * 4.)); }
+    float l = length(s); s *= min(1., .40 / max(l, .001));
+    float bajo = smoothstep(.10, .30, p.y); // los bajos y la batalla casi no ceden: ahí están las ruedas
+    return p + (s * (1. + .34 * arruga(p)) + vec3(.35, .55, .25) * l * .16 * arruga(p.yzx * 1.3)) * mix(.45, 1., bajo);
+  }`;
+const HUNDE = /* glsl */`vAbo = 0.;
+  #ifndef USE_INSTANCING
+  if (uGolpes > 0) {
+    float w0, w1; vec3 p0 = hundir(position, w0); vAbo = w0;
+    if (w0 > .004) {
+      vec3 n0 = normalize(objectNormal), t0 = normalize(abs(n0.y) < .9 ? cross(n0, vec3(0.,1.,0.)) : cross(n0, vec3(1.,0.,0.))), b0 = cross(n0, t0);
+      vec3 n1 = cross(hundir(position + t0 * .02, w1) - p0, hundir(position + b0 * .02, w1) - p0); if (dot(n1, n1) > 1e-12) { n1 = normalize(n1); n1 *= sign(dot(n1, n0) + 1e-4); vNormal = normalize(normalMatrix * n1); }
+      transformed = p0;
+    }
+  }
+  #endif
+  `;
 export const CAPA_SOMBRA = 3; // las siluetas sencillas que solo se ven desde el sol
 const cache = new Map(), hoja = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
 const LADOS = [[0, 1], [0, -1], [1, 1], [1, -1]]; // eje y lado de cada rueda
@@ -52,7 +77,7 @@ const REFLEJO = `{
   }`;
 const LAMP = 'uniform vec4 uLamp[3];' + GLSL_CIUDAD, LUZ = 'if (uTunel > .01) { vec3 nt = transpose(mat3(viewMatrix)) * normal; totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.72,.42) * uTunel * (.30 + .85 * max(nt.y, 0.) + .25 * abs(nt.x)); } if (uFarolas > .01) { vec3 M = cameraPosition + vCalima, nm = transpose(mat3(viewMatrix)) * normal; for (int i = 0; i < 3; i++) { vec3 q = uLamp[i].xyz - M; float d2 = dot(q, q); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.68,.38) * uLamp[i].w * (.12 + .88 * max(dot(nm, q) / sqrt(d2), 0.)) * 88. / (d2 + 26.); } }';
 const faros = { faros: false, sol: false };
-const O = { vPars: 'attribute float aO; varying float vO2; varying vec3 vPos;', vFin: 'vO2 = aO; vPos = position;' }, OF = 'varying float vO2; varying vec3 vPos; uniform sampler2D uRuido; ' + LAMP;
+const O = { vPars: 'attribute float aO; varying float vO2; varying vec3 vPos;' + ABOLLA, vFin: 'vO2 = aO; vPos = position;' + HUNDE }, OF = 'varying float vO2, vAbo; varying vec3 vPos; uniform sampler2D uRuido; ' + LAMP;
 // La laca y las lunas reflejan también el circuito real. Si el rayo sale
 // del encuadre se conserva el cielo, el perfil lejano y la iluminación local.
 const ESPEJO = REFLEJO + /* glsl */`
@@ -104,27 +129,37 @@ const DIBUJOS = /* glsl */`
     diffuseColor.rgb *= mix(1., (.48 + hebra) * (.65 + .7 * tejido), 1. - smoothstep(.35, 1.4, max(dT.x, dT.y)));
   }`;
 
+// Lunas rajadas: telaraña de grietas que crece con el daño
+const GRIETAS = /* glsl */` uniform float uRoto;
+  float grietas(vec3 p){
+    vec2 u = (abs(vLocal.x) > .7 ? p.zy : p.xy) * vec2(9., 13.); u += .22 * sin(u.yx * 1.7); vec2 c = floor(u), f = fract(u); float a = 9., b = 9.;
+    for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) { vec2 g = vec2(float(i), float(j)), h = fract(sin(vec2(dot(c + g, vec2(127.1,311.7)), dot(c + g, vec2(269.5,183.3)))) * 43758.5453); float d = length(g + h - f); if (d < a) { b = a; a = d; } else b = min(b, d); }
+    float an = max(fwidth(u.x) + fwidth(u.y), .02), zona = smoothstep(1.05 - uRoto, 1.35 - uRoto, texture2D(uRuido, p.xz * .33 + p.y * .2).r + vAbo * .6 + uRoto * .25);
+    return (1. - smoothstep(.0, .035 + an * .55, b - a)) * zona * .5 / (1. + an * 2.6) + zona * .06;
+  }`;
+
 // Materiales de la malla unida: color, [rugosidad, metal, dibujo] y luz propia. Dibujo 1: fibra; 2: goma; 3: disco; 4: llanta
 const COMUN = {
   carbono: [0x202327, .29, .28, 1], negro: [0x17181a, .62, 0, 0], interior: [0x17181a, .8, 0, 0], cuero: [0x3a2016, .6, 0, 0], piloto: [0x5a0503, .16, 0, 0], ambar: [0xb35408, .25, 0, 0, 0xff7a10, .10], faro: [0xd6dade, .10, .75, 0, 0xfff2df, .55],
   cromo: [0xc9ccd0, .14, 1, 0], ala: [0x202327, .29, .28, 1], goma: [0x232528, .74, 0, 2], llanta: [0x5b5f66, .26, .92, 4], disco: [0xaba9a4, .31, .83, 3],
 };
-function conjunto(cambios = {}) {
+const SANO = { uGolpes: { value: 0 }, uAbo: { value: Array.from({ length: ABOLLADURAS }, () => new Vector4()) }, uHon: { value: Array.from({ length: ABOLLADURAS }, () => new Vector3()) }, uRoto: { value: 0 } };
+function conjunto(cambios = {}, golpes = SANO) {
   const T = { ...COMUN, ...cambios }, L = PZ.map(k => T[k]), C = L.map(q => new Color(q[0])), D = L.map(q => new Vector3(q[1], q[2], q[3])), E = L.map(q => new Color(q[4] || 0).multiplyScalar(q[5] || 0));
   const m = material({ color: 0xffffff, roughness: 1, metalness: 1 }, {
-    ...faros, clave: 'conjunto', uniforms: { tFlanco: { value: hoja('flanco', texturaFlanco) }, uPzC: { value: C }, uPzD: { value: D }, uPzE: { value: E } },
+    ...faros, clave: 'conjunto', uniforms: { ...golpes, tFlanco: { value: hoja('flanco', texturaFlanco) }, uPzC: { value: C }, uPzD: { value: D }, uPzE: { value: E } },
     parches: {
-      vPars: `attribute vec4 aDat; uniform vec3 uPzC[${PZ.length}], uPzD[${PZ.length}], uPzE[${PZ.length}]; uniform float uFaros; varying float vO2; varying vec3 vPos, vPzC, vPzD, vPzE;`,
-      vFin: `int pz = int(aDat.y + .5); vO2 = aDat.x / 255.; vPos = position; vPzC = uPzC[pz]; vPzD = uPzD[pz]; vPzE = uPzE[pz]; if (pz == ${PZ.indexOf('faro')}) vPzE *= 1. + uFaros * 3.2;`,
-      fPars: 'varying float vO2; varying vec3 vPos, vPzC, vPzD, vPzE; vec3 luzPropia = vec3(0.); uniform sampler2D uRuido, tFlanco; ' + LAMP, reflejo: REFLEJO + ' if (vPzD.z > 3.5) C *= 1.45;',
+      vPars: `attribute vec4 aDat; uniform vec3 uPzC[${PZ.length}], uPzD[${PZ.length}], uPzE[${PZ.length}]; uniform float uFaros; varying float vO2; varying vec3 vPos, vPzC, vPzD, vPzE;` + ABOLLA,
+      vFin: `int pz = int(aDat.y + .5); vO2 = aDat.x / 255.; vPos = position; vPzC = uPzC[pz]; vPzD = uPzD[pz]; vPzE = uPzE[pz]; if (pz == ${PZ.indexOf('faro')}) vPzE *= 1. + uFaros * 3.2;` + HUNDE + ' if (vAbo > .34) vPzE *= .04;', // una óptica machacada se apaga
+      fPars: 'varying float vO2, vAbo; varying vec3 vPos, vPzC, vPzD, vPzE; vec3 luzPropia = vec3(0.); uniform sampler2D uRuido, tFlanco; ' + LAMP, reflejo: REFLEJO + ' if (vPzD.z > 3.5) C *= 1.45;',
       albedo: `diffuseColor.rgb = vPzC; gAO *= vO2; gSol *= 1. - uTunel;` + DIBUJOS,
       rugosidad: 'roughnessFactor = vPzD.x;', metal: 'metalnessFactor = vPzD.y;', emision: LUZ + ' totalEmissiveRadiance += vPzE + luzPropia * (.65 + .35 * (transpose(mat3(viewMatrix)) * normal).y);',
     },
   });
   m.userData.brillo = (k, color, f) => E[PZ.indexOf(k)].set(color).multiplyScalar(f); return m;
 }
-const cristal = ({ color, opaca, metal = 0 }) => material({ color, roughness: .03, metalness: metal, transparent: true, opacity: opaca, envMapIntensity: 1.48 }, { ...faros, clave: 'cristal', parches: { ...CARROCERIA, reflejo: REFLEJO, emision: LUZ, albedo: 'gSol *= 1. - uTunel;', normal: 'if (uMojado > .01) normal = gotas(normal, capa().xy * 2. - 1.);', fin: '{ float l = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)); gl_FragColor.a = clamp(diffuseColor.a + l * .5, 0., 1.); }' } });
-const liso = (op, clave = 'liso') => material(op, { ...faros, clave, parches: { ...O, fPars: OF, reflejo: REFLEJO, emision: LUZ, albedo: 'gAO *= vO2; gSol *= 1. - uTunel;' } });
+const cristal = ({ color, opaca, metal = 0 }, golpes = SANO) => material({ color, roughness: .03, metalness: metal, transparent: true, opacity: opaca, envMapIntensity: 1.48 }, { ...faros, clave: 'cristal', uniforms: golpes, parches: { ...CARROCERIA, fPars: LACA + GRIETAS, reflejo: REFLEJO, emision: LUZ, albedo: 'gSol *= 1. - uTunel; float gri = uRoto > .01 ? grietas(vPos) : 0.; diffuseColor = mix(diffuseColor, vec4(.62,.68,.70,.85), gri);', normal: 'if (uMojado > .01) normal = gotas(normal, capa().xy * 2. - 1.);', fin: '{ float l = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)); gl_FragColor.a = clamp(diffuseColor.a + l * .5, 0., 1.); }' } });
+const liso = (op, clave = 'liso') => material(op, { ...faros, clave, uniforms: SANO, parches: { ...O, fPars: OF, reflejo: REFLEJO, emision: LUZ, albedo: 'gAO *= vO2; gSol *= 1. - uTunel;' } });
 // Para los coches aparcados: chapa que toma el color de cada copia, y el resto unido con las ruedas y las lunas
 export function mallasAparcado(R, id) {
   const { info: I, bin: B } = geometrias(R, id), saca = k => pieza(B, I.partes[k], 4), de = k => PZ.indexOf(k), tapa = { p: [], n: [], o: [], i: [] };
@@ -138,19 +173,21 @@ export function mallasAparcado(R, id) {
 export const materialesAparcado = () => ({ chapa: liso({ color: 0xffffff, roughness: .22, metalness: .35, envMapIntensity: 1.1 }, 'aparcado'), resto: conjunto({ interior: [0x07090a, .05, 0, 0], piloto: [0x4a0705, .2, 0, 0], faro: [0xc9ccd0, .14, 1, 0], llanta: [0x9a9ea5, .20, .95, 4] }) });
 
 // Chapa: escamas, tono perlado, vinilo, polvo y luz del suelo. Lejos se dibuja sin barniz
-function chapa(e, I, uNeonC, uNeon) {
-  const P = COLORES[e.color], F = ACABADOS[e.acabado] || { metal: 0, rugosidad: .74, barniz: 0, perla: .05 }, metalness = F.metal ?? P.metal, uniforms = { uPerla: { value: new Color(P.perla) }, uPerlaF: { value: F.perla }, uVin: { value: TIPOS.indexOf(e.vinilo) }, uAncho: { value: I.medio - .035 }, uV1: { value: new Color(COLORES[e.va].base) }, uV2: { value: new Color(COLORES[e.vb].base) }, uNeonC: { value: uNeonC }, uNeon };
+function chapa(e, I, uNeonC, uNeon, golpes) {
+  const P = COLORES[e.color], F = ACABADOS[e.acabado] || { metal: 0, rugosidad: .74, barniz: 0, perla: .05 }, metalness = F.metal ?? P.metal, uniforms = { uPerla: { value: new Color(P.perla) }, uPerlaF: { value: F.perla }, uVin: { value: TIPOS.indexOf(e.vinilo) }, uAncho: { value: I.medio - .035 }, uV1: { value: new Color(COLORES[e.va].base) }, uV2: { value: new Color(COLORES[e.vb].base) }, uNeonC: { value: uNeonC }, uNeon, ...golpes };
   const hacer = barniz => material({ color: P.base, metalness, roughness: barniz ? F.rugosidad : F.barniz > .5 ? .16 : F.rugosidad, envMapIntensity: barniz ? 1.35 : 1.2, ...(barniz ? { clearcoat: Math.max(F.barniz, 1e-4), clearcoatRoughness: F.barniz > .5 ? .025 : .3 } : {}) }, {
     tipo: barniz ? 'fis' : 'std', ...faros, clave: 'pintura', uniforms,
     parches: {
       ...(barniz ? CARROCERIA : { ...O, reflejo: REFLEJO }), fPars: (barniz ? LACA : OF + ' vec3 capa(){ return vec3(.5); }') + ' uniform vec3 uPerla, uNeonC; uniform float uNeon, uPerlaF;' + GLSL_VINILO, emision: LUZ + ' if (uNeon > .01) totalEmissiveRadiance += uNeonC * uNeon * (.03 + diffuseColor.rgb) * .9 * smoothstep(.42, .12, vPos.y);',
-      albedo: 'if (uVin > .5) { vec2 vi = vinilo(vPos); diffuseColor.rgb = mix(mix(diffuseColor.rgb, uV1, vi.x), uV2, vi.y); } gAO *= vO2; gSol *= 1. - uTunel; vec3 detalleLaca = capa(); float polvo = (1. - .73 * uMojado) * smoothstep(.62,.18, vPos.y) * (.35 + .65 * texture2D(uRuido, vPos.zy * .9).g) * smoothstep(-.2,.6, abs(vPos.z));',
-      rugosidad: 'roughnessFactor = clamp(mix(roughnessFactor + (detalleLaca.b - .5) * .36 * min(1., uPerlaF), .8, polvo * .45), .06, 1.);',
+      albedo: `if (uVin > .5) { vec2 vi = vinilo(vPos); diffuseColor.rgb = mix(mix(diffuseColor.rgb, uV1, vi.x), uV2, vi.y); } gAO *= vO2; gSol *= 1. - uTunel; vec3 detalleLaca = capa();
+        // Donde ha pegado, la pintura salta: rayas hasta la imprimación y, en lo más hondo, hasta el metal
+        float pelado = 0.; if (vAbo > .02) { vec3 q = vPos * vec3(1.1, 2.7, .55); float g = texture2D(uRuido, q.zy + q.x * .37).g * .5 + texture2D(uRuido, q.zy * vec2(3.1, 5.3) + q.x).r * .5; pelado = smoothstep(.66, .46, g + (1. - vAbo) * .34); diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .35 * vAbo), mix(vec3(.17,.165,.16), vec3(.42,.42,.43), smoothstep(.45, .8, vAbo) * smoothstep(.50, .44, g)), pelado); gAO *= 1. - .35 * vAbo; } float polvo = (1. - .73 * uMojado) * smoothstep(.62,.18, vPos.y) * (.35 + .65 * texture2D(uRuido, vPos.zy * .9).g) * smoothstep(-.2,.6, abs(vPos.z));`,
+      rugosidad: 'roughnessFactor = clamp(mix(roughnessFactor + (detalleLaca.b - .5) * .36 * min(1., uPerlaF), .8, polvo * .45), .06, 1.); roughnessFactor = mix(roughnessFactor, .62, pelado);',
 // Escamas metálicas y tono perlado de refilón; el acabado decide cuánto se notan
       normal: `float ref2 = clamp(1. - abs(dot(normalize(vViewPosition), normal)), 0., 1.), escamas = smoothstep(.59,.82, detalleLaca.b);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .48 + uPerla * .46, min(.92, uPerlaF * (pow(ref2, 2.2) * .67 + escamas * .42)));
         diffuseColor.rgb *= 1. + (detalleLaca.b - .5) * .34 * min(1., uPerlaF); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.30,.225,.15), polvo * .24);`,
-      barniz: barniz ? 'clearcoatNormal = gotas(clearcoatNormal, detalleLaca.xy * 2. - 1.);' : '',
+      barniz: barniz ? 'if (vAbo > .02) { clearcoatNormal = normal; } clearcoatNormal = gotas(clearcoatNormal, detalleLaca.xy * 2. - 1.);' : '',
     },
   });
   return { cerca: hacer(true), lejos: hacer(false) };
@@ -160,14 +197,15 @@ let serie = 0;
 /** estilo: lo elegido en el garaje. yo: el coche del jugador lleva siempre el modelo completo. calidad: 0 sin barniz */
 export function crearCocheMalla(R, id, estilo, { calidad = 2, yo = false } = {}) {
   const e = { ...deSerie(id), ...estilo }, G = geometrias(R, id), I = G.info, raiz = new Group(), chasis = new Group(), neonC = new Color(NEONES[e.neon] || '#000000'), uNeon = { value: 0 }, conNeon = !!NEONES[e.neon];
-  const pint = chapa(e, I, neonC, uNeon), Ti = TINTES[e.tinte], resto = conjunto({ llanta: [Ti.color, ...Ti.mat, 4] }), luna = cristal(LUNAS[e.lunas]), mPinza = liso({ color: PINZAS[e.pinza], roughness: .4 }), propios = [pint.cerca, pint.lejos, resto, luna, mPinza], tirar = [];
+  const golpes = { uGolpes: { value: 0 }, uAbo: { value: Array.from({ length: ABOLLADURAS }, () => new Vector4()) }, uHon: { value: Array.from({ length: ABOLLADURAS }, () => new Vector3()) }, uRoto: { value: 0 } };
+  const pint = chapa(e, I, neonC, uNeon, golpes), Ti = TINTES[e.tinte], resto = conjunto({ llanta: [Ti.color, ...Ti.mat, 4] }, golpes), luna = cristal(LUNAS[e.lunas], golpes), mPinza = liso({ color: PINZAS[e.pinza], roughness: .4 }), propios = [pint.cerca, pint.lejos, resto, luna, mPinza], tirar = [];
   const kit = accesorios(G.bin, e), malla = (g, m, donde, sombra = false) => { const o = new Mesh(g, m); o.receiveShadow = sombra; donde.add(o); return o; };
   const niveles = G.niveles.map((n, l) => {
     const g = new Group(), mc = calidad && l < 2 ? pint.cerca : pint.lejos; malla(n.chapa, mc, g, l === 0); malla(e.ala !== 'serie' && n.sinAla || n.resto, resto, g, l === 0); if (n.cristal) malla(n.cristal, luna, g).renderOrder = 4;
     if (kit.chapa && l < 2) malla(kit.chapa, mc, g, l === 0); if (kit.resto) malla(kit.resto, resto, g, l === 0); g.visible = l === 0; chasis.add(g); return g;
   });
   for (const g of [kit.chapa, kit.resto]) if (g) tirar.push(g);
-  let placa = null; if (G.placa) { const q = serie++ % 12, rotulo = e.placa ? matricula(e.placa, false) : matricula(`${1200 + (q * 737) % 8000} ${['CLM', 'JBL', 'TGS'][q % 3]}`), mt = material({ map: rotulo, roughness: .5 }, { ...faros, clave: 'placa', parches: { fPars: LAMP, emision: LUZ, albedo: 'gSol *= 1. - uTunel;' } }); propios.push(mt); if (e.placa) propios.push(rotulo); placa = malla(G.placa, mt, chasis); }
+  let placa = null; if (G.placa) { const q = serie++ % 12, rotulo = e.placa ? matricula(e.placa, false) : matricula(`${1200 + (q * 737) % 8000} ${['CLM', 'JBL', 'TGS'][q % 3]}`), mt = material({ map: rotulo, roughness: .5 }, { ...faros, clave: 'placa', uniforms: golpes, parches: { vPars: ABOLLA, vFin: HUNDE, fPars: LAMP, emision: LUZ, albedo: 'gSol *= 1. - uTunel;' } }); propios.push(mt); if (e.placa) propios.push(rotulo); placa = malla(G.placa, mt, chasis); }
   const sombra = new Mesh(G.sombra[yo ? 0 : 1], resto); sombra.castShadow = true; sombra.layers.set(CAPA_SOMBRA); chasis.add(sombra); raiz.add(chasis);
   // Las cuatro ruedas son copias de una malla; la pinza va aparte porque no gira
   const deRueda = [0, 1].map(l => ruedaDe(R, e.llanta, e.talla, l)), gomas = new InstancedMesh(deRueda[0], resto, 4), pinzas = new InstancedMesh(pinzaDe(R), mPinza, 4), K = LADOS.map(([q, s]) => encaje(I, q, s)), abre = e.caida === 'abierta' ? .012 : 0, caida = CAIDAS[e.caida].k;
@@ -197,6 +235,8 @@ export function crearCocheMalla(R, id, estilo, { calidad = 2, yo = false } = {})
   return {
     raiz, chasis, spec: I, radio: I.radio, escapes: I.escapes, altura: ALTURAS[e.altura].y, via: G.via, rodar,
     alumbrar(f) { luz = conNeon ? f : 0; neon.material.opacity = f; uNeon.value = luz; }, frenar(f) { resto.userData.brillo('piloto', 0xff0a03, f); },
+    // Copia los golpes al sombreador
+    abollar(D) { const G = D.golpes; golpes.uGolpes.value = G.length; G.forEach((q, i) => { golpes.uAbo.value[i].set(q.x, q.y, q.z, q.r); golpes.uHon.value[i].set(q.dx, 0, q.dz); }); golpes.uRoto.value = Math.max(0, Math.min(1, (D.total - .3) / .6)); },
     // d: metros a la cámara; v: si entra en pantalla. La sombra se sigue echando aunque el coche no se vea
     detalle(d, v = true) { const n = d < cortes[0] ? 0 : d < cortes[1] ? 1 : 2; if (n !== nivel) { nivel = n; gomas.geometry = deRueda[n ? 1 : 0]; } visto = v; poner(); },
     liberar() { for (const m of propios) m.dispose(); for (const g of tirar) g.dispose(); gomas.dispose(); pinzas.dispose(); },

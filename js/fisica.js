@@ -1,4 +1,6 @@
 // Conducción arcade con derrape. Determinista y sin gráficos: metros, segundos y radianes.
+import { crearDano, danar, merma } from './danos.js';
+import { gastar, prende } from './turbo.js';
 import { leerCalle, leerFirme } from './firme.js';
 import { suave } from './ruido.js';
 import { alturaEn, indiceDe, localizar, valor } from './trazado.js';
@@ -25,7 +27,7 @@ export function crearCoche(idModelo, t, s, d) {
   const m = COCHES[idModelo], sal = localizarInicial(t, s, d);
   return {
     modelo: m, ...sal, vx: 0, vy: 0, vz: 0, giroVel: 0, vF: 0, vL: 0, vel: 0, angulo: 0,
-    derrapando: false, enSuelo: true, nitro: .5, usandoNitro: false, marcha: 1, rpm: 1000, corte: 0,
+    derrapando: false, enSuelo: true, nitro: .5, usandoNitro: false, nitroEspera: 0, nitroSeco: false, nitroSuelto: false, dano: crearDano(), marcha: 1, rpm: 1000, corte: 0,
     aLong: 0, aLat: 0, volante: 0, gas: 0, freno: 0, mano: false, rebufo: 0, golpe: 0, golpeLado: 0, roce: 0, aterriza: 0,
     agua: 0, adherencia: 1, patina: 0, cargaDel: .5, apoyo: 1,
     mezcla: 0, tFreno: 0, tClavado: 0, tSale: 0, nSale: 0, balanceo: 0, cabeceo: 0, hunde: 0, vb: 0, vc: 0, vh: 0,
@@ -42,8 +44,8 @@ function localizarInicial(t, s, d) {
 
 export function recolocar(c, t, s = c.s, d = 0) {
   // Mantiene la posición de carrera y la reserva de turbo, con la puesta a punto del garaje; resetea también suspensión y cambio.
-  const nitro = c.nitro;
-  Object.assign(c, crearCoche(c.modelo.id, t, s, d), { nitro, modelo: c.modelo });
+  const { nitro, nitroSeco, nitroEspera, dano } = c;
+  Object.assign(c, crearCoche(c.modelo.id, t, s, d), { nitro, nitroSeco, nitroEspera, dano, modelo: c.modelo });
 }
 
 const loc = {}, aux = {};
@@ -90,7 +92,7 @@ function muros(c, P, t) {
       const dx = px - b.x, dz = pz - b.z, lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c, qx = acotar(lx, -b.hx, b.hx), qz = acotar(lz, -b.hz, b.hz); let ux = lx - qx, uz = lz - qz, pen; const dist = Math.hypot(ux, uz);
       if (dist > 1e-6) { if (dist >= m.semi) continue; ux /= dist; uz /= dist; pen = m.semi - dist; } else if (b.hx - Math.abs(lx) < b.hz - Math.abs(lz)) { ux = Math.sign(lx) || 1; uz = 0; pen = b.hx - Math.abs(lx) + m.semi; } else { ux = 0; uz = Math.sign(lz) || 1; pen = b.hz - Math.abs(lz) + m.semi; }
       const nx = ux * b.c + uz * b.s, nz = -ux * b.s + uz * b.c, vn = -(c.vx * nx + c.vz * nz), lado = -nx * co + nz * sn > 0 ? -1 : 1; c.x += nx * pen; c.z += nz * pen; c.golpeLado = lado; c.roce = 1; if (vn <= 0) break;
-      const rebote = 1 + .22 / (1 + vn * .06), roza = pierde(vn); c.vx += nx * vn * rebote; c.vz += nz * vn * rebote; if (vn > 1.2) { c.vx *= roza; c.vz *= roza; c.golpe = Math.max(c.golpe, vn); }
+      const rebote = 1 + .22 / (1 + vn * .06), roza = pierde(vn); c.vx += nx * vn * rebote; c.vz += nz * vn * rebote; if (vn > 1.2) { c.vx *= roza; c.vz *= roza; c.golpe = Math.max(c.golpe, vn); danar(c, vn, px - nx * m.semi, pz - nz * m.semi, nx, nz); }
       // El morro resbala por la pared hacia el lado que ya llevaba, para que nadie se quede clavado
       const ta = sn * nz - co * nx >= 0 ? 1 : -1, dif = envolver(Math.atan2(nz * ta, -nx * ta) - c.rumbo); if (Math.abs(dif) < 1.5) c.rumbo += endereza(dif, vn);
       if (vn > 5) { c.derrapando = false; c.giroVel *= .5; } c.vb += lado * Math.min(.95, vn * .045); break;
@@ -157,9 +159,9 @@ function neumaticos(c, demanda, vel, dt) {
 // mandos: gas 0..1, freno 0..1, giro -1..1 (derecha positivo), mano, nitro
 export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   const m = c.modelo, via = c.via || t, sVia = c.via ? c.sv : c.s, iVia = c.via ? c.iv : c.i, tierra = c.via && c.via.tierra ? 1 : 0;
-  const gas = bloqueado ? 0 : acotar(mandos.gas || 0, 0, 1), freno = bloqueado ? 1 : acotar(mandos.freno || 0, 0, 1);
+  const roto = c.dano.roto > 0, gas = bloqueado || roto ? 0 : acotar(mandos.gas || 0, 0, 1), freno = bloqueado ? 1 : roto ? .45 : acotar(mandos.freno || 0, 0, 1); // roto: sin motor, se para solo
   const mano = !bloqueado && !!mandos.mano;
-  c.gas = bloqueado ? acotar(mandos.gas || 0, 0, 1) : gas; c.freno = freno; c.mano = mano;
+  c.gas = bloqueado && !roto ? acotar(mandos.gas || 0, 0, 1) : gas; c.freno = freno; c.mano = mano;
   // Cuanto más rápido, más pesa el volante: se mueve más despacio y el centro es más fino, así un temblor del pulgar no llega a las ruedas.
   // Las teclas necesitan además un recorrido poco a poco. `firme`: los rivales, que ya corrigen solos
   const rapido = suave(16, 62, c.vel), pide = acotar(mandos.giro || 0, -1, 1), volante = mandos.firme ? pide : Math.sign(pide) * Math.abs(pide) ** (1 + .25 * rapido * (1 - c.mezcla));
@@ -184,9 +186,9 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   }
   c.apoyo = c.enSuelo ? acotar(1 + cambio * vel * vel / G, .62, 1.32) : 0;
 
-  // Nitro
-  c.usandoNitro = c.enSuelo && !bloqueado && !!mandos.nitro && c.nitro > 0 && vF > 4 && gas > 0;
-  if (c.usandoNitro) c.nitro = Math.max(0, c.nitro - .27 * (m.gasto || 1) * dt);
+  c.nitroEspera = Math.max(0, c.nitroEspera - dt);
+  c.usandoNitro = prende(c, !!mandos.nitro && !roto) && c.enSuelo && !bloqueado && vF > 4 && gas > 0;
+  if (c.usandoNitro) gastar(c, dt);
   const empuje = c.usandoNitro ? 1 + .75 * (m.empuje || 1) : 1;
 
   // Motor, freno y resistencias
@@ -198,10 +200,10 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   const resist = m.potencia / m.punta ** 3 * (1 - .22 * c.rebufo);
   let a = 0;
   if (c.enSuelo) {
-    if (gas > 0 && vF > -1) a += gas * Math.min(m.traccion + (c.usandoNitro ? 4.5 * (m.empuje || 1) : 0), m.potencia * empuje / Math.max(vF, 5)) * (c.corte > 0 ? .25 : 1);
+    if (gas > 0 && vF > -1) a += gas * Math.min(m.traccion + (c.usandoNitro ? 4.5 * (m.empuje || 1) : 0), m.potencia * empuje * merma(c) / Math.max(vF, 5)) * (c.corte > 0 ? .25 : 1);
     if (freno > 0) {
       if (vF > .6) a -= freno * m.frenada;
-      else if (!bloqueado) a -= freno * 5.5 * (vF > -13 ? 1 : 0);
+      else if (!bloqueado && !roto) a -= freno * 5.5 * (vF > -13 ? 1 : 0);
     }
     if (gas > 0 && vF <= -1) a += gas * m.frenada;
     if (mano && vF > 1) a -= 4.2;
@@ -270,7 +272,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   }
   c.rumbo -= c.giroVel * dt;
   // Clavado de frente contra algo con el pie a fondo: recula un poco y se endereza solo, sin tener que buscar la marcha atrás. Si vuelve a clavarse enseguida, recula más
-  c.tClavado = !mandos.firme && gas > .3 && c.vel < 4.5 && c.roce > .5 && !bloqueado ? c.tClavado + dt : Math.max(0, c.tClavado - dt * .5); c.tSale = Math.max(-5, c.tSale - dt);
+  c.tClavado = !mandos.firme && !roto && gas > .3 && c.vel < 4.5 && c.roce > .5 && !bloqueado ? c.tClavado + dt : Math.max(0, c.tClavado - dt * .5); c.tSale = Math.max(-5, c.tSale - dt);
   if (c.tClavado > .5 && c.tSale <= 0) { c.nSale = c.tSale > -4 ? Math.min(4, c.nSale + 1) : 1; c.tSale = .35 + .25 * c.nSale; c.tClavado = 0; }
   if (c.tSale > 0 && !mandos.firme) {
     const Ca = plano && (t.paseo || c.perdido) ? plano.calleEn(c.x, c.z, calle) : null; let meta;
@@ -291,7 +293,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
       const rebote = 1 + .26 / (1 + vn * .055);
       c.vx -= nx * vn * rebote; c.vz -= nz * vn * rebote;
       const roza = pierde(vn);
-      if (vn > 1.2) { c.vx *= roza; c.vz *= roza; c.golpe = vn; c.golpeLado = lado; }
+      if (vn > 1.2) { c.vx *= roza; c.vz *= roza; c.golpe = vn; c.golpeLado = lado; const p = (m.largo / 2 - m.semi) * (Math.sin(c.rumbo) * nx + Math.cos(c.rumbo) * nz > 0 ? 1 : -1); danar(c, vn, c.x + Math.sin(c.rumbo) * p + nx * m.semi, c.z + Math.cos(c.rumbo) * p + nz * m.semi, -nx, -nz); }
       c.roce = 1; c.golpeLado = lado;
       // Endereza el morro hacia la marcha para que el muro nunca atrape al coche.
       const recto = Math.atan2(T.tx[loc.i], T.tz[loc.i]), dif = envolver(recto - c.rumbo);
@@ -374,6 +376,7 @@ export function chocar(a, b) {
   const jt = acotar((vz * nx - vx * nz - j * (ra * ta * iiA + rb * tb * iiB)) /
     (inv + ta * ta * iiA + tb * tb * iiB), -j * rozamiento, j * rozamiento);
   const jx = j * nx - jt * nz, jz = j * nz + jt * nx;
+  const masa = 2 * B.masa / (A.masa + B.masa), X = a.x + x, Z = a.z + z; danar(a, vn * masa, X, Z, -nx, -nz, .8); danar(b, vn * (2 - masa), X, Z, nx, nz, .8);
   a.vx -= jx * ia; a.vz -= jz * ia; b.vx += jx * ib; b.vz += jz * ib;
   a.giroVel = acotar(a.giroVel - (ra * j + ta * jt) * iiA, -2.6, 2.6);
   b.giroVel = acotar(b.giroVel + (rb * j + tb * jt) * iiB, -2.6, 2.6);
