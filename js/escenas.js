@@ -3,6 +3,8 @@
 const C = 'candelaria', G = 'guaci', Y = 'yaiza', D = 'doramas', T = 'tino', N = 'nira', U = 'ubay', A = 'arminda', P = 'polvo', B = 'bentor';
 const antes = (titulo, ...lineas) => ({ titulo, cuando: 'antes', lineas }), despues = (titulo, ...lineas) => ({ titulo, cuando: 'despues', lineas });
 
+const junto = (a, b, titulo, ...lineas) => ({ titulo, cuando: 'menu', si: e => e.rendidas.includes(a) && e.rendidas.includes(b), lineas });
+
 export const ESCENAS_NUEVAS = {
   // --- Al quedarte un territorio
   'zona:flores': despues('Geranio con maceta', [Y, 'risa', 'La vecina del quinto te ha tirado un geranio. Con maceta. Aquí eso es un aplauso.'], [G, 'risa', 'La Cuesta es tuya. Me quedo con el geranio.']),
@@ -52,31 +54,40 @@ export const ESCENAS_NUEVAS = {
   'final:alisios': antes('Su manera de frenar', [N, 'serio', 'He visto frenar a Polvo. Frena como me enseñaron a frenar a mí.'], [N, 'normal', 'Tira del hilo y gáname. Y luego sube a averiguar quién es.']),
   'fin:alisios': despues('Dice que a pasear', [N, 'pena', 'Mi padre sale todas las noches de calima. Dice que a pasear.'], [N, 'serio', 'Si es quien creo, gánale. Hazlo por él.']),
 
-  luces: { titulo: 'Pastores', cuando: 'menu', si: e => e.rendidas.length >= 2, lineas: [ [G, 'normal', 'Anoche vi unos faros en La Caldera. Arriba del todo, donde ya no sube nadie.'], [C, 'serio', 'Serían pastores.'], [G, 'risa', '¿Pastores a doscientos por hora?'] ] },
-  arena: { titulo: 'Color arena', cuando: 'menu', si: e => e.rendidas.length >= 4, lineas: [ [G, 'normal', 'Ya van cuatro bandas que cuentan lo mismo: un coche color arena que corre a solas en La Caldera.'], [C, 'pena', 'Le llaman Polvo. Sale cuando hay calima. Y no, no sé quién es.'], [G, 'serio', 'Has tardado mucho en decir que no.'] ] },
+  luces: { titulo: 'Pastores', capitulo: 3, cuando: 'menu', si: e => e.rendidas.length >= 2, lineas: [ [G, 'normal', 'Anoche vi unos faros en La Caldera. Arriba del todo, donde ya no sube nadie.'], [C, 'serio', 'Serían pastores.'], [G, 'risa', '¿Pastores a doscientos por hora?'] ] },
+  arena: { titulo: 'Color arena', capitulo: 5, cuando: 'menu', si: e => e.rendidas.length >= 4, lineas: [ [G, 'normal', 'Ya van cuatro bandas que cuentan lo mismo: un coche color arena que corre a solas en La Caldera.'], [C, 'pena', 'Le llaman Polvo. Sale cuando hay calima. Y no, no sé quién es.'], [G, 'serio', 'Has tardado mucho en decir que no.'] ] },
   caldera: { titulo: 'Una nota en la puerta', cuando: 'menu', si: (e, q) => q.terminada, lineas: [
     [G, 'serio', 'Hay un problema. Alguien ha tendido otro hilo en La Caldera, y ha dejado esto en la puerta del taller.'],
     [C, 'serio', '«La Vuelta no se regala. Que lo demuestre». Lo firma Polvo.'],
     [N, 'normal', 'Entonces subimos contigo. Cada cual te pondrá la prueba que mejor se le da, y nadie va a levantar el pie.'],
     [Y, 'risa', 'Si puedes con los seis, no quedará en la isla quien te gane. Bueno, quedará Polvo.'] ] },
-  calima: { titulo: 'Se levanta la calima', cuando: 'menu', si: (e, q) => q.polvo, lineas: [
+  calima: { titulo: 'Se levanta la calima', capitulo: 8, cuando: 'menu', si: (e, q) => q.polvo, vinetas: [['polvo', 'En La Caldera, un coche color arena espera con el motor en marcha.']], lineas: [
     [G, 'serio', 'Mira el cielo. Se está levantando la calima, como aquella noche.'],
     [C, 'serio', 'Son dos vueltas a la isla: la que se cortó y la que falta. Guarda algo para la segunda.'],
     [A, 'normal', 'Estaremos en la radio. Todos.'] ] },
   'vuelta:antes': antes('Polvo', [P, 'serio', 'Has tardado veinticinco años.'], [G, 'serio', '¿Nos conocemos?'], [P, 'normal', 'La isla entera cree que sabe quién ganó aquella noche. Corre, y en la meta te lo cuento.'], [C, 'serio', 'Y si en el viaducto ves luces abajo…'], [G, 'normal', '… paramos.']),
   'vuelta:pierde': despues('La calima vuelve', [P, 'normal', 'No está mal. La calima vuelve siempre. Yo también.'], [C, 'risa', 'Has llegado a la meta. Yo no puedo decir lo mismo. Descansa y otra vez.']),
   'vuelta:pierde2': despues('Mira la carretera', [P, 'serio', 'Ibas mirando mi coche. Mira la carretera.'], [G, 'normal', 'En la segunda vuelta gasta el turbo antes que tú. Pégate a su rebufo y sal en la última recta.']),
-  'vuelta:gana': despues('El hilo se rompe', [G, 'risa', '¡El hilo! ¡Has roto el hilo de meta!'], [P, 'normal', 'Doscientos metros. Ahí paró Candelaria, y ahí tendría que haber parado yo.'], [N, 'pena', 'Quítate el casco, papá.'],
+  'vuelta:gana': { vinetas: [['meta', 'Veinticinco años después, alguien rompe el hilo.']], ...despues('El hilo se rompe', [G, 'risa', '¡El hilo! ¡Has roto el hilo de meta!'], [P, 'normal', 'Doscientos metros. Ahí paró Candelaria, y ahí tendría que haber parado yo.'], [N, 'pena', 'Quítate el casco, papá.'],
     [B, 'pena', 'Yo también vi las luces del barranco. Las vi antes que nadie, y no levanté el pie.'],
     [B, 'pena', 'Gané una Vuelta que no era mía. Por eso partí el hilo. Por eso corro a solas: para que nadie la gane sin merecerla.'],
     [C, 'risa', 'Bentor, qué bobo eres. Veinticinco años dando vueltas, con lo cerca que está mi taller.'],
     [B, 'normal', 'Esta vez lo ha roto quien tenía que romperlo.'],
-    [C, 'risa', 'Pues ponle otro nudo, que el año que viene se corre otra vez. Y el otro, y el otro.']),
-  epilogo: { titulo: 'El año que viene', cuando: 'menu', si: (e, q) => q.campeon, lineas: [
+    [C, 'risa', 'Pues ponle otro nudo, que el año que viene se corre otra vez. Y el otro, y el otro.']) },
+  epilogo: { titulo: 'El año que viene', capitulo: 9, cuando: 'menu', si: (e, q) => q.campeon, lineas: [
     [G, 'risa', 'Ya hay cuarenta coches apuntados para la próxima. Y uno color arena, con acompañante.'],
     [A, 'normal', 'Las luces del viaducto las pongo yo. Todas.'],
     [B, 'risa', 'Y yo he traído la copa. La tenía en un armario. Candelaria la usa de tiesto.'],
     [C, 'risa', 'Es el geranio más rápido de la isla. Anda, sal a correr.'] ] },
+  // --- Charlas en el taller: quienes te han dado su trozo se van conociendo
+  'par:risco-picon': junto('risco', 'picon', 'Sin frenos', [T, 'risa', 'Yaiza, ¿tu abuela corría de verdad o lo cuentas para presumir?'], [Y, 'serio', 'Tres Vueltas. En ninguna gastó las pastillas de freno.'], [T, 'normal', 'Tráela al taller. A ver si me enseña.'], [C, 'risa', 'Ni se os ocurra, que luego quiere conducir ella.']),
+  'par:risco-bajamar': junto('risco', 'bajamar', 'La rueda de repuesto', [D, 'normal', 'Ha aparecido la lista de ruedas de mi hermano. El último nombre es el Cernícalo.'], [Y, 'normal', '¿Cuántas se llevó?'], [D, 'serio', 'Cuatro. Y una nota al lado: «La de repuesto no, que pesa».'], [C, 'risa', 'Qué testaruda era. Y qué razón tenía.']),
+  'par:bajamar-brezo': junto('bajamar', 'brezo', 'Dos que hablan poco', [D, 'normal', 'Buenas.'], [U, 'normal', 'Buenas.'], [G, 'risa', 'Llevan así media hora. Creo que se han hecho amigos.'], [U, 'risa', 'Desde su puerto se oye mi viento.']),
+  'par:risco-alisios': junto('risco', 'alisios', 'El limonero', [Y, 'risa', 'Nira, ¿es verdad que en Las Torres los garajes tienen moqueta?'], [N, 'normal', 'Moqueta no. Suelo radiante.'], [Y, 'risa', 'En el mío hay un limonero. Gano yo.'], [N, 'risa', '… ¿Dentro? Eso tengo que verlo.']),
+  'par:picon-cero': junto('picon', 'cero', 'Pagado con un gracias', [A, 'pena', 'Tino, tu padre me subió el coche con la grúa y nunca me pasó la factura.'], [T, 'normal', 'Lo apuntaba todo en una libreta. En lo tuyo pone: «Pagado con un gracias».'], [A, 'pena', 'No se lo llegué a dar.'], [T, 'risa', 'Vive a dos calles y los domingos hace sancocho. Tú verás.']),
+  'par:alisios-cero': junto('alisios', 'cero', 'Tu nombre', [N, 'serio', 'Arminda, mi padre nunca pronuncia tu nombre. Si sales en la radio, la apaga.'], [A, 'normal', 'Cada cual tiene su manera de acordarse de aquella noche.'], [N, 'pena', 'Él dice que no se acuerda de nada.'], [A, 'serio', 'Pues mira por la ventana cuando haya calima, a ver si sigue en casa.']),
+  bolsillo: { titulo: 'El dinero no frena', cuando: 'menu', si: e => e.bolsa.dinero >= 9000, lineas: [ [C, 'risa', 'Eso que llevas en el bolsillo abulta más que el motor.'], [C, 'normal', 'Gástalo en el coche. El dinero no frena en las curvas.'] ] },
+  cuatro: { titulo: 'La llave del doce', cuando: 'menu', si: e => e.bolsa.coches.length >= 4, lineas: [ [G, 'risa', 'Cuatro coches. He tenido que aparcar el mío en casa de mi madre.'], [C, 'normal', 'Y los cuatro con mis herramientas. Alguien tiene mi llave del doce, y no miro a nadie.'], [G, 'pena', '… Mañana te la traigo.'] ] },
   'modo:tropel': antes('Tropel', [G, 'risa', 'Tropel: sale la banda entera, ocho coches en una calle. En la primera curva, cabeza fría; el hueco viene después.']),
   'modo:caza': antes('Caza', [G, 'normal', 'Esto es una caza. Tu rival sale con ventaja: tienes que adelantarlo y dejarlo atrás antes de la meta.']),
 };

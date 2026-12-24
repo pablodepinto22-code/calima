@@ -146,11 +146,11 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   avance(.45); await respiro();
 
   // --- Mallas -------------------------------------------------------------------------
-  const M = materialesEntorno(T, true), monteM = material({ roughness: 1 }, { clave: 'laderas', luz: false, uniforms: { tA: { value: T.bosque.c } }, parches: { vPars: 'varying vec2 vU2;', vFin: 'vU2 = uv;', fPars: 'varying vec2 vU2; uniform sampler2D tA;', albedo: 'diffuseColor.rgb = texture2D(tA, vU2 / 3.).rgb * .5;' } });
-  const verde = material({ roughness: 1 }, { clave: 'cesped', luz: true, uniforms: { tA: { value: T.hierba.c }, tAn: { value: T.hierba.n } }, parches: { vPars: 'varying vec2 vU2;', vFin: 'vU2 = uv;', fPars: 'varying vec2 vU2; uniform sampler2D tA, tAn, uRuido;', albedo: 'diffuseColor.rgb = texture2D(tA, vU2 / 2.4).rgb * vec3(.85,1.,.7) * (.7 + .6 * texture2D(uRuido, vU2 * .031).r);', rugosidad: 'roughnessFactor = .95 - .3 * uMojado;', normal: 'vec2 da = texture2D(tAn, vU2 / 2.4).xy - .5; normal = normalize(normal + mat3(viewMatrix) * vec3(da.x,0.,da.y));' } });
-  const campoA = await crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo, lamparas, M }); grupo.add(...campoA.mallas); avance(.55); await respiro();
+  const M = materialesEntorno(T, true), monteM = material({  }, { clave: 'laderas', luz: false, uniforms: { tA: { value: T.bosque.c } }, parches: { vPars: 'varying vec2 vU2;', vFin: 'vU2 = uv;', fPars: 'varying vec2 vU2; uniform sampler2D tA;', albedo: 'diffuseColor.rgb = texture2D(tA, vU2 / 3.).rgb * .5;' } });
+  const verde = material({  }, { clave: 'cesped', luz: true, uniforms: { tA: { value: T.hierba.c } }, parches: { vPars: 'varying vec2 vU2;', vFin: 'vU2 = uv;', fPars: 'varying vec2 vU2; uniform sampler2D tA, uRuido;', albedo: 'diffuseColor.rgb = texture2D(tA, vU2 / 4.2).rgb * vec3(.85,1.,.7) * mix(.86, 1.12, smoothstep(.485, .505, texture2D(uRuido, vU2 * .031).r));' } });
+  const campoA = await crearMonte({ plano, P, luces, halos, trozo, luzDe, halo, lamparas, M }); grupo.add(...campoA.mallas); avance(.55); await respiro();
   const poner = (geo, mat, capa, orden) => { const m = new Mesh(geo, mat); m.matrixAutoUpdate = false; m.receiveShadow = true; if (orden) m.renderOrder = orden; grupo.add(m); const e = geo.boundingSphere; partes.push({ m, x: e.center.x, z: e.center.z, r: e.radius, capa, lejos: LEJOS[capa] }); return m; };
-  let calzada = materialCalzada(T, Q, { ficha: FICHA_CIUDAD, paso: 1 }), n = 0; const vias = [];
+  const calzada = materialCalzada(T, { ficha: FICHA_CIUDAD, paso: 1 }); let n = 0; const vias = [];
   for (const S of trozos.values()) {
     if (S.via.k.length) { const g = new BufferGeometry(), p = new Float32Array(S.via.p), no = new Float32Array(S.via.n); g.setAttribute('position', new BufferAttribute(p, 3)); g.setAttribute('normal', new BufferAttribute(no, 3)); g.setAttribute('aRuta', new Float32BufferAttribute(S.via.ruta, 4)); g.setAttribute('aDir', new Float32BufferAttribute(S.via.dir, 3)); g.setAttribute('aSol', new BufferAttribute(solNoche.hornear(p, no), 4, true)); g.setAttribute('aLuz', new BufferAttribute(luces.hornear(p, no), 3, true)); g.setIndex(S.via.k); g.computeBoundingSphere(); vias.push(poner(g, calzada, 'via')); S.via = null; }
     for (const [k, mat] of [['edi', M.edi], ['gen', M.gen], ['neo', M.neo], ['ace', M.ace], ['verde', verde]]) if (!S[k].vacia) poner(S[k].geometria(solNoche, { luces: k === 'neo' ? null : luces, emi: k === 'gen' }), mat, k, k === 'edi' ? -1 : 0);
@@ -163,7 +163,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     const mar = lamparas.map(([x, y, z], k) => [x, y, z, 2.2, ...(k % 7 ? sod : [.8, .9, 1]).map(v => v * 1.15), 0]); for (let k = 0; k < 420; k++) { const x = (r() - .5) * 3600, z = 1045 + r() ** 1.6 * 420; mar.push([x, hOrilla(x, z) + 4 + r() ** 3 * 60, z, 2.4, ...(r() < .75 ? sod : [.7, .85, 1]).map(v => v * 1.2), 0]); } const M2 = crearResplandores(mar, 5200, 300); grupo.add(M2, crearResplandores(campoA.lejanas, 6000)); apagaHalo = (k, si) => { h.poner(halos.length + k * 2, si); h.poner(halos.length + k * 2 + 1, si); M2.poner(k, si); }; }
   const mar = { altura: (x, z) => x > X0 && x < X1 && z > Z1 - 45 && plano.en(x, z) === 0 ? -14 : campoA.dibujada(x, z), caja: { X0: plano.mundo.X0 + 70, X1: plano.mundo.X1 - 70, Z0: plano.mundo.Z0 + 70, Z1: plano.mundo.Z1 - 70 } }; grupo.add(crearMar(mar));
   const hilo = hiloDeAfueras(plano), suelo = { altura: plano.altura, caja: mar.caja }, cabe = (x, z, r) => plano.en(x, z) === 4 && plano.afueras.borde(x, z) > r + 1.6 && !(plano.cerca(x, z) || []).some(b => Math.hypot(b.x - x, b.z - z) < Math.hypot(b.hx, b.hz) + r);
-  const veg = crearVegetacion(hilo, suelo, solNoche, P, arboles, { luces, NS: 22 + zonasA.size, NSH: 170, alcance: 1500 }); grupo.add(...veg.mallas); await respiro();
+  const veg = crearVegetacion(hilo, suelo, solNoche, arboles, { luces, NS: 22 + zonasA.size, NSH: 170, alcance: 1500 }); grupo.add(...veg.mallas); await respiro();
   for (const m of crearRocas(hilo, suelo, solNoche, luces, P, cabe, Q.ligero, 110)) { m.castShadow = false; grupo.add(m); const e = m.geometry.boundingSphere; partes.push({ m, x: e.center.x, z: e.center.z, r: e.radius, capa: 'roca', lejos: 420 }); }
 
   // --- Postes de farola: se dibujan por zonas; los tumbados se mueven con su pieza ------------
@@ -186,14 +186,14 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     for (let i = 0; i < t.n; i++) { let a = 0; for (let q = 0; q < 20; q++) a += t.curva[(i + q) % t.n] * t.paso; if (Math.abs(a) < 1.05) continue; const lado = -Math.sign(a), j = i + 10, c = Math.max(6, Math.round(15 / t.paso)); // lado de fuera
       let ant = null; const N = 10; for (let k = 0; k <= N; k++) { const e = (k / N - .5) * 2, q = j + Math.round(e * c), d = lado * ((t.ancho[((q % t.n) + t.n) % t.n]) / 2 + 3.5), p = at(q, d), fila = [[p[0], p[1] + .9, p[2]], [p[0], p[1] + 2.5, p[2]], k / N]; if (ant) f.cara(ant[0], fila[0], fila[1], ant[1], [1, 1, 1], { uv: [ant[2], 0, fila[2], 1] }); ant = fila; } i += 24; }
     cierreDeRuta(t, g, Y);
-    ruta.add(new Mesh(g.geometria(solNoche, { luces, emi: true }), M.gen), new Mesh(s.geometria(solNoche), materialSalida()), new Mesh(lona.geometria(solNoche), material({ map: texturaMeta(t.ficha.nombre), roughness: .68 }, { clave: 'meta', parches: { emision: 'totalEmissiveRadiance += diffuseColor.rgb * (.23 + 1.6 * uNoche);' } })), new Mesh(f.geometria(solNoche), flecha)); ruta.children[3].renderOrder = 6; grupo.add(ruta); return ruta;
+    ruta.add(new Mesh(g.geometria(solNoche, { luces, emi: true }), M.gen), new Mesh(s.geometria(solNoche), materialSalida()), new Mesh(lona.geometria(solNoche), material({ map: texturaMeta(t.ficha.nombre) }, { clave: 'meta', parches: { emision: 'totalEmissiveRadiance += diffuseColor.rgb * (.23 + 1.6 * uNoche);' } })), new Mesh(f.geometria(solNoche), flecha)); ruta.children[3].renderOrder = 6; grupo.add(ruta); return ruta;
   }
 
   return {
     grupo, lamparas, luces, plano, ponerRuta, mover(t) { campoA.mover(t); }, aparcados: plano.aparcados.map((a, k) => ({ ...a, y: plano.altura(a.x, a.z) + BORDILLO, k })),
     // De día lo que hay alrededor echa sombra
     solear(si) { for (const p of partes) if (['edi', 'gen', 'verde', 'lamp'].includes(p.capa) && !p.silueta) p.m.castShadow = si; for (const m of veg.mallas) if (m.userData.echa ??= m.castShadow) m.castShadow = si; },
-    calidad(Q2, regen) { veg.calidad(Q2.hierba); if (regen) { const v = calzada; calzada = materialCalzada(T, Q2, { ficha: FICHA_CIUDAD, paso: 1 }); for (const m of vias) m.material = calzada; v.dispose(); campoA.ajustar(Q2); } },
+    calidad(Q2) { veg.calidad(Q2.hierba); },
     actualizar(camara, E, Q2) {
       const { x, z } = camara.position; if ((x - ult[0]) ** 2 + (z - ult[1]) ** 2 > 100) { ult = [x, z]; for (const p of partes) if (p.silueta) p.m.visible = Math.hypot(p.x - x, p.z - z) + p.r > LEJOS.edi - 60; else p.m.visible = Math.hypot(p.x - x, p.z - z) - p.r < p.lejos * (p.capa === 'edi' ? 1 : Q2.lejos); campoA.ver(x, z, Q2.lejos); }
       postes.actualizar(E);

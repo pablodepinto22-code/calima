@@ -60,14 +60,10 @@ function telaLona() {
 
 export function crearDestrozosMalla(t, D, luces) {
   const VERT = { vPars: 'attribute vec3 aMarca; attribute float aMetal; attribute float aLu; attribute vec3 aTinte; varying vec3 vMarca; varying float vMetal; varying float vLu; varying vec3 vTin; varying vec3 vLoc;', vFin: 'vMarca = aMarca; vMetal = aMetal; vLu = aLu; vTin = aTinte; vLoc = position;' };
-  const comun = { fPars: 'varying vec3 vMarca; varying float vMetal; varying float vLu; varying vec3 vTin; varying vec3 vLoc; uniform sampler2D uRuido; float gR = 1.;', emision: 'if (vLu > .001) { vec3 nl = transpose(mat3(viewMatrix)) * normal; totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.68,.38) * min(vLu, 1.2) * (.16 + .34 * max(nl.y, 0.) + .12 * abs(nl.x)); } gSol *= 1. - uTunel;' };
-  const mat = material({ vertexColors: true, roughness: .8, metalness: 0, envMapIntensity: .9 }, { sol: false, clave: 'destrozos', parches: { ...VERT, ...comun,
-    albedo: `diffuseColor.rgb *= mix(vec3(1.), vTin, step(.5, vMarca.x)); vec4 sucio = texture2D(uRuido, vLoc.xy * .31 + vLoc.zz * .23 + vTin.xy);
-      if (vMarca.y > .5) { vec3 l = vMarca.z < .25 ? vLoc : vMarca.z < .75 ? vLoc.yzx : vLoc.zxy; float ve = texture2D(uRuido, vec2(l.x * .11 + vTin.x, (l.y + l.z) * 1.7)).g, nu = texture2D(uRuido, vec2(l.x * .5, (l.y + l.z) * 3.1)).r; diffuseColor.rgb *= .52 + .75 * ve + .22 * (nu - .5); gR = 1.1; }
-      else gR = .55 + .5 * sucio.g; diffuseColor.rgb *= .74 + .46 * sucio.r; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.10,.055,.03), smoothstep(.62,.74, sucio.g) * vMetal * .8);`,
-    dibujo: { albedo: `diffuseColor.rgb *= mix(vec3(1.), vTin, step(.5, vMarca.x)); if (vMarca.y > .5) { vec3 l = vMarca.z < .25 ? vLoc : vMarca.z < .75 ? vLoc.yzx : vLoc.zxy; diffuseColor.rgb *= .86 + .26 * smoothstep(.48, .52, texture2D(uRuido, vec2(l.x * .11 + vTin.x, (l.y + l.z) * 1.7)).g); }` },
-    rugosidad: 'roughnessFactor = clamp(gR * .8, .25, 1.);', metal: 'metalnessFactor = vMetal * .8;' } });
-  const matLona = material({ map: telaLona(), roughness: .8 }, { sol: false, clave: 'lona', parches: { ...VERT, ...comun, emision: comun.emision + ' totalEmissiveRadiance += diffuseColor.rgb * uFarolas * .10;' } });
+  const comun = { fPars: 'varying vec3 vMarca; varying float vMetal; varying float vLu; varying vec3 vTin; varying vec3 vLoc; uniform sampler2D uRuido;', emision: 'if (vLu > .001) { vec3 nl = transpose(mat3(viewMatrix)) * normal; totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.68,.38) * min(vLu, 1.2) * (.16 + .34 * max(nl.y, 0.) + .12 * abs(nl.x)); } gSol *= 1. - uTunel;' };
+  const mat = material({ vertexColors: true }, { sol: false, clave: 'destrozos', parches: { ...VERT, ...comun,
+    albedo: `diffuseColor.rgb *= mix(vec3(1.), vTin, step(.5, vMarca.x)); if (vMarca.y > .5) { vec3 l = vMarca.z < .25 ? vLoc : vMarca.z < .75 ? vLoc.yzx : vLoc.zxy; diffuseColor.rgb *= .86 + .26 * smoothstep(.48, .52, texture2D(uRuido, vec2(l.x * .11 + vTin.x, (l.y + l.z) * 1.7)).g); }` } });
+  const matLona = material({ map: telaLona() }, { sol: false, clave: 'lona', parches: { ...VERT, ...comun, emision: comun.emision + ' totalEmissiveRadiance += diffuseColor.rgb * uFarolas * .10;' } });
   const lotes = {}, mallas = [], M = new Matrix4(), P = new Vector3(), Q = new Quaternion(), UNO = new Vector3(1, 1, 1), col = new Color();
   const porTipo = {}; for (const p of D.piezas) if (!APARTE.has(p.tipo)) (porTipo[p.tipo] ||= []).push(p); // las farolas las dibuja la ciudad
   for (const [tipo, l] of Object.entries(porTipo)) {

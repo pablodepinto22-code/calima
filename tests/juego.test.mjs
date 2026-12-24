@@ -1,3 +1,4 @@
+import { ESPECIES } from '../js/arbolado.js';
 import { readFile, stat } from 'node:fs/promises';
 import { botonCercano, crearPalanca, ejeAnalogico, mandosTactiles } from '../js/entrada.js';
 import { CIRCUITOS } from '../js/circuitos.js';
@@ -234,11 +235,14 @@ test('cada coche tiene su vinilo', () => { for (const id of Object.keys(COCHES))
 
 test('los recursos que carga el juego están en el repositorio y tienen créditos', async () => {
   const raiz = new URL('../', import.meta.url), codigo = await readFile(new URL('js/recursos.js', raiz), 'utf8'), creditos = await readFile(new URL('CREDITOS.md', raiz), 'utf8');
-  const rutas = [...codigo.matchAll(/'((?:tex|coches|plantas)\/[\w./]+)'/g)].map(m => m[1]), lista = n => codigo.match(new RegExp(n + ' = \\[([^\\]]+)\\]'))[1].match(/\w+/g);
-  const pares = [...lista('COMUNES')]; for (const p of ['', 'niebla_', 'malpais_']) for (const k of lista('SUELO')) pares.push(p + k);
-  for (const p of pares) rutas.push(`tex/${p}_c.jpg`, `tex/${p}_n.jpg`);
-  for (const c of Object.values(CIRCUITOS)) rutas.push(`tex/${AMBIENTES[c.ambiente].cielo}.jpg`, ...['.bin', '_laminas.webp', '_ramas.webp'].map(e => `plantas/${c.paisaje}${e}`));
-  for (const id of Object.keys(COCHES)) rutas.push(`coches/${id}.bin`);
-  assert.ok(rutas.length > 55); for (const r of rutas) assert.ok((await stat(new URL('recursos/' + r, raiz))).size > 1000, r);
-  for (const n of ['Poly Haven', 'CarConcept', 'Three.js', 'Saira', 'pine_tree_01', 'quiver_tree_01', 'boulder_01', 'qwantani_night']) assert.ok(creditos.includes(n), n);
+  const rutas = [...codigo.matchAll(/'((?:coches|plantas)\/[\w./]+)'/g)].map(m => m[1]); for (const id of Object.keys(COCHES)) rutas.push(`coches/${id}.bin`);
+  assert.equal(rutas.length, 10); for (const r of rutas) assert.ok((await stat(new URL('recursos/' + r, raiz))).size > 1000, r);
+  for (const n of ['Poly Haven', 'CarConcept', 'Three.js', 'Saira', 'boulder_01']) assert.ok(creditos.includes(n), n);
+});
+test('hay un solo aspecto: todo suelo tiene su dibujo y no se descargan fotografías', async () => {
+  const raiz = new URL('../', import.meta.url), codigo = await readFile(new URL('js/recursos.js', raiz), 'utf8'), dibujo = await readFile(new URL('js/dibujo.js', raiz), 'utf8'), lista = n => codigo.match(new RegExp(n + ' = \\[([^\\]]+)\\]'))[1].match(/\w+/g);
+  const suelos = [...lista('COMUNES'), 'palma']; for (const p of ['', 'niebla_', 'malpais_']) for (const k of lista('SUELO')) suelos.push(p + k);
+  for (const k of suelos) assert.match(dibujo, new RegExp(`\\b${k}: \\[\\[`), k);
+  for (const p of new Set(Object.values(CIRCUITOS).map(c => c.paisaje))) assert.equal(ESPECIES[p]?.length, 5, p);
+  assert.ok(!/\.(jpg|webp|astc)/.test(codigo.replace(/\/\/.*/g, ''))); await assert.rejects(stat(new URL('recursos/tex', raiz)));
 });

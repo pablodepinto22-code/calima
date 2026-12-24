@@ -60,14 +60,16 @@
 <main id="menu">
   <h1>Rebufo</h1>
   <p id="carga" class="carga" role="status"><span id="cargaTexto">Preparando</span><i><b id="cargaBarra"></b></i></p>
-  <nav id="pestanas" class="fila" hidden><button type="button" data-vista="conquista">Mapa</button><button type="button" data-vista="historia">Historia</button><button type="button" data-vista="rapida">Carrera rápida</button><button type="button" data-vista="garaje">Garaje</button><button type="button" id="ajustesArriba">Ajustes</button><p id="dinero" class="dinero" hidden><span>Dinero</span> <b>0</b></p></nav>
+  <nav id="pestanas" class="fila" hidden><button type="button" data-vista="conquista">Mapa</button><button type="button" data-vista="historia">Historia</button><button type="button" data-vista="rapida">Carrera rápida</button><button type="button" data-vista="garaje">Garaje</button><button type="button" id="ajustesArriba">Ajustes</button><p id="dinero" class="dinero" hidden><span>Dinero</span><b>0</b></p></nav>
   <section id="conquista" aria-label="Conquista de la isla" hidden></section>
   <section id="historia" aria-label="Historia" hidden></section>
   <section id="garaje" aria-label="Garaje" hidden></section>
   <form id="opciones" hidden>
-    <fieldset><legend>Circuito</legend><div id="circuitos" class="fila cuatro"></div><p id="circuitoTexto" class="nota"></p></fieldset>
-    <fieldset><legend>Coche</legend><div id="coches" class="fila cuatro"></div><p id="cocheTexto" class="nota"></p></fieldset>
-    <fieldset><legend>Modo</legend><div id="modos" class="fila cuatro"></div><p id="modoTexto" class="nota"></p></fieldset>
+    <div id="pasos3" class="fila partes"><button type="button" data-paso="circuito">Circuito</button><button type="button" data-paso="coche">Coche</button><button type="button" data-paso="modo">Prueba</button></div>
+    <fieldset data-paso="circuito"><div id="grupos" class="fila"></div><div id="circuitos" class="fila cuatro"></div></fieldset>
+    <fieldset data-paso="coche" hidden><div id="coches" class="fila cuatro"></div><p id="cocheTexto" class="nota ver"></p></fieldset>
+    <fieldset data-paso="modo" hidden><div id="modos" class="fila cuatro"></div><p id="modoTexto" class="nota ver"></p></fieldset>
+    <p id="circuitoTexto" class="nota"></p>
     <div class="salida"><button id="correr" type="submit">Correr</button></div>
     <p class="nota conDedo">Joystick a la izquierda para girar. A la derecha, acelerar, freno y turbo. Para derrapar, gira a fondo y mantén el freno.</p>
     <p class="nota teclas">Flechas o WASD para conducir. Espacio, derrape. Mayús, turbo. F, compañero. C, cámara. R, volver a la pista. P, pausa. También con mando.</p>
@@ -86,7 +88,6 @@
     <fieldset><legend>Ayuda en las curvas</legend><div id="ayudas" class="fila"></div><p class="nota ver">El juego empieza sin ayudas. Pon aquí las que quieras.</p></fieldset>
     <fieldset><legend>Ayuda para frenar</legend><div id="frenadas" class="fila"></div><p id="frenadaTexto" class="nota ver"></p></fieldset>
     <fieldset><legend>Guía de frenada en el suelo</legend><div id="guias" class="fila"></div></fieldset>
-    <fieldset><legend>Aspecto</legend><div id="aspectos" class="fila"></div><p id="aspectoTexto" class="nota ver"></p></fieldset>
     <fieldset><legend>Gráficos</legend><div id="calidades" class="fila"></div></fieldset>
     <fieldset><legend>Golpes del coche</legend><div id="danos" class="fila"></div><p class="nota ver">Con «Se rompe», muchos golpes te dejan parado unos segundos.</p></fieldset>
     <fieldset><legend>Imágenes por segundo</legend><div id="fluideces" class="fila"></div></fieldset>
@@ -96,6 +97,7 @@
 </dialog>
 <dialog id="relato" aria-label="Diálogo">
   <p class="titulo"></p><button type="button" class="saltar">Saltar</button>
+  <div class="pagina" aria-live="polite" hidden></div>
   <div class="figura casa"></div><div class="figura rival"></div>
   <div class="bocadillo"><p class="quien"></p><p class="dicho" aria-live="polite"></p><div class="orden"><span class="pasos"></span><div class="salidas"></div></div></div>
 </dialog>

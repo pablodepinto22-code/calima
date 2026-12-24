@@ -52,9 +52,9 @@ export function crearCamara(cam, { calma = false } = {}) {
     // hueco: centro de la zona libre de la pantalla, de -1 a 1 en cada eje
     presentar(p, dt, hueco = { x: 0, y: 0 }, largo = 4) {
       e.t += dt;
-      const v = calma ? 0 : 1, O = e.orbita; let a = .62 + v * Math.sin(e.t * .16) * .34, D = (cam.aspect < 1 ? 8.6 : 6.6) * Math.max(1, largo / 4), h = 1.12 + v * .16 * Math.sin(e.t * .13);
+      const v = calma ? 0 : 1, O = e.orbita; let a = .62 + v * Math.sin(e.t * .16) * .34, D = (cam.aspect < 1 ? 8.6 : 6.6) * Math.max(1, largo / 4) * (hueco.lejos || 1), h = 1.12 + v * .16 * Math.sin(e.t * .13);
       if (O) { // en el garaje la cámara va a donde se le pide y se puede girar con el dedo
-        const k = O.nueva ? 1 : 1 - Math.exp(-dt * 5); O.nueva = false; O.x = mez(O.x ?? O.a, O.a, k); O.y = mez(O.y ?? O.h, O.h, k); O.z = mez(O.z ?? O.d, O.d, k); a = O.x; h = O.y; D = O.z * Math.max(1, largo / 4) * (cam.aspect < 1 ? 1.36 : 1);
+        const k = O.nueva ? 1 : 1 - Math.exp(-dt * 5); O.nueva = false; O.x = mez(O.x ?? O.a, O.a, k); O.y = mez(O.y ?? O.h, O.h, k); O.z = mez(O.z ?? O.d, O.d, k); a = O.x; h = O.y; D = O.z * Math.max(1, largo / 4) * (cam.aspect < 1 ? 1.36 : 1) * (hueco.lejos || 1);
       }
       const f = p.rumbo + a, fov = cam.aspect < 1 ? 50 : 40;
       if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); } e.fov = fov;

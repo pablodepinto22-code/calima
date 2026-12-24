@@ -1,6 +1,6 @@
 // Calzada, arcenes, taludes y relieve de la isla.
 import { BufferAttribute, BufferGeometry, Mesh } from './three.min.js';
-import { GLSL_FOTO, GLSL_REFLEJO, material } from './materiales.js';
+import { GLSL_FOTO, material } from './materiales.js';
 import { GLSL_CHARCO } from './firme.js';
 import { ruido, suave } from './ruido.js';
 import { localizar, ZONAS } from './trazado.js';
@@ -18,26 +18,6 @@ const punto = (t, i, d, h = 0) => {
 export { punto };
 
 
-// Suelo mojado: lo que se ve en pantalla sustituye al cielo reflejado
-const REFLEJO_SUELO = 'if (uPrevI.z > .5 && uMojado > .01 && roughness < .42) { vec4 rp = reflejoPantalla(cameraPosition + vCalima, normalize(vec3(R.x, abs(R.y) + .002, R.z)), roughness); C = mix(C, rp.rgb, rp.a * smoothstep(.42, .22, roughness)); }';
-// Desplazamiento de la normal al romper una gota sobre el charco. Los dos
-// patrones desfasados permanecen pegados al suelo al mover la cámara.
-const AGUA = /* glsl */`
-  ${GLSL_CHARCO}
-  vec2 onda(vec2 p) {
-    vec2 k = floor(p);
-    float semilla = fract(52.982 * fract(dot(k, vec2(.06711056,.00583715))));
-    float fase = fract(semilla * 47. + uTiempo * 2.45);
-    vec2 r = fract(p) - .5 + .21 * (fract(vec2(7.5, 37.2) * semilla) - .5);
-    float d = length(r), frente = d - .36 * fase;
-    return r / max(.01, d) * sin(frente * 86.) * exp(-420. * frente * frente) * (1. - fase);
-  }
-  vec2 ondas(vec2 q, float agua) {
-    float k = uLluvia * agua * (1. - smoothstep(5., 19., length(vCalima)));
-    if (k < .01) return vec2(0.);
-    return (onda(q * 3.) + onda(q.yx * 4.1 + .21).yx) * .058 * k;
-  }`;
-
 // La luz de los pilotos rojos se abre en el asfalto y gana alcance al frenar.
 const LUZ_TRASERA = /* glsl */`
   {
@@ -51,117 +31,29 @@ const LUZ_TRASERA = /* glsl */`
     }
   }`;
 
-/**
- * El asfalto llena media pantalla, así que manda en lo que cuesta cada imagen.
- * temporal: en vez de leer y mezclar dos o cuatro trozos de fotografía, cada píxel sortea uno en cada fotograma y la acumulación temporal los funde.
- */
-export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0 } = {}, t) {
-  const sorteo = detalle && temporal > 0 && temporal < 1, lamparas = oclusion ? 5 : 3;
+// Asfalto plano con rodadas y manchas de borde limpio, pintura entera y charcos que copian el cielo
+export function materialCalzada(T, t) {
   const entre = (Math.round(FAROLAS / t.paso) * t.paso).toFixed(3), ficha = t.ficha;
   const rayas = `float bl = linea(abs(q.x) - (medio - .62), .075), ej = linea(q.x, .065) * step(abs(fract(q.y / 12.) - .5) * 2., .42);
         ${ficha.ciudad ? '' : 'float meta = (abs(q.y - 60.) < 1.6 && abs(q.x) < medio - .8) ? step(.5, fract((floor(q.x / .8) + floor((q.y - 60.) / .8)) * .5)) : 0.;'}
         ${ficha.ciudad ? `float meta = 0., fin = vRuta.w; bl *= step(5.6, fin) * step(abs(q.x), 90.); ej *= step(9., fin); if (medio > 7.5) ej = max(ej, max(linea(abs(q.x) - medio * .5, .055) * step(abs(fract(q.y / 9.) - .5) * 2., .34) * step(9., fin), linea(abs(q.x) - .16, .06) * step(9., fin))); bl = max(bl, step(abs(fin - 5.9), .22) * step(.3, abs(q.x)) * step(abs(q.x), medio - .7));` : ''}
         float ceb = 0.; ${ficha.ciudad ? 'ceb = step(abs(fin - 2.7), 1.6) * step(abs(q.x), medio - .7);' : ''} ${t.ficha.cebras.map(s => `ceb = max(ceb, step(abs(q.y - ${s.toFixed(1)}), 2.) * step(abs(q.x), medio - 1.));`).join(' ')} ceb *= step(.5, fract(q.x / 1.1 + .25));`, bordes = 'float linea(float x, float medio){ float a = fwidth(x) * .75; return 1. - smoothstep(medio - a, medio + a, abs(x)); }';
-  return material({ color: 0xffffff, roughness: 1, metalness: 0 }, {
-    clave: 'calzada' + detalle + sorteo + lamparas + t.ficha.nombre, luz: true,
-    uniforms: { tA: { value: T.asfalto.c }, tAn: { value: T.asfalto.n }, tB: { value: T.asfalto2.c }, tBn: { value: T.asfalto2.n } },
+  return material({ color: 0xffffff }, {
+    clave: 'calzada' + t.ficha.nombre, luz: true, uniforms: { tA: { value: T.asfalto.c } },
     parches: {
       vPars: 'attribute vec4 aRuta; attribute vec3 aDir; varying vec4 vRuta; varying vec3 vDir;', vFin: 'vRuta = aRuta; vDir = aDir;',
-      reflejo: REFLEJO_SUELO,
-      fPars: `varying vec4 vRuta; varying vec3 vDir; uniform sampler2D tA, tAn, tB, tBn, uRuido; float gRug, gPint, gAgua = 0.; vec2 gNor; ${GLSL_REFLEJO} ${AGUA}
-        // Cada zona de la calzada toma un trozo distinto de la fotografía: así las grietas no se repiten
-        ${sorteo ? 'float gAzar;' : ''} vec4 suelto(sampler2D s, vec2 u, vec2 a, vec2 b, float f, vec2 dx, vec2 dy){ ${sorteo ? 'return textureGrad(s, u + (f > gAzar ? b : a), dx, dy);' : ''} if (f < .004) return textureGrad(s, u + a, dx, dy); if (f > .996) return textureGrad(s, u + b, dx, dy); return mix(textureGrad(s, u + a, dx, dy), textureGrad(s, u + b, dx, dy), f); }
-        float linea(float x, float medio){ float a = fwidth(x) * .75; return 1. - smoothstep(medio - a, medio + a, abs(x)); }`,
-      albedo: `
-        vec2 q = vRuta.xy; float medio = vRuta.z * .5;
-        vec4 r1 = texture2D(uRuido, q * .013), r2 = texture2D(uRuido, q * vec2(.09,.05) + .3);
-        vec2 ua = q / 3.6, ub = vec2(q.y, -q.x) / 5.3 + .37;
-        float mez = smoothstep(.38,.62, r1.r + (r2.g - .5) * .35);
-        ${detalle ? `float ix = texture2D(uRuido, q * vec2(.031,.017) + .11).r * 9., i0 = floor(ix), fi = smoothstep(.30,.70, ix - i0); vec2 oa = fract(sin(vec2(3.1,7.7) * i0) * 43.7), ob = fract(sin(vec2(3.1,7.7) * (i0 + 1.)) * 43.7);
-        vec2 qx = dFdx(q), qy = dFdy(q), bx = vec2(qx.y, -qx.x) / 5.3, by = vec2(qy.y, -qy.x) / 5.3; bool dos = mez > .01; // la segunda fotografía solo se lee donde se mezcla
-        ${sorteo ? `gAzar = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uFase, vec2(.06711056, .00583715)))); mez = step(fract(gAzar * 7.13 + .37), mez * .75) / .75; dos = mez > .5;
-        vec3 ca, cb, na; if (dos) { ca = cb = suelto(tB, ub, oa, ob, fi, bx, by).rgb; na = suelto(tBn, ub, oa, ob, fi, bx, by).rgb; } else { ca = cb = suelto(tA, ua, oa, ob, fi, qx / 3.6, qy / 3.6).rgb; na = suelto(tAn, ua, oa, ob, fi, qx / 3.6, qy / 3.6).rgb; }` : `vec3 ca = suelto(tA, ua, oa, ob, fi, qx / 3.6, qy / 3.6).rgb, na = suelto(tAn, ua, oa, ob, fi, qx / 3.6, qy / 3.6).rgb, cb = ca; if (dos) cb = suelto(tB, ub, oa, ob, fi, bx, by).rgb;`}` : 'vec2 oa = vec2(0.); vec3 ca = texture2D(tA, ua).rgb, cb = texture2D(tB, ub).rgb, na = texture2D(tAn, ua).rgb;'}
-        vec3 alb = mix(ca, cb * vec3(.92,.95,1.), mez * .75);
-        vec3 nb = ${sorteo ? 'na' : detalle ? 'dos ? suelto(tBn, ub, oa, ob, fi, bx, by).rgb : na' : 'texture2D(tBn, ub + oa).rgb'};
-        gNor = mix(na.xy * 2. - 1., vec2(-(nb.y * 2. - 1.), nb.x * 2. - 1.), mez * .75); gRug = mix(mix(na.z, nb.z, mez * .75), .84, .28);
-        alb *= .80 + .42 * r1.g;
-        ${detalle ? `float lejos = length(vCalima), fino = uDetalle * (1. - smoothstep(26., 48., lejos)), grietas = uDetalle * (1. - smoothstep(60., 95., lejos));
-        if (fino > .01) {
-          vec3 piedra = textureGrad(uArido, q / 1.92, qx / 1.92, qy / 1.92).rgb;
-          float poro = (piedra.b - .5) * fino;
-          alb *= 1. + 1.42 * poro;
-          gNor += (piedra.xy * 2. - 1.) * .57 * fino; gRug -= .48 * poro;
-        }
-        if (grietas > .01) {
-          // Cada zona toma un trozo distinto y las grietas se borran en la unión: así no forman cuadrícula.
-          vec2 gx = qx / 12., gy = qy / 12.; vec3 grieta = fi < ${sorteo ? 'gAzar' : '.5'} ? textureGrad(uFisuras, q / 12. + oa, gx, gy).rgb : textureGrad(uFisuras, q / 12. + ob, gx, gy).rgb; ${sorteo ? '' : 'if (fi > .004 && fi < .996)'} ${sorteo ? '' : 'grieta = mix(vec3(.5), grieta, abs(fi * 2. - 1.));'}
-          float rotura = clamp((.5 - grieta.b) * 2., 0., 1.) * grietas;
-          alb *= 1. - rotura * .73 * smoothstep(.24, .58, r1.g); gNor += (grieta.xy * 2. - 1.) * .76 * grietas;
-          gRug = mix(gRug, .94, rotura);
-        }` : ''}
-        // Rodadas: el paso de los coches pule y oscurece dos bandas por carril
-        float carril = abs(abs(q.x) - medio * .47), rod = smoothstep(.62, .10, abs(carril - .82)) * (.6 + .4 * r2.r);
-        float surcos = ${sorteo ? 'rod > .01 ? textureGrad(uRuido, q * vec2(.62,.006), qx * vec2(.62,.006), qy * vec2(.62,.006)).g : 0.' : 'texture2D(uRuido, q * vec2(.62,.006)).g'};
-        alb *= 1. - (.17 + .25 * surcos) * rod; gRug -= .19 * rod;
-        alb *= 1. - .20 * smoothstep(.9, 0., carril) * smoothstep(.3,.7, r1.b); // goteo de aceite en el centro
-        // Goma de los neumáticos: se acumula hacia el interior de las curvas
-        float cur = smoothstep(.35, 1.3, abs(vDir.z)); if (cur > .005) { float li = q.x - sign(vDir.z) * medio * .30, gom = cur * smoothstep(medio * .55, 0., abs(li)) * (.35 + .65 * smoothstep(.38,.62, ${detalle ? 'textureGrad(uRuido, q * vec2(.55,.004), qx * vec2(.55,.004), qy * vec2(.55,.004))' : 'textureLod(uRuido, q * vec2(.55,.004), 1.)'}.g));
-        alb *= 1. - .42 * gom; gRug -= .12 * gom; }
-        // Reparaciones rectangulares y juntas selladas con brea
-        vec2 cel = floor(q * vec2(.25,.045) + vec2(0., .5)); float az = texture2D(uRuido, cel * .137 + .05).r, par = step(.66, az);
-        vec2 fr = fract(q * vec2(.25,.045) + vec2(0., .5)); float bor = par * (1. - smoothstep(0., .02, min(min(fr.x, 1. - fr.x), min(fr.y, 1. - fr.y) * 5.5)));
-        alb *= 1. - .26 * par; gNor *= 1. - .35 * par;
-        float cr = abs(texture2D(uRuido, q * vec2(.021,.012) + .6).r - .5), brea = (1. - smoothstep(.0022, .0050 + fwidth(cr), cr)) * smoothstep(.52,.66, r1.g);
-        brea = max(brea, bor * .8); alb = mix(alb, vec3(.030), brea * .6); gRug = mix(gRug, .42, brea); gNor *= 1. - brea * .7;
-        // Bordes: polvo de calima y agujas de pino
-        float borde = smoothstep(medio - 1.5, medio + .45, abs(q.x) + (r2.g - .5) * 1.3);
-        alb = mix(alb, ${BORDE[t.ficha.paisaje]}, borde * .55); ${ficha.ciudad ? '' : 'alb = mix(alb, vec3(.16,.085,.040) * (.6 + r2.r), borde * vRuta.w * smoothstep(.35,.7, r2.b) * .9);'}
-        // Pintura gastada, con grosor propio
-        float gasto = smoothstep(.22,.58, dot(alb, vec3(2.4)) * .54 + r2.g * .48 + .1);
-        ${rayas}
-        gPint = max(max(bl, ej), ceb) * gasto; gPint = max(gPint, meta * .92 * mix(gasto, 1., .5)) * (1. - brea);
-        alb = mix(alb, vec3(.70,.69,.65) * (.86 + .28 * r2.g) * (1. - .18 * rod), gPint * .93); gRug = mix(gRug, .55, gPint * .7); gNor *= 1. - .4 * gPint;
-        // Rejillas de fundición y juntas de dilatación junto al bordillo.
-        float rejilla = 0.;
-        ${t.ficha.estilo && detalle ? `{
-          vec2 b = vec2(abs(abs(q.x) - medio + .30), abs(mod(q.y + 6., 24.) - 12.));
-          float aa = max(fwidth(q.x), fwidth(q.y));
-          rejilla = 1. - smoothstep(-aa, aa, max(b.x - .185, b.y - .39));
-          float ranura = step(.41, fract(b.y * 14.)) * step(b.x, .15) * step(b.y, .35);
-          float hierro = mix(1. - .92 * ranura, .6, smoothstep(.015,.065,aa));
-          alb = mix(alb, vec3(.088,.09,.093) * hierro, rejilla);
-          gNor *= 1. - .86 * rejilla; gRug = mix(gRug, .49, rejilla);
-        }` : ''}
-        // Mojado: asfalto oscuro, con charcos en las rodadas y en los hoyos
-        float mojado = uMojado * mix(.12, 1., vSol.z);
-        if (mojado > .01) {
-          gAgua = (1. - rejilla) * mojado * smoothstep(.06, .94, charco(q, vRuta.z) + (r2.g - .5) * .42 + (r1.g - .5) * .3 - gPint * .09);
-          alb *= 1. - mojado * (.34 + .24 * gAgua);
-          gRug = mix(gRug, .24 + (r2.g - .5) * .27, mojado * .87);
-          gRug = mix(gRug, .065, gAgua);
-          gNor *= (1. - .63 * mojado) * (1. - .95 * gAgua);
-          ${detalle ? 'gNor += ondas(q, gAgua);' : ''}
-        }
-        diffuseColor.rgb = alb;`,
-      rugosidad: 'roughnessFactor = clamp(gRug, .045, 1.);',
-      // Brillo alargado de las farolas sobre el suelo
-      emision: LUZ_TRASERA + `if (uFarolas > .01) { vec3 V = -normalize(vCalima), F = normalize(vec3(vDir.x, 0., vDir.y)), D = vec3(-F.z, 0., F.x), v = vec3(dot(V, D), V.y, dot(V, F)), n = normalize(vec3(gNor.x * .35, 1., gNor.y * .35)); float k0 = floor(vRuta.y / ${entre}), g = mix(26., 420., 1. - smoothstep(.05, .75, gRug)), s = 0.;
-        for (int i = ${lamparas > 3 ? -1 : 0}; i < ${lamparas > 3 ? 4 : 3}; i++) { float k = k0 + float(i) * sign(v.z + 1e-4) * -1.; vec3 l = vec3((mod(k, 2.) * 2. - 1.) * (vRuta.z * .5 - 1.5) - vRuta.x, 8.9, k * ${entre} - vRuta.y); float d = length(l); s += pow(max(dot(n, normalize(l / d + v)), 0.), g) * g / (d * d + 60.); }
-        float re = .05 + .95 * pow(1. - max(V.y, 0.), 5.); totalEmissiveRadiance += vec3(1.,.66,.34) * s * re * 5.5 * clamp(dot(vLuz, vec3(4.)), 0., 1.) * uFarolas; }`,
-      // Dibujada: asfalto plano con rodadas y manchas de borde limpio, pintura entera y charcos que copian el cielo
-      dibujo: {
-        fPars: `varying vec4 vRuta; varying vec3 vDir; uniform sampler2D tA, uRuido; float gRug = .9, gAgua = 0.; vec2 gNor = vec2(0.); ${GLSL_FOTO} ${GLSL_CHARCO} ${bordes}`,
-        albedo: `vec2 q = vRuta.xy; float medio = vRuta.z * .5; vec4 r1 = texture2D(uRuido, q * .013), r2 = texture2D(uRuido, q * vec2(.09,.05) + .3); vec3 alb = texture2D(tA, q / 7.).rgb * mix(.90, 1.06, smoothstep(.49, .52, r1.g));
-          float carril = abs(abs(q.x) - medio * .47), rod = smoothstep(.46, .36, abs(carril - .82) + (r2.r - .5) * .2); alb *= 1. - .10 * rod;
-          float cur = smoothstep(.45, .9, abs(vDir.z)); alb *= 1. - .26 * cur * smoothstep(medio * .42, medio * .36, abs(q.x - sign(vDir.z) * medio * .30) + (r2.g - .5) * 1.6);
-          alb = mix(alb, ${BORDE[t.ficha.paisaje]} * 1.7, ${ficha.ciudad ? '.35' : '.8'} * smoothstep(medio - .42, medio - .34, abs(q.x) + (r2.g - .5) * 1.1));
-          ${rayas} alb = mix(alb, vec3(.86,.85,.80), max(max(max(bl, ej), ceb), meta));
-          float mojado = uMojado * mix(.12, 1., vSol.z); if (mojado > .01) { gAgua = mojado * smoothstep(.50, .55, charco(q, vRuta.z) + (r2.g - .5) * .42 + (r1.g - .5) * .3); alb *= 1. - .16 * mojado - .34 * gAgua; gRug = mix(.62, .10, gAgua) + (1. - mojado) * .25; } diffuseColor.rgb = alb;`,
-        emision: LUZ_TRASERA + `if (gAgua > .01) { vec3 V = normalize(vCalima); totalEmissiveRadiance += cieloFoto(vec3(V.x, abs(V.y) + .02, V.z), 3.) * vec3(.9,.8,.72) * gAgua * (.08 + .50 * pow(1. - abs(V.y), 4.)) * (1. - uTunel); } if (uFarolas > .01) { vec3 V = -normalize(vCalima), F = normalize(vec3(vDir.x, 0., vDir.y)), D = vec3(-F.z, 0., F.x), v = vec3(dot(V, D), V.y, dot(V, F)), n = normalize(vec3(gNor.x * .35, 1., gNor.y * .35)); float k0 = floor(vRuta.y / ${entre}), g = mix(26., 420., 1. - smoothstep(.05, .75, gRug)), s = 0.;
-        for (int i = ${lamparas > 3 ? -1 : 0}; i < ${lamparas > 3 ? 4 : 3}; i++) { float k = k0 + float(i) * sign(v.z + 1e-4) * -1.; vec3 l = vec3((mod(k, 2.) * 2. - 1.) * (vRuta.z * .5 - 1.5) - vRuta.x, 8.9, k * ${entre} - vRuta.y); float d = length(l); s += pow(max(dot(n, normalize(l / d + v)), 0.), g) * g / (d * d + 60.); }
-        float re = .05 + .95 * pow(1. - max(V.y, 0.), 5.); totalEmissiveRadiance += vec3(1.,.66,.34) * s * re * 5.5 * clamp(dot(vLuz, vec3(4.)), 0., 1.) * uFarolas; }`,
-      },
-      normal: detalle ? `{ vec3 F = normalize(vec3(vDir.x, 0., vDir.y)), D = vec3(-F.z, 0., F.x); normal = normalize(normal + (viewMatrix * vec4((D * gNor.x + F * gNor.y) * .85, 0.)).xyz); }` : '',
+      fPars: `varying vec4 vRuta; varying vec3 vDir; uniform sampler2D tA, uRuido; float gRug = .9, gAgua = 0.; vec2 gNor = vec2(0.); ${GLSL_FOTO} ${GLSL_CHARCO} ${bordes}`,
+      albedo: `vec2 q = vRuta.xy; float medio = vRuta.z * .5; vec4 r1 = texture2D(uRuido, q * .013), r2 = texture2D(uRuido, q * vec2(.09,.05) + .3); vec3 alb = texture2D(tA, q / 7.).rgb * mix(.96, 1.03, smoothstep(.49, .505, r1.g));
+        // Parches de obra: rectángulos algo más claros con su junta de alquitrán
+        { vec2 ce = vec2(floor(q.x / 3.4 + .5), floor(q.y / 23.)), az = fract(sin(vec2(dot(ce, vec2(12.7, 71.3)), dot(ce, vec2(41.9, 17.1)))) * 4375.85), pp = abs(vec2(q.x - ce.x * 3.4, (fract(q.y / 23.) - .5) * 23. - (az.y - .5) * 9.)) - vec2(1.05 + az.y * .45, 1.6 + az.x * 9.); float dd = max(pp.x, pp.y), an = max(fwidth(q.x), fwidth(q.y)); if (az.x < .20) alb *= mix(1., mix(.72, 1.09, smoothstep(-.05, -.05 - an, dd)), smoothstep(.05 + an, .05, dd)); }
+        float carril = abs(abs(q.x) - medio * .47), rod = smoothstep(.46, .36, abs(carril - .82) + (r2.r - .5) * .2); alb *= 1. - .06 * rod;
+        float cur = smoothstep(.45, .9, abs(vDir.z)); alb *= 1. - .12 * cur * smoothstep(medio * .42, medio * .36, abs(q.x - sign(vDir.z) * medio * .30) + (r2.g - .5) * 1.6);
+        alb = mix(alb, ${BORDE[t.ficha.paisaje]} * 1.7, ${ficha.ciudad ? '.35' : '.8'} * smoothstep(medio - .42, medio - .34, abs(q.x) + (r2.g - .5) * 1.1));
+        ${rayas} alb = mix(alb, vec3(.86,.85,.80), max(max(max(bl, ej), ceb), meta));
+        float mojado = uMojado * mix(.12, 1., vSol.z); if (mojado > .01) { gAgua = mojado * smoothstep(.50, .55, charco(q, vRuta.z) + (r2.g - .5) * .42 + (r1.g - .5) * .3); alb *= 1. - .16 * mojado - .34 * gAgua; gRug = mix(.62, .10, gAgua) + (1. - mojado) * .25; } diffuseColor.rgb = alb;`,
+      emision: LUZ_TRASERA + `if (gAgua > .01) { vec3 V = normalize(vCalima); totalEmissiveRadiance += cieloFoto(vec3(V.x, abs(V.y) + .02, V.z), 3.) * vec3(.9,.8,.72) * gAgua * (.08 + .50 * pow(1. - abs(V.y), 4.)) * (1. - uTunel); } if (uFarolas > .01) { vec3 V = -normalize(vCalima), F = normalize(vec3(vDir.x, 0., vDir.y)), D = vec3(-F.z, 0., F.x), v = vec3(dot(V, D), V.y, dot(V, F)), n = normalize(vec3(gNor.x * .35, 1., gNor.y * .35)); float k0 = floor(vRuta.y / ${entre}), g = mix(26., 420., 1. - smoothstep(.05, .75, gRug)), s = 0.;
+      for (int i = 0; i < 3; i++) { float k = k0 + float(i) * sign(v.z + 1e-4) * -1.; vec3 l = vec3((mod(k, 2.) * 2. - 1.) * (vRuta.z * .5 - 1.5) - vRuta.x, 8.9, k * ${entre} - vRuta.y); float d = length(l); s += pow(max(dot(n, normalize(l / d + v)), 0.), g) * g / (d * d + 60.); }
+      float re = .05 + .95 * pow(1. - max(V.y, 0.), 5.); totalEmissiveRadiance += vec3(1.,.66,.34) * s * re * 5.5 * clamp(dot(vLuz, vec3(4.)), 0., 1.) * uFarolas; }`,
     },
   });
 }
@@ -174,94 +66,43 @@ const TINTES = {
   niebla: { h: '.95,1.18,.72', b: '.66,.70,.48', r: '1.,1.05,.92', g: '.85,.85,.75', seca: '.80,1.05,.62' },
   malpais: { h: '.92,.76,.66', b: '.95,.84,.80', r: '1.05,.88,.82', g: '.60,.49,.42', seca: '1.30,.70,.50' },
 };
-export function materialSuelo(T, { detalle = true, temporal = 0, ligero = false } = {}, t) {
-  const mate = ligero && t.ficha.mate; // la tierra seca no refleja nada: en calidades bajas se ahorra el brillo
-  const sorteo = detalle && temporal > 0 && temporal < 1; // como en la calzada: una lectura al azar por capa en vez de fundirlas todas
-  const C = TINTES[t.ficha.estilo ? 'urbe' : t.ficha.paisaje];
-  const u = {}; for (const [k, n] of t.ficha.estilo ? [['H', 'acera'], ['B', 'asfalto2'], ['R', 'roca'], ['G', 'hormigon']] : [['H', 'hierba'], ['B', 'bosque'], ['R', 'roca'], ['G', 'grava']]) { u['t' + k] = { value: T[n].c }; u['t' + k + 'n'] = { value: T[n].n }; }
-  return material(mate ? { color: 0xffffff, vertexColors: true } : { color: 0xffffff, vertexColors: true, roughness: .95, metalness: 0 }, {
-    tipo: mate ? 'lam' : 'std', clave: 'suelo' + mate + detalle + sorteo + (t.ficha.estilo ? 'urbe' : t.ficha.paisaje), luz: true, uniforms: u,
+export function materialSuelo(T, t) {
+  const C = TINTES[t.ficha.estilo ? 'urbe' : t.ficha.paisaje], u = {}; for (const [k, n] of t.ficha.estilo ? [['H', 'acera'], ['B', 'asfalto2'], ['R', 'roca'], ['G', 'hormigon']] : [['H', 'hierba'], ['B', 'bosque'], ['R', 'roca'], ['G', 'grava']]) u['t' + k] = { value: T[n].c };
+  return material({ color: 0xffffff, vertexColors: true }, {
+    clave: 'suelo' + (t.ficha.estilo ? 'urbe' : t.ficha.paisaje), luz: true, uniforms: u,
     parches: {
       vPars: 'attribute vec4 aPeso; varying vec4 vPeso; varying vec3 vMundo; varying vec3 vNorM;', vFin: 'vMundo = position; vNorM = normal; vPeso = aPeso;',
-      fPars: `varying vec4 vPeso; varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tH, tHn, tB, tBn, tR, tRn, tG, tGn, uRuido; vec3 gN; float gRug;`,
+      fPars: 'varying vec4 vPeso; varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tH, tB, tR, tG, uRuido;',
       albedo: `
-        vec3 Nm = normalize(vNorM); vec2 p = vMundo.xz; vec4 m1 = texture2D(uRuido, p * .0065), m2 = texture2D(uRuido, p * .047);
-        float lej = smoothstep(25., 160., length(vCalima));
+        vec3 Nm = normalize(vNorM), an = abs(Nm); vec2 p = vMundo.xz; vec4 m1 = texture2D(uRuido, p * .0065), m2 = texture2D(uRuido, p * .047); float lej = smoothstep(25., 160., length(vCalima));
         vec4 w = vPeso; w.x += (m2.g - .5) * .5 * step(.02, w.x); w.y += (m2.r - .5) * .6 * step(.02, w.y); w = max(w, 0.);
-        vec2 uh = p / 2.3, uv2 = p / 3.1, ug = p / 1.7;
-        ${sorteo ? `float az = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uFase, vec2(.06711056, .00583715)))); vec2 gx = dFdx(p), gy = dFdy(p); bool amplio = az < .25 + .45 * lej; float eh = amplio ? 1. / 13.7 : 1. / 2.3, eb = amplio ? 1. / 17.3 : 1. / 3.1;
-        vec3 h = vec3(.2), b = h, g = h; if (w.x > .015) h = textureGrad(tH, p * eh, gx * eh, gy * eh).rgb; if (w.y > .015) b = textureGrad(tB, p * eb, gx * eb, gy * eb).rgb; if (w.w > .004) g = textureGrad(tG, ug, gx / 1.7, gy / 1.7).rgb;` : `vec3 h = texture2D(tH, uh).rgb, b = texture2D(tB, uv2).rgb, g = texture2D(tG, ug).rgb;
-        h = mix(h, texture2D(tH, p / 13.7).rgb, .25 + .45 * lej); b = mix(b, texture2D(tB, p / 17.3).rgb, .25 + .45 * lej);`}
-        // Roca: mezcla de proyecciones en los tres planos para disimular las uniones.
-        vec3 an = abs(Nm);
-        ${detalle ? `vec3 peso = pow(an, vec3(6.)); peso /= max(dot(peso, vec3(1.)), .001);
-        ${sorteo ? 'float eje = fract(az * 7.13 + .37); peso = eje < peso.x ? vec3(1., 0., 0.) : eje < peso.x + peso.y ? vec3(0., 1., 0.) : vec3(0., 0., 1.);' : ''}
-        // Los tres planos solo se leen donde asoma la roca; las derivadas se piden antes de la rama
-        vec3 pr = vMundo / 5.2, dX = dFdx(pr), dY = dFdy(pr), r = vec3(.2); bool pena = w.z > .004;
-        ${sorteo ? `if (pena) { vec2 ur = peso.x > .5 ? pr.zy : peso.y > .5 ? pr.xz : pr.xy, ux = peso.x > .5 ? dX.zy : peso.y > .5 ? dX.xz : dX.xy, uy = peso.x > .5 ? dY.zy : peso.y > .5 ? dY.xz : dY.xy; float er = fract(az * 3.7 + .11) < .24 + .38 * lej ? .23 : 1.; r = textureGrad(tR, ur * er, ux * er, uy * er).rgb; }` : `if (pena) {
-          vec3 roca = vec3(0.), veta = vec3(0.);
-          if (peso.x > .02) { roca += textureGrad(tR, pr.zy, dX.zy, dY.zy).rgb * peso.x; veta += textureGrad(tR, pr.zy * .23, dX.zy * .23, dY.zy * .23).rgb * peso.x; }
-          if (peso.y > .02) { roca += textureGrad(tR, pr.xz, dX.xz, dY.xz).rgb * peso.y; veta += textureGrad(tR, pr.xz * .23, dX.xz * .23, dY.xz * .23).rgb * peso.y; }
-          if (peso.z > .02) { roca += textureGrad(tR, pr.xy, dX.xy, dY.xy).rgb * peso.z; veta += textureGrad(tR, pr.xy * .23, dX.xy * .23, dY.xy * .23).rgb * peso.z; }
-          r = mix(roca, veta, .24 + .38 * lej);
-        }`}` : `vec2 ur = (an.y > max(an.x, an.z) * 1.1 ? p : an.x > an.z ? vMundo.zy : vMundo.xy) / 5.2;
-        vec3 r = mix(texture2D(tR, ur).rgb, texture2D(tR, ur * .23).rgb, .35 + .3 * lej);` }
-        // Mezcla por altura aparente: la hierba asoma entre las piedras
-        vec4 al = vec4(dot(h, vec3(1.4)), dot(b, vec3(1.3)), dot(r, vec3(2.2)), dot(g, vec3(.9))) * .55 + w * 1.6; al *= step(vec4(.015), w);
-        float mx = max(max(al.x, al.y), max(al.z, al.w)) - .32; w = max(al - mx, 0.); w /= w.x + w.y + w.z + w.w + 1e-4;
-        vec3 seca = mix(vec3(1.), vec3(${C.seca}), smoothstep(.42,.68, m1.r));
-        vec3 alb = h * seca * vec3(${C.h}) * w.x + b * mix(vec3(1.), seca, .5) * vec3(${C.b}) * w.y + r * vec3(${C.r}) * w.z + g * vec3(${C.g}) * w.w;
-        alb *= .72 + .56 * m1.g; alb *= 1. - .30 * uMojado; diffuseColor.rgb *= alb;
-        ${detalle ? `${sorteo ? 'float qu = fract(az * 5.3 + .71) * (w.x + w.y + w.w), sm = w.x + w.y + w.w; vec3 nh = vec3(.5, .5, .95) * sm; if (sm > .02 && lej < .9) nh = (qu < w.x ? textureGrad(tHn, uh, gx / 2.3, gy / 2.3) : qu < w.x + w.y ? textureGrad(tBn, uv2, gx / 3.1, gy / 3.1) : textureGrad(tGn, ug, gx / 1.7, gy / 1.7)).rgb * sm;' : 'vec3 nh = texture2D(tHn, uh).rgb * w.x + texture2D(tBn, uv2).rgb * w.y + texture2D(tGn, ug).rgb * w.w;'}
-        vec3 nx = vec3(.5), ny = nx, nz = nx;
-        if (pena && lej < .98) { if (peso.x > .02) nx = textureGrad(tRn, pr.zy, dX.zy, dY.zy).rgb; if (peso.y > .02) ny = textureGrad(tRn, pr.xz, dX.xz, dY.xz).rgb; if (peso.z > .02) nz = textureGrad(tRn, pr.xy, dX.xy, dY.xy).rgb; }
-        gRug = mix(nh.z + dot(peso, vec3(nx.z, ny.z, nz.z)) * w.z, .95, .5);
-        vec2 d = nh.xy * 2. - (w.x + w.y + w.w);
-        vec3 relieve = vec3(0., nx.y - .5, nx.x - .5) * peso.x + vec3(ny.x - .5, 0., ny.y - .5) * peso.y
-                     + vec3(nz.x - .5, nz.y - .5, 0.) * peso.z;
-        float fino = uDetalle * (1. - smoothstep(24., 44., length(vCalima)));
-        if (fino > .01) {
-          vec3 polvo = textureGrad(uArido, p * .79, dX.xz * 4.108, dY.xz * 4.108).rgb;
-          float expuesto = fino * (w.w + .35 * (w.x + w.y));
-          diffuseColor.rgb *= 1. + (polvo.b - .5) * expuesto * 1.3;
-          d += (polvo.xy * 2. - 1.) * expuesto * .55;
-        }
-        gN = (vec3(d.x, 0., d.y) + 2. * w.z * relieve) * (1.1 - .6 * lej);
-        gN -= Nm * dot(Nm, gN);` : 'gRug = .95; gN = vec3(0.);'} gRug = mix(gRug, .5, uMojado * .45);`,
-      rugosidad: 'roughnessFactor = gRug;',
-      normal: detalle ? 'normal = normalize(normal + (viewMatrix * vec4(gN, 0.)).xyz);' : '',
+        vec3 h = mix(texture2D(tH, p / 4.2).rgb, texture2D(tH, p / 21.).rgb, .15 + .75 * lej), b = mix(texture2D(tB, p / 4.6).rgb, texture2D(tB, p / 23.).rgb, .15 + .75 * lej), g = texture2D(tG, p / 3.1).rgb;
+        vec2 ur = (an.y > max(an.x, an.z) * 1.1 ? p : an.x > an.z ? vMundo.zy : vMundo.xy) / 5.2; vec3 r = mix(texture2D(tR, ur).rgb, texture2D(tR, ur * .23).rgb, .15 + .7 * lej);
+        // Manda el suelo que más pesa, con la frontera recortada: nada se funde
+        vec4 al = w * 1.6 + vec4(m2.b, m2.a, m2.g, m2.r) * .22; al *= step(vec4(.015), w); float mx = max(max(al.x, al.y), max(al.z, al.w)); w = smoothstep(mx - .09, mx - .03, al); w /= w.x + w.y + w.z + w.w + 1e-4;
+        vec3 seca = mix(vec3(1.), vec3(${C.seca}), smoothstep(.54, .56, m1.r));
+        diffuseColor.rgb *= (h * seca * vec3(${C.h}) * w.x + b * mix(vec3(1.), seca, .5) * vec3(${C.b}) * w.y + r * vec3(${C.r}) * w.z + g * vec3(${C.g}) * w.w) * mix(.88, 1.10, smoothstep(.485, .505, m1.g)) * (1. - .22 * uMojado);`,
     },
   });
 }
 
 // Firme de los atajos: pista de tierra con rodadas o losas de cemento. Se recorta donde empieza el asfalto de la pista.
-export function materialAtajo(T, { detalle = true } = {}, t, firme) {
-  const C = TINTES[t.ficha.paisaje], tierra = firme === 'tierra', A = tierra ? T.grava : T.hormigon, B = tierra ? T.bosque : T.asfalto2;
-  return material({ color: 0xffffff, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, {
-    clave: 'atajo' + firme + detalle + t.ficha.paisaje, luz: true, uniforms: { tA: { value: A.c }, tAn: { value: A.n }, tB: { value: B.c }, tH: { value: T.hierba.c } },
+export function materialAtajo(T, t, firme) {
+  const C = TINTES[t.ficha.paisaje], tierra = firme === 'tierra';
+  return material({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, {
+    clave: 'atajo' + firme + t.ficha.paisaje, luz: true, uniforms: { tA: { value: (tierra ? T.grava : T.hormigon).c }, tB: { value: (tierra ? T.bosque : T.asfalto2).c }, tH: { value: T.hierba.c } },
     parches: {
-      vPars: 'attribute vec4 aRuta; attribute vec3 aDir; attribute float aBorde; varying vec4 vRuta; varying vec3 vDir; varying float vBorde;', vFin: 'vRuta = aRuta; vDir = aDir; vBorde = aBorde;',
-      reflejo: REFLEJO_SUELO, fPars: 'varying vec4 vRuta; varying vec3 vDir; varying float vBorde; uniform sampler2D tA, tAn, tB, tH, uRuido; float gRug; vec2 gNor;' + GLSL_REFLEJO + AGUA, emision: LUZ_TRASERA,
+      vPars: 'attribute vec4 aRuta; attribute float aBorde; varying vec4 vRuta; varying float vBorde;', vFin: 'vRuta = aRuta; vBorde = aBorde;',
+      fPars: 'varying vec4 vRuta; varying float vBorde; uniform sampler2D tA, tB, tH, uRuido; float gRug = .9;' + GLSL_CHARCO, emision: LUZ_TRASERA,
       albedo: `vec2 q = vRuta.xy; vec4 r1 = texture2D(uRuido, q * .017), r2 = texture2D(uRuido, q * vec2(.11,.06) + .3); float medio = vRuta.z * .5;
         if (vBorde < .12 + ${tierra ? '(r2.g - .5) * 1.1' : '0.'}) discard;
-        float carril = abs(abs(q.x) - 1.05), rod = smoothstep(.75, .15, carril + (r2.r - .5) * .35);` + (tierra ? `
-        vec3 a = texture2D(tA, q / 2.1).rgb * vec3(${C.g}), b = texture2D(tB, q / 3.3 + .2).rgb * vec3(${C.b}), h = texture2D(tH, q / 2.6).rgb * vec3(${C.h});
-        vec3 alb = mix(a, b, smoothstep(.40,.70, r1.r + (r2.b - .5) * .5) * .55); float centro = smoothstep(.62, .18, abs(q.x) + (r2.g - .5) * .5), orilla = smoothstep(medio - 1.9, medio - .3, abs(q.x) + (r2.r - .5) * 1.6);
-        alb = mix(alb, h, max(centro * .55 * smoothstep(.42,.6, r1.g), orilla * .8)); alb *= 1. - .34 * rod; alb *= (.80 + .42 * r1.g) * vec3(.82,.76,.70);
-        vec3 n = texture2D(tAn, q / 2.1).rgb; gNor = (n.xy * 2. - 1.) * (1.2 - .5 * rod); gRug = mix(n.z, .95, .6);
-        if (uMojado > .01) { float ch = uMojado * charco(q, vRuta.z); alb *= 1. - .40 * uMojado * (.5 + .5 * ch); gRug = mix(gRug, .06, ch); gNor *= 1. - .94 * ch; }` : `
-        vec3 a = texture2D(tA, q / 2.9).rgb, b = texture2D(tB, q / 3.7).rgb; vec3 alb = mix(a * vec3(.80,.77,.72), b, smoothstep(.52,.70, r1.r) * .8);
-        vec2 lo = abs(fract(q / vec2(3.4, 4.) + vec2(.5, 0.)) - .5) * vec2(3.4, 4.); float junta = smoothstep(.045, .02, min(1.7 - lo.x, 2. - lo.y)); alb *= 1. - .55 * junta; alb *= 1. - .22 * rod; alb *= .74 + .5 * r1.g;
-        alb *= 1. - .16 * smoothstep(.45,.75, r2.g) * smoothstep(.45,.6, r1.b); alb = mix(alb, alb * vec3(.55,.52,.46), smoothstep(medio - 1.1, medio, abs(q.x) + (r2.g - .5)) * .8);
-        vec3 n = texture2D(tAn, q / 2.9).rgb; gNor = n.xy * 2. - 1.; gRug = mix(n.z, .85, .4) - .1 * rod;
-        if (uMojado > .01) { float ch = uMojado * charco(q, vRuta.z); alb *= 1. - .35 * uMojado; gRug = mix(gRug, .06, ch); gNor *= 1. - .9 * ch; }`) + (detalle ? `
-        if (uDetalle > .5) {
-          vec3 grano = texture2D(${tierra ? 'uArido' : 'uPoro'}, q / 1.76).rgb;
-          alb *= 1. + (grano.b - .5) * 1.45;
-          gNor += (grano.xy * 2. - 1.) * gRug * .83 + ondas(q, uMojado * charco(q, vRuta.z));
-        }` : '') + ' diffuseColor.rgb = alb;',
-      rugosidad: 'roughnessFactor = clamp(gRug, .05, 1.);',
-      normal: detalle ? '{ vec3 F = normalize(vec3(vDir.x, 0., vDir.y)), D = vec3(-F.z, 0., F.x); normal = normalize(normal + (viewMatrix * vec4((D * gNor.x + F * gNor.y) * .9, 0.)).xyz); }' : '',
+        float carril = abs(abs(q.x) - 1.05), rod = smoothstep(.46, .38, carril + (r2.r - .5) * .35);` + (tierra ? `
+        vec3 a = texture2D(tA, q / 3.4).rgb * vec3(${C.g}) * 1.25, b = texture2D(tB, q / 4.4 + .2).rgb * vec3(${C.b}), h = texture2D(tH, q / 4.2).rgb * vec3(${C.h});
+        vec3 alb = mix(a, b, smoothstep(.545, .565, r1.r + (r2.b - .5) * .4) * .55); float centro = smoothstep(.40, .34, abs(q.x) + (r2.g - .5) * .5) * step(.5, r1.g), orilla = smoothstep(medio - 1.05, medio - .97, abs(q.x) + (r2.r - .5) * 1.6);
+        alb = mix(alb, h, max(centro * .8, orilla)); alb *= 1. - .22 * rod;` : `
+        vec3 alb = mix(texture2D(tA, q / 5.).rgb * vec3(.80,.77,.72), texture2D(tB, q / 5.).rgb, smoothstep(.60,.62, r1.r) * .7);
+        vec2 lo = abs(fract(q / vec2(3.4, 4.) + vec2(.5, 0.)) - .5) * vec2(3.4, 4.); alb *= 1. - .42 * smoothstep(.055, .045, min(1.7 - lo.x, 2. - lo.y)); alb *= 1. - .12 * rod;`) + `
+        if (uMojado > .01) { float ch = uMojado * smoothstep(.5, .55, charco(q, vRuta.z)); alb *= 1. - .18 * uMojado - .28 * ch; gRug = mix(gRug, .15, ch); } diffuseColor.rgb = alb;`,
     },
   });
 }

@@ -1,24 +1,24 @@
 // Une el mundo, los coches, los efectos y el posproceso. Solo dibuja: la partida vive en carrera.js.
-import { DIBUJO } from './estilo.js';
 import { crearArcos } from './arcos.js';
 import {
-  DirectionalLight, FogExp2, Group, LinearSRGBColorSpace, Matrix4, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, BackSide, Vector3, WebGLRenderer, WebGLRenderTarget,
+  DirectionalLight, FogExp2, Group, LinearSRGBColorSpace, Matrix4, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from './three.min.js';
-import { GLSL_CIELO, GLSL_FOTO, ponerAmbiente, SOL, uniformes } from './materiales.js';
+import { ponerAmbiente, SOL, uniformes } from './materiales.js';
 import { AMBIENTES, mezclar } from './ambientes.js';
-import { cargarCoche, cargarComunes, cargarDetalle, cargarCielo, cargarPaisaje, usarComprimidas } from './recursos.js';
+import { cargarCoche, cargarComunes, cargarCielo, cargarPaisaje } from './recursos.js';
 import { ponerFiltro } from './filtro.js';
 import { texturaRuido } from './texturas.js';
 import { crearRelieve } from './terreno.js';
 import { crearCalzada, materialAtajo, materialCalzada, materialSuelo, prepararSuelo } from './carretera.js';
 import { crearCielo, crearEntorno, crearMar, crearVolcan } from './entorno.js';
 import { crearVegetacion, plantar } from './vegetacion.js';
+import { ESPECIES } from './arbolado.js';
 import { crearRocas } from './rocas.js';
 import { crearSol } from './sol.js';
 import { Luces } from './luces.js';
 import { CAPA_SOMBRA, crearCocheMalla } from './coche-malla.js';
 import { crearGuia } from './guia.js';
-import { crearEfectos, crearLlama } from './efectos.js';
+import { crearEfectos, crearEstela, crearLlama } from './efectos.js';
 import { crearPosproceso } from './posproceso.js';
 import { crearCamara } from './camara.js';
 import { crearDestrozosMalla } from './destrozos-malla.js';
@@ -29,15 +29,13 @@ import { crearAparcados, MODELOS as APARCADOS } from './aparcados.js';
 import { crearLluvia } from './lluvia.js';
 import { alturaEn, crearTrazada, valor, ZONAS } from './trazado.js';
 
-// px: tope de densidad de pantalla; mp: millones de píxeles que se dibujan como mucho. cerca: metros con árboles completos. hierba: parte de las matas y hasta dónde.
+// px: tope de densidad de pantalla; mp: millones de píxeles que se dibujan como mucho. muestras: suavizado de bordes. cerca: metros con árboles completos. hierba: parte de las matas y hasta dónde.
 export const CALIDADES = {
-  baja: { ligero: true, lejos: .55, temporal: 0, px: 1, mp: .6, muestras: 0, movimiento: 0, bloom: 4, reflejo: 0, oclusion: 0, nitidez: .35, rayos: false, sombra: 1024, zona: 34, cerca: 0, hierba: { hierba: .3, lejos: 38 }, detalle: false, coche: 0, trastos: 95 },
-  media: { ligero: true, lejos: .75, temporal: .80, px: 1.5, mp: 1.1, muestras: 0, movimiento: 0, bloom: 5, reflejo: 12, oclusion: 0, nitidez: .4, rayos: false, sombra: 1536, zona: 44, cerca: 22, hierba: { hierba: .6, lejos: 55 }, detalle: true, coche: 1, trastos: 120 },
-  alta: { ligero: false, lejos: 1, temporal: .77, px: 2, mp: 2.1, muestras: 0, movimiento: 6, bloom: 6, reflejo: 16, oclusion: 8, nitidez: .45, rayos: true, sombra: 2048, zona: 56, cerca: 40, hierba: { hierba: 1, lejos: 80 }, detalle: true, coche: 2, trastos: 150 },
-  maxima: { ligero: false, lejos: 1, temporal: 1, nombre: 'Máxima', px: 2.5, mp: 3.7, muestras: 0, movimiento: 9, bloom: 6, reflejo: 26, oclusion: 16, nitidez: .5, rayos: true, sombra: 4096, zona: 80, cerca: 70, hierba: { hierba: 1, lejos: 120 }, detalle: true, coche: 2, trastos: 210 },
+  baja: { ligero: true, lejos: .55, px: 1.1, mp: .62, muestras: 2, movimiento: 0, bloom: 4, sombra: 1024, zona: 34, cerca: 0, hierba: { hierba: .3, lejos: 38 }, trastos: 95 },
+  media: { ligero: true, lejos: .75, px: 1.6, mp: 1.0, muestras: 4, movimiento: 0, bloom: 5, sombra: 1536, zona: 44, cerca: 22, hierba: { hierba: .6, lejos: 55 }, trastos: 120 },
+  alta: { ligero: false, lejos: 1, px: 2, mp: 1.8, muestras: 4, movimiento: 4, bloom: 6, sombra: 2048, zona: 56, cerca: 40, hierba: { hierba: 1, lejos: 80 }, trastos: 150 },
+  maxima: { ligero: false, lejos: 1, nombre: 'Máxima', px: 2.5, mp: 3.4, muestras: 4, movimiento: 4, bloom: 6, sombra: 4096, zona: 80, cerca: 70, hierba: { hierba: 1, lejos: 120 }, trastos: 210 },
 };
-// Dibujado: sin reflejos, oclusión ni acumulación temporal; los bordes se suavizan con varias muestras por píxel
-if (DIBUJO) for (const [k, mp, px] of [['baja', .62, 1.1], ['media', 1.0, 1.6], ['alta', 1.8, 2], ['maxima', 3.4, 2.5]]) { const q = CALIDADES[k]; Object.assign(q, { temporal: 0, muestras: k === 'baja' ? 2 : 4, reflejo: 0, oclusion: 0, rayos: false, detalle: false, nitidez: 0, movimiento: Math.min(4, q.movimiento), coche: 0, mp, px }); }
 const MONTE = [.25, .35, 0, 1, .2, .15, .05]; // cuánto bosque se refleja en la chapa, por zona
 const respiro = () => new Promise(r => setTimeout(r));
 
@@ -46,27 +44,9 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   renderer.toneMapping = NoToneMapping; renderer.outputColorSpace = LinearSRGBColorSpace; renderer.info.autoReset = false;
   const escena = new Scene(), camara = new PerspectiveCamera(60, 1.6, .25, 9000);
   escena.fog = new FogExp2(0xffffff, .0002); escena.background = null;
-  let Q = CALIDADES[calidad], t = null, A = AMBIENTES.tarde, mundo = null, paisaje = null, vegetacion = null, lamparas = [], mats = {}, reflejos = null, trastos = null, postes = null, aparcados = null, entorno = null, urbe = null;
-  usarComprimidas(!!renderer.extensions.get('WEBGL_compressed_texture_astc'));
-  const R = await cargarComunes(f => progreso(f * (Q.detalle ? .20 : .30), 'Cargando el juego'), { reducidas });
+  let Q = CALIDADES[calidad], t = null, A = AMBIENTES.tarde, mundo = null, paisaje = null, vegetacion = null, lamparas = [], mats = {}, trastos = null, postes = null, aparcados = null, entorno = null, urbe = null;
+  const R = await cargarComunes(f => progreso(f * .30, 'Pintando la isla'), { reducidas });
   uniformes.uRuido.value = texturaRuido();
-  let descarga, hayDetalle = false;
-  async function detalle(avance) {
-    uniformes.uDetalle.value = Q.detalle && hayDetalle ? 1 : 0;
-    if (!Q.detalle || hayDetalle) return;
-    try {
-      descarga ||= cargarDetalle((navigator.deviceMemory || 8) <= 3, avance);
-      for (const [k, mapa] of Object.entries(await descarga)) uniformes[k].value = mapa;
-      hayDetalle = true; uniformes.uDetalle.value = Q.detalle ? 1 : 0;
-    } catch (error) {
-      // Una copia sin conexión anterior aún puede correr con las fotografías base.
-      console.warn('Se usan las texturas base', error.message); descarga = null;
-    }
-  }
-  await detalle(f => progreso(.20 + f * .10, 'Preparando texturas'));
-  const env = new Scene(), bola = new Mesh(new SphereGeometry(50, 64, 32), new ShaderMaterial({ side: BackSide, uniforms: uniformes, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }', fragmentShader: `varying vec3 d; uniform float uNoche, uFarolas; ${GLSL_CIELO} ${GLSL_FOTO} void main(){ vec3 n = normalize(d); vec3 c = min(cieloFoto(n, 1.), vec3(5.)); c = mix(c, uSuelo * .88, smoothstep(.015,-.05,n.y));
-    float a = atan(n.z, n.x); c += uNoche * uFarolas * (vec3(5.,3.2,1.7) * smoothstep(.93,.99, cos(a * 7.)) * smoothstep(.07,.0, abs(n.y - .42)) + vec3(.40,.24,.12) * smoothstep(.34,.0, abs(n.y - .06)) * (.5 + .5 * sin(a * 23.) * sin(a * 9.))); gl_FragColor = vec4(c,1.); }` }));
-  env.add(bola);
   const luzSol = new DirectionalLight(0xffffff, 1); escena.add(luzSol, luzSol.target);
 
   // Quita el circuito anterior de la memoria y levanta el nuevo
@@ -77,36 +57,33 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     urbe = null; for (const c of cielos.values()) { c.dispose(); c.image?.close?.(); } cielos.clear(); if (mundo) { escena.remove(mundo); const m = new Set(); mundo.traverse(o => { o.geometry?.dispose(); if (o.material) m.add(o.material); o.customDepthMaterial?.dispose(); if (o.isInstancedMesh) o.dispose(); }); for (const x of m) { for (const u of Object.values(x.uniforms || {})) if (u?.value?.isDataTexture && u !== uniformes.uRuido) u.value.dispose(); if (x.map && x.map.isCanvasTexture) x.map.dispose(); x.dispose(); } mundo = null; }
     const viejo = paisaje; paisaje = null; viejo?.liberar(); vegetacion = null;
     t = nuevo; const F = t.ficha; A = AMBIENTES[F.ambiente];
-    avance(.32, F.nombre); paisaje = await cargarPaisaje(F.paisaje, A.cielo, f => avance(.32 + f * .25, F.nombre), { reducidas });
-    const P = { T: { ...R.T, ...paisaje.T }, B: { ...R.B, ...paisaje.B } }, T = P.T, g = new Group(); if (t.plano) { await montarCiudad(P, avance); return; } ponerAmbiente(A, T.cielo);
+    avance(.32, F.nombre); paisaje = await cargarPaisaje(F.paisaje, A.cielo, f => avance(.32 + f * .25, F.nombre));
+    const P = { T: { ...R.T, ...paisaje.T }, B: R.B }, T = P.T, g = new Group(); if (t.plano) { await montarCiudad(P, avance); return; } ponerAmbiente(A, T.cielo);
     escena.fog.density = A.dens; luzSol.color.setRGB(...A.color); luzSol.intensity = A.fuerza; luzSol.castShadow = A.noche < 1; /* la luna no llega a echar sombras que se vean */ uniformes.uFaros.value = A.faros; uniformes.uUrbe.value = F.estilo ? 1 : 0; uniformes.uDia.value = 0; uniformes.uLamparas.value = 1;
     avance(.58, 'Levantando el monte'); await respiro();
     const relieve = crearRelieve(t, ZONAS), luces = new Luces(), sol = crearSol(t), suelo = prepararSuelo(t, relieve);
     avance(.66, 'Construyendo casas'); await respiro();
     entorno = crearEntorno(t, suelo, relieve, luces, sol); lamparas = entorno.lamparas;
     avance(.70, 'Plantando árboles'); await respiro();
-    const arboles = plantar(t, suelo, relieve, entorno.cabe), forma = P.B.arboles.info.arboles;
+    const arboles = plantar(t, suelo, relieve, entorno.cabe), forma = ESPECIES[F.paisaje];
     for (const a of arboles) { const e = forma[a.sp]; sol.arbol(a.x, a.y, a.z, e.medio * a.s * .85, e.alto * a.s * .62); }
     avance(.75, 'Asfaltando'); await respiro();
-    mats = { calzada: materialCalzada(T, Q, t), suelo: materialSuelo(T, Q, t) }; mats.T = T;
+    mats = { calzada: materialCalzada(T, t), suelo: materialSuelo(T, t) };
     g.add(...crearCalzada(t, sol, luces, mats.calzada));
-    for (const a of t.atajos) { const k = 'atajo_' + a.firme; mats[k] ||= materialAtajo(T, Q, t, a.firme); g.add(...crearCalzada(a, sol, luces, mats[k], t)); }
+    for (const a of t.atajos) { const k = 'atajo_' + a.firme; mats[k] ||= materialAtajo(T, t, a.firme); g.add(...crearCalzada(a, sol, luces, mats[k], t)); }
     avance(.80, 'Echando sombras'); await respiro();
     const tierra = suelo.construir(sol, luces, mats.suelo); for (const m of tierra) if (m.material === mats.suelo) m.renderOrder = 2; // después de lo que la tapa
     g.add(...tierra, ...crearRocas(t, suelo, sol, luces, P, entorno.cabe, Q.ligero));
     avance(.87, 'Pintando fachadas'); await respiro();
     g.add(...entorno.construir(P));
     avance(.92, 'Últimos retoques'); await respiro();
-    vegetacion = crearVegetacion(t, suelo, sol, P, arboles, { luces: A.farolas ? luces : null }); g.add(...vegetacion.mallas, crearCielo(), crearMar(suelo)); if (F.volcan) g.add(...crearVolcan(T, F.volcan));
+    vegetacion = crearVegetacion(t, suelo, sol, arboles, { luces: A.farolas ? luces : null }); g.add(...vegetacion.mallas, crearCielo(), crearMar(suelo)); if (F.volcan) g.add(...crearVolcan(T, F.volcan));
     const reparto = repartir(t, linea); trastos = crearDestrozosMalla(t, reparto, A.farolas ? luces : null); g.add(...trastos.mallas); postes = crearPostes(reparto.piezas.filter(p => p.tipo === 'farola'), lamparas, entorno.matPoste, sol, { luz: A.farolas, brazo: 2, halo: entorno.halo }); g.add(...postes.mallas);
     aparcados = null; if (entorno.ciudad) { await traerCoches(APARCADOS); aparcados = crearAparcados(R, entorno.ciudad.aparcados); if (aparcados) g.add(...aparcados.mallas); }
     vegetacion.calidad(Q.hierba); mundo = g; escena.add(g); await rematar(avance);
   }
   async function rematar(avance) {
-    // El cielo fotografiado ilumina y se refleja; el disco del sol va aparte
-    // (en el dibujado no: los materiales mates también lo reflejarían y todo saldría teñido)
-    if (!DIBUJO) { const pm = new PMREMGenerator(renderer), antes = reflejos; reflejos = pm.fromScene(env, 0, .1, 100); escena.environment = reflejos.texture; antes?.dispose(); pm.dispose(); }
-    pos.u.uTono.value.set(...A.tono); pos.u.uContraste.value = A.contraste; pos.u.uExp.value = A.expo; efectos.limpiar(); pos.olvidar(); uniformes.uTunel.value = 0;
+    pos.u.uTono.value.set(...A.tono); pos.u.uContraste.value = A.contraste; pos.u.uExp.value = A.expo; efectos.limpiar(); for (const k of coches) k.estela.olvidar(); pos.olvidar(); uniformes.uTunel.value = 0;
     avance(.96, 'Calentando motores'); await respiro();
     // Prepara los materiales antes de correr para que no haya tirones al descubrir zonas
     renderer.setRenderTarget(pos.objetivo); await Promise.race([renderer.compileAsync(escena, camara).catch(() => {}), new Promise(r => setTimeout(r, 9000))]); renderer.setRenderTarget(null); await calentar([escena], avance); avance(1, '');
@@ -146,12 +123,10 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     u.ponerRuta(t); u.calidad(Q); mundo = u.grupo; escena.add(mundo); urbe = u; u.solear(A.noche < 1); await rematar(avance);
   }
 
-  const pos = crearPosproceso(renderer), lluvia = crearLluvia(calidad === 'baja' ? 500 : 1500), efectos = crearEfectos(escena, calidad === 'baja' ? { humo: 110, motas: 90, huellas: 400 } : {});
+  const pos = crearPosproceso(renderer), lluvia = crearLluvia(calidad === 'baja' ? 500 : 1500), efectos = crearEfectos(escena, calidad === 'baja' ? { humo: 70, motas: 90, huellas: 400 } : {});
   const guia = crearGuia(); escena.add(lluvia.malla, guia.malla); const camaraJuego = crearCamara(camara, { calma });
   let coches = [], W = 1, H = 1, escala = 1, ahorro = 0, tiempo = 0;
 
-  // Con acumulación temporal basta dibujar parte de los píxeles: el resto se reconstruye
-  const region = () => escala * (Q.temporal || 1);
   function tamano() {
     // El lienzo va al tamaño justo de la pantalla; lo que se limita es la resolución a la que se dibuja la escena
     const w = lienzo.clientWidth || innerWidth, h = lienzo.clientHeight || innerHeight, tope = mp => Math.min(devicePixelRatio || 1, Q.px, Math.sqrt(mp * 1e6 / (w * h))), fuera = tope(Math.max(4, Q.mp)), dentro = tope(Q.mp);
@@ -159,38 +134,36 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     renderer.setPixelRatio(1); renderer.setSize(Math.max(8, Math.round(w * fuera)), Math.max(8, Math.round(h * fuera)), false);
     camara.aspect = w / h; camara.updateProjectionMatrix();
     // Con ahorro se quita lo que menos se nota en movimiento
-    pos.tamano(W, H, { muestras: ahorro ? Math.min(2, Q.muestras) : Q.muestras, movimiento: calma ? 0 : ahorro ? Math.min(5, Q.movimiento) : Q.movimiento, bloom: Q.bloom, reflejo: ahorro ? Math.min(12, Q.reflejo) : Q.reflejo, oclusion: ahorro ? 0 : Q.oclusion, nitidez: Q.nitidez, rayos: Q.rayos && !ahorro, temporal: Q.temporal, ligero: Q.ligero }, region());
+    pos.tamano(W, H, { muestras: ahorro ? Math.min(2, Q.muestras) : Q.muestras, movimiento: calma ? 0 : ahorro ? 0 : Q.movimiento, bloom: Q.bloom, ligero: Q.ligero }, escala);
   }
   // Los coches echan la sombra de una silueta sencilla. Está en una capa que la cámara solo mira mientras se dibuja el mapa de sombras
   const deSombra = Object.getPrototypeOf(luzSol.shadow).updateMatrices, actualizaSombra = function (luz) { camara.layers.enable(CAPA_SOMBRA); deSombra.call(this, luz); };
   function ponerCalidad(id) {
-    const antes = Q; Q = CALIDADES[id]; calidad = id; ponerFiltro(renderer, id);
+    Q = CALIDADES[id]; calidad = id; ponerFiltro(renderer, id);
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; luzSol.castShadow = A.noche < 1 && A.disco > 0;
-    const S = luzSol.shadow, z = Q.zona; Object.assign(S.camera, { left: -z, right: z, top: z, bottom: -z, near: 1, far: 190 }); S.camera.updateProjectionMatrix(); S.mapSize.set(Q.sombra, Q.sombra); S.map?.dispose(); S.map = null; S.bias = -.0004; S.normalBias = z / Q.sombra * 2.2; S.radius = Q.temporal ? 3.2 : 2.2; S.updateMatrices = actualizaSombra;
-    const asfaltoNuevo = ['detalle', 'temporal', 'oclusion'].some(k => antes[k] !== Q[k]); if (mundo && asfaltoNuevo) for (const [k, crear] of [['calzada', materialCalzada], ['suelo', materialSuelo], ['atajo_tierra', (T, q, t) => materialAtajo(T, q, t, 'tierra')], ['atajo_cemento', (T, q, t) => materialAtajo(T, q, t, 'cemento')]]) if (mats[k]) { const nueva = crear(mats.T, Q, t), vieja = mats[k]; escena.traverse(o => { if (o.material === vieja) o.material = nueva; }); mats[k] = nueva; vieja.dispose(); }
-    if (antes.detalle !== Q.detalle) detalle();
-    vegetacion?.calidad(Q.hierba); urbe?.calidad(Q, asfaltoNuevo); tamano();
+    const S = luzSol.shadow, z = Q.zona; Object.assign(S.camera, { left: -z, right: z, top: z, bottom: -z, near: 1, far: 190 }); S.camera.updateProjectionMatrix(); S.mapSize.set(Q.sombra, Q.sombra); S.map?.dispose(); S.map = null; S.bias = -.0004; S.normalBias = z / Q.sombra * 2.2; S.radius = 1.5; S.updateMatrices = actualizaSombra;
+    vegetacion?.calidad(Q.hierba); urbe?.calidad(Q); tamano();
   }
 
   // Descarga las mallas que falten; las que ya están no se repiten
   const traerCoches = ids => Promise.all([...new Set(ids)].map(async id => { R.B[id] ||= await cargarCoche(id); }));
   function ponerCoches(carrera, estilos) {
     arcos.poner(carrera);
-    for (const c of coches) { escena.remove(c.m.raiz); c.m.liberar(); for (const l of c.llamas) { l.geometry.dispose(); l.material.dispose(); } }
+    for (const c of coches) { escena.remove(c.m.raiz); c.m.liberar(); c.estela.quitar(); for (const l of c.llamas) { l.geometry.dispose(); l.material.dispose(); } }
     coches = carrera.coches.map((c, i) => {
-      const m = crearCocheMalla(R, c.modelo.id, estilos[i], { calidad: Q.coche, yo: c.esJugador }), llamas = m.escapes.map(p => { const l = crearLlama(); l.position.set(...p); m.chasis.add(l); return l; });
-      m.raiz.traverse(o => { if (o.isMesh && !o.renderOrder) o.renderOrder = -2; }); escena.add(m.raiz); return { c, m, llamas, huellas: [{}, {}], pos: { x: 0, y: 0, z: 0, rumbo: 0, pend: 0 }, caja: { raiz: m.raiz, antes: null, medio: new Vector3(m.spec.medio + .10, m.spec.alto / 2 + .02, m.spec.largo / 2 + .14) } };
+      const m = crearCocheMalla(R, c.modelo.id, estilos[i], { yo: c.esJugador }), llamas = m.escapes.map(p => { const l = crearLlama(); l.position.set(...p); m.chasis.add(l); return l; });
+      m.raiz.traverse(o => { if (o.isMesh && !o.renderOrder) o.renderOrder = -2; }); escena.add(m.raiz); return { c, m, llamas, estela: crearEstela(escena), salida: 0, huellas: [{}, {}], pos: { x: 0, y: 0, z: 0, rumbo: 0, pend: 0 }, caja: { raiz: m.raiz, antes: null, medio: new Vector3(m.spec.medio + .10, m.spec.alto / 2 + .02, m.spec.largo / 2 + .14) } };
     });
     calentar(coches.map(k => k.m.raiz)); efectos.limpiar(); pos.olvidar();
   }
 
-  const env2 = a => Math.atan2(Math.sin(a), Math.cos(a)), HUMO = [.80, .79, .77], POLVO = [.62, .50, .36], AGUA = [.78, .82, .85];
+  const env2 = a => Math.atan2(Math.sin(a), Math.cos(a)), HUMO = [.88, .87, .86], POLVO = [.70, .54, .36], AGUA = [.70, .86, .98];
   // Cambia el aspecto del coche del jugador sin tocar lo demás
   function vestir(estilo) {
-    const k = coches.find(o => o.c.esJugador); if (!k) return; const m = crearCocheMalla(R, k.c.modelo.id, estilo, { calidad: Q.coche, yo: true }); m.raiz.traverse(o => { if (o.isMesh && !o.renderOrder) o.renderOrder = -2; });
+    const k = coches.find(o => o.c.esJugador); if (!k) return; const m = crearCocheMalla(R, k.c.modelo.id, estilo, { yo: true }); m.raiz.traverse(o => { if (o.isMesh && !o.renderOrder) o.renderOrder = -2; });
     m.raiz.position.copy(k.m.raiz.position); m.raiz.rotation.copy(k.m.raiz.rotation); for (const l of k.llamas) m.chasis.add(l); escena.remove(k.m.raiz); k.m.liberar(); k.m = m; k.dano = null; k.caja.raiz = m.raiz; escena.add(m.raiz);
   }
-  function moverCoche(k, alfa, dt) {
+  function moverCoche(k, alfa, dt, movimiento) {
     const { c, m, pos: p } = k, E = m.spec, D = c.dano; if (k.dano !== D || k.version !== D.version) { k.dano = D; k.version = D.version; m.abollar(D); } m.alumbrar(Math.max(c.enSuelo ? (A.neon || 0) * .73 : 0, api.luzTaller));
     p.x = c.xa + (c.x - c.xa) * alfa; p.y = c.ya + (c.y - c.ya) * alfa; p.z = c.za + (c.z - c.za) * alfa; p.rumbo = c.ra + env2(c.rumbo - c.ra) * alfa;
     const V = c.via || t, W = t.plano, sv = c.via ? c.sv : c.s, s = Math.sin(p.rumbo), q = Math.cos(p.rumbo), tx = W ? 0 : valor(V, 'tx', sv), tz = W ? 0 : valor(V, 'tz', sv), pe = W ? 0 : valor(V, 'pend', sv), ba = W ? 0 : Math.tan(valor(V, 'peralte', sv));
@@ -205,24 +178,24 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     const frena = c.freno > .05 || c.mano ? 1 : 0;
     m.frenar(.3 + frena * 5 + uniformes.uFaros.value * 1.2);
     for (const l of k.llamas) { l.visible = c.usandoNitro || c.corte > .06; l.material.uniforms.uF.value = c.usandoNitro ? 1 : .55; }
-    // Humo, huellas y chispas
+    { const z = E.zMin + .12, a = l => [p.x + s * z - q * l, p.y + .68 + av * z + de * l, p.z + q * z + s * l]; k.estela.seguir(movimiento && c.usandoNitro && c.vel > 14, a(E.medio * .72), a(-E.medio * .72), dt); }
+    // Humo, huellas y chispas. El humo solo sale al derrapar de verdad, con el freno de mano y, un instante, al arrancar: rodando recto no sale nada
     if (dt > 0 && camara.position.distanceToSquared(r.position) < 200 * 200) {
-      const desliza = c.enSuelo ? Math.max(0, Math.min(1, (Math.abs(c.vL) - 2.2) / 7)) * (c.vel > 8 ? 1 : 0) : 0, quema = c.enSuelo && c.mano && c.vel > 8 ? .5 : (c.enSuelo && c.gas > .9 && c.vel < 7 && c.vF > .3 ? .22 : 0), f = c.enSuelo ? Math.max(desliza, quema, c.patina * .65) * (1 - c.agua * .9) : 0;
+      const desliza = c.enSuelo && c.vel > 8 ? Math.max(0, Math.min(1, (Math.abs(c.vL) - 2.6) / 7)) : 0, quema = c.enSuelo && c.mano && c.vel > 8 ? .5 : 0, f = c.enSuelo ? Math.max(desliza, quema, c.patina * .65) * (1 - c.agua * .9) : 0, menos = (calidad === 'baja' ? .5 : 1) * (c.esJugador ? 1 : .5);
+      if (c.vel < 1) k.salida = .45; else if (c.gas > .8 && c.enSuelo) k.salida -= dt;
+      const sale = c.gas > .8 && c.vel >= 1 && k.salida > 0 && !c.via ? .7 : 0, humea = Math.max(sale, f > .3 ? f : 0), moja = c.enSuelo && c.agua > .25 && c.vel > 16 ? c.agua : 0;
       for (const lado of [-1, 1]) {
-        const z = E.ejes[1], x = lado * m.via[1], wx = p.x + s * z - q * x, wz = p.z + q * z + s * x, clave = k.huellas[lado > 0 ? 1 : 0];
+        const z = E.ejes[1], x = lado * m.via[1], wx = p.x + s * z - q * x, wz = p.z + q * z + s * x, clave = k.huellas[lado > 0 ? 1 : 0], azar = v => (Math.random() - .5) * v;
         const P = { x: wx, y: p.y + av * z + de * x, z: wz, lx: -q, lz: s, op: Math.min(.62, f * .8) }, a = clave.ultima;
         if (f > .05) { if (a && a.op > .02) { if (Math.hypot(a.x - wx, a.z - wz) > .55) { if (Math.hypot(a.x - wx, a.z - wz) < 5) efectos.huella(a, P, [a.op, P.op]); clave.ultima = P; } } else clave.ultima = P; } else if (a) a.op = 0;
-        if (c.enSuelo && c.agua > .1 && c.vel > 10 && Math.random() < dt * c.agua * (calidad === 'baja' ? 15 : 45)) {
-          const abre = lado * c.vel * .066;
-          efectos.echarHumo(wx, P.y + .1, wz, c.vx * .35 - q * abre, .65 + c.vel * .036, c.vz * .35 + s * abre,
-            .47 + c.agua * .46, .045 + c.vel * c.agua * .0024, .45 + c.agua * .46, AGUA);
-        }
-        if (f > .12 && Math.random() < f * dt * (calidad === 'baja' ? 22 : 46)) efectos.echarHumo(wx + (Math.random() - .5) * .3, P.y + .22, wz + (Math.random() - .5) * .3, c.vx * .24 + (Math.random() - .5) * 1.6, .5 + Math.random() * .8, c.vz * .24 + (Math.random() - .5) * 1.6, .85 + Math.random() * .7, .06 + f * .30, 1.1 + Math.random() * .9, HUMO);
+        // Gotas que saltan de la rueda: pequeñas, bajas y pocas
+        if (moja && Math.random() < dt * 13 * moja * menos) efectos.bolita(wx, P.y + .12, wz, c.vx * .55 - q * lado * (1.2 + Math.random() * 2), 1.4 + Math.random() * 1.6, c.vz * .55 + s * lado * (1.2 + Math.random() * 2), .13 + Math.random() * .10, .34, AGUA, { peso: 9, suelo: P.y });
+        if (humea && Math.random() < dt * 13 * humea * menos) efectos.bolita(wx - s * .3 + azar(.3), P.y + .2, wz - q * .3 + azar(.3), c.vx * .16 + azar(1.6), .5 + Math.random() * .7, c.vz * .16 + azar(1.6), .42 + humea * .34 + Math.random() * .22, .38 + Math.random() * .24, HUMO, { suelo: P.y });
       }
-      if (c.enSuelo && c.via && c.via.tierra && !A.mojado && c.vel > 9 && Math.random() < dt * (calidad === 'baja' ? 12 : 26)) efectos.echarHumo(p.x - s * 2 + q * (Math.random() - .5) * 1.8, p.y + .2, p.z - q * 2 - s * (Math.random() - .5) * 1.8, c.vx * .2, .8 + Math.random(), c.vz * .2, 1.5, .10 + c.vel * .004, 2, POLVO);
-      const zona = t.zona[c.i]; if (c.enSuelo && !c.via && zona >= 3 && zona !== 4 && !A.mojado && c.vel > 32 && Math.random() < dt * 12) efectos.echarHumo(p.x - s * 2, p.y + .15, p.z - q * 2, c.vx * .3, .6, c.vz * .3, 1.2, .10, 1.4, POLVO);
+      // Polvo solo al pisar tierra
+      const tierra = c.enSuelo && !A.mojado && (c.via ? c.via.tierra : (c.campo || 0) > .5); if (tierra && c.vel > 9 && Math.random() < dt * 11 * menos) efectos.bolita(p.x - s * 1.6 + q * (Math.random() - .5) * 1.8, p.y + .2, p.z - q * 1.6 - s * (Math.random() - .5) * 1.8, c.vx * .2, .8 + Math.random(), c.vz * .2, .5 + Math.random() * .4, .6, POLVO, { suelo: p.y });
       // Humo del motor: claro cuando va tocado, negro y con brasas cuando se rompe
-      const mal = D.roto ? 1 : Math.max(0, (D.total - .5) * 1.5); if (mal > 0 && Math.random() < dt * (calidad === 'baja' ? 14 : 32) * (.35 + mal)) { const z = (E.ejes[0] || 1.2) + .25, x = (Math.random() - .5) * .8, g = D.roto ? .10 : .62 - mal * .38; efectos.echarHumo(p.x + s * z + q * x, p.y + .78, p.z + q * z - s * x, c.vx * .45 + (Math.random() - .5) * .8, 1.2 + Math.random() * 1.3, c.vz * .45 + (Math.random() - .5) * .8, D.roto ? 1.3 : .55, D.roto ? .8 : .14 + mal * .34, 1.3 + mal * 1.1, [g, g * .98, g * .95]); if (D.roto && Math.random() < .35) efectos.echarChispa(p.x + s * z, p.y + .8, p.z + q * z, c.vx * .5 + (Math.random() - .5) * 3, 2 + Math.random() * 2.5, c.vz * .5 + (Math.random() - .5) * 3); }
+      const mal = D.roto ? 1 : Math.max(0, (D.total - .55) * 1.6); if (mal > 0 && Math.random() < dt * 9 * menos * (.35 + mal)) { const z = (E.ejes[0] || 1.2) + .25, x = (Math.random() - .5) * .8, g = D.roto ? .13 : .66 - mal * .38; efectos.bolita(p.x + s * z + q * x, p.y + .82, p.z + q * z - s * x, c.vx * .6, 1.3 + Math.random(), c.vz * .6, D.roto ? .75 : .28 + mal * .22, .7, [g, g * .98, g * 1.04]); if (D.roto && Math.random() < .6) efectos.echarChispa(p.x + s * z, p.y + .8, p.z + q * z, c.vx * .5 + (Math.random() - .5) * 3, 2 + Math.random() * 2.5, c.vz * .5 + (Math.random() - .5) * 3); }
       if (c.roce > .5 && c.vel > 9) for (let n = 0; n < 2; n++) if (Math.random() < dt * 60) chispazo(c, p, s, q, 1);
     }
   }
@@ -236,8 +209,8 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   function romper(x) {
     const c = x.coche, D = x.tipo === 'derrumbe', col = D ? [.60, .54, .46] : COLOR[x.clase], a = () => Math.random() - .5, pocos = calidad === 'baja' ? .5 : 1;
     if (c.esJugador) camaraJuego.golpear(D ? .85 : Math.min(.45, .08 + x.fuerza * .004 + x.piezas * .012));
-    for (let n = (D ? 26 : 7) * pocos; n > 0; n--) efectos.echarHumo(x.x + a() * (D ? 5 : 1), x.y + Math.random() * (D ? 3 : .8), x.z + a() * (D ? 5 : 1), c.vx * (D ? .1 : .35) + a() * 4, 1 + Math.random() * 2.4, c.vz * (D ? .1 : .35) + a() * 4, D ? 2.2 : .8, D ? .34 : .26, D ? 2.6 : 1.1, x.agua && n % 2 ? AGUA : col);
-    if (x.agua) for (let n = 30 * pocos; n > 0; n--) efectos.echarHumo(x.x + a() * 3, x.y + 3 + Math.random() * 2, x.z + a() * 3, a() * 8, a() * 3, a() * 8, .8, .42, 1.5, AGUA);
+    for (let n = (D ? 13 : 3) * pocos; n > 0; n--) efectos.bolita(x.x + a() * (D ? 5 : 1), x.y + Math.random() * (D ? 3 : .8), x.z + a() * (D ? 5 : 1), c.vx * (D ? .1 : .35) + a() * 4, 1 + Math.random() * 2.4, c.vz * (D ? .1 : .35) + a() * 4, D ? 1.5 : .5, D ? 1 : .5, x.agua && n % 2 ? AGUA : col);
+    if (x.agua) for (let n = 22 * pocos; n > 0; n--) efectos.bolita(x.x + a() * 3, x.y + 3 + Math.random() * 2, x.z + a() * 3, a() * 8, a() * 3, a() * 8, .25 + Math.random() * .35, .9, AGUA, { peso: 9 });
     if (x.clase === 'metal' || x.clase === 'chapa' || D) for (let n = (D ? 30 : 8) * pocos; n > 0; n--) efectos.echarChispa(x.x + a(), x.y + Math.random() * (D ? 3 : .6), x.z + a(), c.vx * .6 + a() * 9, 1.5 + Math.random() * 5, c.vz * .6 + a() * 9);
   }
 
@@ -256,21 +229,21 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     ponerSitios, renderer, camara, escena, camaraJuego, pos, uniformes, tamano, ponerCalidad, ponerCoches, vestir, luzTaller: 0, traerCoches, montar, efectos,
     get circuito() { return t; }, get urbe() { return urbe; }, get ambiente() { return A; },
     get calidad() { return calidad; }, get escala() { return escala; }, get coches() { return coches; },
-    reescalar(e) { escala = e; pos.region(region()); }, ahorrar(n) { if (n !== ahorro) { ahorro = n; tamano(); } }, get medidas() { return pos.medidas; },
+    reescalar(e) { escala = e; pos.region(escala); }, ahorrar(n) { if (n !== ahorro) { ahorro = n; tamano(); } }, get medidas() { return pos.medidas; },
     suceso(x) {
       if (x.tipo === 'radar' && x.coche.esJugador) arcos.flash(x.n); if (x.tipo === 'puerta') arcos.flash(x.n - 1);
-      if (x.tipo === 'agua') { const a = () => Math.random() - .5; for (let n = calidad === 'baja' ? 18 : 40; n > 0; n--) efectos.echarHumo(x.x + a() * 4, x.y + .4, x.z + a() * 4, a() * 5, 3 + Math.random() * 5, a() * 5, 1.1, .5, 2, AGUA); if (x.coche.esJugador) { camaraJuego.saltar(x.coche); pos.olvidar(); } }
-      if (x.tipo === 'muro') { const k = coches.find(o => o.c === x.coche); if (k) { chispazo(x.coche, k.pos, Math.sin(k.pos.rumbo), Math.cos(k.pos.rumbo), Math.min(26, 5 + x.fuerza * 2)); if (DIBUJO && x.fuerza > 5) efectos.estallar(k.pos.x + Math.cos(k.pos.rumbo) * x.lado * -1, k.pos.y + 1, k.pos.z - Math.sin(k.pos.rumbo) * x.lado * -1, Math.min(3, 1 + x.fuerza * .09)); } if (x.coche.esJugador) { camaraJuego.golpear(Math.min(.9, x.fuerza * .06)); pos.u.uGolpe.value = Math.min(1, x.fuerza * .08); } }
+      if (x.tipo === 'agua') { const a = () => Math.random() - .5; for (let n = calidad === 'baja' ? 14 : 28; n > 0; n--) efectos.bolita(x.x + a() * 4, x.y + .4, x.z + a() * 4, a() * 6, 4 + Math.random() * 6, a() * 6, .3 + Math.random() * .6, 1.1, AGUA, { peso: 10 }); if (x.coche.esJugador) { camaraJuego.saltar(x.coche); pos.olvidar(); } }
+      if (x.tipo === 'muro') { const k = coches.find(o => o.c === x.coche); if (k) { chispazo(x.coche, k.pos, Math.sin(k.pos.rumbo), Math.cos(k.pos.rumbo), Math.min(26, 5 + x.fuerza * 2)); if (x.fuerza > 5) efectos.estallar(k.pos.x + Math.cos(k.pos.rumbo) * x.lado * -1, k.pos.y + 1, k.pos.z - Math.sin(k.pos.rumbo) * x.lado * -1, Math.min(3, 1 + x.fuerza * .09)); } if (x.coche.esJugador) { camaraJuego.golpear(Math.min(.9, x.fuerza * .06)); pos.u.uGolpe.value = Math.min(1, x.fuerza * .08); } }
       if ((x.tipo === 'rompe' || x.tipo === 'derrumbe') && (camara.position.x - x.x) ** 2 + (camara.position.z - x.z) ** 2 < 120 ** 2) romper(x);
       if (x.tipo === 'empuja' && (camara.position.x - x.x) ** 2 + (camara.position.z - x.z) ** 2 < 120 ** 2) romper({ ...x, clase: 'chapa', piezas: 6 });
-      if (DIBUJO && x.tipo === 'choque' && x.fuerza > 4 && (camara.position.x - x.a.x) ** 2 + (camara.position.z - x.a.z) ** 2 < 90 ** 2) efectos.estallar((x.a.x + x.b.x) / 2, Math.max(x.a.y, x.b.y) + 1, (x.a.z + x.b.z) / 2, Math.min(3, 1 + x.fuerza * .1));
+      if (x.tipo === 'choque' && x.fuerza > 4 && (camara.position.x - x.a.x) ** 2 + (camara.position.z - x.a.z) ** 2 < 90 ** 2) efectos.estallar((x.a.x + x.b.x) / 2, Math.max(x.a.y, x.b.y) + 1, (x.a.z + x.b.z) / 2, Math.min(3, 1 + x.fuerza * .1));
       if (x.tipo === 'choque' && (x.a.esJugador || x.b.esJugador)) camaraJuego.golpear(Math.min(.6, x.fuerza * .05));
-      if (x.tipo === 'roto') { const c = x.coche, a = () => Math.random() - .5, pocos = calidad === 'baja' ? .5 : 1; if ((camara.position.x - c.x) ** 2 + (camara.position.z - c.z) ** 2 < 150 ** 2) { for (let n = 34 * pocos; n > 0; n--) efectos.echarChispa(c.x + a() * 1.6, c.y + .3 + Math.random() * .8, c.z + a() * 1.6, c.vx * .6 + a() * 12, 2 + Math.random() * 6, c.vz * .6 + a() * 12); for (let n = 14 * pocos; n > 0; n--) efectos.echarHumo(c.x + a() * 2, c.y + .5, c.z + a() * 2, c.vx * .3 + a() * 5, 1.5 + Math.random() * 2.5, c.vz * .3 + a() * 5, 1.4, .42, 2, [.13, .125, .12]); } if (c.esJugador) { camaraJuego.golpear(1); pos.u.uGolpe.value = 1; } }
+      if (x.tipo === 'roto') { const c = x.coche, a = () => Math.random() - .5, pocos = calidad === 'baja' ? .5 : 1; if ((camara.position.x - c.x) ** 2 + (camara.position.z - c.z) ** 2 < 150 ** 2) { for (let n = 34 * pocos; n > 0; n--) efectos.echarChispa(c.x + a() * 1.6, c.y + .3 + Math.random() * .8, c.z + a() * 1.6, c.vx * .6 + a() * 12, 2 + Math.random() * 6, c.vz * .6 + a() * 12); for (let n = 8 * pocos; n > 0; n--) efectos.bolita(c.x + a() * 2, c.y + .6, c.z + a() * 2, c.vx * .3 + a() * 6, 1.5 + Math.random() * 2.5, c.vz * .3 + a() * 6, .9, .8, [.16, .15, .17]); } if (c.esJugador) { camaraJuego.golpear(1); pos.u.uGolpe.value = 1; } }
       if (x.tipo === 'aterriza' && x.coche.esJugador) camaraJuego.golpear(Math.min(.5, x.fuerza * .05));
     },
     dibujar(carrera, dt, { presentacion = false, movimiento = true, hueco, guia: trazada = null } = {}) {
       tiempo += dt; uniformes.uTiempo.value = tiempo;
-      for (const k of coches) moverCoche(k, movimiento ? carrera.alfa || 0 : 1, movimiento ? dt : 0);
+      for (const k of coches) moverCoche(k, movimiento ? carrera.alfa || 0 : 1, movimiento ? dt : 0, movimiento);
       const yo = coches.find(k => k.c === carrera.jugador), p = yo.pos, c = yo.c;
       if (api.camaraLibre) api.camaraLibre(camara, p); else if (presentacion) camaraJuego.presentar(p, dt, hueco, yo.m.spec.largo); else if (dt > 0 || !camaraJuego.y) camaraJuego.seguir(p, c, t, dt);
       const capo = !presentacion && camaraJuego.vista === 2; camara.layers.disable(CAPA_SOMBRA);
@@ -290,7 +263,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       alumbrarCon(p); uniformes.uCoches.value.forEach((v, i) => { const k = cajas[i]?.raiz; if (k) v.set(k.position.x, k.position.y, k.position.z, k.rotation.y); else v.set(0, -1e4, 0, 0); });
       trastos.actualizar(carrera.destrozos, camara, Q.trastos); postes?.actualizar(carrera.destrozos); aparcados?.actualizar(camara, Q.trastos * .68, ve, carrera.destrozos); entorno?.actualizar(tiempo); lluvia.actualizar(tiempo, v3.set(c.vx, 0, c.vz).multiplyScalar(presentacion ? 0 : 1), p, (A.polvo || A.lluvia || 0) * (1 - tu.value), A.polvo || 0); if (urbe) { urbe.actualizar(camara, carrera.destrozos, Q); urbe.mover(tiempo); } else { vegetacion.actualizar(camara, Q.cerca); vegetacion.visibles(camara); } efectos.actualizar(dt, [c.vx, c.vy, c.vz]);
       guia.actualizar(c, p, t, api.sinGuia ? null : trazada, carrera.alfa || 0, A.noche ? .8 : 1.5, dt);
-      const u = pos.u; u.uExp.value += (A.expo * (1 + (A.noche ? .1 : .55) * tu.value) - u.uExp.value) * Math.min(1, dt * 1.6 + (dt ? 0 : 1)); u.uVel.value = Math.min(1, c.vel / 80) * (presentacion ? 0 : 1); if (u.uRafaga) u.uRafaga.value += ((presentacion || api.camaraLibre ? 0 : Math.min(1, Math.max(0, (c.vel - 52) / 26) * .7 + (c.usandoNitro ? .55 : 0))) - u.uRafaga.value) * Math.min(1, dt * 5); u.uNitro.value += ((c.usandoNitro && !presentacion ? 1 : 0) - u.uNitro.value) * Math.min(1, dt * 6); u.uGolpe.value = Math.max(0, u.uGolpe.value - dt * 2.5);
+      const u = pos.u; u.uExp.value += (A.expo * (1 + (A.noche ? .1 : .55) * tu.value) - u.uExp.value) * Math.min(1, dt * 1.6 + (dt ? 0 : 1)); u.uVel.value = Math.min(1, c.vel / 80) * (presentacion ? 0 : 1); u.uRafaga.value += ((presentacion || api.camaraLibre ? 0 : Math.min(1, Math.max(0, (c.vel - 52) / 26) * .7 + (c.usandoNitro ? .55 : 0))) - u.uRafaga.value) * Math.min(1, dt * 5); u.uNitro.value += ((c.usandoNitro && !presentacion ? 1 : 0) - u.uNitro.value) * Math.min(1, dt * 6); u.uGolpe.value = Math.max(0, u.uGolpe.value - dt * 2.5);
       renderer.info.reset(); cajas.length = 0; for (const k of coches) if (k.m.raiz.visible) { cajas.push(k.caja); k.caja.yo = k === yo && !capo; } else k.caja.antes = null;
       cajas.sort((a, b) => b.yo - a.yo || a.raiz.position.distanceToSquared(camara.position) - b.raiz.position.distanceToSquared(camara.position)); pos.dibujar(escena, camara, tiempo, dt, cajas);
     },

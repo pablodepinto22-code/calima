@@ -22,7 +22,7 @@ export function hiloDeAfueras(plano, paso = 8) {
 }
 
 /** Devuelve las mallas de suelo con su distancia y lo que se mueve. `S`: acumuladores de la ciudad. */
-export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo, lamparas, M }) {
+export async function crearMonte({ plano, P, luces, halos, trozo, luzDe, halo, lamparas, M }) {
   const A = plano.afueras, T = P.T, partes = [], mats = {}, G = {}, w4 = [0, 0, 0, 0], c3 = [0, 0, 0], info = { roca: 0 }, r = azar(606);
   const normal = (x, z) => { plano.gradiente(x, z, G); const l = hip(G.x, 1, G.z); return [-G.x / l, 1 / l, -G.z / l]; }, cima = [VOLCAN.x, VOLCAN.z];
   const dibujada = (x, z) => { const y = plano.altura(x, z); return Math.abs(x - PUENTE.x) < 165 && Math.abs(z + 960) < 165 ? Math.min(y, A.vista(x, z)) : y; };
@@ -40,7 +40,7 @@ export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo
     const g = new BufferGeometry(), p = new Float32Array(V.p), n = new Float32Array(V.n), lu = luces.hornear(p, n); for (let i = 0; i < p.length; i += 3) { const b = brasa(p[i], p[i + 1], p[i + 2]); if (b > 0) { lu[i] = Math.min(255, lu[i] + b * 230); lu[i + 1] = Math.min(255, lu[i + 1] + b * 62); lu[i + 2] = Math.min(255, lu[i + 2] + b * 10); } }
     g.setAttribute('position', new BufferAttribute(p, 3)); g.setAttribute('normal', new BufferAttribute(n, 3)); g.setAttribute('aPeso', new BufferAttribute(new Float32Array(V.peso), 4)); g.setAttribute('color', new BufferAttribute(new Float32Array(V.color), 3)); g.setAttribute('aSol', new BufferAttribute(solMonte.hornear(p, n), 4, true)); g.setAttribute('aLuz', new BufferAttribute(lu, 3, true)); g.setIndex(V.k); g.computeBoundingSphere(); for (const k in V) V[k] = null; return g;
   };
-  mats.suelo = materialSuelo(T, Q, { ficha: FICHA_MONTE }); mats.tierra = materialAtajo(T, Q, { ficha: FICHA_MONTE }, 'tierra'); mats.losa = materialAtajo(T, Q, { ficha: FICHA_MONTE }, 'cemento');
+  mats.suelo = materialSuelo(T, { ficha: FICHA_MONTE }); mats.tierra = materialAtajo(T, { ficha: FICHA_MONTE }, 'tierra'); mats.losa = materialAtajo(T, { ficha: FICHA_MONTE }, 'cemento');
   const poner = (g, mat, dato) => { const m = new Mesh(g, mat); m.matrixAutoUpdate = false; m.receiveShadow = true; if (mat === mats.suelo) m.renderOrder = 2; /* la tierra, después de lo que la tapa: así no se pinta dos veces */ const e = g.boundingSphere; partes.push({ m, x: e.center.x, z: e.center.z, r: e.radius, ...dato }); return m; };
 
   // --- El monte, por losetas. De cerca van finas; de lejos, gruesas y con faldón para que no se vea la junta ---
@@ -128,7 +128,7 @@ export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo
   }
   for (const m of grandes) mallas.push(poner(m.geometria(solMonte, { luces, emi: true }), M.gen, { lejos: 4200 }));
   return {
-    mallas, partes, lejanas, mats, dibujada, ajustar(Q2) { for (const k of ['suelo', 'tierra', 'losa']) { const v = mats[k], n = k === 'suelo' ? materialSuelo(T, Q2, { ficha: FICHA_MONTE }) : materialAtajo(T, Q2, { ficha: FICHA_MONTE }, k === 'losa' ? 'cemento' : k); for (const m of mallas) if (m.material === v) m.material = n; mats[k] = n; v.dispose(); } },
+    mallas, partes, lejanas, mats, dibujada,
     // Losetas finas alrededor de la cámara y gruesas más allá
     ver(x, z, lejos) { for (const p of partes) { const d = p.losa ? Math.max(Math.abs(p.x - x), Math.abs(p.z - z)) - LADO / 2 : hip(p.x - x, p.z - z) - p.r; if (!p.losa) p.m.visible = d < p.lejos * (p.lejos > 2000 ? 1 : lejos); else { const cerca = d < 330 * Math.max(.7, lejos); p.m.visible = p.fina ? cerca : !cerca; } } },
     mover(tiempo) { for (const o of giros) if (o.visible) o.rotation.z = tiempo * .9 + o.position.x; for (const o of giros) if (o.visible) o.updateMatrix(); },

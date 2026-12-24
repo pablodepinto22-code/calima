@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { crearTrazado, ZONAS } from '../js/trazado.js';
 import { avanzarCoche, chocar, crearCoche, recolocar } from '../js/fisica.js';
 import { charco, leerFirme } from '../js/firme.js';
@@ -104,15 +103,6 @@ test('el choque conserva el momento, desplaza más al ligero y transmite giro si
   const [e, f] = par(0);
   e.y += f.modelo.alto + .2;
   assert.equal(chocar(e, f), 0);
-});
-
-test('las cuatro capas de detalle se distribuyen a 2048 × 2048', () => {
-  for (const nombre of ['arido', 'poro', 'fisuras', 'laca']) {
-    const jpeg = readFileSync(new URL('../recursos/detalle/' + nombre + '.jpg', import.meta.url));
-    const i = jpeg.indexOf(Buffer.from([0xff, 0xc0]));
-    assert.ok(i >= 0, nombre);
-    assert.deepEqual([jpeg.readUInt16BE(i + 5), jpeg.readUInt16BE(i + 7)], [2048, 2048], nombre);
-  }
 });
 
 test('volver a la pista conserva la puesta a punto del garaje', () => {

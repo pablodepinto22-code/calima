@@ -1,4 +1,3 @@
-import { DIBUJO } from './estilo.js';
 // Hora y tiempo de cada circuito. Colores lineales.
 // sol: elevación y azimut (este, sur). u: dónde está el sol en la fotografía del cielo. lejos/cerca: color del horizonte de espaldas y de cara al sol.
 // suelo/cielo: luz que rebota y luz que cae. foto: multiplicador del cielo. sat: saturación. dens: niebla. expo: exposición. faros, mojado, farolas y noche (ventanas encendidas) y neon (luz bajo los coches): de 0 a 1.
@@ -34,8 +33,8 @@ export const AMBIENTES = {
     suelo: [.050, .056, .070], cenit: [.125, .165, .285], foto: [.050, .070, .125], sat: 1, dens: .00015, expo: 1.75, disco: 0, faros: 1, mojado: .10, farolas: 1, noche: 1, neon: .6, tono: [.97, 1, 1.05], contraste: 1.05,
   },
 };
-// Los mismos ambientes con la paleta del aspecto dibujado: noches azules y claras, cielos vivos
-if (DIBUJO) for (const [k, v] of Object.entries({
+// Paleta de cada ambiente: noches azules y claras, cielos vivos
+for (const [k, v] of Object.entries({
   tarde: { lejos: [.50, .72, .92], cerca: [.92, .94, .92], suelo: [.42, .39, .33], cenit: [.50, .55, .62], foto: [1, 1, 1], sat: 1.05, dens: .00016, fuerza: 5.8, color: [1, .93, .78], expo: 1.12, tono: [1, 1, 1], contraste: 1 },
   ocaso: { lejos: [.62, .34, .52], cerca: [1.7, .86, .42], suelo: [.40, .24, .26], cenit: [.52, .40, .72], foto: [.8, .8, .8], sat: 1.05, fuerza: 5.2, expo: 1.15, tono: [1, 1, 1], contraste: 1 },
   bruma: { lejos: [.56, .68, .70], cerca: [.72, .80, .80], suelo: [.28, .33, .28], cenit: [.66, .78, .84], foto: [.75, .8, .8], dens: .0026, fuerza: 1.5, expo: 1.12, tono: [1, 1, 1], contraste: 1 },

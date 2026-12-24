@@ -1,5 +1,5 @@
-// Texturas del aspecto dibujado: se pintan aquí mismo, sin fotografías. Colores planos, dos o tres tonos y bordes limpios.
-import { CanvasTexture, ClampToEdgeWrapping, DataTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RepeatWrapping, SRGBColorSpace } from './three.min.js';
+// Texturas del mundo: se pintan aquí mismo, sin fotografías. Colores planos, dos o tres tonos y bordes limpios.
+import { CanvasTexture, ClampToEdgeWrapping, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace } from './three.min.js';
 import { filtrar } from './filtro.js';
 import { azar } from './ruido.js';
 
@@ -12,19 +12,18 @@ function aTextura(c, { repetir = true, aniso = 4 } = {}) {
 
 // Color de cada suelo y con qué trazo se pinta
 const PINTA = {
-  asfalto: [[104, 101, 106], 'manchas'], asfalto2: [[118, 114, 118], 'manchas'], hormigon: [[168, 163, 151], 'manchas'], revoco: [[212, 208, 200], 'liso'], tejas: [[205, 92, 54], 'tejas'], acera: [[158, 150, 156], 'manchas'],
+  asfalto: [[98, 101, 114], 'manchas'], asfalto2: [[118, 114, 118], 'manchas'], hormigon: [[168, 163, 151], 'manchas'], tejas: [[205, 92, 54], 'tejas'], acera: [[158, 150, 156], 'manchas'],
   hierba: [[126, 164, 62], 'hierba'], bosque: [[122, 122, 58], 'hierba'], roca: [[158, 122, 98], 'facetas'], grava: [[186, 163, 130], 'cantos'],
   niebla_hierba: [[86, 150, 66], 'hierba'], niebla_bosque: [[78, 108, 48], 'hierba'], niebla_roca: [[106, 116, 106], 'facetas'], niebla_grava: [[134, 116, 94], 'cantos'],
   malpais_hierba: [[184, 130, 68], 'hierba'], malpais_bosque: [[92, 66, 66], 'cantos'], malpais_roca: [[92, 70, 76], 'facetas'], malpais_grava: [[150, 100, 76], 'cantos'],
-  pino: [[128, 82, 54], 'corteza'], palma: [[168, 132, 92], 'corteza'],
+  palma: [[168, 132, 92], 'corteza'],
 };
 const L = 512;
 // Repite cada trazo en los bordes para que la textura case consigo misma
 const casar = (x, y, r, pinta) => { for (const a of [-L, 0, L]) for (const b of [-L, 0, L]) if (x + a > -r && x + a < L + r && y + b > -r && y + b < L + r) pinta(x + a, y + b); };
 const TRAZO = {
-  liso(g, c, r) { for (let k = 0; k < 5; k++) mancha(g, tono(c, .97 + r() * .06), r() * L, r() * L, 50 + r() * 70, r); },
   manchas(g, c, r) {
-    for (let k = 0; k < 9; k++) mancha(g, tono(c, k % 2 ? .955 : 1.045), r() * L, r() * L, 40 + r() * 80, r);
+    for (let k = 0; k < 9; k++) mancha(g, tono(c, k % 2 ? .97 : 1.025), r() * L, r() * L, 40 + r() * 80, r);
     for (let k = 0; k < 26; k++) { const x = r() * L, y = r() * L, w = 3 + r() * 5; casar(x, y, 12, (X, Y) => { g.fillStyle = tono(c, k % 3 ? .90 : 1.10); g.beginPath(); g.ellipse(X, Y, w, w * .55, r() * 3, 0, 7); g.fill(); }); }
   },
   hierba(g, c, r) {
@@ -47,26 +46,70 @@ const TRAZO = {
 };
 function mancha(g, col, x, y, R, r) { const n = 9, q = Array.from({ length: n }, () => R * (.72 + r() * .5)); casar(x, y, R * 1.4, (X, Y) => { g.fillStyle = col; g.beginPath(); for (let k = 0; k <= n; k++) { const a = k / n * 6.2832, b = (k + .5) / n * 6.2832, u = q[k % n], v = (u + q[(k + 1) % n]) * .56; k ? g.quadraticCurveTo(X + Math.cos(a - 3.1416 / n) * (q[k - 1] + u) * .56, Y + Math.sin(a - 3.1416 / n) * (q[k - 1] + u) * .56, X + Math.cos(a) * u, Y + Math.sin(a) * u) : g.moveTo(X + Math.cos(a) * u, Y + Math.sin(a) * u); void b; void v; } g.fill(); }); }
 
-const lisas = new Map();
-/** Relieve plano: en este aspecto las superficies no llevan rugosidad fina */
-export function neutra(rugosa = .85) { if (!lisas.has(rugosa)) { const t = new DataTexture(new Uint8Array([128, 128, Math.round(rugosa * 255), 255]), 1, 1); t.wrapS = t.wrapT = RepeatWrapping; t.colorSpace = NoColorSpace; t.needsUpdate = true; lisas.set(rugosa, t); } return lisas.get(rugosa); }
 export function pintar(nombre) {
   const [c, trazo] = PINTA[nombre], [im, g] = lienzo(L, L); g.fillStyle = tono(c, 1); g.fillRect(0, 0, L, L); let s = 7; for (const l of nombre) s = s * 31 + l.charCodeAt(0) | 0; TRAZO[trazo](g, c, azar(s)); return aTextura(im, { aniso: nombre.startsWith('asfalto') ? 8 : 4 });
 }
 
-/** Convierte una lámina de hojas en recorte de color: tres tonos vivos y siluetas redondeadas */
-export function recortar(im, { lado = 1024, viveza = 1.45, engorda = 3 } = {}) {
-  const w = lado, h = Math.round(lado * im.height / im.width), [c, g] = lienzo(w, h), [m, q] = lienzo(w >> 4, h >> 4); const [cr, gr] = lienzo(w, h); gr.filter = `blur(${engorda}px)`; gr.drawImage(im, 0, 0, w, h); const B = gr.getImageData(0, 0, w, h).data; void cr; g.filter = 'blur(1.4px)'; g.drawImage(im, 0, 0, w, h); g.filter = 'none'; q.drawImage(c, 0, 0, w >> 4, h >> 4); const [n, e] = lienzo(w, h); e.imageSmoothingQuality = 'high'; e.drawImage(m, 0, 0, w, h);
-  const A = g.getImageData(0, 0, w, h), a = A.data, b = e.getImageData(0, 0, w, h).data;
-  for (let k = 0; k < a.length; k += 4) {
-    const l = a[k] * .3 + a[k + 1] * .59 + a[k + 2] * .11, r = b[k], v = b[k + 1], z = b[k + 2], s = r * .3 + v * .59 + z * .11 || 1, f = l / s, t = f < .72 ? .86 : f < 1.20 ? 1.16 : 1.55;
-    a[k] = Math.max(0, s + (r - s) * viveza) * t; a[k + 1] = Math.max(0, s + (v - s) * viveza) * t * 1.05; a[k + 2] = Math.max(0, s + (z - s) * viveza) * t; const o = B[k + 3]; a[k + 3] = o < 74 ? 0 : o > 124 ? 255 : (o - 74) * 5.1;
-  }
-  // Fuera de la hoja se repite el color de al lado, para que los niveles pequeños no oscurezcan el borde
-  g.putImageData(A, 0, 0); void n; const t = aTextura(c, { repetir: false }); t.premultiplyAlpha = false; return t;
+/** Hoja de palmera: raquis en el centro y folíolos a los lados, en tres tonos */
+export function pintarPalma() {
+  const [c, g] = lienzo(512, 256), H = 128, foli = (x, l, lado, col, w) => { g.fillStyle = col; g.beginPath(); g.moveTo(x - w, H); g.quadraticCurveTo(x + l * .30, H + lado * l * .55, x + l * .62, H + lado * l); g.quadraticCurveTo(x + l * .55, H + lado * l * .42, x + w, H); g.fill(); };
+  for (const [k, col] of [[0, 'rgb(44,104,62)'], [1, 'rgb(74,150,70)'], [2, 'rgb(120,186,82)']]) for (let i = 0; i < 26; i++) { const f = i / 25, x = 14 + f * 440, l = Math.sin(Math.min(1, f * 1.25 + .22) * 2.6) * 112 * (1 - k * .16) + 8; for (const lado of [-1, 1]) foli(x + k * 3, l, lado, col, 9 - k * 2.4); }
+  g.strokeStyle = 'rgb(168,150,80)'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(2, H); g.lineTo(492, H); g.stroke(); return aTextura(c, { repetir: false });
 }
 
-// --- Cielos: degradado, nubes de algodón y estrellas. Mismo encuadre que las fotografías: 360 grados por 90 de alto -------------
+// --- Casas: ocho vanos por cuatro filas (casa canaria, pisos, oficinas y bajos). El alfa dice qué es cada cosa: 255 pared, 128 carpintería, 0 cristal
+export function pintarFachadas(P = 256) {
+  const N = 8, F = 4, [c, g] = lienzo(P * N, P * F), [m, q] = lienzo(P * N, P * F), u = P / 256, TI = '#1d1826'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); q.fillStyle = '#fff'; q.fillRect(0, 0, c.width, c.height);
+  let X = 0, Y = 0; const GR = '#808080', NE = '#000';
+  const caja = (x, y, w, h, col, que = GR, borde = 5) => { for (const [G, a, b] of [[g, col, TI], [q, que, GR]]) { G.fillStyle = b; if (borde) G.fillRect((X + x - borde) * u, (Y + y - borde) * u, (w + borde * 2) * u, (h + borde * 2) * u); G.fillStyle = a; G.fillRect((X + x) * u, (Y + y) * u, w * u, h * u); } };
+  const vidrio = (x, y, w, h) => caja(x, y, w, h, '#2a3550', NE, 0), sombra = (x, y, w, h = 9) => { g.fillStyle = '#c9c4cf'; g.fillRect((X + x) * u, (Y + y) * u, w * u, h * u); };
+  const poli = (l, col, que = GR, trazo = 5) => { for (const [G, a, b] of [[g, col, TI], [q, que, GR]]) { G.beginPath(); l.forEach(([x, y], i) => G[i ? 'lineTo' : 'moveTo']((X + x) * u, (Y + y) * u)); G.closePath(); G.lineJoin = 'round'; G.lineWidth = trazo * 2 * u; G.strokeStyle = b; if (trazo) G.stroke(); G.fillStyle = a; G.fill(); } };
+  // Ventana de hojas: marco, cristales y, si se pide, cortinas
+  const ventana = (x, y, w, h, col, { n = 2, f = 1, cortina = 0, repisa = 1, rep = '#b9b0a4' } = {}) => {
+    caja(x, y, w, h, col); const g0 = 9, a = (w - g0 * (n + 1)) / n, b = (h - g0 * (f + 1)) / f; for (let i = 0; i < n; i++) for (let j = 0; j < f; j++) { const vx = x + g0 + i * (a + g0), vy = y + g0 + j * (b + g0); vidrio(vx, vy, a, b); if (cortina && (i === 0 || i === n - 1)) { const cw = a * cortina; caja(i ? vx + a - cw : vx, vy, cw, b, '#e8dfca', GR, 0); } }
+    if (repisa) { caja(x - 14, y + h + 5, w + 28, 11, rep); sombra(x - 10, y + h + 21, w + 20); }
+  };
+  const lamas = (x, y, w, h, col, osc) => { caja(x, y, w, h, col); for (let k = 0; k < h / 15 - 1; k++) caja(x + 6, y + 8 + k * 15, w - 12, 5, osc, GR, 0); };
+  const maceta = (x, y, fl = '#ff7a9c') => { poli([[x - 13, y - 20], [x + 13, y - 20], [x + 9, y], [x - 9, y]], '#c9683c', GR, 4); for (const [G, a] of [[g, '#4f9a48'], [q, GR]]) { G.fillStyle = a; for (const [dx, dy, r] of [[-11, -30, 11], [10, -31, 11], [0, -39, 12]]) { G.beginPath(); G.arc((X + x + dx) * u, (Y + y + dy) * u, r * u, 0, 7); G.fill(); } } g.fillStyle = fl; for (const [dx, dy] of [[-10, -35], [7, -37], [1, -46]]) { g.beginPath(); g.arc((X + x + dx) * u, (Y + y + dy) * u, 4.5 * u, 0, 7); g.fill(); } };
+  const reja = (x, y, w, h, n, col = '#2b2936') => { for (let k = 0; k <= n; k++) caja(x + w * k / n - 2.5, y, 5, h, col, GR, 0); caja(x - 6, y - 5, w + 12, 8, col, GR, 0); caja(x - 6, y + h - 3, w + 12, 8, col, GR, 0); };
+  const toldo = (x, y, w, h, col) => { const n = 7, a = w / n; for (let k = 0; k < n; k++) { const z = k % 2 ? '#fff6e6' : col; poli([[x + 8 + (w - 16) * k / n, y], [x + 8 + (w - 16) * (k + 1) / n, y], [x + a * (k + 1), y + h], [x + a * k, y + h]], z, GR, 0); for (const [G, b] of [[g, z], [q, GR]]) { G.fillStyle = b; G.beginPath(); G.arc((X + x + a * (k + .5)) * u, (Y + y + h) * u, a / 2 * u, 0, 3.1416); G.fill(); } } g.strokeStyle = TI; g.lineWidth = 4 * u; g.strokeRect((X + x + 5) * u, (Y + y - 2) * u, (w - 10) * u, 3 * u); sombra(x + 6, y + h + a / 2, w - 12, 10); };
+  const VERDE = '#2f8a62', VO = '#1f6448', MAD = '#a8683a', MO = '#74421f', AZ = '#3d7fc4', BL = '#f4efe4', GRIS = '#8a90a0', OSC = '#3a4054', PI = '#a89a8c';
+  const pon = (i, j, f) => { X = i * 256; Y = j * 256; for (const G of [g, q]) { G.save(); G.beginPath(); G.rect(X * u, Y * u, P, P); G.clip(); } f(); g.restore(); q.restore(); };
+  const CASA = [
+    () => { ventana(86, 58, 84, 120, VERDE, { f: 2, cortina: .3 }); lamas(40, 58, 40, 120, VERDE, VO); lamas(176, 58, 40, 120, VERDE, VO); },
+    () => { caja(82, 40, 92, 10, PI); lamas(86, 58, 38, 120, AZ, '#2a5c96'); lamas(132, 58, 38, 120, AZ, '#2a5c96'); caja(72, 184, 112, 11, PI); sombra(76, 200, 104); },
+    () => { ventana(90, 50, 76, 180, MAD, { f: 3, cortina: .35, repisa: 0 }); caja(56, 232, 144, 12, PI); reja(62, 156, 132, 74, 9); maceta(82, 230); maceta(176, 230, '#ffd23f'); },
+    () => { ventana(88, 70, 80, 160, MO, { f: 2, repisa: 0 }); caja(16, 14, 224, 24, MAD); for (let k = 0; k < 9; k++) caja(20 + k * 25, 30, 14, 12, MO, GR, 0); for (const x of [20, 122, 224]) caja(x, 42, 12, 190, MAD); caja(14, 232, 228, 14, MO); reja(28, 160, 200, 72, 12, MAD); },
+    () => { caja(74, 66, 108, 122, PI); ventana(92, 82, 72, 90, MAD, { f: 2, repisa: 0 }); reja(94, 80, 68, 92, 4); },
+    () => { caja(206, 0, 13, 256, BL, GR, 4); caja(202, 150, 21, 10, GRIS); },
+    () => { ventana(50, 64, 156, 112, BL, { n: 4, cortina: .4 }); for (const [x, f] of [[84, '#ff7a9c'], [128, '#ffd23f'], [172, '#ff7a9c']]) maceta(x, 178, f); },
+    () => {},
+  ], PISO = [
+    () => { ventana(64, 56, 128, 124, GRIS, { cortina: .3 }); caja(73, 65, 110, 46, '#d9d4c8', GR, 0); for (let k = 0; k < 4; k++) caja(73, 73 + k * 10, 110, 3, '#aaa5a0', GR, 0); },
+    () => { caja(26, 40, 204, 190, '#4a5068'); ventana(56, 52, 144, 176, OSC, { cortina: .4, repisa: 0 }); caja(16, 162, 224, 78, '#f0a648'); caja(16, 162, 224, 12, '#ffd98a', GR, 0); caja(12, 236, 232, 12, BL); },
+    () => { ventana(76, 62, 104, 112, BL, { cortina: .5 }); caja(170, 196, 72, 46, BL); for (const [G, a, b] of [[g, '#4a5068', '#2a2e40'], [q, GR, GR]]) { G.fillStyle = a; G.beginPath(); G.arc((X + 196) * u, (Y + 219) * u, 17 * u, 0, 7); G.fill(); G.fillStyle = b; G.beginPath(); G.arc((X + 196) * u, (Y + 219) * u, 7 * u, 0, 7); G.fill(); } },
+    () => { caja(64, 56, 128, 124, '#d9d4c8'); for (let k = 0; k < 11; k++) caja(68, 64 + k * 11, 120, 4, '#aaa5a0', GR, 0); caja(50, 185, 156, 11, GRIS); sombra(54, 201, 148); },
+    () => { caja(24, 36, 208, 196, '#4a5068'); ventana(90, 48, 130, 180, BL, { repisa: 0 }); caja(8, 168, 240, 76, '#fff', '#fff'); for (const x of [46, 80, 114]) maceta(x, 170, '#ff9a5c'); },
+    () => { ventana(100, 34, 56, 200, OSC, { n: 1, f: 3, repisa: 0 }); caja(88, 22, 80, 9, OSC); },
+    () => { g.strokeStyle = '#cfc9d4'; g.lineWidth = 5 * u; g.strokeRect((X + 2) * u, (Y + 2) * u, 252 * u, 252 * u); },
+    () => { ventana(28, 60, 200, 118, OSC, { n: 3, cortina: .5 }); },
+  ], OFI = Array.from({ length: 8 }, (_, i) => () => { caja(0, 0, 256, 256, '#6f7690', GR, 0); for (let k = 0; k < 3; k++) { vidrio(6 + k * 85, 14, 74, 170); if ((i * 3 + k * 5) % 4 < 2) caja(6 + k * 85, 14, 74, 26 + (i * 7 + k * 11) % 5 * 24, '#e4dcc8', GR, 0); } caja(0, 192, 256, 58, i % 4 === 3 ? '#454c64' : '#a6aec2', GR, 0); caja(0, 188, 256, 5, TI, GR, 0); caja(0, 250, 256, 6, TI, GR, 0); }),
+  BAJO = [
+    () => { caja(8, 6, 240, 30, '#4a5068'); caja(18, 48, 136, 172, OSC); vidrio(27, 58, 54, 96); vidrio(90, 58, 54, 96); caja(27, 158, 54, 54, '#c98a4c', GR, 0); caja(90, 158, 54, 54, '#6fa8a0', GR, 0); caja(168, 44, 74, 206, OSC); vidrio(178, 56, 54, 186); caja(0, 236, 164, 20, PI); },
+    () => { caja(22, 50, 212, 204, MAD); for (let k = 0; k < 3; k++) { vidrio(32 + k * 67, 60, 57, 92); caja(32 + k * 67, 160, 57, 90, MO, GR, 0); } toldo(6, 10, 244, 40, '#f2703c'); },
+    () => { caja(22, 14, 212, 14, PI); caja(28, 34, 200, 222, '#a3aabc'); for (let k = 0; k < 14; k++) caja(28, 46 + k * 15, 200, 4, '#7c8399', GR, 0); caja(112, 214, 32, 10, OSC); },
+    () => { const arco = (r, y, n = 16) => [[128 - r, 256], ...Array.from({ length: n + 1 }, (_, i) => [128 - Math.cos(i / n * 3.1416) * r, y - Math.sin(i / n * 3.1416) * r]), [128 + r, 256]]; poli(arco(92, 112), PI); poli(arco(68, 114), MAD); caja(125, 48, 6, 208, MO, GR, 0); for (const x of [72, 142]) for (const y of [116, 162, 208]) caja(x, y, 42, 34, MO, GR, 0); },
+    () => { caja(16, 50, 224, 204, VERDE); for (let k = 0; k < 4; k++) { vidrio(26 + k * 53, 60, 43, 100); caja(26 + k * 53, 168, 43, 80, VO, GR, 0); } toldo(6, 10, 244, 40, '#2fa8a4'); },
+    () => { ventana(82, 60, 92, 112, MAD, { f: 2 }); reja(84, 58, 88, 116, 5); caja(0, 206, 256, 50, PI, GR, 0); caja(0, 202, 256, 5, TI, GR, 0); },
+    () => { caja(0, 206, 256, 50, PI, GR, 0); caja(0, 202, 256, 5, TI, GR, 0); },
+    () => { caja(58, 36, 140, 220, PI); caja(80, 56, 96, 200, MAD); caja(125, 56, 6, 200, MO, GR, 0); for (const x of [89, 138]) for (const y of [68, 130, 192]) caja(x, y, 29, 50, MO, GR, 0); toldo(48, 4, 160, 26, '#ffd23f'); },
+  ];
+  [CASA, PISO, OFI, BAJO].forEach((l, j) => l.forEach((f, i) => pon(i, j, f)));
+  const W = c.width, H = c.height, A = g.getImageData(0, 0, W, H).data, M = q.getImageData(0, 0, W, H).data, d = new Uint8Array(W * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const o = (y * W + x) * 4, k = ((H - 1 - y) * W + x) * 4; d[k] = A[o]; d[k + 1] = A[o + 1]; d[k + 2] = A[o + 2]; d[k + 3] = M[o]; }
+  const t = new DataTexture(d, W, H); t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.needsUpdate = true; return filtrar(t, 4);
+}
+
+// --- Cielos: degradado, nubes de algodón y estrellas. Encuadre: 360 grados por 90 de alto -------------
 const CIELOS = {
   cielo_tarde: { alto: [40, 108, 214], medio: [92, 170, 240], bajo: [190, 226, 248], nube: [[255, 255, 255], [214, 230, 246], [176, 202, 232]], nubes: 26 },
   cielo_ocaso: { alto: [66, 58, 150], medio: [204, 96, 150], bajo: [255, 178, 104], nube: [[255, 214, 170], [246, 142, 128], [176, 84, 142]], nubes: 24 },

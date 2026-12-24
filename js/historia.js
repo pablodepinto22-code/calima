@@ -3,6 +3,7 @@
 // Quien los reúna puede volver a tenderlo, si antes puede con Polvo en La Caldera. Las bandas se ganan en cualquier orden, así que cada escena se entiende sin las demás.
 import { BANDAS, CALDERA, campeon, dueloListo, dueno, ganadas, PIDE, polvoListo, porGanar, PRUEBAS, retoDe, terminada, vencidos, ZONAS_MAPA, zonasDe } from './conquista.js';
 import { ESCENAS_NUEVAS } from './escenas.js';
+import { NOCHE } from './vinetas.js';
 
 export const GENTE = {
   candelaria: { nombre: 'Candelaria', oficio: 'La del taller', color: '#ff6a2b', casa: true },
@@ -12,13 +13,15 @@ export const GENTE = {
 };
 const C = 'candelaria', G = 'guaci', Y = 'yaiza', D = 'doramas', T = 'tino', N = 'nira', U = 'ubay', A = 'arminda';
 
-// cuando: en qué momento puede salir. si: además, qué tiene que haber pasado. lineas: quién, con qué gesto y qué dice
+// La noche de la Vuelta, tal y como la cuenta cada banda al dar su trozo
+const recuerdo = b => NOCHE.filter(n => n[0] === b);
+// vinetas: página dibujada que se ve antes de hablar. capitulo: la escena abre capítulo. cuando: en qué momento puede salir. si: además, qué tiene que haber pasado. lineas: quién, con qué gesto y qué dice
 export const ESCENAS = {
-  prologo: { titulo: 'El coche de la lona', cuando: 'menu', si: () => true, lineas: [
+  prologo: { titulo: 'El coche de la lona', capitulo: 1, cuando: 'menu', si: () => true, vinetas: [
+    ['salida', 'Hace veinticinco años.'], ['primero', 'La isla entera en una noche. Candelaria iba en cabeza.'], ['calima', 'Entonces se levantó la calima.'],
+    ['roto', 'Nadie vio la llegada. El hilo de la meta acabó en seis trozos, uno por banda.'], ['lona', 'Y el coche, bajo una lona. Hasta hoy.']], lineas: [
     [C, 'risa', 'Cuidado con esa puerta, que se queda en la mano. Soy Candelaria, y esto es lo que queda de mi taller.'],
-    [C, 'normal', 'El Cernícalo lleva veinticinco años bajo la lona. La última vez que corrió, iba primero en la Vuelta de Calima.'],
-    [G, 'normal', 'La Vuelta entera: ciudad, costa, volcán y cumbre en una sola noche. No se ha vuelto a correr desde entonces.'],
-    [C, 'serio', 'Se levantó la calima y el polvo tapó la isla. El hilo de la meta acabó partido en seis trozos, uno por banda, y cada banda cerró su carretera.'],
+    [C, 'serio', 'Desde aquella noche no se ha vuelto a correr. Cada banda se guardó su trozo de hilo y cerró su carretera.'],
     [G, 'risa', 'Con los seis trozos se vuelve a tender el hilo. Y con el hilo tendido, la Vuelta se corre. Es la norma.'],
     [C, 'normal', 'A mí ya me faltan reflejos. A ti te sobran ganas. Coge las llaves: ¿te enseño a llevarlo o sales ya?'],
   ], opciones: [{ txt: 'Enséñame', va: 'escuela' }, { txt: 'Salgo ya' }] },
@@ -70,45 +73,45 @@ export const ESCENAS = {
     [A, 'pena', 'Si me ganas, hablo. Venga, arranca antes de que me arrepienta.'] ] },
 
   // --- Cada trozo trae un recuerdo de aquella noche
-  'hilo:risco': { titulo: 'La foto', cuando: 'despues', lineas: [
+  'hilo:risco': { titulo: 'La foto', cuando: 'despues', vinetas: recuerdo('risco'), lineas: [
     [Y, 'normal', 'Toma. Venía con esta foto: el Cernícalo parado a doscientos metros de la meta, con la puerta abierta.'],
     [Y, 'serio', 'Aquí siempre se dijo que Candelaria se asustó. Pero quien se asusta no deja el motor en marcha.'],
     [Y, 'risa', 'Me voy contigo. Quiero saber cómo acaba esto.'] ] },
-  'hilo:bajamar': { titulo: 'La radio del puerto', cuando: 'despues', lineas: [
+  'hilo:bajamar': { titulo: 'La radio del puerto', cuando: 'despues', vinetas: recuerdo('bajamar'), lineas: [
     [D, 'normal', 'Aquella noche yo llevaba la radio del puerto. Lo último que dijo el Cernícalo fue: «Paro. Hay luces abajo».'],
     [D, 'pena', 'Nadie me preguntó, así que no lo conté. Ya ves qué orgullo más tonto.'],
     [D, 'risa', 'Cuenta conmigo. Se me da bien cerrar puertas.'] ] },
-  'hilo:picon': { titulo: 'El cable', cuando: 'despues', lineas: [
+  'hilo:picon': { titulo: 'El cable', cuando: 'despues', vinetas: recuerdo('picon'), lineas: [
     [T, 'normal', 'Al día siguiente subí con la grúa. En el barranco del viaducto había un coche blanco con un cable atado.'],
     [T, 'serio', 'El cable era del Cernícalo. Alguien tiró de aquel coche hasta quemar el embrague.'],
     [T, 'risa', 'No dije nada porque me lo pidieron con un bocadillo. ¡Era un buen bocadillo! Voy contigo.'] ] },
-  'hilo:brezo': { titulo: 'Lo que se vio desde arriba', cuando: 'despues', lineas: [
+  'hilo:brezo': { titulo: 'Lo que se vio desde arriba', cuando: 'despues', vinetas: recuerdo('brezo'), lineas: [
     [U, 'normal', 'Mi madre lo contaba así: unos faros se salieron en el viaducto y se apagaron en el barranco.'],
     [U, 'serio', 'El coche que iba primero frenó. A doscientos metros de ganar, frenó.'],
     [U, 'pena', 'La isla entera lo llamó cobardía. Te llevaré por los atajos: es lo menos que puedo hacer.'] ] },
-  'hilo:alisios': { titulo: 'La copa del armario', cuando: 'despues', lineas: [
+  'hilo:alisios': { titulo: 'La copa del armario', cuando: 'despues', vinetas: recuerdo('alisios'), lineas: [
     [N, 'normal', 'Mi padre cruzó la meta primero y no celebró nada. Metió la copa en un armario.'],
     [N, 'pena', 'Decía que esa Vuelta la había ganado otra persona. Por eso partió el hilo: para que nadie presumiera de él.'],
     [N, 'risa', 'Yo sí presumía. Se acabó. Corro contigo.'] ] },
-  'hilo:cero': { titulo: 'Las luces de abajo', cuando: 'despues', lineas: [
+  'hilo:cero': { titulo: 'Las luces de abajo', cuando: 'despues', vinetas: recuerdo('cero'), lineas: [
     [A, 'pena', 'Las luces de abajo eran las mías. Mandaron parar por el polvo, y yo no paré.'],
     [A, 'pena', 'Candelaria bajó con un cable y me sacó. Perdió la Vuelta por mí, y dejé que la isla la llamara cobarde.'],
     [A, 'normal', 'El hilo es tuyo. La verdad la contaré yo, delante de quien haga falta.'] ] },
 
   // --- En el taller, según avanzas
-  hilos1: { titulo: 'El primer trozo', cuando: 'menu', si: e => e.rendidas.length >= 1, lineas: [
+  hilos1: { titulo: 'El primer trozo', capitulo: 2, cuando: 'menu', si: e => e.rendidas.length >= 1, lineas: [
     [C, 'risa', '¡Un trozo! Huele igual que entonces: a gasolina y a salitre.'],
     [G, 'normal', '¿Qué pasó de verdad aquella noche?'],
     [C, 'serio', 'Que se levantó polvo. Anda, que quedan cinco.'] ] },
-  hilos3: { titulo: 'Medio hilo', cuando: 'menu', si: e => e.rendidas.length >= 3, lineas: [
+  hilos3: { titulo: 'Medio hilo', capitulo: 4, cuando: 'menu', si: e => e.rendidas.length >= 3, lineas: [
     [G, 'risa', 'Tres trozos. En los pueblos ya barren las cunetas, por si acaso.'],
     [C, 'pena', 'No corras por mí. Corre porque la carretera es de quien la usa.'],
     [G, 'serio', 'Sigue sin contarme lo de aquella noche. ¿Te has fijado?'] ] },
-  hilos5: { titulo: 'Falta uno', cuando: 'menu', si: e => e.rendidas.length >= 5, lineas: [
+  hilos5: { titulo: 'Falta uno', capitulo: 6, cuando: 'menu', si: e => e.rendidas.length >= 5, lineas: [
     [C, 'normal', 'Cinco. Mira, el nudo me sale solo. Las manos se acuerdan.'],
     [G, 'risa', 'Falta uno. Uno solo.'],
     [C, 'serio', 'A quien quede, gánale sin humillar. Aquella noche ya hubo bastante.'] ] },
-  isla: { titulo: 'Seis trozos, un hilo', cuando: 'menu', si: e => terminada(e), lineas: [
+  isla: { titulo: 'Seis trozos, un hilo', capitulo: 7, cuando: 'menu', si: e => terminada(e), vinetas: NOCHE, lineas: [
     [A, 'serio', 'Vengo a decirlo delante de todos: Candelaria no huyó. Paró para sacarme del barranco.'],
     [C, 'pena', 'No lo conté porque no me tocaba a mí contarlo.'],
     [C, 'risa', 'Y ahora no me lloréis encima del hilo, que destiñe.'],
@@ -158,13 +161,15 @@ const vaPor = e => ({ terminada: terminada(e), polvo: polvoListo(e) && !campeon(
 /** Escenas que tocan ahora, en orden. momento: 'menu', 'antes' (P, la prueba) o 'despues' (P y su resultado) */
 export function pendientes(h, e, momento, P = null, q = {}) {
   const L = [], pon = k => { if (ESCENAS[k] && !h.vistas.includes(k)) L.push(k); };
-  if (momento === 'menu') { const va = vaPor(e); for (const [k, S] of Object.entries(ESCENAS)) if (S.cuando === 'menu' && S.si(e, va)) pon(k); const hitos = L.filter(k => /^hilos/.test(k)); return L.filter(k => !hitos.includes(k) || (k === hitos[hitos.length - 1] && !L.includes('isla'))); }
+  if (momento === 'menu') { const va = vaPor(e); for (const [k, S] of Object.entries(ESCENAS)) if (S.cuando === 'menu' && S.si(e, va)) pon(k); const hitos = L.filter(k => /^hilos/.test(k)); const M = L.filter(k => !/^par:/.test(k) && (!hitos.includes(k) || (k === hitos[hitos.length - 1] && !L.includes('isla')))), charla = L.find(k => /^par:/.test(k)); return M.length || !charla ? M : [charla]; } // las charlas del taller, de una en una y si no hay nada más que contar
   if (momento === 'antes') { if (P.id === 'vuelta') { pon('vuelta:antes'); return L; } const jefazo = /^(cara|duelo):/.test(P.id); if (P.final) { pon('final:' + P.banda); pon('modo:' + P.modo); } else if (jefazo) { pon((P.modo === 'duelo' ? 'tirar:' : 'reto:') + P.banda); if (P.modo === 'duelo') pon('modo:duelo'); } else { pon('banda:' + P.banda); pon('modo:' + P.modo); } return L; }
   if (P.id === 'vuelta') { if (q.gana) pon('vuelta:gana'); else { pon('vuelta:pierde'); if (!L.length) pon('vuelta:pierde2'); } return L; }
   if (P.final) { if (q.gana) pon('fin:' + P.banda); return L; }
   if (/^(cara|duelo):/.test(P.id)) { if (!q.gana) pon('pierde:' + P.banda); else if (P.modo === 'duelo') pon('hilo:' + P.banda); return L; }
   pon(q.gana ? 'victoria' : 'derrota'); if (q.gana && e.mias.includes(P.zona)) pon('zona:' + P.zona); return L;
 }
+/** Capítulo en el que va la historia: { n, de, titulo } */
+export function capitulo(e) { const n = campeon(e) ? 9 : polvoListo(e) ? 8 : e.rendidas.length + 1; return { n, de: 9, titulo: Object.values(ESCENAS).find(S => S.capitulo === n).titulo }; }
 export const vista = (h, k) => { if (!h.vistas.includes(k)) h.vistas.push(k); };
 
 const ORDEN = Object.keys(BANDAS).sort((a, b) => BANDAS[a].nivel - BANDAS[b].nivel);

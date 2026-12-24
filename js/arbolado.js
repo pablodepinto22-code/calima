@@ -1,7 +1,14 @@
-// Árboles y matas del aspecto dibujado. Cada especie es un puñado de bolas: con ellas se hace la malla de cerca y se pinta la lámina de lejos, así que casan.
+// Árboles y matas. Cada especie es un puñado de bolas: con ellas se hace la malla de cerca y se pinta la lámina de lejos, así que casan.
 import { BufferAttribute, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, LinearFilter, LinearMipmapLinearFilter, SphereGeometry, SRGBColorSpace } from './three.min.js';
 import { azar } from './ruido.js';
 
+// Cinco especies por paisaje: dos altas (0, 1), dos medianas (2, 3) y un arbusto (4). alto y medio ancho, en metros
+const e = (id, alto, medio) => ({ id, alto, medio });
+export const ESPECIES = {
+  pinar: [e('pinoA', 17.17, 3.83), e('pinoB', 14.14, 3.55), e('encina', 8.59, 3.64), e('laurel', 9.6, 6.02), e('lentisco', 2.53, 1.07)],
+  niebla: [e('abetoA', 18.18, 3.45), e('abetoB', 14.14, 3.21), e('laurel', 9.6, 6.02), e('sabina', 6.06, 3.80), e('zarza', 2.93, 1.84)],
+  malpais: [e('drago', 4.65, 1.60), e('dragoAlto', 7.58, 1.81), e('sabina', 6.06, 3.80), e('zarza', 2.93, 1.84), e('tabaiba', 2.32, .76)],
+};
 // bola: [x, y, z, ancho, alto]. Medidas de 0 a 1: x y z sobre el medio ancho del árbol, y e alto sobre su altura. tronco: [x, y, radio] de abajo arriba
 const PISO = (y, a, h, gira = 0) => [[Math.cos(gira) * a * .16, y, Math.sin(gira) * a * .16, a, h]], COPAS = {
   pino: { hoja: [74, 140, 70], tronco: [[0, 0, .085], [.03, .45, .06], [0, .9, .02]], bolas: [...PISO(.44, .92, .075, 1), ...PISO(.57, .84, .078, 3), ...PISO(.69, .68, .075, 5), ...PISO(.80, .50, .07, 1.6), ...PISO(.91, .30, .075, 4)] },
@@ -30,7 +37,7 @@ export function mallaArbol(e, sp) {
 }
 
 const textura = c => { const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = ClampToEdgeWrapping; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 2; return t; };
-/** Lámina de lejos: cada fila una especie y cada columna un lado, en el mismo orden que las fotografías */
+/** Lámina de lejos: cada fila una especie y cada columna un lado */
 export function laminasArboles(E) {
   const L = 256, c = document.createElement('canvas'); c.width = L * 8; c.height = L * E.length; const g = c.getContext('2d'); g.lineJoin = 'round';
   E.forEach((e, sp) => { const C = deEspecie(e.id); for (let k = 0; k < 8; k++) {

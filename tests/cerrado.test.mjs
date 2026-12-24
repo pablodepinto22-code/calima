@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { ACERA } from '../js/callejero.js';
 import { avanzarCoche, crearCoche, recolocar } from '../js/fisica.js';
@@ -34,10 +33,4 @@ test('frenar en curva no cruza el coche; con el volante a fondo y el freno mante
 });
 test('un temblor del pulgar apenas se nota a toda velocidad', () => {
   const t = crearTrazado('isla'), ancho = { ...t, ancho: new Float64Array(t.n).fill(600) }, c = crearCoche('guirre', ancho, 100, 0); c.vx = Math.sin(c.rumbo) * 62; c.vz = Math.cos(c.rumbo) * 62; let m = 0; for (let T = 0; T < 2; T += PASO) { avanzarCoche(c, { gas: 1, giro: .2 * Math.sin(T * 25), directo: true }, PASO, ancho); m = Math.max(m, Math.abs(c.giroVel)); } assert.ok(m < .06, `${m}`);
-});
-test('cada textura tiene su versión comprimida, con todos los niveles', () => {
-  const raiz = new URL('../recursos/', import.meta.url); let n = 0;
-  for (const d of ['tex', 'plantas', 'detalle']) for (const f of readdirSync(new URL(d, raiz))) { if (!/\.(jpg|webp)$/.test(f)) continue; const r = new URL(`astc/${d}/${f.replace(/\.\w+$/, '.astc')}`, raiz); assert.ok(existsSync(r), f); const b = readFileSync(r), k = b.readUInt32LE(0), I = JSON.parse(b.subarray(4, 4 + k)), u = I.niveles.at(-1); n++;
-    assert.deepEqual(u.slice(0, 2), [1, 1], f); assert.equal(4 + k + u[2] + u[3], b.length, f); for (const [w, h, , l] of I.niveles) assert.equal(l, Math.ceil(w / I.b) * Math.ceil(h / I.b) * 16, f); }
-  assert.ok(n > 50);
 });

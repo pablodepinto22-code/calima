@@ -22,14 +22,14 @@ for (const ruta of ['CREDITOS.md', 'js/three-LICENSE.txt', 'recursos/letra/LICEN
   appendFileSync(destino, '<script type="text/plain" id="' + ruta + '">\n' + texto(ruta) + '</script>\n');
 }
 for (const ruta of ['sonidos.json', 'sonidos.bin', 'musica.json', 'musica.bin', 'mapa.webp']) appendFileSync(destino, '<script type="application/octet-stream" id="' + ruta + '">' + datos(ruta) + '</script>\n');
-for (const dir of ['coches', 'detalle', 'plantas', 'tex']) {
+for (const dir of ['coches', 'plantas']) {
   for (const archivo of readdirSync('recursos/' + dir)) {
     const ruta = dir + '/' + archivo;
     appendFileSync(destino, '<script type="application/octet-stream" id="' + ruta + '">' + datos(ruta) + '</script>\n');
   }
 }
 
-// Se decodifican únicamente las imágenes y mallas que vaya pidiendo la escena.
+// Se decodifican únicamente las mallas que vaya pidiendo la escena.
 // El blob comprimido sustituye al texto base64 y se reutiliza al volver al circuito.
 function iniciar(modulos) {
   const archivos = new Map(), tipos = { jpg: 'image/jpeg', webp: 'image/webp', bin: 'application/octet-stream', json: 'application/json' };
