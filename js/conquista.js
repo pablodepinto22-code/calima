@@ -1,7 +1,8 @@
-// La conquista de la isla: bandas, zonas, influencia, pulsos y duelos. Solo reglas, sin pantalla.
-// Cada prueba mueve la influencia de su zona. Con 100 la zona es tuya; con las tres de una banda, su jefe te reta al hilo.
+// La conquista de la isla: bandas, territorios, pruebas, pulsos y duelos. Solo reglas, sin pantalla.
+// Cada territorio tiene cuatro pruebas. Con tres ganadas es tuyo; con los tres territorios de una banda, su jefe te reta al hilo.
 
-import { BARRIOS, RUTAS } from './rutas.js';
+import { BARRIOS, ruta } from './rutas.js';
+import { MARCAS } from './marcas.js';
 import { INICIAL, iguales, PRECIOS, revisarBolsa, nuevaBolsa, ganar } from './economia.js';
 
 // nivel: cómo conducen. taller: mejoras que llevan sus coches. bote: lo que se paga al ganarles
@@ -13,27 +14,33 @@ export const BANDAS = {
   brezo: { nombre: 'Brezo', jefe: 'Ubay', lema: 'La niebla no se aparta: se atraviesa', color: '#8fdc5a', coche: 'perenquen', pintura: 'laurel', barrio: BARRIOS.cumbre, duelo: 'acantilado', nivel: .885, taller: 1, bote: 2400, gente: [['Dácil', 'mencey', .6], ['Airam', 'cernicalo', .7], ['Iballa', 'jameo', .5], ['Guacimara', 'tabaiba', .4]] },
   cero: { nombre: 'Kilómetro Cero', jefe: 'Arminda', lema: 'Aquí se empieza a contar', color: '#b592ff', coche: 'guirre', pintura: 'basalto', barrio: BARRIOS.autopista, duelo: 'anillo', nivel: .94, taller: 2, bote: 4200, gente: [['Ancor', 'alisio', .8], ['Naira', 'malpais', .6], ['Bentejuí', 'mencey', .6], ['Teguise', 'jameo', .5]] },
 };
-// marcas: tiempos o puntos de oro, plata y bronce
+// Los territorios y sus cuatro pruebas: [modo, ruta, hora y, según el modo, vueltas o la fracción de la ruta en la que se sale]
+const CON_VUELTAS = { circuito: true };
+const zona = (nombre, banda, ...L) => ({ nombre, banda, pruebas: L.map(([modo, circuito, hora, n]) => ({ modo, circuito, hora, vueltas: CON_VUELTAS[modo] ? n : undefined, desde: CON_VUELTAS[modo] ? null : n ?? null })) });
 export const ZONAS_MAPA = {
-  cristal: { nombre: 'Paseo de Cristal', banda: 'alisios', circuito: 'cristal', modo: 'circuito', vueltas: 2 },
-  obsidiana: { nombre: 'Plaza Obsidiana', banda: 'alisios', circuito: 'obsidiana', modo: 'eliminacion' },
-  linea: { nombre: 'Línea Alta', banda: 'alisios', circuito: 'linea', modo: 'crono' },
-  muelle: { nombre: 'Muelle Viejo', banda: 'bajamar', circuito: 'muelle', modo: 'circuito', vueltas: 2 },
-  naves: { nombre: 'Las Naves', banda: 'bajamar', circuito: 'naves', modo: 'eliminacion' },
-  bocana: { nombre: 'La Bocana', banda: 'bajamar', circuito: 'bocana', modo: 'crono' },
-  flores: { nombre: 'Cuesta de las Flores', banda: 'risco', circuito: 'flores', modo: 'circuito', vueltas: 2 },
-  mirador: { nombre: 'Mirador Alto', banda: 'risco', circuito: 'mirador', modo: 'derrape' },
-  escaleras: { nombre: 'Las Escaleras', banda: 'risco', circuito: 'escaleras', modo: 'eliminacion' },
-  colada: { nombre: 'Colada Negra', banda: 'picon', circuito: 'colada', modo: 'circuito', vueltas: 2 },
-  cono: { nombre: 'Cono Norte', banda: 'picon', circuito: 'cono', modo: 'crono' },
-  jable: { nombre: 'El Jable', banda: 'picon', circuito: 'jable', modo: 'eliminacion' },
-  cumbre: { nombre: 'Subida a La Cumbre', banda: 'brezo', circuito: 'cumbre', modo: 'circuito', vueltas: 1 },
-  pinar: { nombre: 'El Pinar', banda: 'brezo', circuito: 'pinar', modo: 'eliminacion' },
-  costa: { nombre: 'Costa del Viento', banda: 'brezo', circuito: 'costa', modo: 'crono' },
-  nudo: { nombre: 'Nudo Norte', banda: 'cero', circuito: 'nudo', modo: 'circuito', vueltas: 2 },
-  volcan: { nombre: 'Las Coladas', banda: 'cero', circuito: 'volcan', modo: 'eliminacion' },
-  aero: { nombre: 'El Aeródromo', banda: 'cero', circuito: 'aero', modo: 'crono' },
+  cristal: zona('Paseo de Cristal', 'alisios', ['circuito', 'cristal', 'noche', 2], ['radares', 'rascacielos', 'ocaso'], ['puertas', 'cristal_r', 'lluvia'], ['travesia', 'entera_r', 'noche', .35]),
+  obsidiana: zona('Plaza Obsidiana', 'alisios', ['eliminacion', 'obsidiana', 'noche'], ['circuito', 'obsidiana_r', 'ocaso', 2], ['crono', 'rascacielos_r', 'noche'], ['travesia', 'central', 'tarde', .12]),
+  linea: zona('Línea Alta', 'alisios', ['crono', 'linea', 'lluvia'], ['circuito', 'rascacielos', 'noche', 1], ['radares', 'central_r', 'ocaso'], ['eliminacion', 'linea_r', 'noche']),
+  muelle: zona('Muelle Viejo', 'bajamar', ['circuito', 'muelle', 'noche', 2], ['travesia', 'litoral', 'ocaso', .2], ['puertas', 'faro', 'noche'], ['eliminacion', 'muelle_r', 'lluvia']),
+  naves: zona('Las Naves', 'bajamar', ['eliminacion', 'naves', 'noche'], ['radares', 'litoral_r', 'tarde'], ['circuito', 'faro_r', 'ocaso', 2], ['crono', 'naves_r', 'bruma']),
+  bocana: zona('La Bocana', 'bajamar', ['crono', 'bocana', 'lluvia'], ['circuito', 'bocana_r', 'ocaso', 2], ['radares', 'faro', 'noche'], ['travesia', 'playa_r', 'tarde', .1]),
+  flores: zona('Cuesta de las Flores', 'risco', ['circuito', 'flores', 'noche', 2], ['puertas', 'flores_r', 'tarde'], ['travesia', 'poniente', 'ocaso', .25], ['derrape', 'tejados', 'noche', .2]),
+  mirador: zona('Mirador Alto', 'risco', ['derrape', 'mirador', 'noche'], ['circuito', 'tejados_r', 'tarde', 2], ['radares', 'poniente_r', 'ocaso'], ['crono', 'mirador_r', 'noche']),
+  escaleras: zona('Las Escaleras', 'risco', ['eliminacion', 'escaleras', 'noche'], ['crono', 'tejados', 'lluvia'], ['circuito', 'escaleras_r', 'ocaso', 3], ['puertas', 'poniente', 'bruma']),
+  colada: zona('Colada Negra', 'picon', ['circuito', 'colada', 'noche', 2], ['radares', 'fragua', 'ocaso'], ['travesia', 'levante', 'noche', .2], ['eliminacion', 'colada_r', 'lluvia']),
+  cono: zona('Cono Norte', 'picon', ['crono', 'cono', 'noche'], ['derrape', 'fragua_r', 'bruma'], ['puertas', 'levante_r', 'tarde'], ['circuito', 'cono_r', 'ocaso', 2]),
+  jable: zona('El Jable', 'picon', ['eliminacion', 'jable', 'lluvia'], ['circuito', 'jable_r', 'noche', 2], ['radares', 'levante', 'tarde'], ['travesia', 'playa', 'ocaso', .1]),
+  cumbre: zona('Subida a La Cumbre', 'brezo', ['circuito', 'cumbre', 'tarde', 1], ['derrape', 'cumbre_r', 'ocaso', .3], ['puertas', 'travesera', 'bruma'], ['eliminacion', 'travesera_r', 'noche']),
+  pinar: zona('El Pinar', 'brezo', ['eliminacion', 'pinar', 'bruma'], ['crono', 'pinar_r', 'tarde'], ['travesia', 'interior', 'noche', .45], ['radares', 'cresta', 'ocaso']),
+  costa: zona('Costa del Viento', 'brezo', ['crono', 'costa', 'ocaso'], ['circuito', 'costa_r', 'tarde', 1], ['radares', 'acantilado', 'noche'], ['travesia', 'cresta_r', 'bruma', .4]),
+  nudo: zona('Nudo Norte', 'cero', ['circuito', 'nudo', 'noche', 2], ['radares', 'marea', 'tarde'], ['puertas', 'nudo_r', 'lluvia'], ['travesia', 'anillo', 'ocaso', .3]),
+  volcan: zona('Las Coladas', 'cero', ['eliminacion', 'volcan', 'ocaso'], ['derrape', 'volcan_r', 'noche', .2], ['circuito', 'fuego', 'tarde', 1], ['travesia', 'interior_r', 'bruma', .4]),
+  aero: zona('El Aeródromo', 'cero', ['crono', 'aero', 'tarde'], ['radares', 'aero_r', 'noche'], ['travesia', 'fuego_r', 'ocaso', .35], ['circuito', 'marea_r', 'noche', 1]),
 };
+export const PIDE = 3; // pruebas que hay que ganar para quedarse un territorio
+for (const [z, Z] of Object.entries(ZONAS_MAPA)) Z.pruebas.forEach((q, k) => { q.id = `${z}.${k + 1}`; q.zona = z; q.nombre = ruta(q.circuito).nombre; });
+export const PRUEBAS = Object.fromEntries(Object.values(ZONAS_MAPA).flatMap(Z => Z.pruebas.map(q => [q.id, q])));
+export const zonaDe = id => id.split('.')[0];
 export const ALIADOS = {
   guaci: { nombre: 'Guaci', coche: 'cernicalo', otro: 'perenquen', pintura: 'retama', rol: 'baquiano', destreza: .90 },
   yaiza: { nombre: 'Yaiza', coche: 'mencey', otro: 'jameo', pintura: 'tajinaste', rol: 'estela', destreza: .93, de: 'risco' },
@@ -49,17 +56,23 @@ export const ROLES = {
   baquiano: { nombre: 'Baquiano', texto: 'Conoce los atajos: cogerlos te llena el turbo' },
 };
 const TODOS = ['perenquen', 'guirre', 'cernicalo', 'tabaiba', 'mencey', 'jameo', 'malpais', 'alisio'];
-export const PULSO = { cada: .34, plazo: 2 };
+export const PULSO = { cada: .22, plazo: 3 };
 
-export const nueva = (semilla = 7) => ({ v: 1, influencia: {}, mias: [], rendidas: [], pulso: null, pruebas: 0, victorias: 0, aliado: 'guaci', coche: INICIAL, semilla, bolsa: nuevaBolsa() });
+export const nueva = (semilla = 7) => ({ v: 1, hechas: {}, mias: [], rendidas: [], pulso: null, pruebas: 0, victorias: 0, aliado: 'guaci', coche: INICIAL, semilla, bolsa: nuevaBolsa() });
 // Lo guardado puede venir de otra versión o estar a medias: se queda solo lo que se entiende
 export function revisar(g) {
   const e = nueva(); if (!g || g.v !== 1) return e; const num = (v, d = 0) => Number.isFinite(v) ? v : d;
-  for (const z of Object.keys(ZONAS_MAPA)) { const v = num(g.influencia?.[z]); if (v > 0) e.influencia[z] = Math.min(100, v); }
-  e.rendidas = Object.keys(BANDAS).filter(b => g.rendidas?.includes?.(b)); e.mias = Object.keys(ZONAS_MAPA).filter(z => g.mias?.includes?.(z) || e.rendidas.includes(ZONAS_MAPA[z].banda)); for (const z of e.mias) e.influencia[z] = 100;
+  if (g.hechas && typeof g.hechas === 'object') for (const id in PRUEBAS) { const v = num(g.hechas[id]); if (v >= 1 && v <= 3) e.hechas[id] = Math.floor(v); }
+  e.rendidas = Object.keys(BANDAS).filter(b => g.rendidas?.includes?.(b)); e.mias = Object.keys(ZONAS_MAPA).filter(z => g.mias?.includes?.(z) || e.rendidas.includes(ZONAS_MAPA[z].banda)); 
+  // Cada territorio tuyo cuenta con sus tres pruebas. En una partida de cuando había influencia, media zona vale por una prueba ganada
+  for (const Z of Object.values(ZONAS_MAPA)) { const z = Z.pruebas[0].zona, faltan = e.mias.includes(z) ? PIDE - ganadas(e, z) : !g.hechas && num(g.influencia?.[z]) >= 50 ? 1 : 0; Z.pruebas.filter(q => !e.hechas[q.id]).slice(0, Math.max(0, faltan)).forEach(q => { e.hechas[q.id] = 1; }); if (!e.mias.includes(z) && ganadas(e, z) >= PIDE) e.mias.push(z); }
+
   if (g.pulso && e.mias.includes(g.pulso.zona) && !e.rendidas.includes(ZONAS_MAPA[g.pulso.zona].banda)) e.pulso = { zona: g.pulso.zona, queda: Math.max(1, num(g.pulso.queda, 1)) };
   e.pruebas = num(g.pruebas); e.victorias = num(g.victorias); e.semilla = num(g.semilla, 7); if (aliadosDe(e).includes(g.aliado)) e.aliado = g.aliado; e.bolsa = revisarBolsa(g.bolsa, { zonas: e.mias.length, coches: [...e.rendidas.map(b => BANDAS[b].coche), ...(g.coche === 'guirre' || g.coche === 'perenquen' || g.coche === 'tabaiba' && e.mias.length >= 3 ? [g.coche] : [])] }); if (cochesDe(e).includes(g.coche)) e.coche = g.coche; return e;
 }
+export const ganadas = (e, z) => ZONAS_MAPA[z].pruebas.filter(q => e.hechas[q.id]).length;
+/** La primera prueba de un territorio que aún no has ganado */
+export const porGanar = (e, z) => (ZONAS_MAPA[z].pruebas.find(q => !e.hechas[q.id]) || ZONAS_MAPA[z].pruebas[0]).id;
 export const zonasDe = b => Object.keys(ZONAS_MAPA).filter(z => ZONAS_MAPA[z].banda === b);
 export const dueno = (e, z) => e.mias.includes(z) ? 'tu' : ZONAS_MAPA[z].banda;
 export const aliadosDe = e => Object.keys(ALIADOS).filter(a => !ALIADOS[a].de || e.rendidas.includes(ALIADOS[a].de));
@@ -67,45 +80,46 @@ export const cochesDe = e => Object.keys(PRECIOS).filter(k => e.bolsa.coches.inc
 export const dueloListo = (e, b) => !e.rendidas.includes(b) && zonasDe(b).every(z => e.mias.includes(z));
 export const terminada = e => e.rendidas.length === Object.keys(BANDAS).length;
 
-const CRONO = { linea: [68, 73, 80], bocana: [85, 91, 100], cono: [96, 102, 112], costa: [147, 156, 170], aero: [106, 113, 124] }, DERRAPE = [16000, 9000, 4000];
-export const marcas = z => { const Z = ZONAS_MAPA[z]; return Z.modo === 'crono' ? CRONO[Z.circuito] : Z.modo === 'derrape' ? DERRAPE : null; };
+export const marcas = id => MARCAS[id] || null;
 
 // La última carrera: la isla entera contra cuatro de los jefes, con tu compañero al lado
 const FINAL = ['cero', 'alisios', 'picon', 'brezo', 'bajamar', 'risco'];
 function laVuelta(e) {
   const A = ALIADOS[e.aliado], usados = new Set([e.coche]), dar = (...l) => { const k = [...l, ...TODOS].find(q => !usados.has(q)); usados.add(k); return k; };
   const elenco = FINAL.filter(b => BANDAS[b].jefe !== A.nombre).slice(0, 4).map((b, k) => ({ nombre: BANDAS[b].jefe, coche: dar(BANDAS[b].coche), destreza: .965 - k * .012, arrojo: .8, pintura: BANDAS[b].pintura, mejoras: iguales(2) }));
-  return { id: 'vuelta', banda: 'cero', modo: 'circuito', defensa: false, circuito: 'anillo', vueltas: 1, bote: 9000, elenco, aliado: { nombre: A.nombre, coche: dar(A.coche, A.otro), pintura: A.pintura, destreza: A.destreza, arrojo: .6, rol: A.rol, mejoras: iguales(3) }, marcas: null, nombre: 'La Vuelta de Calima' };
+  return { id: 'vuelta', zona: null, hora: 'noche', desde: null, banda: 'cero', modo: 'circuito', defensa: false, circuito: 'anillo', vueltas: 1, bote: 9000, elenco, aliado: { nombre: A.nombre, coche: dar(A.coche, A.otro), pintura: A.pintura, destreza: A.destreza, arrojo: .6, rol: A.rol, mejoras: iguales(3) }, marcas: null, nombre: 'La Vuelta de Calima' };
 }
-// Lo que hay que correr: id de zona, 'duelo:banda' o 'vuelta'
+// Lo que hay que correr: 'zona.número', una zona a secas (la defensa si la hay, o lo primero sin ganar), 'zona.d' para defenderla, 'duelo:banda' o 'vuelta'
 export function prueba(e, id) {
   if (id === 'vuelta') return laVuelta(e);
-  const duelo = id.startsWith('duelo:'), b = duelo ? id.slice(6) : ZONAS_MAPA[id].banda, B = BANDAS[b], Z = ZONAS_MAPA[id], defensa = !duelo && e.pulso?.zona === id, modo = duelo ? 'duelo' : defensa && (Z.modo === 'crono' || Z.modo === 'derrape') ? 'circuito' : Z.modo;
+  const duelo = id.startsWith('duelo:'), z = duelo ? null : zonaDe(id), Z = z && ZONAS_MAPA[z], defensa = !duelo && e.pulso?.zona === z && (id === z || id.endsWith('.d')); if (!duelo) id = defensa ? z + '.d' : PRUEBAS[id] ? id : porGanar(e, z);
+  const b = duelo ? id.slice(6) : Z.banda, B = BANDAS[b], Q = defensa ? { ...Z.pruebas.find(q => q.modo === 'circuito') || Z.pruebas[0], modo: 'circuito', vueltas: 1, desde: null, hora: 'lluvia' } : PRUEBAS[id], modo = duelo ? 'duelo' : Q.modo;
   const nivel = Math.min(1.01, B.nivel + e.mias.length * .004 + (defensa ? .012 : 0)), jefe = { nombre: B.jefe, coche: B.coche, destreza: Math.min(1.02, nivel + (duelo ? .015 : .01)), arrojo: .85, pintura: B.pintura, mejoras: iguales(Math.min(3, B.taller + (duelo ? 1 : 0))) };
-  const gente = B.gente.map(([nombre, coche, arrojo], k) => ({ nombre, coche, destreza: nivel - .006 - k * .013, arrojo, mejoras: iguales(B.taller) })), A = ALIADOS[e.aliado], conAliado = modo === 'circuito' || modo === 'eliminacion';
+  const gente = B.gente.map(([nombre, coche, arrojo], k) => ({ nombre, coche, destreza: nivel - .006 - k * .013, arrojo, mejoras: iguales(B.taller) })), A = ALIADOS[e.aliado], conAliado = ['circuito', 'eliminacion', 'travesia', 'radares'].includes(modo);
   // Nadie repite coche en la parrilla: si el suyo está cogido, sale con otro
   const usados = new Set([e.coche]), dar = (...l) => { const k = [...l, ...TODOS].find(q => !usados.has(q)); usados.add(k); return k; };
   const elenco = (modo === 'duelo' ? [jefe] : conAliado ? [jefe, ...gente].slice(0, 4) : []).map(q => ({ ...q, coche: dar(q.coche) }));
   const aliado = conAliado ? { nombre: A.nombre, coche: dar(A.coche, A.otro), pintura: A.pintura, destreza: A.destreza, arrojo: .6, rol: A.rol, mejoras: iguales(B.taller) } : null;
-  return { id, banda: b, modo, defensa, circuito: duelo ? B.duelo : Z.circuito, vueltas: duelo ? RUTAS[B.duelo].largos : defensa ? 1 : Z.vueltas, bote: B.bote, elenco, aliado, marcas: modo === 'crono' || modo === 'derrape' ? marcas(id) : null, nombre: duelo ? `El hilo de ${B.jefe}` : Z.nombre };
+  return { id, zona: z, banda: b, modo, defensa, circuito: duelo ? B.duelo : Q.circuito, hora: duelo ? null : Q.hora, vueltas: duelo ? ruta(B.duelo).largos : Q.vueltas ?? null, desde: duelo ? null : Q.desde, holgura: 1 + (.96 - B.nivel) * 1.3, bote: Math.round(B.bote * (duelo ? 1 : .75)), elenco, aliado, marcas: duelo || defensa ? null : marcas(id), nombre: duelo ? `El hilo de ${B.jefe}` : defensa ? Z.nombre : Q.nombre };
 }
-// Medalla de una contrarreloj o de una bajada: 1 oro, 2 plata, 3 bronce, 0 nada
+// Medalla de una contrarreloj o de una bajada: 1 oro, 2 plata, 3 bronce, 0 nada. La prueba se gana con oro o plata
 export const medalla = (P, valor) => { if (!P.marcas) return 0; const i = P.marcas.findIndex(m => P.modo === 'crono' ? valor <= m : valor >= m); return i + 1; };
+export const superada = (P, puesto) => P.marcas ? puesto === 1 || puesto === 2 : puesto === 1;
 
-const PREMIO = [-10, 50, 30, 15];
 const suerte = e => { e.semilla = (e.semilla * 16807) % 2147483647; return e.semilla / 2147483647; };
 /** Aplica el resultado de una prueba. puesto: 1 a n contando solo rivales (o la medalla). Devuelve lo ocurrido, para contarlo. */
-export function resolver(e, P, { puesto, gana = puesto === 1 }) {
+export function resolver(e, P, { puesto, gana = superada(P, puesto) }) {
   const pasa = [], B = BANDAS[P.banda]; e.pruebas++; if (gana) e.victorias++;
   if (P.id === 'vuelta') { pasa.push({ tipo: 'vuelta', gana }); return pasa; }
   if (P.modo === 'duelo') { if (e.rendidas.includes(P.banda)) return pasa; if (gana) { e.rendidas.push(P.banda); const suyo = B.coche, tenia = e.bolsa.coches.includes(suyo); if (!tenia) e.bolsa.coches.push(suyo); if (e.pulso && ZONAS_MAPA[e.pulso.zona].banda === P.banda) e.pulso = null; pasa.push({ tipo: 'rendida', banda: P.banda, coche: suyo, dinero: tenia ? ganar(e.bolsa, PRECIOS[suyo] / 2) : 0, aliado: Object.keys(ALIADOS).find(a => ALIADOS[a].de === P.banda) }); if (terminada(e)) pasa.push({ tipo: 'isla' }); } else pasa.push({ tipo: 'dueloPerdido', banda: P.banda }); }
-  else if (P.defensa) { e.pulso = null; if (puesto && puesto <= 2) pasa.push({ tipo: 'defendida', zona: P.id }); else pasa.push(perder(e, P.id)); }
+  else if (P.defensa) { e.pulso = null; if (puesto && puesto <= 2) pasa.push({ tipo: 'defendida', zona: P.zona }); else pasa.push(perder(e, P.zona)); }
   else {
-    const antes = e.influencia[P.id] || 0, d = PREMIO[puesto] ?? PREMIO[0];
-    if (!e.mias.includes(P.id)) { const q = Math.max(0, Math.min(100, antes + d)); e.influencia[P.id] = q; pasa.push({ tipo: 'influencia', zona: P.id, antes, ahora: q }); if (q >= 100) { e.mias.push(P.id); pasa.push({ tipo: 'tomada', zona: P.id }); if (dueloListo(e, P.banda)) pasa.push({ tipo: 'reto', banda: P.banda }); } }
+    const antes = ganadas(e, P.zona); if (gana) e.hechas[P.id] = Math.min(e.hechas[P.id] || 3, puesto); const ahora = ganadas(e, P.zona);
+    if (!e.mias.includes(P.zona)) { pasa.push({ tipo: 'avance', zona: P.zona, antes, ahora }); if (ahora >= PIDE) { e.mias.push(P.zona); pasa.push({ tipo: 'tomada', zona: P.zona }); if (dueloListo(e, P.banda)) pasa.push({ tipo: 'reto', banda: P.banda }); } }
   }
   if (e.pulso && !P.defensa && --e.pulso.queda <= 0) { const z = e.pulso.zona; e.pulso = null; pasa.push(perder(e, z)); }
-  if (!e.pulso && !P.defensa && P.modo !== 'duelo') { const dis = e.mias.filter(z => z !== P.id && !e.rendidas.includes(ZONAS_MAPA[z].banda)); if (dis.length && suerte(e) < PULSO.cada) { const z = dis[Math.floor(suerte(e) * dis.length)]; e.pulso = { zona: z, queda: PULSO.plazo }; pasa.push({ tipo: 'pulso', zona: z, banda: ZONAS_MAPA[z].banda }); } }
+  if (!e.pulso && !P.defensa && P.modo !== 'duelo') { const dis = e.mias.filter(z => z !== P.zona && !e.rendidas.includes(ZONAS_MAPA[z].banda)); if (dis.length && suerte(e) < PULSO.cada) { const z = dis[Math.floor(suerte(e) * dis.length)]; e.pulso = { zona: z, queda: PULSO.plazo }; pasa.push({ tipo: 'pulso', zona: z, banda: ZONAS_MAPA[z].banda }); } }
   return pasa;
 }
-function perder(e, z) { e.mias = e.mias.filter(q => q !== z); e.influencia[z] = 50; return { tipo: 'perdida', zona: z, banda: ZONAS_MAPA[z].banda }; }
+// Perder un territorio borra pruebas ganadas hasta quedarse a una de recuperarlo
+function perder(e, z) { e.mias = e.mias.filter(q => q !== z); for (const q of ZONAS_MAPA[z].pruebas) if (ganadas(e, z) >= PIDE) delete e.hechas[q.id]; return { tipo: 'perdida', zona: z, banda: ZONAS_MAPA[z].banda }; }

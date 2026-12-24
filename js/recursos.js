@@ -74,13 +74,14 @@ export async function cargarComunes(avance = () => {}, { reducidas = false } = {
   await L.fin(); return { T, B };
 }
 // Suelos, árboles y cielo de un circuito. `liberar` los saca de la memoria gráfica
+export const cargarCielo = c => DIBUJO ? Promise.resolve(pintarCielo(c)) : imagen(`tex/${c}.jpg`, false).then(i => textura(i, { repetir: 'x' }));
 export async function cargarPaisaje(paisaje, cielo, avance = () => {}, { reducidas = false } = {}) {
   const T = {}, B = {}, L = tanda(avance);
   for (const k of SUELO) par(T, k, PREFIJO[paisaje] + k, reducidas).forEach(L.mas);
-  L.mas(DIBUJO ? Promise.resolve().then(() => { T.cielo = pintarCielo(cielo); }) : imagen(`tex/${cielo}.jpg`, false).then(i => { T.cielo = textura(i, { repetir: 'x' }); }));
+  L.mas(cargarCielo(cielo).then(c => { T.cielo = c; }));
   for (const k of ['laminas', 'ramas']) L.mas(DIBUJO ? silueta(`plantas/${paisaje}_${k}.webp`, { lado: reducidas ? 768 : 1024 }).then(t => { T[k] = t; }) : imagen(`plantas/${paisaje}_${k}.webp`, reducidas).then(i => { T[k] = textura(i, { repetir: false }); }));
   L.mas(bajar(`plantas/${paisaje}.bin`).then(x => x.arrayBuffer()).then(b => { B.arboles = leerBinario(b); }));
-  await L.fin(); return { T, B, liberar() { for (const t of Object.values(T)) for (const x of t.isTexture ? [t] : Object.values(t)) { if (x.isDataTexture) continue; x.dispose(); x.image?.close?.(); } } };
+  await L.fin(); return { T, B, cielo, liberar() { for (const t of Object.values(T)) for (const x of t.isTexture ? [t] : Object.values(t)) { if (x.isDataTexture) continue; x.dispose(); x.image?.close?.(); } } };
 }
 const coches = new Map();
 export function cargarCoche(id) {

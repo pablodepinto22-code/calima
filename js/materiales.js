@@ -13,6 +13,7 @@ export const uniformes = {
   uFaroPos: v3(), uFaroDir: v3(0, 0, 1), uBosque: { value: 0 }, uYo: v3(),
   uAz: { value: new Vector2(1, 0) }, uGiro: { value: 0 }, uLejos: v3(), uCerca2: v3(), uSuelo: v3(), uCenit: v3(), uFoto: v3(1, 1, 1), uSat: { value: 1 }, uSolCol: v3(), uDisco: { value: 1 }, uMojado: { value: 0 }, uFarolas: { value: 0 }, uFaros: { value: 0 }, uNoche: { value: 0 }, uUrbe: { value: 0 },
   uPrevC: { value: null }, uPrevV: { value: new Vector2(1, 1) }, uPrevVP: { value: new Matrix4() }, uPrevI: { value: new Vector4(.25, 9000, 0, 0) }, // imagen anterior para los reflejos (distancia en alfa; uPrevV: parte ocupada): cerca, lejos, pasos (0: sin reflejos)
+  uDia: { value: 0 }, uLamparas: { value: 1 }, // mundo abierto: 1 de día (el sol llega a todas partes) y cuánto alumbran las farolas
   uFundidas: { value: Array.from({ length: 6 }, () => new Vector4()) }, // farolas tumbadas: su charco de luz se apaga
   uCoches: { value: Array.from({ length: 6 }, () => new Vector4()) }, // coches cercanos: x, y, z y rumbo; en el aspecto dibujado cada uno lleva su mancha de sombra
   uLamp: { value: [new Vector4(0, 1e4, 0, 0), new Vector4(0, 1e4, 0, 0), new Vector4(0, 1e4, 0, 0)] }, // farolas más cercanas al jugador: posición e intensidad
@@ -121,7 +122,7 @@ export function material(opciones, { tipo = 'std', sol = true, luz = false, emi 
     tras('vertexShader', 'begin_vertex', `${sol ? 'vSol = aSol;' : ''} ${luz ? 'vLuz = aLuz * ' + (DIBUJO ? '11.' : '8.') + '; { vec3 pm = (modelMatrix * vec4(position, 1.)).xyz; for (int i = 0; i < 6; i++) if (uFundidas[i].w > 0.) vLuz *= 1. - .82 * smoothstep(19., 5., distance(pm.xz, uFundidas[i].xz)); }' : ''} ${emi ? 'vEmi = aEmi;' : ''}\n${p.vFin || ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <fog_pars_fragment>', '').replace('#include <common>', `#include <common>
       #include <fog_pars_fragment>
-      uniform float uDetalle, uLluvia, uFreno, uTiempo, uTunel, uBosque, uMojado, uFarolas, uFaros, uNoche, uUrbe; uniform sampler2D uArido, uPoro, uFisuras, uLaca; uniform vec4 uSombra; uniform vec3 uFaroPos, uFaroDir, uSol, uYo; float gSol = 1., gAO = 1.; ${DIBUJO ? 'uniform vec3 uSolCol; uniform float uDisco; uniform vec4 uCoches[6];' + GLSL_BRILLO : ''}
+      uniform float uDia, uLamparas, uDetalle, uLluvia, uFreno, uTiempo, uTunel, uBosque, uMojado, uFarolas, uFaros, uNoche, uUrbe; uniform sampler2D uArido, uPoro, uFisuras, uLaca; uniform vec4 uSombra; uniform vec3 uFaroPos, uFaroDir, uSol, uYo; float gSol = 1., gAO = 1.; ${DIBUJO ? 'uniform vec3 uSolCol; uniform float uDisco; uniform vec4 uCoches[6];' + GLSL_BRILLO : ''}
       ${sol ? 'varying vec4 vSol;' : ''} ${luz ? 'varying vec3 vLuz;' : ''} ${emi ? 'varying vec3 vEmi;' : ''}
       ${p.fPars || ''}`);
     if (p.reflejo) s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', ShaderChunk.envmap_physical_pars_fragment.replace('return envMapColor.rgb * envMapIntensity;', `vec3 R = reflectVec; vec3 C = envMapColor.rgb; ${p.reflejo} return C * envMapIntensity;`));
@@ -130,8 +131,8 @@ export function material(opciones, { tipo = 'std', sol = true, luz = false, emi 
     tras('fragmentShader', 'metalnessmap_fragment', p.metal);
     tras('fragmentShader', 'normal_fragment_maps', p.normal);
     tras('fragmentShader', 'clearcoat_normal_fragment_maps', p.barniz);
-    tras('fragmentShader', 'emissivemap_fragment', `${luz ? 'totalEmissiveRadiance += vLuz * diffuseColor.rgb;' : ''} ${emi ? 'totalEmissiveRadiance += vEmi;' : ''}\n${p.emision || ''}
-      ${sol ? 'gSol *= mix(1., vSol.x, smoothstep(uSombra.w * .62, uSombra.w, distance(cameraPosition + vCalima, uSombra.xyz))) * vSol.z; gAO *= vSol.y;' : ''}`);
+    tras('fragmentShader', 'emissivemap_fragment', `${luz ? 'totalEmissiveRadiance += vLuz * diffuseColor.rgb * uLamparas;' : ''} ${emi ? 'totalEmissiveRadiance += vEmi;' : ''}\n${p.emision || ''}
+      ${sol ? 'gSol *= mix(1., max(vSol.x, uDia), smoothstep(uSombra.w * .62, uSombra.w, distance(cameraPosition + vCalima, uSombra.xyz))) * vSol.z; gAO *= vSol.y;' : ''}`);
     if (DIBUJO && luz) tras('fragmentShader', 'emissivemap_fragment', `if (length(vCalima) < 70.) { vec3 ps = cameraPosition + vCalima; float so = 0.; for (int i = 0; i < 6; i++) { vec3 e = ps - uCoches[i].xyz; if (abs(e.y) < .7) { float s = sin(uCoches[i].w), c = cos(uCoches[i].w); vec2 l = abs(vec2(e.x * c - e.z * s, e.x * s + e.z * c)) - vec2(.62, 1.85); so = max(so, smoothstep(.42, .18, length(max(l, 0.)))); } } diffuseColor.rgb *= 1. - .72 * so; }`);
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', luces(trasluz));
     s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', `

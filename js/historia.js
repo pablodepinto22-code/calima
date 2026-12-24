@@ -1,7 +1,7 @@
 // La historia de Rebufo: quién habla, qué dice y cuándo toca. Solo datos y reglas, sin pantalla.
 // Hace veinticinco años la Vuelta de Calima se cortó en una noche de polvo. El hilo de meta se partió en seis trozos, uno por banda.
 // Quien los reúna puede volver a tenderlo. Las bandas se ganan en cualquier orden, así que cada escena se entiende sin las demás.
-import { BANDAS, dueloListo, dueno, terminada, ZONAS_MAPA, zonasDe } from './conquista.js';
+import { BANDAS, dueloListo, dueno, ganadas, PIDE, porGanar, PRUEBAS, terminada, ZONAS_MAPA, zonasDe } from './conquista.js';
 
 export const GENTE = {
   candelaria: { nombre: 'Candelaria', oficio: 'La del taller', color: '#ff6a2b', casa: true },
@@ -131,14 +131,14 @@ export const ESCENAS = {
 
   // --- Consejos la primera vez que pasa algo
   victoria: { titulo: 'La primera', cuando: 'despues', si: (e, q) => q.gana, lineas: [
-    [G, 'risa', '¡Primera victoria! Con dos como esta, la zona es tuya.'],
+    [G, 'risa', '¡Primera victoria! Cada territorio tiene cuatro pruebas. Con tres ganadas, es tuyo.'],
     [C, 'normal', 'Con lo que has ganado, pásate por el garaje: quítale el óxido o cómprale frenos. Tú verás.'] ] },
   derrota: { titulo: 'Otra vez', cuando: 'despues', si: (e, q) => !q.gana, lineas: [
     [G, 'normal', 'Hoy no. Acabar también paga, y el circuito ya te lo sabes un poco más.'],
     [G, 'risa', 'Si los rivales aprietan demasiado, puedes cambiarlo en Ajustes. No se lo cuento a nadie.'] ] },
   pulso: { titulo: 'Nos la quieren quitar', cuando: 'menu', si: e => !!e.pulso, lineas: [
-    [G, 'serio', 'Una banda quiere recuperar lo suyo. En el mapa, la zona parpadea en rojo.'],
-    [G, 'normal', 'Córrela antes de hacer otras dos pruebas. Si quedas entre los dos primeros, sigue siendo tuya.'] ] },
+    [G, 'serio', 'Una banda quiere recuperar lo suyo. En el mapa, el territorio parpadea en rojo.'],
+    [G, 'normal', 'Defiéndelo antes de hacer otras tres pruebas. Si quedas entre los dos primeros, sigue siendo tuyo.'] ] },
   restaurado: { titulo: 'Como aquella noche', cuando: 'menu', si: e => e.bolsa.restaurado && !e.bolsa.antigua, lineas: [
     [C, 'pena', 'Ahí está. Así brillaba en la salida.'],
     [C, 'risa', 'Ahora píntalo como quieras. Yo ya lo tuve mi color.'] ] },
@@ -148,6 +148,9 @@ export const ESCENAS = {
   'modo:eliminacion': { titulo: 'Último fuera', cuando: 'antes', lineas: [ [G, 'normal', 'Esto es Último fuera: cada pocos segundos cae quien va en cola. Lo urgente no es ir delante, es no ir detrás.'] ] },
   'modo:crono': { titulo: 'Contrarreloj', cuando: 'antes', lineas: [ [G, 'normal', 'Contrarreloj: corres a solas. Gasta el turbo en las rectas y usa los atajos, que el reloj no perdona.'] ] },
   'modo:derrape': { titulo: 'Bajada', cuando: 'antes', lineas: [ [G, 'normal', 'Aquí puntúan los derrapes, no el tiempo. Gira a fondo, toca el freno y encadena curvas sin rozar el muro.'] ] },
+  'modo:travesia': { titulo: 'Travesía', cuando: 'antes', lineas: [ [G, 'normal', 'Travesía: se sale en un sitio y se acaba en otro. No hay segunda vuelta para arreglar un fallo, así que guarda turbo para el final.'] ] },
+  'modo:radares': { titulo: 'Radares', cuando: 'antes', lineas: [ [G, 'risa', 'Hoy los radares los ponemos nosotros. No gana quien llega antes, sino quien suma más velocidad al pasar por ellos. Turbo justo antes de cada uno.'] ] },
+  'modo:puertas': { titulo: 'Puertas', cuando: 'antes', lineas: [ [G, 'normal', 'El reloj va hacia atrás. Cada puerta te regala unos segundos, y si llega a cero se acabó. Los atajos cuentan.'] ] },
   'modo:duelo': { titulo: 'El hilo', cuando: 'antes', lineas: [ [C, 'serio', 'El hilo se gana tirando. Tira quien va delante, y más cuanta más ventaja lleve. Tráelo entero a tu lado.'] ] },
 };
 
@@ -159,8 +162,8 @@ export function revisarHistoria(g, e) {
   if (e.pruebas) h.vistas = Object.keys(ESCENAS).filter(k => k !== 'prologo' && k !== 'isla' && vivida(e, k)); return h;
 }
 function vivida(e, k) {
-  const [q, b] = k.split(':'); if (q === 'vuelta') return false; if (q === 'modo') return b === 'duelo' ? e.rendidas.length > 0 : Object.keys(ZONAS_MAPA).some(z => ZONAS_MAPA[z].modo === b && e.influencia[z] > 0);
-  if (q === 'banda') return e.rendidas.includes(b) || zonasDe(b).some(z => e.influencia[z] > 0); if (q === 'reto' || q === 'hilo') return e.rendidas.includes(b); if (q === 'victoria') return e.victorias > 0; if (q === 'derrota') return e.pruebas > e.victorias; return ESCENAS[k].cuando === 'menu' && !!ESCENAS[k].si(e);
+  const [q, b] = k.split(':'); if (q === 'vuelta') return false; if (q === 'modo') return b === 'duelo' ? e.rendidas.length > 0 : Object.keys(e.hechas).some(k => PRUEBAS[k]?.modo === b);
+  if (q === 'banda') return e.rendidas.includes(b) || zonasDe(b).some(z => ganadas(e, z) > 0); if (q === 'reto' || q === 'hilo') return e.rendidas.includes(b); if (q === 'victoria') return e.victorias > 0; if (q === 'derrota') return e.pruebas > e.victorias; return ESCENAS[k].cuando === 'menu' && !!ESCENAS[k].si(e);
 }
 /** Escenas que tocan ahora, en orden. momento: 'menu', 'antes' (P, la prueba) o 'despues' (P y su resultado) */
 export function pendientes(h, e, momento, P = null, q = {}) {
@@ -176,7 +179,7 @@ const ORDEN = Object.keys(BANDAS).sort((a, b) => BANDAS[a].nivel - BANDAS[b].niv
 /** Lo próximo que conviene hacer: { id, txt, accion } */
 export function siguiente(h, e) {
   if (terminada(e)) return { id: 'vuelta', accion: 'Correr la Vuelta', txt: h.vueltas ? 'La Vuelta se corre cuando quieras. El hilo ya está tendido.' : 'El hilo está entero. Corre la Vuelta de Calima.' };
-  if (e.pulso) return { id: e.pulso.zona, accion: 'Defender', txt: `${BANDAS[ZONAS_MAPA[e.pulso.zona].banda].nombre} va a por ${ZONAS_MAPA[e.pulso.zona].nombre}. Defiéndela.` };
+  if (e.pulso) return { id: e.pulso.zona + '.d', accion: 'Defender', txt: `${BANDAS[ZONAS_MAPA[e.pulso.zona].banda].nombre} va a por ${ZONAS_MAPA[e.pulso.zona].nombre}. Defiéndelo.` };
   const b = ORDEN.find(q => dueloListo(e, q)); if (b) return { id: 'duelo:' + b, accion: 'Tirar del hilo', txt: `${BANDAS[b].jefe} se juega su trozo de hilo contigo.` };
-  const f = ORDEN.find(q => !e.rendidas.includes(q)), L = zonasDe(f), z = L.find(q => dueno(e, q) !== 'tu'), n = L.filter(q => dueno(e, q) === 'tu').length; return { id: z, accion: 'Correr', txt: `${n ? `Llevas ${n} de las 3 zonas de` : 'Quítale sus 3 zonas a'} ${BANDAS[f].nombre}. Toca ${ZONAS_MAPA[z].nombre}.` };
+  const f = ORDEN.find(q => !e.rendidas.includes(q)), L = zonasDe(f), z = L.find(q => dueno(e, q) !== 'tu'), n = L.filter(q => dueno(e, q) === 'tu').length; const k = ganadas(e, z), id = porGanar(e, z); return { id, accion: 'Correr', txt: `${n ? `Llevas ${n} de los 3 territorios de` : 'Quítale sus 3 territorios a'} ${BANDAS[f].nombre}. Toca ${ZONAS_MAPA[z].nombre}: ${k ? `te ${PIDE - k === 1 ? 'falta una prueba' : `faltan ${PIDE - k} pruebas`}` : `gana ${PIDE} de sus 4 pruebas`}.` };
 }

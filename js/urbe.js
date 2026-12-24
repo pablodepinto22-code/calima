@@ -191,6 +191,8 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
 
   return {
     grupo, lamparas, luces, plano, ponerRuta, mover(t) { campoA.mover(t); }, aparcados: plano.aparcados.map((a, k) => ({ ...a, y: plano.altura(a.x, a.z) + BORDILLO, k })),
+    // De día lo que hay alrededor echa sombra
+    solear(si) { for (const p of partes) if (['edi', 'gen', 'verde', 'lamp'].includes(p.capa) && !p.silueta) p.m.castShadow = si; for (const m of veg.mallas) if (m.userData.echa ??= m.castShadow) m.castShadow = si; },
     calidad(Q2, regen) { veg.calidad(Q2.hierba); if (regen) { const v = calzada; calzada = materialCalzada(T, Q2, { ficha: FICHA_CIUDAD, paso: 1 }); for (const m of vias) m.material = calzada; v.dispose(); campoA.ajustar(Q2); } },
     actualizar(camara, E, Q2) {
       const { x, z } = camara.position; if ((x - ult[0]) ** 2 + (z - ult[1]) ** 2 > 100) { ult = [x, z]; for (const p of partes) if (p.silueta) p.m.visible = Math.hypot(p.x - x, p.z - z) + p.r > LEJOS.edi - 60; else p.m.visible = Math.hypot(p.x - x, p.z - z) - p.r < p.lejos * (p.capa === 'edi' ? 1 : Q2.lejos); campoA.ver(x, z, Q2.lejos); }

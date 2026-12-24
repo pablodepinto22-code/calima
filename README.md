@@ -1,6 +1,6 @@
 # Rebufo
 
-**Rebufo** (hasta la 0.10 se llamaba Calima, que sigue siendo el nombre de la isla) es un juego original de carreras por islas volcánicas, para móvil y navegador: una isla abierta, con ciudad, autopista, montaña, costa y volcán, que se conquista zona a zona, veintinueve circuitos con objetos que se rompen, ocho deportivos que se compran, se mejoran y se personalizan, y seis modos. Nombres, bandas, barrios, coches, mapa y arte son propios. HTML, CSS y ES Modules con Three.js, sin proceso de build. La aplicación de Android lleva dentro los mismos archivos.
+**Rebufo** (hasta la 0.10 se llamaba Calima, que sigue siendo el nombre de la isla) es un juego original de carreras por islas volcánicas, para móvil y navegador: una isla abierta, con ciudad, autopista, montaña, costa y volcán, que se conquista zona a zona, cuarenta y dos circuitos con objetos que se rompen, ocho deportivos que se compran, se mejoran y se personalizan, y ocho modos de carrera. Nombres, bandas, barrios, coches, mapa y arte son propios. HTML, CSS y ES Modules con Three.js, sin proceso de build. La aplicación de Android lleva dentro los mismos archivos.
 
 ```
 npm start      # http://localhost:8080
@@ -32,7 +32,8 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/fisica.js` contiene las fichas de los coches, la adherencia por eje, suspensión, saltos, derrape, nitro y choques.
   - `js/piloto.js`: rivales. Conducen con los mismos mandos y la misma física que el jugador.
   - `js/carrera.js`: modos, salida, vueltas, posiciones, puntuación de derrape, eliminación, duelo del hilo y ayuda del compañero.
-  - `js/conquista.js`: bandas, zonas, influencia, pulsos, compañeros y premios. Cada prueba mueve la influencia de su zona; con 100 es tuya, y con las tres de una banda su jefe acepta el duelo.
+  - `js/conquista.js`: bandas, territorios, pulsos, compañeros y premios. Cada territorio tiene cuatro pruebas y es tuyo al ganar tres; con los tres de una banda su jefe acepta el duelo. `js/marcas.js` guarda los tiempos y puntos de las medallas, y lo escribe `scripts/marcas.mjs`.
+  - `js/formatos.js`: dónde van los radares, las puertas y las salidas a mitad de ruta. `js/territorios.js`: contornos del mapa.
   - `js/historia.js`: escenas, personajes, cuándo sale cada diálogo y qué conviene correr después.
   - `js/escuela.js`: lecciones de conducir y cómo se mide que están superadas.
   - `js/garaje.js`: colores, acabados, vinilos, llantas, luces, piezas y puesta a punto que se pueden elegir, cómo sale cada coche de serie (`SERIE`) y revisión de lo guardado. La puesta a punto da por un lado lo que quita por el otro.
@@ -41,7 +42,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
 - **Dibujo** (lee la partida, nunca la modifica):
   - `js/estilo.js`, `js/dibujo.js`: aspecto dibujado o realista, y las texturas pintadas del primero.
   - `js/relato.js`, `js/retratos.js`, `js/historia-panel.js`: diálogos, retratos en vectores y pestaña Historia.
-  - `js/postes.js`: farolas, con su luz, que caen al golpearlas.
+  - `js/postes.js`: farolas, con su luz, que caen al golpearlas. `js/arcos.js`: arcos de radares y puertas. `js/arbolado.js`: árboles del aspecto dibujado.
   - `js/escena.js`: monta y desmonta cada circuito (`montar`), coches, sol, sombras y calidades (baja, media, alta y máxima).
   - `js/ambientes.js`: hora y tiempo (`AMBIENTES`): tarde, ocaso, bruma, noche y lluvia.
   - `js/recursos.js`: carga lo común, el paisaje de cada circuito y los coches cuando hacen falta.
@@ -109,5 +110,6 @@ Se pueden regenerar las cuatro capas de detalle de 2048 × 2048 con `node script
 - [x] Ciudad abierta con trece rutas, economía, deportivos de peor a mejor, rivales más duros e imagen con acumulación temporal.
 - [x] Circuitos cerrados en carrera, atajos entre edificios con rampas, dirección suave a alta velocidad y texturas comprimidas para móvil.
 - [x] Turbo que se agota, coches que se abollan y se rompen, e isla entera con diez circuitos fuera de la ciudad.
+- [x] Aspecto dibujado, historia, escuela, mapa conjunto de la isla y setenta y dos pruebas.
 - [ ] Fase 2: interfaz definitiva.
-- [ ] Fase 3: historia, personajes y música.
+- [ ] Fase 3: música.

@@ -98,7 +98,7 @@ export function crearPosproceso(renderer) {
     float l = s / w; vec2 a = texelFetch(tAntes, ivec2(0), 0).rg; gl_FragColor = uPaso < 0. ? vec4(l, l, 0., 1.) : vec4(mix(a.x, l, 1. - exp(-uPaso * 1.6)), mix(a.y, l, 1. - exp(-uPaso * .05)), 0., 1.); }`, { t: { value: null }, tAntes: { value: null }, uPaso: { value: -1 } });
   const pupila = [0, 1].map(() => new WebGLRenderTarget(1, 1, { ...op, minFilter: NearestFilter, magFilter: NearestFilter })); let pu = 0;
 
-  const mFinal = mat(`varying vec2 vU; uniform sampler2D tEsc, tBlo, tRayos, tTinta; uniform float uMov, uTiempo, uVel, uNitro, uExp, uFundido, uGolpe, uAspecto, uContraste; uniform vec3 uTono; uniform vec2 uPx, uRegC; uniform vec3 uRayos; uniform sampler2D tPupila; ${PROF} ${VELOCIDAD}
+  const mFinal = mat(`varying vec2 vU; uniform sampler2D tEsc, tBlo, tRayos, tTinta; uniform float uMov, uTiempo, uVel, uRafaga, uNitro, uExp, uFundido, uGolpe, uAspecto, uContraste; uniform vec3 uTono; uniform vec2 uPx, uRegC; uniform vec3 uRayos; uniform sampler2D tPupila; ${PROF} ${VELOCIDAD}
     float az(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056,.00583715)))); }
     vec3 esc(vec2 u){ return min(texture2D(tEsc, clamp(u, uPx * .25, 1. - uPx * .25) * uRegC).rgb, vec3(60.)); }
     vec3 aces(vec3 v){
@@ -140,6 +140,8 @@ export function crearPosproceso(renderer) {
       #endif
       vec2 pp = texelFetch(tPupila, ivec2(0), 0).rg; col = aces(col * uExp * .86 * clamp(exp((pp.y - pp.x) * .42), .74, 1.42));
       // Etalonaje: sombras frescas, luces de miel y el tono de cada ambiente
+      ${DIBUJO ? `if (uRafaga > .02) { vec2 w = c * vec2(uAspecto, 1.); float an = atan(w.y, w.x) * 28., tic = floor(uTiempo * 14.), ce = floor(an), q = fract(sin(ce * 91.7 + tic * 37.3) * 4375.5), ra = length(w), ini = .52 + .30 * fract(q * 7.3) + .28 * (1. - uRafaga);
+        col = mix(col, vec3(1.), step(.66, q) * smoothstep(ini, ini + .30, ra) * smoothstep(.5, .5 - .34 * smoothstep(ini, 1.1, ra) - .04, abs(fract(an) - .5) + .30) * .55 * uRafaga); }` : ''}
       float L = dot(col, vec3(.2126,.7152,.0722)); col = mix(vec3(L), col, ${DIBUJO ? '1.20' : '1.045'}); col *= uTono; col = mix(col, col * col * (3. - 2. * col), clamp((uContraste - 1.) * 2., 0., 1.));
       col += vec3(.002,.003,.005) * (1. - smoothstep(0.,.30,L)); col *= mix(vec3(1.), vec3(1.025,1.,.96), smoothstep(.30,.9,L));
       col *= 1. - smoothstep(.14,.72,r2) * (${DIBUJO ? '.08' : '.22'} + .14 * uVel);
@@ -147,7 +149,7 @@ export function crearPosproceso(renderer) {
       col += (az(gl_FragCoord.xy + fract(uTiempo * 13.) * 91.) - .5) * ${DIBUJO ? '.002' : '.005'};
       gl_FragColor = vec4(col * uFundido, 1.);
     }`, {
-    tEsc: { value: null }, tBlo: { value: null }, uMov: { value: 0 }, uTiempo: { value: 0 }, uVel: { value: 0 }, uNitro: { value: 0 }, uExp: { value: 1 }, uFundido: { value: 1 },
+    tEsc: { value: null }, tBlo: { value: null }, uMov: { value: 0 }, uTiempo: { value: 0 }, uRafaga: { value: 0 }, uVel: { value: 0 }, uNitro: { value: 0 }, uExp: { value: 1 }, uFundido: { value: 1 },
     uGolpe: { value: 0 }, uTono: { value: new Vector3(1, 1, 1) }, uContraste: { value: 1 }, uAspecto: { value: 1.6 }, uPx: { value: new Vector2() }, uRayos: { value: new Vector3() }, tRayos: { value: null }, uRegC: { value: new Vector2(1, 1) }, tPupila: { value: null }, tTinta: { value: null }, ...comun, ...movil,
   }, { defines: { MOVIMIENTO: 6 } });
   // Contorno de tinta donde salta la distancia. La profundidad es lineal en pantalla sobre cualquier plano, así que un suelo de refilón no se raya

@@ -8,6 +8,14 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.14: un solo mapa, setenta y dos pruebas y formatos nuevos
+- **Mapa** (`js/mapa-isla.js`, `js/territorios.js`, `recursos/mapa.webp`): ciudad y campo van en una sola lámina ilustrada que se acerca, se aleja y se arrastra. Los 18 territorios cubren la isla entera y los de la ciudad llegan hasta el campo. Lámina y contornos salen de `node scripts/recursos/mapa.mjs`, a partir del mismo callejero que se conduce.
+- **Territorios** (`js/conquista.js`): cada uno tiene cuatro pruebas de al menos tres modos, y cae al ganar tres. Sustituye a la influencia de 0 a 100. Las partidas antiguas se convierten solas: lo que era tuyo sigue siéndolo.
+- **Formatos** (`js/formatos.js`): travesía (de un punto a otro), radares (suma la velocidad al pasar) y puertas (contra el reloj). Se añaden a carrera, bajada, último fuera, contrarreloj e hilo. `js/arcos.js` dibuja los arcos.
+- **Circuitos** (`js/rutas.js`): trece rutas nuevas, nueve de ellas mezclan ciudad y campo. Todas las rutas se corren también al revés, con `_r` detrás del nombre.
+- **Dibujo:** hora distinta según la prueba, árboles pintados (`js/arbolado.js`), humo y estallidos de tebeo, y líneas de velocidad. El asfalto ya no se tiñe de azul.
+- **Isla abierta:** cada prueba está donde se sale, y la calle conserva la hora de la última carrera.
+
 ### 0.13: aspecto dibujado, farolas que caen, historia y escuela
 - **Farolas y más cosas que se mueven** (`js/postes.js`, `js/destruccion.js`): las farolas caen al golpearlas y su luz se apaga, también la que dejan en el suelo. Los coches aparcados se empujan y les salta la alarma. En la ciudad abierta hay papeleras, señales, buzones y maceteros.
 - **Aspecto dibujado** (`js/estilo.js`, `js/dibujo.js`): colores planos, luz en dos escalones, contorno de tinta y cielos pintados. Es el de serie. En Ajustes, «Aspecto» permite volver al realista, que no ha cambiado; al elegirlo el juego se recarga con la partida guardada.
@@ -99,7 +107,7 @@ La rama `work` (`5e65fdc`), hecha con ChatGPT, partía de la 0.6 y no tenía el 
 | Las Torres | Lluvia | 3,0 km | 3 | 3 | 3 |
 | Los Riscos | Noche | 3,2 km | 2 | 3 | 3 |
 
-Fuera de la ciudad, siempre de noche y por carretera abierta:
+Fuera de la ciudad y por carretera abierta:
 
 | Circuito | Zona | Longitud | Vueltas | Atajos |
 | --- | --- | --- | --- | --- |
@@ -114,10 +122,10 @@ Fuera de la ciudad, siempre de noche y por carretera abierta:
 | El Aeródromo | Aeródromo | 4,1 km | 1 | 2 |
 | Vuelta a Calima | Toda la isla | 13,3 km | 1 | 3 |
 
-Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, Línea Alta, Muelle Viejo, Las Naves, La Bocana, Cuesta de las Flores, Mirador Alto, Las Escaleras, Colada Negra, Cono Norte, El Jable y La Ciudad Entera.
+Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, Línea Alta, Muelle Viejo, Las Naves, La Bocana, Cuesta de las Flores, Mirador Alto, Las Escaleras, Colada Negra, Cono Norte, El Jable y La Ciudad Entera. Y desde la 0.14, otras trece: Los Tejados, El Faro, Los Rascacielos y La Fragua, en la ciudad, y nueve que la unen con el resto de la isla. En la conquista, todas se corren en los dos sentidos.
 
 - **Coches:** Guirre GT, Perenquén RS, Malpaís V8, Cernícalo 16, Tabaiba GT4, Alisio LM, Jameo Spyder y Mencey GT.
-- **Modos:** carrera, bajada, último fuera, contrarreloj, hilo y libre.
+- **Modos:** carrera, travesía, radares, puertas, bajada, último fuera, contrarreloj, hilo y libre.
 
 ## Decisiones
 
@@ -181,8 +189,11 @@ El aspecto dibujado frente al realista, por imagen y sin tarjeta gráfica: en Me
 
 La 0.12 frente a la 0.11, en Media: −3 % en Paseo de Cristal y −7 % en Vuelta a la isla, con el mundo mucho mayor. Los puntos medidos en las zonas nuevas cuestan entre un 25 % menos y un 2 % más que Paseo de Cristal. La memoria de JavaScript al llegar al menú baja de 597 a 286 MB.
 
+La 0.14 frente a la 0.13, en Media y con el aspecto dibujado: −6 % en Paseo de Cristal y −18 % en Vuelta a la isla.
+
 ## Qué está comprobado y qué no
 
+- **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
 - **Comprobado en la 0.13:** 110 pruebas automáticas, entre ellas la historia entera con tres partidas distintas y la escuela aprobada por un piloto automático. En el navegador, en un móvil simulado: primera escena, escuela, saludo y final de un duelo, escena de la isla entera y salida de la Vuelta, además del cambio de aspecto.
 - **Comprobado en la 0.12:** 103 pruebas automáticas, carreras completas sin gráficos en los diez circuitos nuevos, búsqueda de escapes en todos ellos, partidas completas en el navegador en Subida a La Cumbre y El Aeródromo, y tirones en tres rutas.
 - **Comprobado en la 0.11:** 84 pruebas automáticas, carreras completas sin gráficos en ocho rutas de la ciudad, partidas completas en el navegador en Paseo de Cristal y Vuelta a la isla, búsqueda de escapes en cuatro circuitos y los mandos táctiles en un móvil simulado. El sonido se grabó y se revisó en espectrogramas: no satura ni da chasquidos, pero nadie lo ha escuchado todavía. La aplicación de Android compila y contiene los mismos archivos que el repositorio.
@@ -192,7 +203,8 @@ La 0.12 frente a la 0.11, en Media: −3 % en Paseo de Cristal y −7 % en Vuelt
 
 1. Pasa `npm run lint && npm test`.
 2. Sube el número en `package.json` y en `android/app/build.gradle` (`versionCode` y `versionName`), y el nombre de la copia en `trabajador.js`.
-3. Genera la aplicación. La versión de prueba se firma con la clave `debug` del equipo que la compila, que no está en el repositorio. Con otra clave, Android obliga a desinstalar la anterior y se pierde la partida guardada.
+3. Si cambian calles, zonas o rutas, repite `node scripts/recursos/mapa.mjs` y `node scripts/marcas.mjs`.
+4. Genera la aplicación. La versión de prueba se firma con la clave `debug` del equipo que la compila, que no está en el repositorio. Con otra clave, Android obliga a desinstalar la anterior y se pierde la partida guardada.
 
 ## Pendiente
 

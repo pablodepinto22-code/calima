@@ -24,13 +24,32 @@ const por = (...L) => L.map(id => ({ por: '=' + id, nombre: NOMBRES_PISTA[id].no
 Object.assign(RUTAS, {
   nudo: isla('Nudo Norte', 'Autopista a fondo y vuelta por las esquinas de la ciudad', 'autopista', ['norte', 'loma', '9,0', '10,0', '10,1', '7,1', '7,2', '6,2', '6,1', '5,1', '5,2', '4,2', '4,0', '3,0'], { vueltas: 2, atajos: [{ por: '6,1', nombre: 'Salto del Ensanche', salto: true }, { por: '4,1', nombre: 'Pasaje del Norte' }] }),
   anillo: isla('La Circunvalación', 'Toda la autopista, el viaducto y la ciudad de lado a lado', 'autopista', ['norte', 'loma', 'este', 'llano', '12,5', '0,5', 'oeste', 'cruce'], { atajos: por('palmeral', 'retama') }),
-  playa: isla('Playa Larga', 'Curvas junto al mar y las naves del sur', 'sur', ['12,5', 'llano', 'pistaS', '12,8'], { vueltas: 2, atajos: por('salina', 'tarajal') }),
-  cumbre: isla('Subida a La Cumbre', 'Nueve horquillas de subida y bajada por el pinar', 'cumbre', ['cruce', 'pago', 'pinar', 'norte'], { atajos: por('arrieros', 'resina') }),
-  pinar: isla('El Pinar', 'Del bosque a los acantilados y vuelta por la lava', 'pinar', ['pinar', 'punta', 'ceniza', 'loma', 'norte'], { atajos: por('lenador', 'azufre', 'resina') }),
-  acantilado: isla('Acantilados del Norte', 'La carretera más alta sobre el mar', 'norte', ['cabo', 'punta', 'pinar', 'pago'], { atajos: por('pescador', 'lenador', 'arrieros') }),
-  costa: isla('Costa del Viento', 'Eses largas entre molinos y subida a Pago Alto', 'costa', ['oeste', 'cabo', 'pago', 'cruce'], { atajos: por('molinos', 'faro') }),
-  volcan: isla('Las Coladas', 'Alrededor del volcán, por carreteras de piedra negra', 'lava', ['loma', 'ceniza', 'coladas', 'este'], { atajos: por('azufre', 'lapilli', 'cantera') }),
-  aero: isla('El Aeródromo', 'Un kilómetro de pista de aterrizaje y curvas de malpaís', 'aero', ['este', 'coladas', 'pistaN', 'pistaS', 'llano'], { atajos: por('cantera', 'antena') }),
-  isla_entera: isla('Vuelta a Calima', 'La isla entera por la costa, de un tirón', 'costa', ['oeste', 'cabo', 'punta', 'ceniza', 'coladas', 'pistaN', 'pistaS', '12,8', '12,5', '0,5'], { atajos: por('molinos', 'pescador', 'lapilli') }),
+  playa: isla('Playa Larga', 'Curvas junto al mar y las naves del sur', 'sur', ['12,5', 'llano', 'pistaS', '12,8'], { ambiente: 'tarde', vueltas: 2, atajos: por('salina', 'tarajal') }),
+  cumbre: isla('Subida a La Cumbre', 'Nueve horquillas de subida y bajada por el pinar', 'cumbre', ['cruce', 'pago', 'pinar', 'norte'], { ambiente: 'tarde', atajos: por('arrieros', 'resina') }),
+  pinar: isla('El Pinar', 'Del bosque a los acantilados y vuelta por la lava', 'pinar', ['pinar', 'punta', 'ceniza', 'loma', 'norte'], { ambiente: 'bruma', atajos: por('lenador', 'azufre', 'resina') }),
+  acantilado: isla('Acantilados del Norte', 'La carretera más alta sobre el mar', 'norte', ['cabo', 'punta', 'pinar', 'pago'], { ambiente: 'ocaso', atajos: por('pescador', 'lenador', 'arrieros') }),
+  costa: isla('Costa del Viento', 'Eses largas entre molinos y subida a Pago Alto', 'costa', ['oeste', 'cabo', 'pago', 'cruce'], { ambiente: 'ocaso', atajos: por('molinos', 'faro') }),
+  volcan: isla('Las Coladas', 'Alrededor del volcán, por carreteras de piedra negra', 'lava', ['loma', 'ceniza', 'coladas', 'este'], { ambiente: 'ocaso', atajos: por('azufre', 'lapilli', 'cantera') }),
+  aero: isla('El Aeródromo', 'Un kilómetro de pista de aterrizaje y curvas de malpaís', 'aero', ['este', 'coladas', 'pistaN', 'pistaS', 'llano'], { ambiente: 'tarde', atajos: por('cantera', 'antena') }),
+  isla_entera: isla('Vuelta a Calima', 'La isla entera por la costa, de un tirón', 'costa', ['oeste', 'cabo', 'punta', 'ceniza', 'coladas', 'pistaN', 'pistaS', '12,8', '12,5', '0,5'], { ambiente: 'tarde', atajos: por('molinos', 'pescador', 'lapilli') }),
 });
+// Rutas largas que juntan ciudad y campo, y vueltas grandes por varios barrios
+Object.assign(RUTAS, {
+  tejados: ciudad('Los Tejados', 'Todo el risco y un mordisco al centro', 'riscos', [[2, 1], [0, 1], [0, 3], [1, 3], [1, 4], [0, 4], [0, 5], [2, 5], [2, 4], [5, 4], [5, 2], [4, 2], [4, 1], [3, 1], [3, 0], [2, 0]], { atajos: [{ por: '0,1+0,2', nombre: 'Salto del Mirador', salto: true }, { por: '0,4', nombre: 'Callejón del Aljibe' }, { por: '2,0', nombre: 'Pasaje del Alto' }] }),
+  faro: ciudad('Ronda del Faro', 'Del faro al mercado, con el mar siempre cerca', 'darsena', [[6, 6], [11, 6], [11, 7], [9, 7], [9, 8], [11, 8], [11, 9], [5, 9], [5, 8], [6, 8], [6, 7]], { atajos: [{ por: '10,6', nombre: 'Salto de los Depósitos', salto: true }, { por: '5,8', nombre: 'Pasaje de los Barqueros' }] }),
+  rascacielos: ciudad('Los Rascacielos', 'Avenidas anchas entre las torres más altas', 'torres', [[4, 1], [8, 1], [8, 2], [7, 2], [7, 3], [9, 3], [9, 4], [7, 4], [7, 7], [6, 7], [6, 5], [3, 5], [3, 4], [5, 4], [5, 3], [4, 3]], { atajos: [{ por: '7,2', nombre: 'Pasaje de los Espejos' }, { por: '6,6', nombre: 'Pasaje de los Talleres' }, { por: '4,3', nombre: 'Salto de la Línea', salto: true }] }),
+  fragua: ciudad('La Fragua', 'Cuestas de piedra negra y avenidas largas', 'picon', [[6, 4], [12, 4], [12, 2], [11, 2], [11, 0], [10, 0], [10, 1], [9, 1], [9, 0], [6, 0], [6, 1], [8, 1], [8, 3], [6, 3]], { atajos: [{ por: '10,0', nombre: 'Salto de la Fragua', salto: true }, { por: '9,0', nombre: 'Pasaje del Picón' }] }),
+  poniente: isla('Ronda de Poniente', 'De la costa al risco pasando por la autopista', 'riscos', ['oeste', 'cruce', 'norte', '3,0', '3,1', '2,1', '2,0', '1,0', '1,3', '0,3', '0,4', '1,4', '1,5', '0,5'], { atajos: [{ por: '2,0', nombre: 'Pasaje del Alto' }, { por: '0,3', nombre: 'Salto de Poniente', salto: true }] }),
+  litoral: isla('Litoral Sur', 'Las naves, el paseo marítimo y la playa', 'darsena', ['pistaS', '12,8', '9,8', '9,9', '5,9', '5,8', '4,8', '4,6', '7,6', '7,5', '12,5', 'llano'], { atajos: por('tarajal', 'salina') }),
+  levante: isla('Ronda de Levante', 'El Picón y la autopista del este', 'picon', ['loma', 'este', 'llano', '12,5', '9,5', '9,6', '8,6', '8,4', '9,4', '9,0'], { atajos: [...por('palmeral'), { por: '8,5', nombre: 'Callejón del Hierro' }] }),
+  central: isla('Eje Central', 'Entra por el norte, rodea las torres y vuelve a la autopista', 'torres', ['loma', 'norte', '3,0', '3,3', '5,3', '5,4', '4,4', '4,5', '6,5', '6,3', '7,3', '7,2', '9,2', '9,0'], { atajos: [{ por: '4,3', nombre: 'Salto de la Línea', salto: true }, { por: '6,2', nombre: 'Pasaje del Reloj' }] }),
+  travesera: isla('La Travesera', 'De los tejados a la cumbre y vuelta', 'cumbre', ['cruce', 'pago', 'pinar', 'norte', '3,0', '3,3', '0,3', '0,5', 'oeste'], { atajos: por('arrieros', 'resina', 'retama') }),
+  cresta: isla('La Cresta', 'Costa, acantilado y bosque en una sola vuelta', 'norte', ['oeste', 'cabo', 'punta', 'pinar', 'norte', 'cruce'], { atajos: por('molinos', 'faro', 'lenador') }),
+  interior: isla('Vuelta del Interior', 'El norte entero, de la ceniza a los pinos', 'pinar', ['norte', 'loma', 'ceniza', 'punta', 'cabo', 'pago', 'pinar'], { atajos: por('azufre', 'pescador', 'arrieros') }),
+  fuego: isla('Ruta de Fuego', 'El volcán, el aeródromo y la playa', 'lava', ['loma', 'ceniza', 'coladas', 'pistaN', 'pistaS', 'llano', 'este'], { atajos: por('lapilli', 'antena', 'salina') }),
+  marea: isla('Autopista del Mar', 'Media autopista, la playa y la ciudad de sur a norte', 'autopista', ['norte', 'loma', 'este', 'llano', 'pistaS', '12,8', '12,6', '3,6', '3,0'], { atajos: por('salina', 'tarajal') }),
+});
+// Cada ruta también se corre al revés: su nombre acaba en _r y la meta sigue en la misma recta
+const vueltas = {}, alReves = L => [L[1], L[0], ...L.slice(2).reverse()];
+export const ruta = id => RUTAS[id] || (id?.endsWith('_r') && RUTAS[id.slice(0, -2)] ? vueltas[id] ||= (R => ({ ...R, ...(R.nudos ? { nudos: alReves(R.nudos) } : { esquinas: alReves(R.esquinas) }), reves: true }))(RUTAS[id.slice(0, -2)]) : undefined);
 export const BARRIOS = { ...ZONAS_ISLA, torres: 'Las Torres', darsena: 'La Dársena', riscos: 'Los Riscos', picon: 'El Picón', ensanche: 'El Ensanche' };

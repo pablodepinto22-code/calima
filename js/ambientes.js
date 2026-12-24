@@ -31,7 +31,7 @@ export const AMBIENTES = {
 };
 // Los mismos ambientes con la paleta del aspecto dibujado: noches azules y claras, cielos vivos
 if (DIBUJO) for (const [k, v] of Object.entries({
-  tarde: { lejos: [.50, .72, .92], cerca: [.92, .94, .92], suelo: [.44, .42, .37], cenit: [.60, .64, .74], foto: [1, 1, 1], sat: 1.05, dens: .00016, fuerza: 5.6, color: [1, .93, .78], expo: 1.12, tono: [1, 1, 1], contraste: 1 },
+  tarde: { lejos: [.50, .72, .92], cerca: [.92, .94, .92], suelo: [.42, .39, .33], cenit: [.50, .55, .62], foto: [1, 1, 1], sat: 1.05, dens: .00016, fuerza: 5.8, color: [1, .93, .78], expo: 1.12, tono: [1, 1, 1], contraste: 1 },
   ocaso: { lejos: [.62, .34, .52], cerca: [1.7, .86, .42], suelo: [.40, .24, .26], cenit: [.52, .40, .72], foto: [.8, .8, .8], sat: 1.05, fuerza: 5.2, expo: 1.15, tono: [1, 1, 1], contraste: 1 },
   bruma: { lejos: [.56, .68, .70], cerca: [.72, .80, .80], suelo: [.28, .33, .28], cenit: [.66, .78, .84], foto: [.75, .8, .8], dens: .0026, fuerza: 1.5, expo: 1.12, tono: [1, 1, 1], contraste: 1 },
   noche: { lejos: [.115, .080, .190], cerca: [.200, .110, .190], suelo: [.120, .075, .120], cenit: [.170, .180, .330], foto: [.22, .24, .34], sat: .9, fuerza: .8, expo: 1.72, tono: [1, 1, 1], contraste: 1 },

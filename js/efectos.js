@@ -4,6 +4,7 @@ import {
 } from './three.min.js';
 import { GLSL_CIELO, uniformes } from './materiales.js';
 import { texturaHumo } from './texturas.js';
+import { DIBUJO } from './estilo.js';
 
 const mezclaAlfa = { transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };
 const suma = { ...mezclaAlfa, blendDst: OneFactor };
@@ -19,7 +20,10 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
     ...mezclaAlfa, uniforms: { ...uniformes, t: { value: texturaHumo() } },
     vertexShader: `attribute vec4 aP; attribute vec4 aC; varying vec2 vU; varying vec4 vC; varying vec3 vV;
       void main(){ vec4 p = viewMatrix * vec4(aP.xyz, 1.); float g = aC.w * 40.; vec2 q = position.xy * aP.w; q = mat2(cos(g),-sin(g),sin(g),cos(g)) * q; p.xy += q; vU = uv; vC = aC; vV = aP.xyz - cameraPosition; gl_Position = projectionMatrix * p; }`,
-    fragmentShader: `uniform sampler2D t; uniform float uTunel; varying vec2 vU; varying vec4 vC; varying vec3 vV; ${GLSL_CIELO}
+    fragmentShader: DIBUJO ? `uniform float uTunel; varying vec2 vU; varying vec4 vC; varying vec3 vV; ${GLSL_CIELO}
+      // Bola de tebeo: borde con bultos, dos tonos y un filo de tinta
+      void main(){ vec2 q = vU * 2. - 1.; float an = atan(q.y, q.x), d = length(q) / (.80 + .10 * sin(an * 5. + vC.a * 40.) + .05 * sin(an * 9.)); float o = clamp(vC.a * 3.2, 0., .92) * smoothstep(.8, 2.6, length(vV)); if (d > 1. || o < .02) discard; vec3 b = vC.rgb * (cieloDifuso(vec3(0.,1.,0.)) + vec3(1.05,.95,.78)) * (1. - .85 * uTunel);
+        b *= length(q - vec2(-.16, .20)) < .56 ? 1.12 : .80; gl_FragColor = vec4(mix(b, b * vec3(.30,.28,.36), smoothstep(.86, .92, d)), o); }` : `uniform sampler2D t; uniform float uTunel; varying vec2 vU; varying vec4 vC; varying vec3 vV; ${GLSL_CIELO}
       void main(){ float a = texture2D(t, vU).a * vC.a * smoothstep(.8, 2.6, length(vV)); if (a < .004) discard; gl_FragColor = vec4(vC.rgb * (cieloDifuso(vec3(0.,1.,0.)) + vec3(1.05,.95,.78) * (.55 + .5 * vU.y)) * (1. - .85 * uTunel), a); }`,
   }));
   mh.frustumCulled = false; mh.renderOrder = 8; escena.add(mh);
@@ -36,6 +40,16 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
   }));
   mc.frustumCulled = false; mc.renderOrder = 9; escena.add(mc);
   const echarChispa = (x, y, z, vx, vy, vz) => { const p = C[ci = (ci + 1) % chispas]; Object.assign(p, { x, y, z, vx, vy, vz, v: .35 + Math.random() * .45 }); };
+
+  // --- Estallidos de tebeo: una estrella que se abre de golpe y desaparece ---
+  const E = Array.from({ length: 10 }, () => ({ v: 0 })); let ei = 0, me = null, ep = null;
+  if (DIBUJO) {
+    const g = new InstancedBufferGeometry(); g.index = pl.index; g.setAttribute('position', pl.attributes.position); g.setAttribute('uv', pl.attributes.uv); ep = new InstancedBufferAttribute(new Float32Array(40), 4).setUsage(DynamicDrawUsage); g.setAttribute('aP', ep); const ev = new InstancedBufferAttribute(new Float32Array(10).map((_, i) => i * 1.7), 1); g.setAttribute('aG', ev);
+    me = new Mesh(g, new ShaderMaterial({ ...mezclaAlfa, depthTest: false, vertexShader: 'attribute vec4 aP; attribute float aG; varying vec2 vU; varying float vG; void main(){ vec4 p = viewMatrix * vec4(aP.xyz, 1.); p.xy += position.xy * aP.w; vU = uv * 2. - 1.; vG = aG; gl_Position = projectionMatrix * p; if (aP.w < .01) gl_Position = vec4(2.,2.,2.,1.); }',
+      fragmentShader: 'varying vec2 vU; varying float vG; void main(){ float a = atan(vU.y, vU.x) + vG, k = abs(fract(a * 1.7507) - .5) * 2., r = .46 + .50 * k * (.72 + .28 * sin(a * 3. + vG)), d = length(vU) / r; if (d > 1.) discard; vec3 c = d < .42 ? vec3(1.6,1.55,1.3) : d < .70 ? vec3(1.6,1.05,.12) : d < .90 ? vec3(1.5,.34,.05) : vec3(.02,.015,.04); gl_FragColor = vec4(c, 1.); }' }));
+    me.frustumCulled = false; me.renderOrder = 10; escena.add(me);
+  }
+  const estallar = (x, y, z, tam) => { if (me) Object.assign(E[ei = (ei + 1) % 10], { x, y, z, tam, v: .3 }); };
 
   // --- Motas de polvo a contraluz: una caja que se repite alrededor de la cámara ---
   const ga = new InstancedBufferGeometry(); ga.index = pl.index; ga.setAttribute('position', pl.attributes.position);
@@ -97,9 +111,10 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
       for (let q = 0; q < 4; q++) ca.setX(i * 4 + q, Math.max(0, p.v));
     }
     cp.needsUpdate = ca.needsUpdate = true;
+    if (me) { E.forEach((p, i) => { if (p.v <= 0) return ep.setW(i, 0); p.v -= dt; const f = 1 - Math.max(0, p.v) / .3; ep.setXYZW(i, p.x, p.y + f * .5, p.z, p.v <= 0 ? 0 : p.tam * (f < .3 ? .5 + f * 2.2 : f > .72 ? (1 - f) * 4 : 1.12)); }); ep.needsUpdate = true; }
   }
-  function limpiar() { for (const p of H) p.v = 0; for (const p of C) p.v = 0; sa.array.fill(0); sa.needsUpdate = true; }
-  return { echarHumo, echarChispa, huella, actualizar, limpiar };
+  function limpiar() { for (const p of E) p.v = 0; for (const p of H) p.v = 0; for (const p of C) p.v = 0; sa.array.fill(0); sa.needsUpdate = true; }
+  return { echarHumo, echarChispa, estallar, huella, actualizar, limpiar };
 }
 
 export function crearLlama() {

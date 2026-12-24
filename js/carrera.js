@@ -7,9 +7,11 @@ import { afinar } from './garaje.js';
 import { mejorar } from './economia.js';
 import { crearPiloto, decidir } from './piloto.js';
 import { crearTrazada, nombreZona } from './trazado.js';
+import { ponerPuertas, ponerRadares, salidaEn, sitioEn } from './formatos.js';
 
 export const PASO = 1 / 120;
 export const CUENTA = 3.6;
+const HOLGURA = 1.17;
 export const META = 60; // la línea de meta, en metros desde el origen del trazado
 
 export const MODOS = {
@@ -18,6 +20,9 @@ export const MODOS = {
   eliminacion: { nombre: 'Último fuera', texto: 'Cada pocos segundos cae quien va en cola', rivales: 5, vueltas: 99, cortes: [46, 20] },
   crono: { nombre: 'Contrarreloj', texto: 'Una vuelta, tú solo contra el reloj', rivales: 0, vueltas: 1 },
   duelo: { nombre: 'Hilo', texto: 'Cuesta abajo contra un rival: quien va delante tira del hilo', rivales: 1, vueltas: 0, baja: true, hilo: true },
+  travesia: { nombre: 'Travesía', texto: 'De un punto a otro de la isla, sin dar vueltas: gana quien llegue antes', rivales: 5, vueltas: 0, tramo: .25 },
+  radares: { nombre: 'Radares', texto: 'Cada radar suma tu velocidad: gana quien acumule más, no quien llegue antes', rivales: 5, vueltas: 1, radares: true },
+  puertas: { nombre: 'Puertas', texto: 'Cada puerta te da unos segundos. Llega a la última antes de que se acaben', rivales: 0, vueltas: 1, puertas: true },
   libre: { nombre: 'Libre', texto: 'La carretera para ti, sin crono', rivales: 0, vueltas: Infinity },
 };
 
@@ -42,12 +47,13 @@ export const cochesDe = (modo, modelo) => MODOS[modo].rivales ? RIVALES.slice(0,
 // Posición del paso anterior: el dibujo interpola entre las dos
 const fijar = c => { c.xa = c.x; c.ya = c.y; c.za = c.z; c.ra = c.rumbo; };
 
-export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = crearTrazada(t), piloto = null, elenco = null, aliado = null, vueltas = null, puesta = null, mejoras = null, dureza = 'dificil', soloChapa = false } = {}) {
-  // elenco: rivales propios de la prueba. aliado: compañero con su oficio
+export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = crearTrazada(t), piloto = null, elenco = null, aliado = null, vueltas = null, puesta = null, mejoras = null, dureza = 'dificil', soloChapa = false, desde = null, holgura = null } = {}) {
+  // elenco: rivales propios de la prueba. aliado: compañero con su oficio. desde: fracción de la ruta en la que se sale, para correr solo el final
   const L = t.largo, M = { ...MODOS[modo], vueltas: vueltas ?? MODOS[modo].vueltas ?? t.ficha.vueltas }; if (elenco) M.rivales = elenco.length + (aliado ? 1 : 0);
   const gente = elenco ? [...elenco, ...(aliado ? [{ ...aliado, equipo: true }] : [])] : RIVALES;
   if (t.plano && M.baja) { M.baja = false; M.vueltas = vueltas || t.ficha.largos || 1; } // en la ciudad se corre la vuelta entera
-  const inicio = M.baja ? t.ficha.bajada : META;
+  const corta = desde ?? M.tramo; if (corta && !M.baja) { M.baja = true; M.vueltas = 0; M.sale = salidaEn(t, corta); }
+  const inicio = M.baja ? M.sale ?? t.ficha.bajada : META;
   const coches = [], pilotos = [];
   const total = M.rivales + 1;
   // El jugador sale penúltimo: hay a quién adelantar desde el primer metro.
@@ -74,7 +80,13 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
     amigo, apoyo: amigo ? { rol: aliado.rol, nombre: amigo.nombre, carga: .5, activo: 0 } : null, corte: M.cortes ? M.cortes[0] : 0, hilo: 0,
     derrape: { total: 0, cadena: 0, mult: 1, activo: false, pausa: 0, mejor: 0, tiempo: 0 },
   };
-  e.meta = M.vueltas * L; e.destrozos = crearDestrozos(t, linea);
+  e.meta = M.vueltas * L; const deInicio = inicio - META - (M.baja ? L : 0);
+  // Radares: cada coche suma los km/h con los que pasa. Quien va por detrás cuenta con su media en los que le faltan
+  if (M.radares) { e.radares = ponerRadares(t, linea, deInicio, e.meta, META).map(r => ({ r, ...sitioEn(t, r, META) })); for (const c of coches) { c.radar = 0; c.suma = 0; } }
+  e.cuentaRadar = c => { const n = e.radares.length, media = c.radar ? c.suma / c.radar : 100; return c.suma + (n - c.radar) * media; };
+  // Puertas: el reloj baja solo y cada una lo sube
+  if (M.puertas) { const D0 = DUREZAS[dureza] || DUREZAS.dificil; e.puertas = ponerPuertas(t, linea, deInicio, e.meta, META, HOLGURA * (holgura ?? 1) / D0.k).map(q => ({ ...q, ...sitioEn(t, q.r, META) })); e.puerta = 0; e.queda = e.puertas[0].da; e.agotado = false; }
+  e.destrozos = crearDestrozos(t, linea);
   for (const p of pilotos) if (p) p.grandes = e.destrozos.grandes;
   const suceso = (tipo, datos) => e.sucesos.push({ tipo, ...datos });
 
@@ -127,6 +139,12 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
   function tirar(dt) {
     if (!M.hilo || e.estado !== 'carrera') return; const o = coches.find(c => c !== jugador), g = jugador.recorrido - o.recorrido; e.hilo = Math.max(-1, Math.min(1, e.hilo + Math.sign(g) * Math.min(1, .2 + Math.abs(g) / 60) * dt / 18));
     if (Math.abs(e.hilo) >= 1) acabarHilo();
+  }
+  function medir(c) { while (c.radar < e.radares.length && c.recorrido >= e.radares[c.radar].r) { const v = c.vel * 3.6; c.suma += v; suceso('radar', { coche: c, vel: v, n: c.radar, sitio: e.radares[c.radar] }); c.radar++; } }
+  function descontar(dt) {
+    if (!M.puertas || e.estado !== 'carrera') return; e.queda -= dt;
+    while (e.puerta < e.puertas.length && jugador.recorrido >= e.puertas[e.puerta].r) { const p = e.puertas[e.puerta++], sig = e.puertas[e.puerta]; if (sig) { e.queda += sig.da; suceso('puerta', { da: sig.da, n: e.puerta, sitio: p }); } }
+    if (e.queda <= 0 && e.puerta < e.puertas.length) { e.queda = 0; e.agotado = true; e.estado = 'fin'; suceso('fin'); }
   }
   function acabarHilo() { e.ganaHilo = e.hilo > 0; e.estado = 'fin'; jugador.tiempoFin ||= e.tiempo; suceso('fin'); }
 
@@ -186,7 +204,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
     for (const c of coches) {
       let ds = c.s - c.sPrev;
       if (ds < -L / 2) ds += L; else if (ds > L / 2) ds -= L;
-      c.sPrev = c.s; c.recorrido += ds;
+      c.sPrev = c.s; c.recorrido += ds; if (e.radares && !bloqueado) medir(c);
       const v = Math.floor(c.recorrido / L);
       if (v > c.vuelta) {
         if (!c.tiempoFin && v >= 1) {
@@ -204,7 +222,8 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
         }
       }
     }
-    e.orden.sort((a, b) => a.fuera || b.fuera ? (b.fuera || Infinity) - (a.fuera || Infinity) || 0 : (a.tiempoFin && b.tiempoFin) ? a.tiempoFin - b.tiempoFin : a.tiempoFin ? -1 : b.tiempoFin ? 1 : b.recorrido - a.recorrido);
+    descontar(dt);
+    e.orden.sort((a, b) => e.radares ? e.cuentaRadar(b) - e.cuentaRadar(a) : a.fuera || b.fuera ? (b.fuera || Infinity) - (a.fuera || Infinity) || 0 : (a.tiempoFin && b.tiempoFin) ? a.tiempoFin - b.tiempoFin : a.tiempoFin ? -1 : b.tiempoFin ? 1 : b.recorrido - a.recorrido);
     e.orden.forEach((c, i) => {
       if (c === jugador && c.puesto !== i + 1 && e.estado === 'carrera' && e.tiempo > 2) suceso('puesto', { puesto: i + 1, sube: i + 1 < c.puesto });
       c.puesto = i + 1;

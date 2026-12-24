@@ -26,7 +26,7 @@ test('siguiendo la historia se llega al final y ninguna escena sale dos veces', 
   }
 });
 test('lo próximo que propone se puede correr siempre', () => {
-  const e = nueva(5), h = nuevaHistoria(); for (let n = 0; n < 60; n++) { const Q = siguiente(h, e); if (Q.id.startsWith('duelo:')) assert.ok(dueloListo(e, Q.id.slice(6))); else if (Q.id !== 'vuelta') assert.ok(ZONAS_MAPA[Q.id]); else assert.ok(terminada(e)); const P = prueba(e, Q.id); assert.ok(P.nombre && Q.txt && Q.accion); resolver(e, P, { puesto: 1, gana: true }); }
+  const e = nueva(5), h = nuevaHistoria(); for (let n = 0; n < 110; n++) { const Q = siguiente(h, e); if (Q.id.startsWith('duelo:')) assert.ok(dueloListo(e, Q.id.slice(6))); else if (Q.id !== 'vuelta') assert.ok(prueba(e, Q.id).zona); else assert.ok(terminada(e)); const P = prueba(e, Q.id); assert.ok(P.nombre && Q.txt && Q.accion); resolver(e, P, { puesto: 1, gana: true }); }
   const P = prueba(e, 'vuelta'), l = [e.coche, ...P.elenco.map(q => q.coche), P.aliado.coche]; assert.equal(new Set(l).size, l.length); assert.equal(P.elenco.length, 4);
 });
 test('una partida de antes no repite lo vivido, y lo guardado se recupera aunque llegue roto', () => {

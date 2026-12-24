@@ -2,7 +2,7 @@
 // Ejes: x este, z sur, y arriba. `d` es el desplazamiento lateral, positivo a la derecha de la marcha.
 
 import { CIRCUITOS } from './circuitos.js';
-import { RUTAS } from './rutas.js';
+import { ruta } from './rutas.js';
 import { crearCallejero } from './callejero.js';
 import { cerrar, fichasDeAtajos, rampasDe, rejilla } from './cierre.js';
 
@@ -52,7 +52,7 @@ function remuestrear(cols, n) {
 
 // circuito: una ficha de circuitos.js o su nombre
 export function crearTrazado(circuito = 'isla') {
-  const ficha = typeof circuito === 'string' ? CIRCUITOS[circuito] || RUTAS[circuito] : circuito; if (ficha.ciudad) return trazarRuta(ficha); const puntos = ficha.puntos;
+  const ficha = typeof circuito === 'string' ? CIRCUITOS[circuito] || ruta(circuito) : circuito; if (ficha.ciudad) return trazarRuta(ficha); const puntos = ficha.puntos;
   const N = puntos.length, SUB = 60;
   const c = { x: [], y: [], z: [], ancho: [], zona: [] };
   for (let i = 0; i < N; i++) {
@@ -106,7 +106,7 @@ const trazarRuta = ficha => { const plano = crearCallejero(); return completar(f
 // Solo el dibujo y la medida de un circuito, para mapas y menús: mucho más rápido que levantarlo entero
 const bosquejos = new Map();
 export function bosquejo(id) {
-  if (bosquejos.has(id)) return bosquejos.get(id); const ficha = RUTAS[id]; let b; if (!ficha) b = crearTrazado(id); else { const r = ejeDeRuta(ficha, crearCallejero()), { x, z } = r.cols, n = x.length; b = { ficha, n, paso: r.largo / n, largo: r.largo, x, z, tx: new Float64Array(n), tz: new Float64Array(n), atajos: [] }; for (let i = 0; i < n; i++) { const p = mod(i - 1, n), q = (i + 1) % n, l = Math.hypot(x[q] - x[p], z[q] - z[p]); b.tx[i] = (x[q] - x[p]) / l; b.tz[i] = (z[q] - z[p]) / l; } }
+  if (bosquejos.has(id)) return bosquejos.get(id); const ficha = ruta(id); let b; if (!ficha) b = crearTrazado(id); else { const r = ejeDeRuta(ficha, crearCallejero()), { x, z } = r.cols, n = x.length; b = { ficha, n, paso: r.largo / n, largo: r.largo, x, z, tx: new Float64Array(n), tz: new Float64Array(n), atajos: [] }; for (let i = 0; i < n; i++) { const p = mod(i - 1, n), q = (i + 1) % n, l = Math.hypot(x[q] - x[p], z[q] - z[p]); b.tx[i] = (x[q] - x[p]) / l; b.tz[i] = (z[q] - z[p]) / l; } }
   bosquejos.set(id, b); return b;
 }
 
