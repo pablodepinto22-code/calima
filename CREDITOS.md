@@ -20,3 +20,5 @@ Las ocho carrocerías, las llantas y los vinilos son diseños propios (`scripts/
 Las fachadas se dibujan con `scripts/recursos/horno-fachadas.js` sobre los materiales de Poly Haven. La fronda de las palmeras es un dibujo propio.
 
 Las capas de detalle de árido, poro, fisuras y laca de `recursos/detalle/` son originales. Se generan con `scripts/recursos/detalle.mjs` a partir de ruido periódico y geometría procedural.
+
+La música es original: la composición está en `js/temas.js` y los instrumentos se sintetizan con `scripts/recursos/musica.py`, sin grabaciones de otras personas.

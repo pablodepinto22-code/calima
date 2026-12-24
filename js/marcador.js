@@ -20,7 +20,7 @@ export function crearMarcador() {
   const mini = crearMinimapa(el.plano), socio = $('#pedales .equipo'); let fin = 0, cada = 0, junto = null;
   return {
     preparar(e) {
-      mini.preparar(e); const M = e.modo, libre = M === 'paseo'; el.cajaBarrio.hidden = el.cajaBolsa.hidden = !libre; el.cajaFalta.hidden = true; el.invita.hidden = true; $('#crono').parentElement.hidden = libre; el.cajaPuesto.hidden = !['circuito', 'eliminacion', 'travesia', 'radares'].includes(M); el.cajaVuelta.hidden = M !== 'circuito'; el.cajaTramo.hidden = !['travesia', 'radares', 'puertas'].includes(M); texto('tramoQue', { travesia: 'Faltan', radares: 'Radares', puertas: 'Te quedan' }[M] || ''); el.cajaTramo.classList.toggle('corte', M === 'puertas'); el.cajaPuntos.hidden = M !== 'derrape' && M !== 'libre'; el.cajaCorte.hidden = M !== 'eliminacion'; el.hilo.hidden = M !== 'duelo';
+      mini.preparar(e); const M = e.modo, libre = M === 'paseo'; el.cajaBarrio.hidden = el.cajaBolsa.hidden = !libre; el.cajaFalta.hidden = true; el.invita.hidden = true; $('#crono').parentElement.hidden = libre; el.cajaPuesto.hidden = !['circuito', 'eliminacion', 'travesia', 'radares', 'tropel'].includes(M); el.cajaVuelta.hidden = M !== 'circuito'; el.cajaTramo.hidden = !['travesia', 'radares', 'puertas', 'tropel', 'caza'].includes(M); texto('tramoQue', { travesia: 'Faltan', tropel: 'Faltan', caza: 'Te lleva', radares: 'Radares', puertas: 'Te quedan' }[M] || ''); el.cajaTramo.classList.toggle('corte', M === 'puertas'); el.cajaPuntos.hidden = M !== 'libre'; el.cajaCorte.hidden = M !== 'eliminacion'; el.hilo.hidden = M !== 'duelo';
       el.socio.hidden = socio.hidden = !e.apoyo; if (e.apoyo) { el.socio.querySelector('b').textContent = e.apoyo.nombre; socio.querySelector('span').textContent = e.apoyo.nombre; } if (M === 'duelo') el.hiloRival.textContent = e.coches.find(c => !c.esJugador).nombre;
       for (const k of Object.keys(previo)) delete previo[k]; junto = null; cada = 19; previo.tramoQue = el.tramoQue.textContent; el.total.textContent = e.coches.length; el.aviso.textContent = ''; el.cuenta.textContent = '';
     },
@@ -39,7 +39,8 @@ export function crearMarcador() {
         const s = e.junto && c.vel < 45 ? e.junto : null; if (s !== junto) { junto = s; el.invita.hidden = !s; if (s) { el.invita.querySelector('b').textContent = s.nombre; el.invita.querySelector('span').textContent = s.accion; el.invita.style.setProperty('--c', s.color); } }
       }
       if (e.modo === 'eliminacion') { texto('corte', String(Math.max(0, Math.ceil(e.corte)))); el.cajaCorte.classList.toggle('urge', e.corte < 6 && c.puesto === e.coches.filter(o => !o.fuera).length); texto('total', String(e.coches.filter(o => !o.fuera).length)); }
-      if (e.modo === 'travesia') { const f = Math.max(0, e.meta - c.recorrido); texto('tramo', f > 950 ? `${(f / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(f / 10) * 10} m`); }
+      if (e.modo === 'caza' && e.presa !== undefined) { const f = Math.round(Math.abs(e.presa)); texto('tramoQue', e.presa < 0 ? 'Le sacas' : 'Te lleva'); texto('tramo', `${f} m`); }
+      if (e.modo === 'travesia' || e.modo === 'tropel') { const f = Math.max(0, e.meta - c.recorrido); texto('tramo', f > 950 ? `${(f / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(f / 10) * 10} m`); }
       if (e.modo === 'radares') texto('tramo', `${Math.min(c.radar + (e.estado === 'fin' ? 0 : 1), e.radares.length)}/${e.radares.length}  ${miles(c.suma)}`);
       if (e.modo === 'puertas') { texto('tramo', Math.max(0, e.queda).toFixed(1).replace('.', ',')); el.cajaTramo.classList.toggle('urge', e.queda < 5 && e.estado === 'carrera'); }
       if (e.modo === 'duelo') el.hiloNudo.style.left = 50 + e.hilo * 50 + '%';

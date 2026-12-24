@@ -90,7 +90,9 @@ export function crearSonido() {
     async iniciar(coches, jugador) {
       try { if (!ctx) return; const tope = ms => new Promise(r => setTimeout(r, ms)); if (ctx.state === 'suspended') await Promise.race([ctx.resume(), tope(400)]); if (!datos) await Promise.race([cargar(), tope(2500)]); montar(coches, jugador); if (!datos) { const mios = coches; cargar().then(() => { if (datos && !N && ctx) montar(mios, jugador); }); } } catch { ctx = null; }
     },
-    get listo() { return !!N; }, get mudo() { return mudo; }, alternar() { mudo = !mudo; return mudo; }, set volumen(v) { volumen = v; }, golpe, pitido, romper, derrumbe, aterrizar, arrancar, suena,
+    // El reloj de audio se para cuando el juego se esconde
+    dormir(si) { if (!ctx) return; if (si) ctx.suspend(); else ctx.resume(); },
+    get ctx() { return ctx; }, get listo() { return !!N; }, get mudo() { return mudo; }, alternar() { mudo = !mudo; return mudo; }, set volumen(v) { volumen = v; }, golpe, pitido, romper, derrumbe, aterrizar, arrancar, suena,
     actualizar(activo, zona, camara) {
       if (!ctx || !N) return;
       const c = N.jugador, v = Math.min(1, c.vel / 75);

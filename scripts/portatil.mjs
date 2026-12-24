@@ -21,7 +21,7 @@ writeFileSync(destino, inicio);
 for (const ruta of ['CREDITOS.md', 'js/three-LICENSE.txt', 'recursos/letra/LICENSE.txt']) {
   appendFileSync(destino, '<script type="text/plain" id="' + ruta + '">\n' + texto(ruta) + '</script>\n');
 }
-for (const ruta of ['sonidos.json', 'sonidos.bin', 'mapa.webp']) appendFileSync(destino, '<script type="application/octet-stream" id="' + ruta + '">' + datos(ruta) + '</script>\n');
+for (const ruta of ['sonidos.json', 'sonidos.bin', 'musica.json', 'musica.bin', 'mapa.webp']) appendFileSync(destino, '<script type="application/octet-stream" id="' + ruta + '">' + datos(ruta) + '</script>\n');
 for (const dir of ['coches', 'detalle', 'plantas', 'tex']) {
   for (const archivo of readdirSync('recursos/' + dir)) {
     const ruta = dir + '/' + archivo;

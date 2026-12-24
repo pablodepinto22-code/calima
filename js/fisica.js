@@ -226,8 +226,8 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   let ang = vel > 3 && vF > 0 ? envolver(psi0 - c.rumbo) : 0;
   const curva = Math.abs(c.volante);
   // El derrape se busca: volante a fondo y freno mantenido un momento. Frenar girando un poco solo frena; antes cruzaba el coche sin querer
-  c.tFreno = freno > .5 && curva > (c.exhibe ? .6 : .85) && vF > 15 && vF < 48 && !mandos.firme && !mandos.asistido && c.enSuelo ? c.tFreno + dt : 0;
-  if (!c.derrapando && c.enSuelo && vF > 13 && ((mano && curva > .18) || c.tFreno > (c.exhibe ? .15 : .35) || Math.abs(ang) > (mandos.firme ? .2 : .32))) {
+  c.tFreno = freno > .5 && curva > .85 && vF > 15 && vF < 48 && !mandos.firme && !mandos.asistido && c.enSuelo ? c.tFreno + dt : 0;
+  if (!c.derrapando && c.enSuelo && vF > 13 && ((mano && curva > .18) || c.tFreno > .35 || Math.abs(ang) > (mandos.firme ? .2 : .32))) {
     c.derrapando = true; c.ladoDerrape = Math.sign(Math.abs(ang) > .2 ? ang : c.volante); c.tDerrape = 0;
   }
   if (c.derrapando) {

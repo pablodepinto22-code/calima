@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { alturaEn, crearTrazada, crearTrazado, localizar, posicionEn, ZONAS } from '../js/trazado.js';
 import { avanzarCoche, chocar, COCHES, crearCoche } from '../js/fisica.js';
-import { crearCarrera, META, PASO, RIVALES } from '../js/carrera.js';
+import { crearCarrera, META, PASO } from '../js/carrera.js';
 import { crearPiloto, decidir } from '../js/piloto.js';
 import { crearDestrozos, DERRUMBES, PIEZAS } from '../js/destruccion.js';
 import { TIPOS } from '../js/vinilos.js';
@@ -94,7 +94,7 @@ for (const id of Object.keys(CIRCUITOS)) test(`en ${id} una carrera completa ter
   assert.ok(e.coches.every(q => q.tiempoFin > 150 && q.tiempoFin < 400), e.coches.map(q => q.tiempoFin.toFixed(0)).join());
   assert.ok(muros < 24, `muros: ${muros}`);
   assert.deepEqual(e.orden.map(q => q.puesto), [1, 2, 3, 4, 5, 6]);
-  assert.equal(new Set(e.coches.map(q => q.nombre)).size, RIVALES.length + 1);
+  assert.equal(new Set(e.coches.map(q => q.nombre)).size, e.coches.length);
   const tiempos = e.orden.map(q => q.tiempoFin);
   for (let i = 1; i < tiempos.length; i++) assert.ok(tiempos[i] > tiempos[i - 1], 'cada coche tiene su propio tiempo');
 });
@@ -130,15 +130,6 @@ test('nadie se mueve antes de la salida y el nitro nunca sale de su rango', () =
   }
 });
 
-test('la bajada empieza en la cumbre y acaba en la meta del puerto', () => {
-  const e = crearCarrera(t, { linea, modo: 'derrape', piloto: crearPiloto(.9) });
-  assert.ok(Math.abs(e.jugador.s - t.ficha.bajada) < 20);
-  let T = 0;
-  for (; e.estado !== 'fin' && T < 200; T += PASO * 4) e.avanzar(PASO * 4 + 1e-9, {});
-  assert.equal(e.estado, 'fin');
-  assert.ok(Math.abs(e.jugador.s - META) < 25);
-});
-
 // Conduce como lo haría una persona: tira del freno de mano al entrar y sostiene el ángulo con el volante.
 function conducirDerrapando(e, guia, dt) {
   const c = e.jugador, m = { ...decidir(guia, c, e.coches, t, linea, 0, dt), firme: false, nitro: false };
@@ -151,17 +142,16 @@ function conducirDerrapando(e, guia, dt) {
   return m;
 }
 
-test('derrapar en las curvas de la bajada suma puntos y recarga nitro', () => {
-  const e = crearCarrera(t, { linea, modo: 'derrape' }), guia = crearPiloto(.86), c = e.jugador;
+test('derrapar en las curvas recarga nitro', () => {
+  const e = crearCarrera(t, { linea, modo: 'crono', vueltas: 1 }), guia = crearPiloto(.86), c = e.jugador;
   largar(e); c.nitro = 0;
   let golpes = 0, max = 0;
-  for (let T = 0; T < 120 && e.estado === 'carrera'; T += PASO * 4) {
+  for (let T = 0; T < 200 && e.estado === 'carrera'; T += PASO * 4) {
     e.avanzar(PASO * 4 + 1e-9, conducirDerrapando(e, guia, PASO * 4));
     golpes += e.sucesos.filter(s => s.tipo === 'muro' && s.fuerza > 5).length; e.sucesos.length = 0; max = Math.max(max, c.nitro);
   }
   assert.equal(e.estado, 'fin');
-  assert.ok(e.derrape.total > 1500, `puntos: ${e.derrape.total}, golpes: ${golpes}`);
-  assert.ok(max > .35, `nitro: ${max}`);
+  assert.ok(max > .35, `nitro: ${max}, golpes: ${golpes}`);
 });
 
 test('el joystick tiene zona muerta, es simétrico y llega a tope', () => {

@@ -12,16 +12,18 @@ import { crearEntrada } from './entrada.js';
 import { crearSonido } from './sonido.js';
 import { crearMarcador, miles, plano, tiempo } from './marcador.js';
 import { VISTAS } from './camara.js';
-import { BANDAS, dueloListo, dueno, medalla, prueba, resolver, revisar, ROLES, ZONAS_MAPA, ALIADOS, terminada, ganadas, PIDE, porGanar, superada } from './conquista.js';
+import { ALIADOS, BANDAS, CALDERA, dueloListo, dueno, medalla, polvoListo, prueba, repetida, resolver, retoDe, revisar, ROLES, superada, terminada, ZONAS_MAPA } from './conquista.js';
 import { contar, crearMapaIsla } from './mapa-isla.js';
 import { GASTADO, revisarGaraje, SERIE } from './garaje.js';
 import { crearPanelGaraje } from './garaje-panel.js';
 import { apuro, asistir, FRENADAS } from './ayudas.js';
 import { crearCompas, crearRitmo, toca } from './ritmo.js';
 import { ASPECTO, ASPECTOS } from './estilo.js';
-import { ESCENAS, pendientes, revisarHistoria, vista } from './historia.js';
+import { GENTE, pendientes, revisarHistoria, vista } from './historia.js';
 import { crearPanelHistoria } from './historia-panel.js';
 import { crearRelato } from './relato.js';
+import { crearRadio } from './radio.js';
+import { crearMusica, VOLUMENES } from './musica.js';
 import { crearEscuela } from './escuela.js';
 import { retrato } from './retratos.js';
 
@@ -32,7 +34,9 @@ const guardado = (() => { try { return JSON.parse(localStorage.getItem('calima')
 const guardar = () => { try { localStorage.setItem('calima', JSON.stringify(op.vista === 'garaje' ? { ...op, vista: volver } : op)); } catch { /* sin almacenamiento */ } };
 const valida = (v, o, d) => Object.hasOwn(o, v) ? v : d;
 const DIRECCION = { suave: { nombre: 'Suave', recorrido: 1.35 }, normal: { nombre: 'Normal', recorrido: 1 }, rapida: { nombre: 'Rápida', recorrido: .72 } }, AYUDA = { si: { nombre: 'Sí' }, no: { nombre: 'No' } }, DANOS = { si: { nombre: 'Se rompe' }, chapa: { nombre: 'Solo se abolla' } }, FLUIDEZ = { 30: { nombre: '30' }, 60: { nombre: '60' }, max: { nombre: 'Sin tope' } }, VISTAS_MENU = { conquista: '#conquista', rapida: '#opciones', garaje: '#garaje', historia: '#historia' };
-const op = { circuito: valida(guardado.circuito, CIRCUITOS, 'cristal'), dureza: valida(guardado.dureza, DUREZAS, 'dificil'), direccion: valida(guardado.direccion, DIRECCION, 'normal'), ayuda: valida(guardado.ayuda, AYUDA, dedo ? 'si' : 'no'), frenada: valida(guardado.frenada, FRENADAS, dedo ? 'suave' : 'no'), guia: valida(guardado.guia, AYUDA, dedo ? 'si' : 'no'), modo: valida(guardado.modo, MODOS, 'circuito'), coche: valida(guardado.coche, COCHES, 'guirre'), calidad: valida(guardado.calidad, CALIDADES, dedo ? 'media' : 'alta'), fijada: !!guardado.fijada, vista: guardado.vista === 'rapida' ? 'rapida' : 'conquista', conquista: revisar(guardado.conquista), garaje: revisarGaraje(guardado.garaje), fluidez: valida(guardado.fluidez, FLUIDEZ, '60'), contador: valida(guardado.contador, AYUDA, 'no'), danos: valida(guardado.danos, DANOS, 'si'), aspecto: ASPECTO, ritmo: guardado.ritmo && typeof guardado.ritmo === 'object' ? guardado.ritmo : {} };
+// El juego empieza sin ninguna ayuda y cada cual se pone las que quiera. Las partidas de antes las traían puestas: se quitan una vez
+const ayudaDe = (k, o) => guardado.sinAyudas ? valida(guardado[k], o, 'no') : 'no';
+const op = { sinAyudas: true, musica: valida(guardado.musica, VOLUMENES, 'normal'), voces: valida(guardado.voces, AYUDA, 'si'), circuito: valida(guardado.circuito, CIRCUITOS, 'cristal'), dureza: valida(guardado.dureza, DUREZAS, 'dificil'), direccion: valida(guardado.direccion, DIRECCION, 'normal'), ayuda: ayudaDe('ayuda', AYUDA), frenada: ayudaDe('frenada', FRENADAS), guia: ayudaDe('guia', AYUDA), modo: valida(guardado.modo, MODOS, 'circuito'), coche: valida(guardado.coche, COCHES, 'guirre'), calidad: valida(guardado.calidad, CALIDADES, dedo ? 'media' : 'alta'), fijada: !!guardado.fijada, vista: guardado.vista === 'rapida' ? 'rapida' : 'conquista', conquista: revisar(guardado.conquista), garaje: revisarGaraje(guardado.garaje), fluidez: valida(guardado.fluidez, FLUIDEZ, '60'), contador: valida(guardado.contador, AYUDA, 'no'), danos: valida(guardado.danos, DANOS, 'si'), aspecto: ASPECTO, ritmo: guardado.ritmo && typeof guardado.ritmo === 'object' ? guardado.ritmo : {} };
 op.historia = revisarHistoria(guardado.historia, op.conquista); const bolsa = op.conquista.bolsa; respetar(bolsa, op.garaje); for (const id in op.garaje) op.garaje[id] = soloPagado(bolsa, id, op.garaje[id]);
 let P = null; // prueba de la conquista que se está corriendo
 let enTaller = null, volver = 'conquista'; // coche que se está mirando en el garaje
@@ -46,7 +50,7 @@ function trazado(id, hora = null) {
   let c = trazados.get(id); if (c) trazados.delete(id); else c = { horas: {}, linea: null, base: id === PASEO ? trazadoPaseo() : crearTrazado(id) }; trazados.set(id, c); for (const k of trazados.keys()) { if (trazados.size <= 8) break; if (k !== PASEO && k !== id && trazados.get(k).base.plano) trazados.delete(k); }
   const h = hora || c.base.ficha.ambiente, t = c.horas[h] ||= h === c.base.ficha.ambiente ? c.base : { ...c.base, ficha: { ...c.base.ficha, ambiente: h } }; return { t, get linea() { return c.linea ||= t.paseo ? null : crearTrazada(c.base); } };
 }
-const sonido = crearSonido(), marcador = crearMarcador();
+const sonido = crearSonido(), musica = crearMusica(sonido), marcador = crearMarcador();
 let t = null, linea = null, escena, carrera, estado = 'carga', previo = 0, finEn = 0, ritmo = null;
 
 const entrada = crearEntrada(a => {
@@ -56,7 +60,7 @@ const entrada = crearEntrada(a => {
   if (a === 'camara') escena.camaraJuego.vista = (escena.camaraJuego.vista + 1) % VISTAS.length;
   if (a === 'equipo' && carrera.modo === 'paseo') return aceptar();
   if (a === 'reponer' && carrera.estado === 'carrera') { carrera.reponer(); escena.camaraJuego.saltar(carrera.jugador); escena.pos.olvidar(); }
-  if (a === 'sonido') marcador.avisar(sonido.alternar() ? 'Sonido apagado' : 'Sonido encendido');
+  if (a === 'sonido') { const mudo = sonido.alternar(); musica.mudo = mudo; marcador.avisar(mudo ? 'Sonido apagado' : 'Sonido encendido'); }
 });
 entrada.conectarTactil({ capa: $('#tactil'), palanca: $('#palanca'), pomo: $('#pomo'), botones: [...document.querySelectorAll('#pedales [data-mando]')] }); document.body.classList.toggle('dedo', dedo);
 
@@ -83,7 +87,7 @@ function opciones(id, nombre, datos, texto) {
     Object.assign(i, { type: 'radio', name: nombre, value: k, id: `${nombre}-${k}`, checked: op[nombre] === k }); s.textContent = d.nombre || k[0].toUpperCase() + k.slice(1); l.prepend(i); (l.querySelector('i') || l).append(s); caja.append(l);
   }
   const pon = () => { const d = datos[op[nombre]]; if (texto) $('#' + texto).textContent = nombre === 'circuito' ? `${(bosquejo(op.circuito).largo / 1000).toFixed(1).replace('.', ',')} km. ${d.texto}` : d.texto || d.tipo; };
-  caja.addEventListener('change', e => { op[nombre] = e.target.value; pon(); if (nombre === 'aspecto') return cambiarAspecto(); guardar(); if (nombre === 'coche') verCoche().catch(fallo); if (nombre === 'direccion' || nombre === 'ayuda') ajustar(); if (nombre === 'calidad') { op.fijada = true; op.ritmo = {}; guardar(); escena.reescalar(1); escena.ahorrar(0); escena.ponerCalidad(op.calidad); nuevoRitmo(); if (estado === 'menu') posar(); } if (nombre === 'fluidez') nuevoRitmo(); if (nombre === 'contador') $('#fps').hidden = op.contador !== 'si'; if (nombre === 'danos' && carrera) for (const c of carrera.coches) c.soloChapa = op.danos === 'chapa'; });
+  caja.addEventListener('change', e => { op[nombre] = e.target.value; pon(); if (nombre === 'aspecto') return cambiarAspecto(); guardar(); if (nombre === 'coche') verCoche().catch(fallo); if (nombre === 'direccion' || nombre === 'ayuda') ajustar(); if (nombre === 'calidad') { op.fijada = true; op.ritmo = {}; guardar(); escena.reescalar(1); escena.ahorrar(0); escena.ponerCalidad(op.calidad); nuevoRitmo(); if (estado === 'menu') posar(); } if (nombre === 'fluidez') nuevoRitmo(); if (nombre === 'musica') musica.volumen = VOLUMENES[op.musica].v; if (nombre === 'voces') callar(); if (nombre === 'contador') $('#fps').hidden = op.contador !== 'si'; if (nombre === 'danos' && carrera) for (const c of carrera.coches) c.soloChapa = op.danos === 'chapa'; });
   pon();
 }
 // El aspecto cambia materiales, cielos y texturas: se vuelve a cargar el juego con la partida guardada
@@ -111,9 +115,13 @@ async function correr(id = null) {
 async function empezar(modo, extra) {
   $('#menu').hidden = true; $('#marcador').hidden = true; cerrar(); document.body.classList.toggle('tactil', dedo); montarCarrera(modo, extra);
   if (P) { const L = pendientes(op.historia, op.conquista, 'antes', P); if (L.length) { await contarEscenas(L); escena.camaraJuego.saltar(carrera.jugador); escena.pos.olvidar(); } }
-  $('#marcador').hidden = false; $('#leccion').hidden = !escuela; document.body.classList.toggle('clase', !!escuela); marcador.preparar(carrera); marcador.dinero(bolsa.dinero); estado = 'juego'; entrada.activa = true; entrada.medir(); resuelta = null; finEn = 0; ritmo.olvidar(); previo = performance.now();
+  $('#marcador').hidden = false; $('#leccion').hidden = !escuela; document.body.classList.toggle('clase', !!escuela); marcador.preparar(carrera); marcador.dinero(bolsa.dinero); estado = 'juego'; entrada.activa = true; entrada.medir(); resuelta = null; finEn = 0; callar(); radio = P ? crearRadio(P, carrera) : null; ritmo.olvidar(); previo = performance.now();
   await sonido.iniciar(carrera.coches, carrera.jugador); if (carrera.estado === 'cuenta' || modo === PASEO) sonido.arrancar();
 }
+// Voces por radio: una frase corta con su cara, y la carrera sigue
+let radio = null, hablando = 0; const caja = $('#radio');
+function hablar({ quien, txt, dura }) { const Q = GENTE[quien]; hablando = dura; caja.style.setProperty('--c', Q.color); caja.querySelector('i').innerHTML = retrato(quien, 'normal'); caja.querySelector('b').textContent = Q.nombre; caja.querySelector('span').textContent = txt; caja.classList.add('ver'); sonido.pitido(1240, .05, .04); }
+function callar() { hablando = 0; caja.classList.remove('ver'); }
 // --- La historia: diálogos sobre la escena, con todo lo demás parado --------------
 let escuela = null; const relato = crearRelato($('#relato'), { alPasar: () => sonido.pitido(480, .05, .05) });
 async function contarEscenas(ids, repetidas = false) {
@@ -147,8 +155,8 @@ function sitiosDe() {
   const e = op.conquista, L = [], pon = (id, ruta, corre, q) => { const v = bosquejo(ruta); let i = Math.round((60 + corre * v.largo) / v.paso) % v.n; for (let n = 0; n < 12 && L.some(s => (s.x - v.x[i]) ** 2 + (s.z - v.z[i]) ** 2 < 42 ** 2); n++) i = (i + Math.round(44 / v.paso)) % v.n; /* dos pruebas que salen del mismo sitio se ponen una detrás de otra */ L.push({ id, x: v.x[i], z: v.z[i], rumbo: Math.atan2(v.tx[i], v.tz[i]), ...q }); };
   // En la calle, cada prueba está donde se sale. Lo que ya has ganado se puede repetir
   for (const [z, Z] of Object.entries(ZONAS_MAPA)) { const d = dueno(e, z), pulso = e.pulso?.zona === z; for (const q of Z.pruebas) pon(q.id, q.circuito, q.desde || 0, { zona: z, nombre: `${Z.nombre}: ${MODOS[q.modo].nombre}`, accion: e.hechas[q.id] ? 'Repetir' : 'Correr', color: e.hechas[q.id] ? '#3fe6d2' : BANDAS[Z.banda].color, dueno: d }); if (pulso) { const p = prueba(e, z); pon(p.id, p.circuito, .02, { zona: z, nombre: `Defiende ${Z.nombre}`, accion: 'Defender', color: '#ff4a5f' }); } }
-  for (const [b, B] of Object.entries(BANDAS)) if (dueloListo(e, b)) pon('duelo:' + b, B.duelo, .5, { nombre: `El hilo de ${B.jefe}`, accion: 'Duelo', color: '#ffffff' });
-  if (terminada(e)) pon('vuelta', 'anillo', 0, { nombre: 'La Vuelta de Calima', accion: 'Correr', color: '#ff6a5a' });
+  for (const b in BANDAS) if (dueloListo(e, b)) { const p = prueba(e, retoDe(e, b)); pon(p.id, p.circuito, .5, { nombre: p.nombre, accion: 'Retar', color: '#ffffff' }); }
+  if (terminada(e)) { for (const q of CALDERA.pruebas) pon(q.id, q.circuito, q.desde || 0, { nombre: `La Caldera: ${BANDAS[q.banda].jefe}`, accion: e.hechas[q.id] ? 'Repetir' : 'Correr', color: e.hechas[q.id] ? '#3fe6d2' : '#ff6a5a' }); if (polvoListo(e)) pon('vuelta', 'anillo', 0, { nombre: 'La Vuelta de Calima', accion: 'Correr', color: '#ffffff' }); }
   const g = trazado(PASEO).t.plano.calleEn(0, 0, {}); L.push({ id: 'garaje', x: g.x, z: g.z, rumbo: Math.atan2(g.tx, g.tz), nombre: 'Garaje', accion: 'Entrar', color: '#ffc21a' }); return L;
 }
 async function pasear(sitio = posado, destino = null) {
@@ -158,15 +166,15 @@ async function pasear(sitio = posado, destino = null) {
     await prepararCircuito(PASEO, horaCalle); await escena.traerCoches([miCoche(), ...TRAFICO]); cargando(false);
   } catch (e) { fallo(e); return; }
   const sitios = sitiosDe(); await empezar(PASEO, { sitio, sitios, trafico: escena.calidad === 'baja' ? 3 : 5, semilla: 1 + Math.floor(Math.random() * 1e6) });
-  const va = sitios.find(s => s.id === destino) || sitios.find(s => s.id === op.conquista.pulso?.zona + '.d') || sitios.find(s => s.id.startsWith('duelo:')) || sitios.filter(s => s.id !== 'garaje' && s.id !== ultima && !op.conquista.mias.includes(s.zona)).sort((a, b) => Math.hypot(a.x - carrera.jugador.x, a.z - carrera.jugador.z) - Math.hypot(b.x - carrera.jugador.x, b.z - carrera.jugador.z))[0] || null;
+  const va = sitios.find(s => s.id === destino) || sitios.find(s => s.id === op.conquista.pulso?.zona + '.d') || sitios.find(s => /^(cara|duelo):/.test(s.id)) || (terminada(op.conquista) && sitios.find(s => (s.id === 'vuelta' || s.id.startsWith('final.')) && !op.conquista.hechas[s.id])) || sitios.filter(s => s.id !== 'garaje' && s.id !== ultima && !op.conquista.mias.includes(s.zona)).sort((a, b) => Math.hypot(a.x - carrera.jugador.x, a.z - carrera.jugador.z) - Math.hypot(b.x - carrera.jugador.x, b.z - carrera.jugador.z))[0] || null;
   carrera.ir(va); if (va) marcador.avisar(`Hacia ${va.nombre}`, '', 2400);
 }
 const guardarSitio = () => { const c = carrera?.jugador; if (c && t?.plano && t.plano.en(c.x, c.z)) posado = { x: c.x, z: c.z, rumbo: c.rumbo }; };
 function aceptar() { const s = carrera.junto; if (estado !== 'juego' || carrera.modo !== PASEO || !s || carrera.jugador.vel > 45) return; guardarSitio(); if (s.id === 'garaje') alGaraje(); else correr(s.id); }
 function alGaraje() { guardarSitio(); enTaller = op.conquista.coche; volver = 'conquista'; op.vista = 'garaje'; alMenu(); }
 function alMenu() { guardarSitio(); cerrar(); escuela = null; estado = 'menu'; entrada.activa = false; $('#marcador').hidden = true; $('#menu').hidden = false; P = null; verVista(); escena.traerCoches([miCoche()]).then(() => { if (estado === 'menu') { posar(); medirHueco(); return novedades(); } }).catch(fallo); }
-const panel = $('#panel'); const cerrar = () => { if (panel.open) panel.close(); };
-function abrir(titulo, cuerpo, conSeguir, conAjustes = conSeguir) { $('#ajustes').hidden = !conAjustes; $('#panelListo').hidden = estado !== 'menu'; const libre = carrera?.modo === PASEO; for (const q of ['Repetir', 'Menu']) $('#panel' + q).hidden = estado === 'menu' || (q === 'Repetir' && libre); $('#panelPasear').hidden = !P || conSeguir || estado === 'menu'; $('#panelGaraje').hidden = estado === 'menu' || !(P && !conSeguir || libre); $('#panelMenu').textContent = P || libre ? 'Volver al mapa' : 'Salir al menú'; if (P?.modo === 'duelo' && resuelta?.gana) $('#panelRepetir').hidden = true; $('#panelTitulo').textContent = titulo; $('#panelCuerpo').replaceChildren(...cuerpo); $('#panelSeguir').hidden = !conSeguir; if (!panel.open) panel.showModal(); panel.scrollTop = 0; }
+let luego = null; const panel = $('#panel'); const cerrar = () => { if (panel.open) panel.close(); };
+function abrir(titulo, cuerpo, conSeguir, conAjustes = conSeguir) { $('#ajustes').hidden = !conAjustes; $('#panelListo').hidden = estado !== 'menu'; const libre = carrera?.modo === PASEO; for (const q of ['Repetir', 'Menu']) $('#panel' + q).hidden = estado === 'menu' || (q === 'Repetir' && libre); $('#panelPasear').hidden = !P || conSeguir || estado === 'menu'; $('#panelGaraje').hidden = estado === 'menu' || !(P && !conSeguir || libre); $('#panelMenu').textContent = P || libre ? 'Volver al mapa' : 'Salir al menú'; const gano = estado !== 'pausa' && resuelta?.gana; luego = gano && P?.id.startsWith('cara:') && dueloListo(op.conquista, P.banda) ? 'duelo:' + P.banda : null; $('#panelRepetir').textContent = luego ? 'Tirar del hilo' : 'Repetir'; if (gano && P?.modo === 'duelo' && !P.final) $('#panelRepetir').hidden = true; $('#panelTitulo').textContent = titulo; $('#panelCuerpo').replaceChildren(...cuerpo); $('#panelSeguir').hidden = !conSeguir; if (!panel.open) panel.showModal(); panel.scrollTop = 0; }
 function pausar() { estado = 'pausa'; entrada.activa = false; abrir('Pausa', [], true); }
 function seguir() { cerrar(); estado = 'juego'; entrada.activa = true; escena.pos.olvidar(); ritmo.olvidar(); }
 const nodo = (et, txt, clase) => { const n = document.createElement(et); if (txt !== undefined) n.textContent = txt; if (clase) n.className = clase; return n; };
@@ -174,28 +182,28 @@ let ultimoRoce = 0;
 const roto = () => { const { cuenta: n, caidas: d } = carrera.destrozos; return `Destrozos: ${n}${d ? `, y ${d === 1 ? 'una estructura' : d + ' estructuras'} al suelo` : ''}.`; };
 let resuelta = null; // lo que ha movido esta prueba en la conquista: se cuenta una sola vez
 function resolverPrueba() {
-  const c = carrera.jugador, D = carrera.derrape, M = carrera.modo; if (!P || resuelta) return;
+  const c = carrera.jugador, M = carrera.modo; if (!P || resuelta) return;
   {
-    const m = P.marcas ? medalla(P, M === 'crono' ? c.tiempoFin : D.total) : 0, puesto = P.marcas ? m : M === 'puertas' ? carrera.agotado ? 4 : 1 : carrera.puestoEquipo(), gana = M === 'duelo' ? carrera.ganaHilo : M === 'puertas' ? !carrera.agotado : superada(P, puesto);
-    if (P.id === 'vuelta' && gana) op.historia.vueltas++; const repetida = !P.defensa && !!op.conquista.hechas[P.id] || P.id === 'vuelta' && op.historia.vueltas > 1, dinero = ganar(bolsa, premio(P, puesto, { gana, dureza: DUREZAS[op.dureza].pago, repetida }));
+    const m = P.marcas ? medalla(P, c.tiempoFin) : 0, puesto = P.marcas ? m : M === 'puertas' ? carrera.agotado ? 4 : 1 : carrera.puestoEquipo(), gana = M === 'duelo' ? carrera.ganaHilo : M === 'puertas' ? !carrera.agotado : superada(P, puesto);
+    if (P.id === 'vuelta' && gana) op.historia.vueltas++; const dinero = ganar(bolsa, premio(P, puesto, { gana, dureza: DUREZAS[op.dureza].pago, repetida: repetida(op.conquista, P) }));
     resuelta = { puesto, gana, medalla: m, dinero, frases: contar(op.conquista, resolver(op.conquista, P, { puesto, gana })) }; guardar();
   }
 }
 // Primero se resuelve la prueba, después habla quien tenga algo que decir y al final salen los números
-async function terminar() { estado = 'final'; entrada.activa = false; resolverPrueba(); const L = P ? pendientes(op.historia, op.conquista, 'despues', P, resuelta) : []; if (L.length) { $('#marcador').hidden = true; await contarEscenas(L); } resultado(); }
+async function terminar() { estado = 'final'; callar(); entrada.activa = false; resolverPrueba(); const L = P ? pendientes(op.historia, op.conquista, 'despues', P, resuelta) : []; if (L.length) { $('#marcador').hidden = true; await contarEscenas(L); } resultado(); }
 function resultado() {
-  const c = carrera.jugador, D = carrera.derrape, M = carrera.modo;
+  const c = carrera.jugador, M = carrera.modo;
   if (P) {
     const L = resuelta.frases.map(f => { const n = nodo('p', f.txt, f.bien ? 'bien' : f.mal ? 'mal' : ''); if (f.barra) { const i = nodo('i', undefined, 'subida'), u = nodo('u'); u.style.width = f.barra[resuelta.vista ? 1 : 0] + '%'; i.append(u); n.append(i); if (!resuelta.vista) requestAnimationFrame(() => requestAnimationFrame(() => { u.style.width = f.barra[1] + '%'; })); } return n; });
     const pg = nodo('p', undefined, 'paga'); pg.append(nodo('span', `Ganas dinero. Tienes ${miles(bolsa.dinero)}`), nodo('b', `+${miles(resuelta.dinero)}`)); L.unshift(pg);
-    resuelta.vista = true; const cab = P.marcas ? [nodo('b', M === 'crono' ? tiempo(c.tiempoFin) : miles(D.total), 'grande')] : M === 'duelo' ? [] : [listaPuestos()];
+    resuelta.vista = true; const cab = P.marcas ? [nodo('b', tiempo(c.tiempoFin), 'grande')] : M === 'duelo' || M === 'caza' ? [] : [listaPuestos()];
     if (M === 'puertas') cab.splice(0, 1, nodo('b', carrera.agotado ? `${carrera.puerta} de ${carrera.puertas.length}` : tiempo(c.tiempoFin), 'grande'));
-    return abrir(M === 'puertas' ? resuelta.gana ? 'Todas las puertas' : 'Sin tiempo' : M === 'duelo' ? resuelta.gana ? 'El hilo es tuyo' : 'Se rompió el hilo' : P.marcas ? ['Sin medalla', 'Oro', 'Plata', 'Bronce'][resuelta.medalla] : c.fuera ? 'Fuera' : resuelta.gana ? 'Primero' : `Puesto ${resuelta.puesto}`, [...cab, ...L, nodo('p', roto(), 'nota ver')], false);
+    return abrir(P.id === 'vuelta' && resuelta.gana ? 'La Vuelta es tuya' : M === 'caza' ? resuelta.gana ? 'Atrapado' : 'Se ha escapado' : M === 'puertas' ? resuelta.gana ? 'Todas las puertas' : 'Sin tiempo' : M === 'duelo' ? resuelta.gana ? 'El hilo es tuyo' : 'Se rompió el hilo' : P.marcas ? ['Sin medalla', 'Oro', 'Plata', 'Bronce'][resuelta.medalla] : c.fuera ? 'Fuera' : resuelta.gana ? 'Primero' : `Puesto ${resuelta.puesto}`, [...cab, ...L, nodo('p', roto(), 'nota ver')], false);
   }
   if (M === 'puertas') return abrir(carrera.agotado ? 'Sin tiempo' : 'Todas las puertas', [nodo('b', carrera.agotado ? `${carrera.puerta} de ${carrera.puertas.length}` : tiempo(c.tiempoFin), 'grande'), nodo('p', roto())], false);
   if (M === 'crono') return abrir('Tiempo', [nodo('b', tiempo(c.tiempoFin), 'grande'), nodo('p', roto())], false);
   if (M === 'duelo') return abrir(carrera.ganaHilo ? 'El hilo es tuyo' : 'Se rompió el hilo', [nodo('p', roto())], false);
-  if (M === 'derrape') return abrir('Abajo', [nodo('b', miles(D.total), 'grande'), nodo('p', `puntos en ${tiempo(c.tiempoFin)}. Mejor derrape: ${miles(D.mejor)}.`), nodo('p', roto())], false);
+  if (M === 'caza') return abrir(c.puesto === 1 ? 'Atrapado' : 'Se ha escapado', [nodo('p', roto())], false);
   abrir(c.fuera ? 'Fuera' : c.puesto === 1 ? 'Primero' : `Puesto ${c.puesto}`, [listaPuestos(), nodo('p', `${M === 'circuito' ? `Mejor vuelta: ${tiempo(c.mejorVuelta)}. ` : ''}${roto()}`)], false);
 }
 function listaPuestos() {
@@ -203,7 +211,7 @@ function listaPuestos() {
 }
 panel.addEventListener('cancel', e => { e.preventDefault(); if (estado === 'pausa') seguir(); else if (estado === 'menu') cerrar(); });
 $('#panelListo').onclick = cerrar; $('#ajustesArriba').onclick = () => abrir('Ajustes', [], false, true);
-$('#panelSeguir').onclick = seguir; $('#panelRepetir').onclick = () => { cerrar(); escuela ? irEscuela() : correr(P?.id); }; $('#panelMenu').onclick = alMenu; $('#panelPasear').onclick = () => { guardarSitio(); cerrar(); pasear(posado); }; $('#panelGaraje').onclick = alGaraje; $('#invita').onclick = aceptar; $('#botonPausa').onclick = () => estado === 'juego' && pausar();
+$('#panelSeguir').onclick = seguir; $('#panelRepetir').onclick = () => { cerrar(); escuela ? irEscuela() : correr(luego || P?.id); }; $('#panelMenu').onclick = alMenu; $('#panelPasear').onclick = () => { guardarSitio(); cerrar(); pasear(posado); }; $('#panelGaraje').onclick = alGaraje; $('#invita').onclick = aceptar; $('#botonPausa').onclick = () => estado === 'juego' && pausar();
 $('#opciones').addEventListener('submit', e => { e.preventDefault(); correr(); });
 
 function atender(x) {
@@ -211,6 +219,7 @@ function atender(x) {
   if (x.tipo === 'cuenta') { marcador.cuenta(String(x.seg)); sonido.pitido(440, .28); }
   if (x.tipo === 'atajo' && x.coche.esJugador) sonido.pitido(700, .16, .10);
   if (x.tipo === 'radar' && x.coche.esJugador) { marcador.avisar(`${Math.round(x.vel)} km/h`, 'bien', 1500); sonido.pitido(1180, .12, .2); }
+  if (x.tipo === 'atrapado') { marcador.avisar(`${x.coche.nombre}, atrás`, 'bien', 2200); sonido.pitido(920, .3, .22); }
   if (x.tipo === 'puerta') { marcador.avisar(`+${x.da.toFixed(0)} s`, 'bien', 1300); sonido.pitido(760, .2, .2); }
   if (x.tipo === 'salida') { marcador.cuenta('Ya'); sonido.pitido(880, .6, .28); }
   if (x.tipo === 'vuelta') marcador.avisar(`${x.vuelta === carrera.vueltas ? 'Última vuelta' : 'Vuelta ' + x.vuelta}  ${tiempo(x.tiempo)}`, '', 2600);
@@ -252,18 +261,18 @@ function bucle(ahora) {
   if (document.hidden || estado === 'carga') return;
   if (estado === 'juego') {
     const m = entrada.leer(); if (m.equipo && !conEquipo && carrera.modo === PASEO) aceptar(); conEquipo = m.equipo; if (estado !== 'juego') return; escena.camaraJuego.atras = m.atras;
-    const F = FRENADAS[op.frenada], yo = carrera.jugador, corre = !t.paseo && carrera.modo !== 'derrape' && carrera.estado !== 'cuenta';
-    carrera.avanzar(dt, F.k && corre && !m.atras ? asistir(m, yo, apuro(yo, t, linea, F.margen), F.k) : m); for (const x of carrera.sucesos) atender(x); if (escuela?.paso) { clase(escuela.paso(dt, m, carrera.sucesos)); if (estado !== 'juego') return; } carrera.sucesos.length = 0;
+    const F = FRENADAS[op.frenada], yo = carrera.jugador, corre = !t.paseo && carrera.estado !== 'cuenta';
+    carrera.avanzar(dt, F.k && corre && !m.atras ? asistir(m, yo, apuro(yo, t, linea, F.margen), F.k) : m); for (const x of carrera.sucesos) atender(x); if (escuela?.paso) { clase(escuela.paso(dt, m, carrera.sucesos)); if (estado !== 'juego') return; } if (radio && op.voces === 'si') { const q = radio.paso(dt, carrera.sucesos); if (q) hablar(q); } if (hablando > 0 && (hablando -= dt) <= 0) callar(); carrera.sucesos.length = 0;
     marcador.pintar(carrera);
     if (carrera.contramano > 1.2) marcador.avisar('Sentido contrario', 'mal', 500);
     if (finEn > 0 && (finEn -= dt) <= 0) { terminar(); return; }
     vigilar(ms);
   } else if (estado === 'final') {
     const antes = carrera.coches.filter(c => c.tiempoFin).length; carrera.avanzar(dt, {}); carrera.sucesos.length = 0;
-    if (['circuito', 'travesia'].includes(carrera.modo) && carrera.coches.filter(c => c.tiempoFin).length !== antes) resultado();
+    if (['circuito', 'travesia', 'tropel'].includes(carrera.modo) && carrera.coches.filter(c => c.tiempoFin).length !== antes) resultado();
   }
-  escena.dibujar(carrera, estado === 'pausa' ? 0 : dt, { presentacion: estado === 'menu' || estado === 'final' || estado === 'relato', movimiento: estado === 'juego' || estado === 'final', guia: op.guia === 'si' && estado === 'juego' && carrera.modo !== 'derrape' ? linea : null, hueco: estado === 'menu' ? hueco : undefined });
-  sonido.actualizar(estado === 'juego' || estado === 'final', carrera.zona(), escena.camaraJuego);
+  escena.dibujar(carrera, estado === 'pausa' ? 0 : dt, { presentacion: estado === 'menu' || estado === 'final' || estado === 'relato', movimiento: estado === 'juego' || estado === 'final', guia: op.guia === 'si' && estado === 'juego' ? linea : null, hueco: estado === 'menu' ? hueco : undefined });
+  sonido.actualizar(estado === 'juego' || estado === 'final', carrera.zona(), escena.camaraJuego); musica.actualizar(estado, carrera, P);
 }
 
 // Botón Atrás de Android: devuelve true si el juego lo ha usado
@@ -284,11 +293,13 @@ try {
   zona.addEventListener('pointermove', e => { const O = escena.camaraJuego.orbita; if (!agarre || !O) return; O.a = agarre.a - (e.clientX - agarre.x) * .009; O.h = Math.max(.45, Math.min(2.6, agarre.h + (e.clientY - agarre.y) * .008)); });
   for (const f of ['pointerup', 'pointercancel']) zona.addEventListener(f, () => { agarre = null; });
   $('#menu').classList.toggle('mapa', op.vista === 'conquista'); await prepararCircuito(op.vista === 'conquista' ? PASEO : op.circuito); await escena.traerCoches([miCoche()]);
-  opciones('circuitos', 'circuito', CIRCUITOS, 'circuitoTexto'); opciones('modos', 'modo', MODOS, 'modoTexto'); opciones('coches', 'coche', COCHES, 'cocheTexto'); opciones('calidades', 'calidad', CALIDADES); opciones('aspectos', 'aspecto', ASPECTOS, 'aspectoTexto'); opciones('durezas', 'dureza', DUREZAS, 'durezaTexto'); opciones('direcciones', 'direccion', DIRECCION); opciones('ayudas', 'ayuda', AYUDA); opciones('frenadas', 'frenada', FRENADAS, 'frenadaTexto'); opciones('guias', 'guia', AYUDA); opciones('fluideces', 'fluidez', FLUIDEZ); opciones('contadores', 'contador', AYUDA); opciones('danos', 'danos', DANOS); $('#fps').hidden = op.contador !== 'si'; ajustar(); nuevoRitmo();
+  opciones('circuitos', 'circuito', CIRCUITOS, 'circuitoTexto'); opciones('modos', 'modo', MODOS, 'modoTexto'); opciones('coches', 'coche', COCHES, 'cocheTexto'); opciones('calidades', 'calidad', CALIDADES); opciones('aspectos', 'aspecto', ASPECTOS, 'aspectoTexto'); opciones('durezas', 'dureza', DUREZAS, 'durezaTexto'); opciones('direcciones', 'direccion', DIRECCION); opciones('ayudas', 'ayuda', AYUDA); opciones('frenadas', 'frenada', FRENADAS, 'frenadaTexto'); opciones('guias', 'guia', AYUDA); opciones('fluideces', 'fluidez', FLUIDEZ); opciones('contadores', 'contador', AYUDA); opciones('danos', 'danos', DANOS); opciones('musicas', 'musica', VOLUMENES); opciones('voces', 'voces', AYUDA); $('#fps').hidden = op.contador !== 'si'; ajustar(); nuevoRitmo();
   posar(); addEventListener('resize', () => { escena.tamano(); escena.pos.olvidar(); medirHueco(); });
-  cargando(false); estado = 'menu'; verVista(); sonido.cargar(); novedades().catch(fallo);
+  // La música arranca con el primer toque, que es cuando el navegador lo permite, y calla si el juego se esconde
+  musica.volumen = VOLUMENES[op.musica].v; for (const g of ['pointerdown', 'keydown']) addEventListener(g, () => sonido.despertar(), { capture: true }); document.addEventListener('visibilitychange', () => sonido.dormir(document.hidden));
+  cargando(false); estado = 'menu'; verVista(); sonido.cargar(); musica.cargar(); novedades().catch(fallo);
   requestAnimationFrame(a => { previo = a; bucle(a); });
-  globalThis.calima = { escena, entrada, op, get t() { return t; }, get linea() { return linea; }, get carrera() { return carrera; }, get estado() { return estado; }, correr, pasear, aceptar, irEscuela, get escuela() { return escuela; } };
+  globalThis.calima = { escena, entrada, op, musica, get radio() { return radio; }, get t() { return t; }, get linea() { return linea; }, get carrera() { return carrera; }, get estado() { return estado; }, correr, pasear, aceptar, irEscuela, get escuela() { return escuela; } };
 } catch (e) {
   console.error(e); $('#cargaTexto').textContent = 'No se ha podido iniciar el juego. Hace falta conexión la primera vez y un navegador con WebGL 2 y aceleración gráfica.'; $('#cargaBarra').parentElement.hidden = true;
 }

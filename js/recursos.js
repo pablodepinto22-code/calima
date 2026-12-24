@@ -74,7 +74,7 @@ export async function cargarComunes(avance = () => {}, { reducidas = false } = {
   await L.fin(); return { T, B };
 }
 // Suelos, árboles y cielo de un circuito. `liberar` los saca de la memoria gráfica
-export const cargarCielo = c => DIBUJO ? Promise.resolve(pintarCielo(c)) : imagen(`tex/${c}.jpg`, false).then(i => textura(i, { repetir: 'x' }));
+export const cargarCielo = c => DIBUJO ? Promise.resolve(pintarCielo(c)) : imagen(`tex/${c === 'cielo_calima' ? 'cielo_bruma' : c}.jpg`, false).then(i => textura(i, { repetir: 'x' })); // la calima es la foto nublada, teñida por su ambiente
 export async function cargarPaisaje(paisaje, cielo, avance = () => {}, { reducidas = false } = {}) {
   const T = {}, B = {}, L = tanda(avance);
   for (const k of SUELO) par(T, k, PREFIJO[paisaje] + k, reducidas).forEach(L.mas);

@@ -31,9 +31,11 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/firme.js` comparte entre física y dibujo la distribución de charcos en coordenadas de la pista.
   - `js/fisica.js` contiene las fichas de los coches, la adherencia por eje, suspensión, saltos, derrape, nitro y choques.
   - `js/piloto.js`: rivales. Conducen con los mismos mandos y la misma física que el jugador.
-  - `js/carrera.js`: modos, salida, vueltas, posiciones, puntuación de derrape, eliminación, duelo del hilo y ayuda del compañero.
-  - `js/conquista.js`: bandas, territorios, pulsos, compañeros y premios. Cada territorio tiene cuatro pruebas y es tuyo al ganar tres; con los tres de una banda su jefe acepta el duelo. `js/marcas.js` guarda los tiempos y puntos de las medallas, y lo escribe `scripts/marcas.mjs`.
+  - `js/carrera.js`: modos, salida, vueltas, posiciones, eliminación, caza, tropel, duelo del hilo y ayuda del compañero.
+  - `js/conquista.js`: bandas, territorios, pulsos, compañeros y premios. Cada territorio tiene cuatro pruebas y es tuyo al ganar tres; con los tres de una banda su jefe acepta el reto, y con las seis rendidas se abre La Caldera. `js/marcas.js` guarda los tiempos de las medallas, y lo escribe `scripts/marcas.mjs`.
   - `js/formatos.js`: dónde van los radares, las puertas y las salidas a mitad de ruta. `js/territorios.js`: contornos del mapa.
+  - `js/radio.js`: voces durante la carrera. `js/escenas.js`: diálogos de territorios, jefes y zona final.
+  - `js/temas.js`: las canciones, nota a nota, y cuál suena en cada carrera.
   - `js/historia.js`: escenas, personajes, cuándo sale cada diálogo y qué conviene correr después.
   - `js/escuela.js`: lecciones de conducir y cómo se mide que están superadas.
   - `js/garaje.js`: colores, acabados, vinilos, llantas, luces, piezas y puesta a punto que se pueden elegir, cómo sale cada coche de serie (`SERIE`) y revisión de lo guardado. La puesta a punto da por un lado lo que quita por el otro.
@@ -44,7 +46,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/relato.js`, `js/retratos.js`, `js/historia-panel.js`: diálogos, retratos en vectores y pestaña Historia.
   - `js/postes.js`: farolas, con su luz, que caen al golpearlas. `js/arcos.js`: arcos de radares y puertas. `js/arbolado.js`: árboles del aspecto dibujado.
   - `js/escena.js`: monta y desmonta cada circuito (`montar`), coches, sol, sombras y calidades (baja, media, alta y máxima).
-  - `js/ambientes.js`: hora y tiempo (`AMBIENTES`): tarde, ocaso, bruma, noche y lluvia.
+  - `js/ambientes.js`: hora y tiempo (`AMBIENTES`): tarde, ocaso, bruma, noche, lluvia y calima.
   - `js/recursos.js`: carga lo común, el paisaje de cada circuito y los coches cuando hacen falta.
   - `js/terreno.js`, `js/carretera.js`, `js/entorno.js`, `js/vegetacion.js`, `js/rocas.js`: relieve, calzada, pueblo, puerto, túnel, puente, mar, cielo, volcán, árboles y peñascos. Se colocan por código con semilla fija.
   - `js/urbe.js`: levanta la ciudad abierta por trozos y pone encima las señales de cada ruta.
@@ -59,7 +61,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/materiales.js`, `js/sol.js`, `js/luces.js`, `js/texturas.js`: cielo, calima, materiales, sombra lejana y lámparas horneadas por vértice, rótulos.
   - `js/posproceso.js`: acumulación temporal con reconstrucción, oclusión y sombra de contacto, reflejos, rayos de sol, resplandor, exposición, desenfoque por velocidad, nitidez y tono.
   - `js/efectos.js`, `js/camara.js`: humo, huellas, chispas, polvo y cámaras.
-- **Partida**: `js/principal.js` (menú y bucle), `js/entrada.js` (teclado, mando y táctil), `js/sonido.js` (motores por capas de régimen, choques y roturas grabados), `js/marcador.js`, `js/minimapa.js` (redondo, gira con el coche), `js/mapa-isla.js` (pantalla de la conquista) y `js/garaje-panel.js` (pantalla del garaje).
+- **Partida**: `js/principal.js` (menú y bucle), `js/entrada.js` (teclado, mando y táctil), `js/sonido.js` (motores por capas de régimen, choques y roturas grabados), `js/musica.js` (secuenciador que toca los temas y sube de intensidad), `js/marcador.js`, `js/minimapa.js` (redondo, gira con el coche), `js/mapa-isla.js` (pantalla de la conquista) y `js/garaje-panel.js` (pantalla del garaje).
 - `js/three.min.js`: Three.js 0.187 (licencia MIT en `js/three-LICENSE.txt`) recortado con `scripts/three-entrada.js`.
 
 ## Controles
@@ -91,7 +93,7 @@ La versión `debug` sirve para probar. Para publicarla hace falta `assembleRelea
 
 Lo que hay en `recursos/` ya está preparado; `scripts/recursos/` guarda cómo se hizo a partir de los originales. Los coches se dibujan en `modelos.mjs`, se construyen con `carrocero.mjs` y se generan con `node propios.mjs <carpeta>`. Autores y licencias en [`CREDITOS.md`](./CREDITOS.md).
 
-`recursos/sonidos.bin` y `sonidos.json` son el banco de sonidos. Se generan con `scripts/recursos/sonidos.py` a partir de las grabaciones de `CREDITOS.md`. El icono sale de `scripts/recursos/icono.cjs`, que fotografía el Guirre GT del juego.
+`recursos/sonidos.bin` y `sonidos.json` son el banco de sonidos. Se generan con `scripts/recursos/sonidos.py` a partir de las grabaciones de `CREDITOS.md`. `recursos/musica.bin` y `musica.json` son los instrumentos de la música y se sintetizan con `python3 scripts/recursos/musica.py`. El icono sale de `scripts/recursos/icono.cjs`, que fotografía el Guirre GT del juego.
 
 Se pueden regenerar las cuatro capas de detalle de 2048 × 2048 con `node scripts/recursos/detalle.mjs` desde la raíz. El generador usa ImageMagick (`convert`) y una semilla fija. No hace falta ejecutarlo para jugar. Las fotos aportan el color de base y las capas añaden el relieve del árido y los poros, las marcas de reparación y fisuras y la textura del barniz. En dispositivos que declaran hasta 3 GB de memoria se decodifican a 1024 × 1024.
 
@@ -111,5 +113,5 @@ Se pueden regenerar las cuatro capas de detalle de 2048 × 2048 con `node script
 - [x] Circuitos cerrados en carrera, atajos entre edificios con rampas, dirección suave a alta velocidad y texturas comprimidas para móvil.
 - [x] Turbo que se agota, coches que se abollan y se rompen, e isla entera con diez circuitos fuera de la ciudad.
 - [x] Aspecto dibujado, historia, escuela, mapa conjunto de la isla y setenta y dos pruebas.
-- [ ] Fase 2: interfaz definitiva.
-- [ ] Fase 3: música.
+- [x] Música propia, voces en carrera, jefes en dos partes, La Caldera y el rival final.
+- [ ] Interfaz definitiva.

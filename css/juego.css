@@ -211,3 +211,14 @@ dialog p { margin: 0 0 18px; font-size: 22px; } #panelCuerpo b.grande { display:
 dialog .acciones { position: sticky; bottom: -26px; padding: 10px 0 14px; margin-bottom: -14px; background: #11191d; }
 #circuitos svg path { vector-effect: non-scaling-stroke; stroke-width: 2.6px; } #circuitos input:checked + i svg path { stroke-width: 3.4px; }
 @media (max-height: 560px) { dialog .acciones { bottom: -14px; } #menu > #pestanas { width: max-content; max-width: 78%; flex-wrap: nowrap; } #pestanas button { white-space: nowrap; } }
+/* Voces en carrera: cara, nombre y una frase */
+.radio { position: absolute; top: calc(112px + var(--sa)); left: calc(24px + var(--si)); margin: 0; max-width: min(40vw, 470px); display: grid; grid-template-columns: 62px 1fr; column-gap: 12px; align-items: center; padding-right: 16px; background: rgba(16, 25, 29, .86); box-shadow: inset 5px 0 0 var(--c); text-shadow: none; opacity: 0; transform: translateX(-24px); transition: opacity .2s, transform .2s; pointer-events: none; }
+.radio.ver { opacity: 1; transform: none; } .radio i { grid-row: 1 / 3; width: 62px; height: 62px; overflow: hidden; background: var(--c); } .radio svg { display: block; width: 118%; margin: -4px 0 0 -9%; } .radio b { align-self: end; font: italic 800 19px/1 var(--letra); color: var(--c); text-transform: uppercase; } .radio span { align-self: start; font-weight: 600; font-size: 21px; line-height: 1.05; color: var(--arena); }
+@media (max-width: 760px), (max-height: 560px) { .radio { top: calc(78px + var(--sa)); left: calc(16px + var(--si)); max-width: 44vw; grid-template-columns: 46px 1fr; column-gap: 9px; padding-right: 11px; } .radio i { width: 46px; height: 46px; } .radio b { font-size: 15px; } .radio span { font-size: 17px; } }
+@media (max-width: 760px) and (max-aspect-ratio: 1/1) { .radio { max-width: calc(100vw - 32px); } }
+@media (prefers-reduced-motion: reduce) { .radio { transition: none; transform: none; } }
+/* La Caldera */
+.tierra.cima { fill-opacity: .55; stroke: #fff; stroke-width: calc(3.500px * var(--u)); } .tierra.cima.cerrada { fill: #1d1a2b; fill-opacity: .42; stroke: #1d1a2b; stroke-dasharray: calc(10px * var(--u)) calc(7px * var(--u)); cursor: default; } .cerca .tierra.cima:not(.cerrada) { fill-opacity: .26; }
+.chapa.cerrada { opacity: 1; cursor: default; } .chapa.cerrada b { background: #3c3850; color: #e9e2f2; box-shadow: none; } .chapa em { padding: 1px 7px 2px; background: #1d1a2b; color: #e9e2f2; font: 600 14px/1.1 var(--letra); } .chapa.mini em { display: none; }
+.prueba:disabled { opacity: .62; cursor: default; } .prueba.cumbre:not(:disabled) { box-shadow: inset 5px 0 0 #ff6a5a; }
+.sal + * { margin-top: 18px; } @media (max-height: 560px) { .sal { box-shadow: 0 10px 0 #131d21; } .sal + * { margin-top: 0; } }

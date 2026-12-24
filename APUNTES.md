@@ -8,6 +8,15 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.15: música, voces, La Caldera y el rival final
+- **Música** (`js/musica.js`, `js/temas.js`): once temas propios escritos nota a nota y tocados en directo por un secuenciador, con 51 instrumentos sintetizados (`scripts/recursos/musica.py`, 3,8 MB), entre ellos timple, chácaras y tambor. Hay uno para el taller, otro para pasear, uno por banda, el del hilo, el de La Caldera y el de Polvo. Suben de intensidad en tres escalones: al ir primero, en el tramo final o con el hilo casi decidido. En pausa suena apagada y en los diálogos solo queda el fondo.
+- **Pruebas** (`js/conquista.js`, `js/carrera.js`): entran el tropel (ocho coches) y la caza (alcanza al que huye). Sale la bajada de derrape, a petición del jugador. Derrapar sigue recargando el turbo.
+- **Jefes:** con los tres territorios de una banda, su jefe te recibe en dos partes: cara a cara y, si ganas, el hilo.
+- **La Caldera:** la zona final, cerrada hasta que se rinden las seis bandas. Los seis jefes vuelven, cada uno con un formato distinto. Después espera Polvo en la Vuelta de Calima: dos vueltas a solas, con calima y sin que afloje al sacar ventaja.
+- **Historia** (`js/escenas.js`, `js/radio.js`): unas cincuenta escenas más, una por territorio y varias por jefe, y voces durante la carrera: hablan los jefes y Guaci, y en la final se sigue un guion. Se quitan en Ajustes.
+- **Sin ayudas de serie:** freno, dirección y flechas del suelo empiezan apagados. A las partidas anteriores se les quitan una vez (`sinAyudas`) y cada cual las enciende en Ajustes.
+- **Calima:** tiempo nuevo, con polvo en el aire (`js/ambientes.js`, `js/lluvia.js`).
+
 ### 0.14: un solo mapa, setenta y dos pruebas y formatos nuevos
 - **Mapa** (`js/mapa-isla.js`, `js/territorios.js`, `recursos/mapa.webp`): ciudad y campo van en una sola lámina ilustrada que se acerca, se aleja y se arrastra. Los 18 territorios cubren la isla entera y los de la ciudad llegan hasta el campo. Lámina y contornos salen de `node scripts/recursos/mapa.mjs`, a partir del mismo callejero que se conduce.
 - **Territorios** (`js/conquista.js`): cada uno tiene cuatro pruebas de al menos tres modos, y cae al ganar tres. Sustituye a la influencia de 0 a 100. Las partidas antiguas se convierten solas: lo que era tuyo sigue siéndolo.
@@ -125,10 +134,12 @@ Fuera de la ciudad y por carretera abierta:
 Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, Línea Alta, Muelle Viejo, Las Naves, La Bocana, Cuesta de las Flores, Mirador Alto, Las Escaleras, Colada Negra, Cono Norte, El Jable y La Ciudad Entera. Y desde la 0.14, otras trece: Los Tejados, El Faro, Los Rascacielos y La Fragua, en la ciudad, y nueve que la unen con el resto de la isla. En la conquista, todas se corren en los dos sentidos.
 
 - **Coches:** Guirre GT, Perenquén RS, Malpaís V8, Cernícalo 16, Tabaiba GT4, Alisio LM, Jameo Spyder y Mencey GT.
-- **Modos:** carrera, travesía, radares, puertas, bajada, último fuera, contrarreloj, hilo y libre.
+- **Modos:** carrera, travesía, tropel, caza, radares, puertas, último fuera, contrarreloj, hilo y libre.
 
 ## Decisiones
 
+- **Sin ayudas al empezar.** Quien las quiera las enciende en Ajustes, no al revés. Una ayuda nueva nace apagada.
+- **La música se escribe, no se graba.** Así pesa poco, cambia con la carrera y no necesita recursos ajenos.
 - **Sin proceso de build.** El navegador carga los módulos tal cual y la aplicación de Android lleva dentro los mismos archivos.
 - **Lógica separada del dibujo.** Física, carrera, conquista, garaje y ritmo se prueban con Node, sin gráficos.
 - **Los rivales conducen con las reglas del jugador:** mismos mandos y misma física.
@@ -159,6 +170,7 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 | Coches aparcados sin ruedas | Los triángulos de la rueda sencilla estaban al revés y solo se veían desde dentro | 0.9 |
 | Las farolas no se podían romper | La altura se comparaba con el centro de la pieza, que en una farola queda por encima del coche. Ahora se mira su base | 0.13 |
 | Un mueble nuevo cambiaba las carreras de siempre | El reparto de objetos comparte la serie de números al azar. Los muebles nuevos solo salen en la ciudad abierta | 0.13 |
+| En la caza la presa se escapaba siempre por unos metros | Aceleraba justo al tenerla cerca. Ahora solo espera un poco si se aleja mucho | 0.15 |
 
 ## Rendimiento
 
@@ -191,8 +203,11 @@ La 0.12 frente a la 0.11, en Media: −3 % en Paseo de Cristal y −7 % en Vuelt
 
 La 0.14 frente a la 0.13, en Media y con el aspecto dibujado: −6 % en Paseo de Cristal y −18 % en Vuelta a la isla.
 
+La 0.15 frente a la 0.14, en Media: igual, dentro del error de medida (−2 % en Las Torres y −1 % en Vuelta a la isla). La música ocupa entre un 2 y un 5 % de un núcleo en el hilo de audio y menos del 0,5 % en el principal.
+
 ## Qué está comprobado y qué no
 
+- **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
 - **Comprobado en la 0.13:** 110 pruebas automáticas, entre ellas la historia entera con tres partidas distintas y la escuela aprobada por un piloto automático. En el navegador, en un móvil simulado: primera escena, escuela, saludo y final de un duelo, escena de la isla entera y salida de la Vuelta, además del cambio de aspecto.
 - **Comprobado en la 0.12:** 103 pruebas automáticas, carreras completas sin gráficos en los diez circuitos nuevos, búsqueda de escapes en todos ellos, partidas completas en el navegador en Subida a La Cumbre y El Aeródromo, y tirones en tres rutas.
@@ -209,6 +224,6 @@ La 0.14 frente a la 0.13, en Media y con el aspecto dibujado: −6 % en Paseo de
 ## Pendiente
 
 - [ ] Probar en móviles reales y ajustar calidad y dificultad.
-- [ ] Música. Más escenas durante las carreras.
+- [ ] Escuchar la música en un móvil y ajustar su volumen frente al motor.
 - [ ] Interfaz definitiva.
 - [ ] Clave de firma propia para publicar la aplicación.

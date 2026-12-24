@@ -23,6 +23,11 @@ export const AMBIENTES = {
     cielo: 'cielo_noche', elev: 40, az: [.55, .835], u: .558, color: [.55, .70, 1], fuerza: .32, lejos: [.085, .062, .068], cerca: [.15, .085, .070],
     suelo: [.060, .046, .044], cenit: [.058, .060, .092], foto: [.036, .040, .066], sat: 1, dens: .00080, expo: 1.50, disco: 0, faros: 1, mojado: 1, farolas: .85, noche: 1, neon: 1, lluvia: 1, tono: [.99, 1, 1.03], contraste: 1.08,
   },
+  // Polvo del desierto: el sol es un disco pálido, el aire tira a naranja y se ve poco más allá de dos curvas
+  calima: {
+    cielo: 'cielo_calima', elev: 24, az: [-.86, .51], u: .6046, color: [1, .62, .34], fuerza: 1.7, lejos: [.50, .31, .17], cerca: [1.02, .60, .28],
+    suelo: [.24, .16, .10], cenit: [.52, .38, .27], foto: [.80, .56, .36], sat: .95, dens: .0040, expo: 1.32, disco: 0, faros: 1, mojado: 0, farolas: .8, noche: .55, neon: .6, polvo: 1, tono: [1.05, .99, .90], contraste: 1.06,
+  },
   // Fuera de la ciudad: luna alta, aire limpio y asfalto seco. Se mezcla con el de la carrera según dónde esté la cámara
   sierra: {
     cielo: 'cielo_noche', elev: 40, az: [.55, .835], u: .558, color: [.58, .74, 1], fuerza: 2.5, lejos: [.080, .105, .180], cerca: [.185, .165, .205],
@@ -34,6 +39,7 @@ if (DIBUJO) for (const [k, v] of Object.entries({
   tarde: { lejos: [.50, .72, .92], cerca: [.92, .94, .92], suelo: [.42, .39, .33], cenit: [.50, .55, .62], foto: [1, 1, 1], sat: 1.05, dens: .00016, fuerza: 5.8, color: [1, .93, .78], expo: 1.12, tono: [1, 1, 1], contraste: 1 },
   ocaso: { lejos: [.62, .34, .52], cerca: [1.7, .86, .42], suelo: [.40, .24, .26], cenit: [.52, .40, .72], foto: [.8, .8, .8], sat: 1.05, fuerza: 5.2, expo: 1.15, tono: [1, 1, 1], contraste: 1 },
   bruma: { lejos: [.56, .68, .70], cerca: [.72, .80, .80], suelo: [.28, .33, .28], cenit: [.66, .78, .84], foto: [.75, .8, .8], dens: .0026, fuerza: 1.5, expo: 1.12, tono: [1, 1, 1], contraste: 1 },
+  calima: { lejos: [.62, .36, .20], cerca: [1.05, .64, .32], suelo: [.40, .26, .18], cenit: [.62, .44, .34], foto: [.78, .70, .62], sat: 1, dens: .0032, fuerza: 1.8, expo: 1.15, tono: [1, 1, 1], contraste: 1 },
   noche: { lejos: [.115, .080, .190], cerca: [.200, .110, .190], suelo: [.120, .075, .120], cenit: [.170, .180, .330], foto: [.22, .24, .34], sat: .9, fuerza: .8, expo: 1.72, tono: [1, 1, 1], contraste: 1 },
   lluvia: { lejos: [.130, .100, .200], cerca: [.220, .125, .200], suelo: [.120, .085, .130], cenit: [.175, .180, .320], foto: [.20, .22, .32], sat: .9, fuerza: .6, dens: .0006, expo: 1.72, tono: [1, 1, 1], contraste: 1 },
   sierra: { lejos: [.120, .165, .340], cerca: [.260, .210, .340], suelo: [.090, .100, .140], cenit: [.190, .250, .520], foto: [.26, .32, .50], sat: 1, fuerza: 2.6, expo: 1.45, tono: [1, 1, 1], contraste: 1 },
@@ -41,5 +47,5 @@ if (DIBUJO) for (const [k, v] of Object.entries({
 // Mezcla dos ambientes: k 0 el primero, 1 el segundo. Escribe en `sal` para no crear nada en cada fotograma
 export function mezclar(a, b, k, sal) {
   for (const c in b) { const u = a[c] ?? 0, v = b[c]; if (typeof v === 'number') sal[c] = u + (v - u) * k; else if (Array.isArray(v)) { sal[c] ||= []; for (let i = 0; i < v.length; i++) sal[c][i] = u[i] + (v[i] - u[i]) * k; } else sal[c] = u; }
-  sal.lluvia = (a.lluvia || 0) * (1 - k); return sal;
+  sal.lluvia = (a.lluvia || 0) * (1 - k); sal.polvo = a.polvo || 0; return sal;
 }

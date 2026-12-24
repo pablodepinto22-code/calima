@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ALIADOS, aliadosDe, BANDAS, cochesDe, dueloListo, ganadas, medalla, nueva, PIDE, porGanar, prueba, PRUEBAS, PULSO, resolver, revisar, superada, terminada, ZONAS_MAPA, zonasDe } from '../js/conquista.js';
+import { ALIADOS, aliadosDe, BANDAS, CALDERA, campeon, cochesDe, dueloListo, ganadas, medalla, nueva, PIDE, polvoListo, porGanar, prueba, PRUEBAS, PULSO, repetida, resolver, retoDe, revisar, superada, terminada, vencidos, ZONAS_MAPA, zonasDe } from '../js/conquista.js';
 import { crearCarrera, MODOS, PASO } from '../js/carrera.js';
 import { RUTAS, ruta } from '../js/rutas.js';
 import { LAMINA, TERRITORIOS } from '../js/territorios.js';
@@ -17,6 +17,7 @@ const hasta = (e, max, mandos = () => ({})) => { let T = 0; for (; e.estado !== 
 test('cada banda tiene tres zonas y todo apunta a circuitos, coches y modos que existen', () => {
   for (const [b, B] of Object.entries(BANDAS)) { assert.equal(zonasDe(b).length, 3, b); assert.ok(COCHES[B.coche] && RUTAS[B.duelo], b); for (const [, c] of B.gente) assert.ok(COCHES[c], c); }
   for (const [z, Z] of Object.entries(ZONAS_MAPA)) { assert.equal(Z.pruebas.length, 4, z); assert.ok(new Set(Z.pruebas.map(q => q.modo)).size >= 3, `${z}: variedad`); for (const q of Z.pruebas) { assert.ok(ruta(q.circuito) && MODOS[q.modo], q.id); assert.equal(PRUEBAS[q.id], q); } const T = TERRITORIOS[z]; assert.ok(T && T.d.length > 50 && T.x > LAMINA.x && T.x < LAMINA.x + LAMINA.w && T.z > LAMINA.z && T.z < LAMINA.z + LAMINA.h, z); }
+  assert.ok(!MODOS.derrape && !Object.values(PRUEBAS).some(q => q.modo === 'derrape'), 'no hay pruebas de derrape'); assert.ok(Object.values(PRUEBAS).filter(q => q.modo === 'tropel').length >= 6 && Object.values(PRUEBAS).filter(q => q.modo === 'caza').length >= 6);
   assert.equal(new Set(Object.values(PRUEBAS).map(q => [q.circuito, q.modo, q.desde || 0].join())).size, Object.keys(PRUEBAS).length, 'ninguna prueba se repite');
   for (const A of Object.values(ALIADOS)) assert.ok(COCHES[A.coche] && COCHES[A.otro] && A.coche !== A.otro);
 });
@@ -25,9 +26,9 @@ test('un territorio cae con tres de sus cuatro pruebas; perder o repetir no camb
   for (let n = 0; n < PIDE; n++) { const q = gana(e, Q[n].id), a = q.find(x => x.tipo === 'avance'); assert.deepEqual([a.antes, a.ahora], [n, n + 1]); assert.equal(q.some(x => x.tipo === 'tomada'), n === PIDE - 1); if (n === 0) { gana(e, Q[0].id); assert.equal(ganadas(e, 'flores'), 1); assert.equal(porGanar(e, 'flores'), Q[1].id); } }
   assert.deepEqual(e.mias, ['flores']);
 });
-test('el jefe solo acepta el duelo con sus tres zonas perdidas, y al ganarlo se une a ti', () => {
+test('el jefe solo te recibe con sus tres zonas perdidas: primero cara a cara, luego al hilo, y al ganarlo se une a ti', () => {
   const e = nueva(); for (const z of zonasDe('risco')) { assert.ok(!dueloListo(e, 'risco')); while (!e.mias.includes(z)) { if (e.pulso) gana(e, e.pulso.zona); else gana(e, z); } }
-  if (e.pulso) gana(e, e.pulso.zona); assert.ok(dueloListo(e, 'risco')); const P = prueba(e, 'duelo:risco'); assert.equal(P.modo, 'duelo'); assert.equal(P.elenco.length, 1);
+  if (e.pulso) gana(e, e.pulso.zona); assert.ok(dueloListo(e, 'risco')); assert.equal(retoDe(e, 'risco'), 'cara:risco'); const C = prueba(e, 'cara:risco'); assert.equal(C.modo, 'circuito'); assert.equal(C.elenco.length, 1); assert.ok(!C.aliado); resolver(e, C, { puesto: 2 }); assert.equal(retoDe(e, 'risco'), 'cara:risco'); assert.ok(!repetida(e, C)); resolver(e, C, { puesto: 1 }); assert.equal(retoDe(e, 'risco'), 'duelo:risco'); assert.ok(repetida(e, C)); const P = prueba(e, 'duelo:risco'); assert.equal(P.modo, 'duelo'); assert.equal(P.elenco.length, 1);
   resolver(e, P, { puesto: 2, gana: false }); assert.ok(!e.rendidas.length); resolver(e, P, { puesto: 1, gana: true }); assert.deepEqual(e.rendidas, ['risco']); assert.ok(aliadosDe(e).includes('yaiza') && cochesDe(e).includes('mencey')); assert.ok(!dueloListo(e, 'risco'));
 });
 test('un pulso sin defender devuelve el territorio a su banda; defendido, se queda', () => {
@@ -39,13 +40,17 @@ test('una partida de cuando había influencia conserva lo ganado', () => {
   const e = revisar({ v: 1, mias: ['flores', 'jable'], influencia: { flores: 100, jable: 100, cono: 60, linea: 30 }, rendidas: [], pruebas: 9 }); assert.deepEqual([...e.mias].sort(), ['flores', 'jable']); assert.equal(ganadas(e, 'flores'), PIDE); assert.equal(ganadas(e, 'cono'), 1); assert.equal(ganadas(e, 'linea'), 0); const f = revisar(JSON.parse(JSON.stringify(e))); assert.deepEqual([f.hechas, f.mias, f.bolsa.dinero], [e.hechas, e.mias, e.bolsa.dinero]);
 });
 test('la isla se puede terminar, y una partida guardada se recupera igual aunque llegue rota', () => {
-  const e = nueva(3); let n = 0; while (!terminada(e) && n++ < 200) { const b = Object.keys(BANDAS).find(q => dueloListo(e, q)); gana(e, e.pulso?.zona || (b ? 'duelo:' + b : Object.keys(ZONAS_MAPA).find(z => !e.mias.includes(z)))); }
+  const e = nueva(3); let n = 0; while (!terminada(e) && n++ < 200) { const b = Object.keys(BANDAS).find(q => dueloListo(e, q)); gana(e, e.pulso?.zona || (b ? retoDe(e, b) : Object.keys(ZONAS_MAPA).find(z => !e.mias.includes(z)))); }
   assert.ok(terminada(e), `${n} pruebas`); assert.ok(n >= 60 && n < 110, `${n} pruebas`); assert.deepEqual([...cochesDe(e)].sort(), ['cernicalo', ...Object.values(BANDAS).map(B => B.coche)].sort()); assert.deepEqual(revisar(JSON.parse(JSON.stringify(e))), e);
+  // La Caldera: los seis jefes, en cualquier orden, y solo entonces Polvo
+  assert.ok(!polvoListo(e)); const L = CALDERA.pruebas.map(q => q.id).reverse(); assert.equal(L.length, 6); assert.ok(new Set(CALDERA.pruebas.map(q => q.modo)).size === 6, 'cada jefe, su prueba'); L.forEach((id, k) => { assert.ok(resolver(e, prueba(e, id), { puesto: 3, gana: false }).every(q => !q.gana)); assert.equal(vencidos(e), k); const q = gana(e, id); assert.equal(vencidos(e), k + 1); assert.equal(q.some(x => x.tipo === 'polvo'), k === 5); });
+  assert.ok(polvoListo(e) && !campeon(e)); const V = prueba(e, 'vuelta'); assert.equal(V.elenco.length, 1); assert.equal(V.elenco[0].nombre, 'Polvo'); assert.ok(!V.aliado); resolver(e, V, { puesto: 2 }); assert.ok(!campeon(e)); resolver(e, V, { puesto: 1 }); assert.ok(campeon(e)); assert.deepEqual(revisar(JSON.parse(JSON.stringify(e))), e);
+  const trampa = revisar({ v: 1, rendidas: ['risco'], hechas: { vuelta: 1, 'final.risco': 1 } }); assert.ok(!campeon(trampa) && !vencidos(trampa));
   for (const mala of [null, {}, { v: 9 }, { v: 1, mias: 'x', influencia: { flores: 'a', otra: 5 }, aliado: 'nadie', coche: 'alisio', pulso: { zona: 'no' } }]) { const q = revisar(mala); assert.deepEqual(q.mias, []); assert.equal(q.coche, 'cernicalo'); assert.equal(q.aliado, 'guaci'); assert.equal(q.pulso, null); }
 });
 test('no hay dos coches iguales en ninguna prueba de la conquista', () => {
   const e = nueva(); e.rendidas = Object.keys(BANDAS); e.mias = Object.keys(ZONAS_MAPA);
-  for (const c of Object.keys(COCHES)) for (const a of Object.keys(ALIADOS)) { e.coche = c; e.aliado = a; e.rendidas = []; for (const z of Object.keys(PRUEBAS)) { const P = prueba(e, z), l = [...P.elenco.map(q => q.coche), ...(P.aliado ? [P.aliado.coche] : [])]; assert.equal(new Set([c, ...l]).size, l.length + 1, `${z} ${c} ${a}: ${l}`); } }
+  for (const c of Object.keys(COCHES)) for (const a of Object.keys(ALIADOS)) { e.coche = c; e.aliado = a; for (const z of [...Object.keys(PRUEBAS), ...CALDERA.pruebas.map(q => q.id), 'vuelta', ...Object.keys(BANDAS).map(b => 'cara:' + b)]) { const P = prueba(e, z), l = [...P.elenco.map(q => q.coche), ...(P.aliado ? [P.aliado.coche] : [])]; assert.equal(new Set([c, ...l]).size, l.length + 1, `${z} ${c} ${a}: ${l}`); } }
 });
 test('último fuera: caen de uno en uno y gana quien aguanta', () => {
   const e = nueva(), P = prueba(e, Object.values(PRUEBAS).find(q => q.modo === 'eliminacion').id), k = lanzar(P, 'cernicalo', .99); let caidos = []; const T = hasta(k, 200, q => { caidos.push(...q.sucesos.filter(s => s.tipo === 'eliminado').map(s => s.nombre)); q.sucesos.length = 0; return {}; }); caidos.push(...k.sucesos.filter(s => s.tipo === 'eliminado').map(s => s.nombre));
@@ -60,8 +65,8 @@ test('el compañero acude cuando se le llama y su ayuda se nota', () => {
   const k = lanzar(P, 'cernicalo', .9); hasta(k, 16); assert.ok(k.apoyo.carga >= .9); while (k.apoyo.carga < 1) k.avanzar(PASO * 4 + 1e-9, {}); k.sucesos.length = 0; k.avanzar(PASO * 4 + 1e-9, { equipo: true }); assert.ok(k.apoyo.activo > 7); assert.ok(k.sucesos.some(s => s.tipo === 'apoyo'));
   for (let T = 0; T < 9; T += PASO * 4) k.avanzar(PASO * 4 + 1e-9, {}); assert.equal(k.apoyo.activo, 0); assert.ok(k.apoyo.carga < .2);
 });
-test('las marcas de contrarreloj y de bajada dan oro, plata, bronce o nada', () => {
-  const e = nueva(); for (const m of ['crono', 'derrape']) for (const q of Object.values(PRUEBAS).filter(x => x.modo === m)) { const P = prueba(e, q.id), M = P.marcas, s = m === 'crono' ? 1 : -1; assert.ok((M[1] - M[0]) * s > 0 && (M[2] - M[1]) * s > 0, q.id); assert.deepEqual([M[0], M[1], M[2], M[2] + 9 * s].map(v => medalla(P, v)), [1, 2, 3, 0], q.id); assert.ok(superada(P, 2) && !superada(P, 3)); }
+test('las marcas de contrarreloj dan oro, plata, bronce o nada', () => {
+  const e = nueva(); for (const q of Object.values(PRUEBAS).filter(x => x.modo === 'crono')) { const P = prueba(e, q.id), M = P.marcas, s = 1; assert.ok((M[1] - M[0]) * s > 0 && (M[2] - M[1]) * s > 0, q.id); assert.deepEqual([M[0], M[1], M[2], M[2] + 9 * s].map(v => medalla(P, v)), [1, 2, 3, 0], q.id); assert.ok(superada(P, 2) && !superada(P, 3)); }
 });
 test('travesía: solo se corre el final del recorrido y gana el primero en llegar', () => {
   const P = prueba(nueva(), Object.values(PRUEBAS).find(q => q.modo === 'travesia').id), k = lanzar(P, 'alisio', .95), T = hasta(k, 300); assert.equal(k.estado, 'fin', T); assert.ok(P.desde > .1 && k.coches.length === 6); assert.ok(k.orden[0].tiempoFin && k.orden.every((c, i, L) => !i || !c.tiempoFin || c.tiempoFin >= L[i - 1].tiempoFin));
@@ -69,6 +74,16 @@ test('travesía: solo se corre el final del recorrido y gana el primero en llega
 test('radares: cada paso suma la velocidad y ordena a los coches', () => {
   const P = prueba(nueva(), Object.values(PRUEBAS).find(q => q.modo === 'radares').id), k = lanzar(P, 'alisio', .95), v = []; hasta(k, 300, q => { v.push(...q.sucesos.filter(s => s.tipo === 'radar' && s.coche.esJugador).map(s => s.vel)); q.sucesos.length = 0; return {}; }); v.push(...k.sucesos.filter(s => s.tipo === 'radar' && s.coche.esJugador).map(s => s.vel));
   assert.equal(k.estado, 'fin'); assert.equal(v.length, k.radares.length); assert.ok(Math.abs(v.reduce((a, b) => a + b, 0) - k.jugador.suma) < 2); const S = k.orden.map(c => k.cuentaRadar(c)); assert.ok(S.every((x, i) => !i || S[i - 1] >= x), S.join());
+});
+test('caza: la presa sale con ventaja, y se gana al dejarla atrás', () => {
+  const P = prueba(nueva(), 'bocana.4'), k = lanzar(P, 'alisio', 1); assert.equal(k.coches.length, 2); const o = k.coches.find(c => !c.esJugador); assert.ok(o.recorrido - k.jugador.recorrido > 120); hasta(k, 300); assert.equal(k.estado, 'fin'); assert.ok(k.atrapado && k.puestoEquipo() === 1);
+  const lento = lanzar(P, 'cernicalo', .6); hasta(lento, 400); assert.ok(!lento.atrapado && lento.puestoEquipo() === 2);
+});
+test('tropel: ocho coches, y todos acaban en su sitio', () => {
+  const P = prueba(nueva(), 'flores.4'), k = lanzar(P, 'alisio', .97); assert.equal(k.coches.length, 8); hasta(k, 300); assert.equal(k.estado, 'fin'); assert.ok(k.coches.every(c => Number.isFinite(c.x) && c.recorrido > 0));
+});
+test('Polvo no espera a nadie: con un coche corriente no se le gana', () => {
+  const e = nueva(); e.rendidas = Object.keys(BANDAS); e.coche = 'mencey'; const P = prueba(e, 'vuelta'), k = lanzar({ ...P, vueltas: 1 }, 'mencey', .97); hasta(k, 200); assert.equal(k.estado, 'fin'); assert.equal(k.puestoEquipo(), 2); const o = k.coches.find(c => !c.esJugador); assert.ok(o.tiempoFin && k.jugador.tiempoFin - o.tiempoFin > 1.5, `${k.jugador.tiempoFin - o.tiempoFin}`);
 });
 test('puertas: quien conduce bien llega; quien se queda quieto, no', () => {
   const P = prueba(nueva(), Object.values(PRUEBAS).find(q => q.modo === 'puertas').id), k = lanzar(P, 'alisio', .95); hasta(k, 400); assert.equal(k.estado, 'fin'); assert.ok(!k.agotado, `puerta ${k.puerta}`); assert.ok(k.puerta >= k.puertas.length - 1);
