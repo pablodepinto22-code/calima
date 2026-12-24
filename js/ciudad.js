@@ -71,22 +71,24 @@ export function crearObra(obra) {
     const A = [o[0], o[1], o[2]], B = [o[0] + ux * w, o[1], o[2] + uz * w], up = p => [p[0], p[1] + h, p[2]], c = [fuerza / 8, modo, sem];
     S.neo.cara(A, B, up(B), up(A), c, { uv }); if (doble) S.neo.cara(B, A, up(A), up(B), c, { uv });
   }
+  // La luz de un rótulo tiñe la acera, pero no pinta la fachada entera: buena parte es blanca
+  const tibio = c => { const m = (c[0] + c[1] + c[2]) / 3; return c.map((v, k) => v * .5 + m * [.62, .52, .40][k]); };
   function rotular(S, b, D, plantas, tipo) {
     const ux = b.c, uz = -b.s, nx = b.s, nz = b.c, W = b.hx * 2, k = Math.floor(r() * 96), F0 = (u, h, sale) => { const p = D.P(u, h, b.hz + sale); return p; };
     if (D.PB || tipo === T.nave) { // sobre la puerta
       const w = Math.min(W * .62, 8.5), h = w / 8, y = D.y0 + (D.PB ? 3.82 : 5.2), p = F0(-w / 2 + (r() - .5) * (W - w) * .6, y, .20), c = lin(COLORES.h[k % 12]); panel(S, p, ux, uz, w, h, uvLetrero.h(k), 6.5, r() < .1 ? 1 : 0, r());
-      const m = [p[0] + ux * w / 2 + nx * 1.6, y - .2, p[2] + uz * w / 2 + nz * 1.6]; luzDe(...m, c, 150, 20); halo(m[0], y + .4, m[2], w * .55, c, .32);
+      const m = [p[0] + ux * w / 2 + nx * 1.6, y - .2, p[2] + uz * w / 2 + nz * 1.6]; luzDe(...m, tibio(c), 95, 15); halo(m[0], y + .4, m[2], w * .55, c, .32);
     }
     if (r() < obra.E.letrero && plantas > 1 && tipo !== T.nave) { // bandera vertical
       const casa = tipo === T.casa, h = casa ? 4.4 : 8.5 + r() * 4, w = h / 8, y = D.y0 + (casa ? 3.4 : 6), u = (r() < .5 ? -1 : 1) * (b.hx - .6), p = F0(u, y, .35), c = lin(COLORES.v[k % 8]); if (y + h > D.h + 1) return;
       const a = [p[0] + nx * w, p[1], p[2] + nz * w]; panel(S, a, -nx, -nz, w, h, uvLetrero.v(k), 7, r() < .16 ? 1 : 0, r(), true); S.gen.caja(p[0] + nx * w / 2, y - .1, p[2] + nz * w / 2, .16, h + .2, w + .1, b.giro, NEGRO, { base: true });
       panel(S, [a[0] + ux * .1, a[1], a[2] + uz * .1], -nx, -nz, w, h, uvLetrero.v(k), 7, 0, r()); panel(S, [p[0] - ux * .1, p[1], p[2] - uz * .1], nx, nz, w, h, uvLetrero.v(k), 7, 0, r());
-      const m = [p[0] + nx * (w + 1), y + h * .4, p[2] + nz * (w + 1)]; luzDe(...m, c, casa ? 170 : 420, casa ? 20 : 30); halo(m[0], y + h / 2, m[2], h * .55, c, .40);
+      const m = [p[0] + nx * (w + 1), y + h * .4, p[2] + nz * (w + 1)]; luzDe(...m, tibio(c), casa ? 95 : 170, casa ? 17 : 22); halo(m[0], y + h / 2, m[2], h * .55, c, .40);
     }
     if (r() < obra.E.pantalla && plantas > 3) { // pantalla en la fachada o en la azotea
       const w = Math.min(W * .86, 15 + r() * 5), h = w / 2, arriba = D.h - D.y0 < 26, y = arriba ? D.h + 1.4 : D.y0 + 9 + r() * Math.min(10, D.h - D.y0 - 24), p = F0(-w / 2, y, arriba ? -1.2 : .4), c = lin(COLORES.c[k % 8]);
       panel(S, p, ux, uz, w, h, uvLetrero.c(k), 3.4, .5, r()); const q = F0(0, y - .3, arriba ? -1.55 : .16); S.gen.caja(q[0], y - .3, q[2], w + .6, h + .6, .42, b.giro, NEGRO, { base: true }); if (arriba) for (const u of [-.4, 0, .4]) { const z = F0(u * w, D.h, -2); S.gen.tubo(z, [z[0], y + h * .6, z[2]], .12, .12, 5, ACERO); }
-      const m = [p[0] + ux * w / 2 + nx * 3, y + 1, p[2] + uz * w / 2 + nz * 3]; luzDe(...m, c, 1100, 40); halo(m[0], y + h / 2, m[2], w * .8, c, .22);
+      const m = [p[0] + ux * w / 2 + nx * 3, y + 1, p[2] + uz * w / 2 + nz * 3]; luzDe(...m, tibio(c), 420, 32); halo(m[0], y + h / 2, m[2], w * .8, c, .22);
     }
   }
   return { edificio, rotular, panel };

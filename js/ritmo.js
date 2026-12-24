@@ -32,3 +32,22 @@ export function crearRitmo({ meta = 1000 / 60, escala = 1, ahorro = 0, fijada = 
 }
 // Hay pantallas de 90, 120 o 144: con tope de 60 se saltan los fotogramas que sobran sin caer por debajo
 export const toca = (desde, tope) => !tope || desde >= 1000 / tope * .62;
+
+/**
+ * Compás: el tiempo que avanza la partida en cada fotograma. El navegador avisa unas veces antes y otras después, pero la pantalla cambia a intervalos fijos:
+ * si el coche avanzara lo que marca el reloj, se movería a saltitos aunque no falte ninguna imagen. Aquí se ajusta a la pantalla, y lo que sobra o falta se devuelve poco a poco.
+ */
+export function crearCompas() {
+  const ultimos = []; let T = 1000 / 60, deuda = 0, previo = T;
+  return {
+    get pantalla() { return T; },
+    // Cada aviso de la pantalla, aunque ese fotograma no se dibuje
+    aviso(ms) { if (!(ms > 3) || ms > 60) return; ultimos.push(ms); if (ultimos.length < 48) return; ultimos.sort((a, b) => a - b); const m = ultimos[20]; ultimos.length = 0; if (m < 20) T += (m - T) * (Math.abs(m - T) > 1.5 ? 1 : .25); },
+    paso(ms) {
+      if (!(ms > 0)) return 0; if (ms > 120) { deuda = 0; return previo = Math.min(50, ms); }
+      const justo = Math.max(1, Math.round(ms / T)) * T; let v = Math.abs(ms - justo) < T * .3 ? justo : previo + (ms - previo) * .35;
+      deuda += ms - v; const paga = deuda * (Math.abs(deuda) > 12 ? .3 : .08); v += paga; deuda -= paga; return previo = Math.max(1, Math.min(50, v));
+    },
+    olvidar() { deuda = 0; previo = T; },
+  };
+}

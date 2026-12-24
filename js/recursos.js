@@ -1,11 +1,12 @@
 // Descarga y prepara texturas fotográficas, coches y árboles. Las licencias están en CREDITOS.md.
 import { BufferAttribute, BufferGeometry, ClampToEdgeWrapping, CompressedTexture, RGBA_ASTC_5x5_Format, RGBA_ASTC_6x6_Format, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RepeatWrapping, SRGBColorSpace, Texture } from './three.min.js';
+import { filtrar } from './filtro.js';
 
 const COMUNES = ['asfalto', 'asfalto2', 'hormigon', 'revoco', 'tejas', 'acera'];
 const SUELTAS = { pino: 'tex/pino_c.jpg', palma: 'tex/palma_c.jpg', fachadas_c: 'tex/fachadas_c.webp', fachadas_n: 'tex/fachadas_n.jpg', hoja: 'plantas/palma_hoja.webp', matas: 'plantas/matas.webp' };
 const SUELO = ['hierba', 'bosque', 'roca', 'grava'], PREFIJO = { pinar: '', niebla: 'niebla_', malpais: 'malpais_' }; // de quién son los suelos y los árboles
 
-async function bajar(ruta) {
+export async function bajar(ruta) {
   if (globalThis.calimaRecurso) return globalThis.calimaRecurso(ruta);
   const r = await fetch(new URL('../recursos/' + ruta, import.meta.url)).catch(() => null);
   if (!r || !r.ok) throw new Error('No se pudo cargar ' + ruta);
@@ -36,8 +37,8 @@ async function imagen(ruta, reduce) {
 }
 function textura({ im, volteada, astc, formato }, { srgb = true, repetir = true, aniso = 4 } = {}) {
   const t = astc ? new CompressedTexture(astc, astc[0].width, astc[0].height, formato) : new Texture(im); t.flipY = !astc && !volteada; t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace; t.wrapS = repetir ? RepeatWrapping : ClampToEdgeWrapping; t.wrapT = repetir === true ? RepeatWrapping : ClampToEdgeWrapping;
-  t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = aniso; t.needsUpdate = true;
-  return t;
+  t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.needsUpdate = true;
+  return filtrar(t, aniso);
 }
 export function leerBinario(b) {
   const n = new DataView(b).getUint32(0, true);
@@ -58,7 +59,7 @@ export function aGeometria(q) {
 
 // Reparte el avance entre varias descargas
 function tanda(avance) { const l = []; let hechas = 0; return { mas(p) { l.push(p.then(() => avance(++hechas / l.length))); }, fin: () => Promise.all(l) }; }
-const par = (T, k, archivo, reducidas) => ['c', 'n'].map(c => imagen(`tex/${archivo}_${c}.jpg`, reducidas).then(i => { (T[k] ||= {})[c] = textura(i, { srgb: c === 'c', aniso: k.startsWith('asfalto') ? 8 : 4 }); }));
+const par = (T, k, archivo, reducidas) => ['c', 'n'].map(c => imagen(`tex/${archivo}_${c}.jpg`, reducidas).then(i => { (T[k] ||= {})[c] = textura(i, { srgb: c === 'c', aniso: (k.startsWith('asfalto') ? 8 : 4) / (c === 'c' ? 1 : 2) }); }));
 
 // Lo que comparten todos los circuitos
 export async function cargarComunes(avance = () => {}, { reducidas = false } = {}) {

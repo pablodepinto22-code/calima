@@ -16,7 +16,8 @@ import { BANDAS, dueloListo, dueno, medalla, prueba, resolver, revisar, ROLES, Z
 import { contar, crearMapaIsla } from './mapa-isla.js';
 import { GASTADO, revisarGaraje, SERIE } from './garaje.js';
 import { crearPanelGaraje } from './garaje-panel.js';
-import { crearRitmo, toca } from './ritmo.js';
+import { apuro, asistir, FRENADAS } from './ayudas.js';
+import { crearCompas, crearRitmo, toca } from './ritmo.js';
 
 const CIRCUITOS = { ...RUTAS, ...MONTE };
 const $ = s => document.querySelector(s);
@@ -25,7 +26,7 @@ const guardado = (() => { try { return JSON.parse(localStorage.getItem('calima')
 const guardar = () => { try { localStorage.setItem('calima', JSON.stringify(op.vista === 'garaje' ? { ...op, vista: volver } : op)); } catch { /* sin almacenamiento */ } };
 const valida = (v, o, d) => Object.hasOwn(o, v) ? v : d;
 const DIRECCION = { suave: { nombre: 'Suave', recorrido: 1.35 }, normal: { nombre: 'Normal', recorrido: 1 }, rapida: { nombre: 'Rápida', recorrido: .72 } }, AYUDA = { si: { nombre: 'Sí' }, no: { nombre: 'No' } }, FLUIDEZ = { 30: { nombre: '30' }, 60: { nombre: '60' }, max: { nombre: 'Sin tope' } }, VISTAS_MENU = { conquista: '#conquista', rapida: '#opciones', garaje: '#garaje' };
-const op = { circuito: valida(guardado.circuito, CIRCUITOS, 'cristal'), dureza: valida(guardado.dureza, DUREZAS, 'dificil'), direccion: valida(guardado.direccion, DIRECCION, 'normal'), ayuda: valida(guardado.ayuda, AYUDA, dedo ? 'si' : 'no'), modo: valida(guardado.modo, MODOS, 'circuito'), coche: valida(guardado.coche, COCHES, 'guirre'), calidad: valida(guardado.calidad, CALIDADES, dedo ? 'media' : 'alta'), fijada: !!guardado.fijada, vista: guardado.vista === 'rapida' ? 'rapida' : 'conquista', conquista: revisar(guardado.conquista), garaje: revisarGaraje(guardado.garaje), fluidez: valida(guardado.fluidez, FLUIDEZ, '60'), contador: valida(guardado.contador, AYUDA, 'no'), ritmo: guardado.ritmo && typeof guardado.ritmo === 'object' ? guardado.ritmo : {} };
+const op = { circuito: valida(guardado.circuito, CIRCUITOS, 'cristal'), dureza: valida(guardado.dureza, DUREZAS, 'dificil'), direccion: valida(guardado.direccion, DIRECCION, 'normal'), ayuda: valida(guardado.ayuda, AYUDA, dedo ? 'si' : 'no'), frenada: valida(guardado.frenada, FRENADAS, dedo ? 'suave' : 'no'), guia: valida(guardado.guia, AYUDA, dedo ? 'si' : 'no'), modo: valida(guardado.modo, MODOS, 'circuito'), coche: valida(guardado.coche, COCHES, 'guirre'), calidad: valida(guardado.calidad, CALIDADES, dedo ? 'media' : 'alta'), fijada: !!guardado.fijada, vista: guardado.vista === 'rapida' ? 'rapida' : 'conquista', conquista: revisar(guardado.conquista), garaje: revisarGaraje(guardado.garaje), fluidez: valida(guardado.fluidez, FLUIDEZ, '60'), contador: valida(guardado.contador, AYUDA, 'no'), ritmo: guardado.ritmo && typeof guardado.ritmo === 'object' ? guardado.ritmo : {} };
 const bolsa = op.conquista.bolsa; respetar(bolsa, op.garaje); for (const id in op.garaje) op.garaje[id] = soloPagado(bolsa, id, op.garaje[id]);
 let P = null; // prueba de la conquista que se está corriendo
 let enTaller = null, volver = 'conquista'; // coche que se está mirando en el garaje
@@ -99,7 +100,7 @@ async function correr(id = null) {
 async function empezar(modo, extra) {
   $('#menu').hidden = true; $('#marcador').hidden = false; cerrar(); document.body.classList.toggle('tactil', dedo);
   montarCarrera(modo, extra); marcador.preparar(carrera); marcador.dinero(bolsa.dinero); estado = 'juego'; entrada.activa = true; entrada.medir(); resuelta = null; finEn = 0; ritmo.olvidar(); previo = performance.now();
-  await sonido.iniciar(carrera.coches, carrera.jugador);
+  await sonido.iniciar(carrera.coches, carrera.jugador); if (carrera.estado === 'cuenta' || modo === PASEO) sonido.arrancar();
 }
 // --- La ciudad abierta: sitios marcados y paseo entre carreras ------------------
 let posado = null, ultima = null; // dónde está mi coche en la ciudad
@@ -160,13 +161,14 @@ $('#opciones').addEventListener('submit', e => { e.preventDefault(); correr(); }
 function atender(x) {
   escena.suceso(x);
   if (x.tipo === 'cuenta') { marcador.cuenta(String(x.seg)); sonido.pitido(440, .28); }
+  if (x.tipo === 'atajo' && x.coche.esJugador) sonido.pitido(700, .16, .10);
   if (x.tipo === 'salida') { marcador.cuenta('Ya'); sonido.pitido(880, .6, .28); }
   if (x.tipo === 'vuelta') marcador.avisar(`${x.vuelta === carrera.vueltas ? 'Última vuelta' : 'Vuelta ' + x.vuelta}  ${tiempo(x.tiempo)}`, '', 2600);
   if (x.tipo === 'derrape') marcador.avisar(`+${miles(x.puntos)}`, '', 1200);
   if (x.tipo === 'cadenaRota') marcador.avisar('Derrape perdido', 'mal', 1200);
-  if (x.tipo === 'muro' && x.coche.esJugador && x.fuerza > 2) { sonido.golpe(x.fuerza / 14); vibrar(Math.min(90, 14 + x.fuerza * 6)); }
-  if (x.tipo === 'choque' && (x.a.esJugador || x.b.esJugador)) { sonido.golpe(x.fuerza / 12, 130); vibrar(30); }
-  if (x.tipo === 'aterriza' && x.coche.esJugador) sonido.golpe(x.fuerza / 12, 70);
+  if (x.tipo === 'muro' && x.coche.esJugador && x.fuerza > 2) { sonido.golpe(x.fuerza / 15, { lado: x.lado }); vibrar(Math.min(90, 14 + x.fuerza * 6)); }
+  if (x.tipo === 'choque') { const yo = carrera.jugador, mio = x.a === yo || x.b === yo, o = x.a === yo ? x.b : x.a, dx = o.x - yo.x, dz = o.z - yo.z, d = Math.hypot(dx, dz), lado = (-dx * Math.cos(yo.rumbo) + dz * Math.sin(yo.rumbo)) / (d + 1); if (mio) { sonido.golpe(x.fuerza / 13, { lado }); vibrar(30); } else if (d < 60) sonido.golpe(x.fuerza / 16, { lado, lejos: d }); }
+  if (x.tipo === 'aterriza' && x.coche.esJugador) { sonido.aterrizar(x.fuerza / 11); vibrar(Math.min(60, x.fuerza * 7)); }
   if (x.tipo === 'rompe' && x.coche.esJugador) { sonido.romper(x.clase, Math.min(1, .25 + x.fuerza / 55)); vibrar(Math.min(60, 10 + x.piezas * 4)); }
   if (x.tipo === 'roza' && carrera.tiempo - ultimoRoce > .12) { ultimoRoce = carrera.tiempo; sonido.romper(x.clase, Math.min(.7, x.fuerza / 40)); }
   if (x.tipo === 'derrumbe') { const c = carrera.jugador, d = Math.hypot(x.x - c.x, x.z - c.z); if (d < 150) sonido.derrumbe(1 / (1 + d * .02)); if (x.coche.esJugador) { marcador.avisar(`${x.nombre} al suelo`, '', 2000); vibrar([60, 40, 120]); } }
@@ -174,7 +176,7 @@ function atender(x) {
   if (x.tipo === 'atajo' && x.coche.esJugador) marcador.avisar(x.atajo.nombre, '', 1800);
   if (x.tipo === 'apoyo') { marcador.avisar(`${x.nombre}: ${ROLES[x.rol].nombre}`, 'bien', 1800); sonido.pitido(520, .18, .2); vibrar(25); }
   if (x.tipo === 'eliminado') { marcador.avisar(x.coche.esJugador ? 'Te han echado' : `${x.nombre}, fuera`, x.coche.esJugador ? 'mal' : '', 1800); sonido.pitido(300, .35, .22); }
-  if (x.tipo === 'agua' && x.coche.esJugador) { marcador.avisar('Al agua', 'mal', 1500); sonido.golpe(.8, 60); vibrar(120); }
+  if (x.tipo === 'agua' && x.coche.esJugador) { marcador.avisar('Al agua', 'mal', 1500); sonido.suena('chapuzon', 1); vibrar(120); }
   if (x.tipo === 'fin') { finEn = 2.4; sonido.pitido(660, .9, .25); }
 }
 
@@ -188,14 +190,15 @@ function vigilar(ms) {
   escena.reescalar(ritmo.escala); escena.ahorrar(ritmo.ahorro); op.ritmo = { calidad: op.calidad, escala: +ritmo.escala.toFixed(3), ahorro: ritmo.ahorro }; guardar();
 }
 
-let conEquipo = false;
+let conEquipo = false, aviso = 0; const compas = crearCompas();
 function bucle(ahora) {
-  requestAnimationFrame(bucle); if (!toca(ahora - previo, op.fluidez === 'max' ? 0 : +op.fluidez)) return;
-  const ms = ahora - previo, dt = Math.min(.05, Math.max(0, ms / 1000)); previo = ahora;
+  requestAnimationFrame(bucle); compas.aviso(ahora - aviso); aviso = ahora; if (!toca(ahora - previo, op.fluidez === 'max' ? 0 : +op.fluidez)) return;
+  const ms = ahora - previo, dt = compas.paso(ms) / 1000; previo = ahora;
   if (document.hidden || estado === 'carga') return;
   if (estado === 'juego') {
     const m = entrada.leer(); if (m.equipo && !conEquipo && carrera.modo === PASEO) aceptar(); conEquipo = m.equipo; if (estado !== 'juego') return; escena.camaraJuego.atras = m.atras;
-    carrera.avanzar(dt, m); for (const x of carrera.sucesos) atender(x); carrera.sucesos.length = 0;
+    const F = FRENADAS[op.frenada], yo = carrera.jugador, corre = !t.paseo && carrera.modo !== 'derrape' && carrera.estado !== 'cuenta';
+    carrera.avanzar(dt, F.k && corre && !m.atras ? asistir(m, yo, apuro(yo, t, linea, F.margen), F.k) : m); for (const x of carrera.sucesos) atender(x); carrera.sucesos.length = 0;
     marcador.pintar(carrera);
     if (carrera.contramano > 1.2) marcador.avisar('Sentido contrario', 'mal', 500);
     if (finEn > 0 && (finEn -= dt) <= 0) { estado = 'final'; entrada.activa = false; resultado(); }
@@ -204,7 +207,7 @@ function bucle(ahora) {
     const antes = carrera.coches.filter(c => c.tiempoFin).length; carrera.avanzar(dt, {}); carrera.sucesos.length = 0;
     if (carrera.modo === 'circuito' && carrera.coches.filter(c => c.tiempoFin).length !== antes) resultado();
   }
-  escena.dibujar(carrera, estado === 'pausa' ? 0 : dt, { presentacion: estado === 'menu' || estado === 'final', movimiento: estado === 'juego' || estado === 'final', hueco: estado === 'menu' ? hueco : undefined });
+  escena.dibujar(carrera, estado === 'pausa' ? 0 : dt, { presentacion: estado === 'menu' || estado === 'final', movimiento: estado === 'juego' || estado === 'final', guia: op.guia === 'si' && estado === 'juego' && carrera.modo !== 'derrape' ? linea : null, hueco: estado === 'menu' ? hueco : undefined });
   sonido.actualizar(estado === 'juego' || estado === 'final', carrera.zona(), escena.camaraJuego);
 }
 
@@ -225,9 +228,9 @@ try {
   zona.addEventListener('pointermove', e => { const O = escena.camaraJuego.orbita; if (!agarre || !O) return; O.a = agarre.a - (e.clientX - agarre.x) * .009; O.h = Math.max(.45, Math.min(2.6, agarre.h + (e.clientY - agarre.y) * .008)); });
   for (const f of ['pointerup', 'pointercancel']) zona.addEventListener(f, () => { agarre = null; });
   $('#menu').classList.toggle('mapa', op.vista === 'conquista'); await prepararCircuito(op.vista === 'conquista' ? PASEO : op.circuito); await escena.traerCoches([miCoche()]);
-  opciones('circuitos', 'circuito', CIRCUITOS, 'circuitoTexto'); opciones('modos', 'modo', MODOS, 'modoTexto'); opciones('coches', 'coche', COCHES, 'cocheTexto'); opciones('calidades', 'calidad', CALIDADES); opciones('durezas', 'dureza', DUREZAS, 'durezaTexto'); opciones('direcciones', 'direccion', DIRECCION); opciones('ayudas', 'ayuda', AYUDA); opciones('fluideces', 'fluidez', FLUIDEZ); opciones('contadores', 'contador', AYUDA); $('#fps').hidden = op.contador !== 'si'; ajustar(); nuevoRitmo();
+  opciones('circuitos', 'circuito', CIRCUITOS, 'circuitoTexto'); opciones('modos', 'modo', MODOS, 'modoTexto'); opciones('coches', 'coche', COCHES, 'cocheTexto'); opciones('calidades', 'calidad', CALIDADES); opciones('durezas', 'dureza', DUREZAS, 'durezaTexto'); opciones('direcciones', 'direccion', DIRECCION); opciones('ayudas', 'ayuda', AYUDA); opciones('frenadas', 'frenada', FRENADAS, 'frenadaTexto'); opciones('guias', 'guia', AYUDA); opciones('fluideces', 'fluidez', FLUIDEZ); opciones('contadores', 'contador', AYUDA); $('#fps').hidden = op.contador !== 'si'; ajustar(); nuevoRitmo();
   posar(); addEventListener('resize', () => { escena.tamano(); escena.pos.olvidar(); medirHueco(); });
-  cargando(false); estado = 'menu'; verVista();
+  cargando(false); estado = 'menu'; verVista(); sonido.cargar();
   requestAnimationFrame(a => { previo = a; bucle(a); });
   globalThis.calima = { escena, entrada, op, get t() { return t; }, get linea() { return linea; }, get carrera() { return carrera; }, get estado() { return estado; }, correr, pasear, aceptar };
 } catch (e) {

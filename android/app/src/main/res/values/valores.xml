@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="nombre">Calima</string>
+    <string name="nombre">Rebufo</string>
     <color name="noche">#10191D</color>
     <style name="Juego" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/noche</item>

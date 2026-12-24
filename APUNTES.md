@@ -1,12 +1,20 @@
-# Apuntes de CALIMA
+# Apuntes de Rebufo
 
 Qué se ha hecho, por qué y qué falta. El [README](./README.md) explica cómo está organizado el código; esto es la historia del proyecto. Al cerrar una versión, añade aquí su apartado.
 
-CALIMA es un juego original: isla, circuitos, coches, bandas, nombres, letreros, sonido y piezas del garaje son propios. Comparte con otros juegos de carreras el género y algunas ideas de funcionamiento, nunca su contenido. Los recursos de otras personas tienen licencia libre y están en [`CREDITOS.md`](./CREDITOS.md).
+Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros, sonido y piezas del garaje son propios. Comparte con otros juegos de carreras el género y algunas ideas de funcionamiento, nunca su contenido. Los recursos de otras personas tienen licencia libre y están en [`CREDITOS.md`](./CREDITOS.md).
 
 ## Versiones
 
 Todas son de diciembre de 2026.
+
+### 0.11: Rebufo. Conducción más viva, sonido nuevo y más fluidez
+- **Nombre e icono:** el juego pasa a llamarse Rebufo, la estela que se coge a otro coche y que aquí ya empujaba. Calima queda como nombre de la isla. El icono es el Guirre GT. No cambian el identificador de la aplicación ni la clave de guardado, para conservar las partidas.
+- **Conducción:** el volante responde antes sin perder el filtro del temblor. A 230 km/h llega al 90 % del giro en 0,22 s en vez de 0,35. Un coche clavado de morro contra un muro da marcha atrás y sale solo. La cámara sigue con un muelle amortiguado y se asoma a la curva.
+- **Ayudas nuevas** (`js/ayudas.js`, `js/guia.js`): ayuda para frenar No, Suave o Completa, y flechas en el suelo que pasan de verde a rojo. En táctil vienen puestas Suave y las flechas.
+- **Fluidez:** todo se dibuja una vez al cargar, así que no se crean programas ni texturas en plena carrera (`calentar` en `js/escena.js`). El paso de tiempo se ajusta al refresco de la pantalla (`crearCompas` en `js/ritmo.js`). El filtrado anisótropo depende de la calidad (`js/filtro.js`).
+- **Sonido** (`js/sonido.js`, `scripts/recursos/sonidos.py`): cada coche tiene ocho bucles de motor, cuatro regímenes con y sin gas. Hay turbo, descarga, petardeos, cambio de marcha, tres clases de choque según la fuerza, roturas por material, goma, grava y roce contra el muro.
+- **Ciudad:** escaparates con ocho clases de tienda, toldos, aparatos de aire y jardineras. Los neones ya no tiñen las fachadas de colores planos.
 
 ### 0.10: circuitos cerrados, conducción suave y menos trabajo para el móvil
 - **Circuito cerrado en carrera** (`js/cierre.js`): barreras bajas con una línea de luz tapan los huecos entre casas por los que se podía cortar en línea recta. Solo se ponen al empezar una prueba; al pasear, la ciudad sigue abierta. Si un coche acaba fuera de la ruta, vuelve a la pista.
@@ -103,6 +111,9 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 | Asfalto sin dibujar al rizar los circuitos | Una marca con decimales llegaba al material como `904.7.`: los números que se escriben en un sombreador, siempre con `toFixed` | 0.9 |
 | Coche que se cruza solo al frenar en curva | El derrape saltaba con cualquier frenada y medio giro. Se vio con un piloto que imita un pulgar: retraso de 0,15 s y temblor | 0.10 |
 | Se podía salir del circuito cerrado | Rendijas en las esquinas de los atajos. Una búsqueda que lanza el coche contra cada borde encontró unas ochenta; un ejemplo quedó como prueba | 0.10 |
+| Tirones la primera vez que aparecía algo | Los programas y texturas se creaban al verse por primera vez: 118 veces en una carrera de la ciudad | 0.11 |
+| Ventanas punteadas | La semilla de cada fachada se redondeaba distinto en cada píxel. Ahora se lee como un entero | 0.11 |
+| La frenada automática cruzaba el coche | Frenar girando a fondo es la orden de derrape. Las ayudas avisan con `asistido` | 0.11 |
 | Cielo negro en la ciudad | Faltaba añadir el cielo a la escena de la ciudad abierta | 0.10 |
 | Coches aparcados sin ruedas | Los triángulos de la rueda sencilla estaban al revés y solo se veían desde dentro | 0.9 |
 
@@ -129,9 +140,11 @@ La 0.10 frente a la 0.9, en los mismos puntos:
 
 En Media se dibuja algo más de una cuarta parte menos de triángulos. Las texturas de la ciudad ocupan 35 MB de memoria gráfica en vez de 289 si el equipo admite ASTC, como casi todos los móviles actuales. Lo que eso gana en un móvil no se puede leer en la tabla, medida sin tarjeta gráfica.
 
+La 0.11 frente a la 0.10, en Media y en los mismos puntos: −15 % en Paseo de Cristal, aun con más detalle, y −23 % en el pinar. Casi todo viene del filtrado: el asfalto leía sus fotografías con anisotropía 8 y en Media basta con 2.
+
 ## Qué está comprobado y qué no
 
-- **Comprobado en la 0.10:** 76 pruebas automáticas, carreras completas sin gráficos en las trece rutas, partidas completas en el navegador en Paseo de Cristal, Muelle Viejo, Línea Alta y Vuelta a la isla y los mandos táctiles en un móvil simulado. La aplicación de Android compila y contiene los mismos archivos que el repositorio.
+- **Comprobado en la 0.11:** 84 pruebas automáticas, carreras completas sin gráficos en ocho rutas de la ciudad, partidas completas en el navegador en Paseo de Cristal y Vuelta a la isla, búsqueda de escapes en cuatro circuitos y los mandos táctiles en un móvil simulado. El sonido se grabó y se revisó en espectrogramas: no satura ni da chasquidos, pero nadie lo ha escuchado todavía. La aplicación de Android compila y contiene los mismos archivos que el repositorio.
 - **Sin comprobar:** FPS, sonido y tacto de los mandos en un móvil real. La dificultad y el ritmo de la economía están ajustados con un piloto automático.
 
 ## Al sacar una versión

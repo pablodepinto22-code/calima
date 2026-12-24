@@ -165,7 +165,8 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
       if (!bloqueado) c.nitro = Math.min(1, c.nitro + dt * (.014 + (c.esJugador ? 0 : .012) + c.rebufo * .05));
       c.tPerdido = c.perdido && t.plano ? (c.tPerdido || 0) + dt : 0; if (c.tPerdido > 2.5) { reponer(c); if (c.esJugador) suceso('repuesto', { coche: c }); }
       if (c.caido) { suceso('agua', { coche: c, x: c.x, y: c.y, z: c.z }); reponer(c); }
-      if (c.golpe > 1.2) suceso('muro', { coche: c, fuerza: c.golpe, lado: c.golpeLado });
+      if (c.esJugador && c.nSale > 3 && !t.paseo) { c.nSale = 0; c.tSale = 0; reponer(c); suceso('repuesto', { coche: c }); } // ni maniobrando sale
+      if (c.golpe > 1.2 && c.tSale <= 0) suceso('muro', { coche: c, fuerza: c.golpe, lado: c.golpeLado });
       if (c.aterriza > 2) suceso('aterriza', { coche: c, fuerza: c.aterriza });
     }
     for (let a = 0; a < coches.length; a++) for (let b = a + 1; b < coches.length; b++) {

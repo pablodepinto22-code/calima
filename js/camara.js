@@ -1,20 +1,25 @@
 // Cámara de persecución con muelle, de capó, cinemática y de presentación.
 import { alturaEn } from './trazado.js';
 
+// Muelle sin rebote: llega sin pasarse y arranca sin golpe. Vale para cualquier duración del fotograma
+const muelle = (e, k, v, meta, w, dt, dif = meta - e[k]) => { const x = w * dt, f = 1 / (1 + x + .48 * x * x + .235 * x * x * x), d = -dif, q = (e[v] + w * d) * dt; e[v] = (e[v] - w * q) * f; e[k] = e[k] + dif + (d + q) * f; };
 const env = a => Math.atan2(Math.sin(a), Math.cos(a)), mez = (a, b, f) => a + (b - a) * f, ac = (v, a, b) => Math.min(b, Math.max(a, v));
 export const VISTAS = ['cerca', 'lejos', 'capo'];
 
 export function crearCamara(cam, { calma = false } = {}) {
-  const e = { orbita: null, rumbo: 0, vista: 0, fov: 62, sacudida: 0, mira: .92, y: null, dist: 0, lado: 0, atras: false, t: 0 };
+  const e = { orbita: null, rumbo: 0, vr: 0, vy: 0, asoma: 0, va: 0, vista: 0, fov: 62, sacudida: 0, mira: .92, y: null, dist: 0, lado: 0, atras: false, t: 0 };
   return Object.assign(e, {
-    saltar(c) { e.rumbo = c.rumbo; e.y = null; e.dist = 0; e.lado = 0; e.t = 0; e.fov = VISTAS[e.vista] === 'capo' ? 66 : 57; if (cam.aspect < 1) e.fov += 14; cam.fov = e.fov; cam.updateProjectionMatrix(); },
+    saltar(c) { e.rumbo = c.rumbo; e.vr = e.vy = e.asoma = e.va = 0; e.y = null; e.dist = 0; e.lado = 0; e.t = 0; e.fov = VISTAS[e.vista] === 'capo' ? 66 : 57; if (cam.aspect < 1) e.fov += 14; cam.fov = e.fov; cam.updateProjectionMatrix(); },
     golpear(f) { e.sacudida = Math.min(1, e.sacudida + f); },
     // p: posición ya interpolada del coche { x, y, z, rumbo }
     seguir(p, c, t, dt) {
       e.t += dt;
       const k = ac(c.vel / 75, 0, 1.2), der = c.vel > 6 ? env(Math.atan2(c.vx, c.vz) - p.rumbo) : 0;
       const quiere = p.rumbo + der * .42 + (e.atras ? Math.PI : 0);
-      e.rumbo = e.atras ? quiere : e.rumbo + env(quiere - e.rumbo) * (1 - Math.exp(-dt * (4.8 + k * 2.6)));
+      if (e.atras) { e.rumbo = quiere; e.vr = 0; } else muelle(e, 'rumbo', 'vr', quiere, 9.5 + k * 3.5, dt, env(quiere - e.rumbo));
+      // Mira un poco hacia donde va la carretera, antes de llegar a la curva
+      let gira = 0; if (t?.curva && !t.paseo && !c.perdido && !e.atras) { const V = c.via || t, i = c.via ? c.iv : c.i, n = Math.round((10 + c.vel * .75) / V.paso), cierra = !c.via; for (let q = 2; q <= n; q += 2) { const j = cierra ? (i + q) % V.n : Math.min(V.n - 1, i + q); gira += (V.curva?.[j] || 0) * V.paso * 2; } }
+      muelle(e, 'asoma', 'va', ac(gira * .16, -.13, .13) * ac(c.vel / 20, 0, 1), 3.4, dt);
       const nitro = c.usandoNitro ? 1 : 0;
       e.dist = mez(e.dist, (c.aLong || 0) * .030 + nitro * .55, 1 - Math.exp(-dt * 3.2));
       e.lado = mez(e.lado, ac(c.aLat * .018, -.4, .4), 1 - Math.exp(-dt * 3));
@@ -33,9 +38,9 @@ export function crearCamara(cam, { calma = false } = {}) {
         const x = p.x - s * D - q * (e.lado + sx), z = p.z - q * D + s * (e.lado + sx);
         const suelo = p.y - p.pend * D * (e.atras ? -1 : 1);
         const y = Math.max(suelo, p.y - 1.6) + h;
-        e.y = e.y === null ? y : mez(e.y, y, 1 - Math.exp(-dt * 14));
+        if (e.y === null) { e.y = y; e.vy = 0; } else muelle(e, 'y', 'vy', y, 20, dt);
         cam.position.set(x, e.y + sy, z);
-        cam.lookAt(p.x + s * 5 - q * e.lado * .4, p.y + e.mira + p.pend * 3.2 * (e.atras ? -1 : 1), p.z + q * 5 + s * e.lado * .4);
+        cam.lookAt(p.x + s * 5 - q * e.lado * .4, p.y + e.mira + p.pend * 3.2 * (e.atras ? -1 : 1), p.z + q * 5 + s * e.lado * .4); cam.rotateY(-e.asoma);
         fov = 57 + k * 19 + nitro * 7;
       }
       if (cam.aspect < 1) fov += 14;

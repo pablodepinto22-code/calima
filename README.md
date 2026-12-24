@@ -1,11 +1,11 @@
-# CALIMA
+# Rebufo
 
-Juego original de carreras por islas volcánicas, para móvil y navegador: una ciudad abierta que se conquista barrio a barrio, diecinueve circuitos con objetos que se rompen, ocho deportivos que se compran, se mejoran y se personalizan, y seis modos. Nombres, bandas, barrios, coches, mapa y arte son propios. HTML, CSS y ES Modules con Three.js, sin proceso de build. La aplicación de Android lleva dentro los mismos archivos.
+**Rebufo** (hasta la 0.10 se llamaba Calima, que sigue siendo el nombre de la isla) es un juego original de carreras por islas volcánicas, para móvil y navegador: una ciudad abierta que se conquista barrio a barrio, diecinueve circuitos con objetos que se rompen, ocho deportivos que se compran, se mejoran y se personalizan, y seis modos. Nombres, bandas, barrios, coches, mapa y arte son propios. HTML, CSS y ES Modules con Three.js, sin proceso de build. La aplicación de Android lleva dentro los mismos archivos.
 
 ```
 npm start      # http://localhost:8080
 npm run lint && npm test
-npm run portatil   # genera CALIMA.html con todo lo necesario para jugar sin red
+npm run portatil   # genera REBUFO.html con todo lo necesario para jugar sin red
 ```
 
 La historia del proyecto, versión a versión, está en [`APUNTES.md`](./APUNTES.md).
@@ -33,6 +33,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/conquista.js`: bandas, zonas, influencia, pulsos, compañeros y premios. Cada prueba mueve la influencia de su zona; con 100 es tuya, y con las tres de una banda su jefe acepta el duelo.
   - `js/garaje.js`: colores, acabados, vinilos, llantas, luces, piezas y puesta a punto que se pueden elegir, cómo sale cada coche de serie (`SERIE`) y revisión de lo guardado. La puesta a punto da por un lado lo que quita por el otro.
   - `js/ritmo.js`: fluidez. Baja la resolución lo justo para llegar a las imágenes por segundo elegidas, la recupera cuando sobra y solo cambia el nivel de calidad si el jugador no lo ha fijado.
+  - `js/ayudas.js`: ayuda para frenar (no, suave, completa).
 - **Dibujo** (lee la partida, nunca la modifica):
   - `js/escena.js`: monta y desmonta cada circuito (`montar`), coches, sol, sombras y calidades (baja, media, alta y máxima).
   - `js/ambientes.js`: hora y tiempo (`AMBIENTES`): tarde, ocaso, bruma, noche y lluvia.
@@ -40,6 +41,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/terreno.js`, `js/carretera.js`, `js/entorno.js`, `js/vegetacion.js`, `js/rocas.js`: relieve, calzada, pueblo, puerto, túnel, puente, mar, cielo, volcán, árboles y peñascos. Se colocan por código con semilla fija.
   - `js/urbe.js`: levanta la ciudad abierta por trozos y pone encima las señales de cada ruta.
   - `js/ciudad.js`, `js/fachadas.js`: los tres barrios de noche (`ESTILOS`): fachadas con interiores, letreros, pantallas, puerto y tranvía. Todo se genera por código.
+  - `js/tiendas.js`: lo que se ve en los escaparates. `js/guia.js`: flechas de frenada sobre el suelo. `js/filtro.js`: filtrado de texturas según la calidad.
   - `js/aparcados.js`, `js/lluvia.js`: coches junto a la acera y lluvia.
   - `js/coche-malla.js`: monta cada coche con su estilo en pocas mallas (chapa, resto unido, lunas, ruedas y una silueta sencilla para la sombra).
   - `js/piezas-coche.js`: une mallas y construye capós, alerones, bajos y aletines midiendo la chapa de cada coche, para que encajen en todos.
@@ -48,7 +50,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/materiales.js`, `js/sol.js`, `js/luces.js`, `js/texturas.js`: cielo, calima, materiales, sombra lejana y lámparas horneadas por vértice, rótulos.
   - `js/posproceso.js`: acumulación temporal con reconstrucción, oclusión y sombra de contacto, reflejos, rayos de sol, resplandor, exposición, desenfoque por velocidad, nitidez y tono.
   - `js/efectos.js`, `js/camara.js`: humo, huellas, chispas, polvo y cámaras.
-- **Partida**: `js/principal.js` (menú y bucle), `js/entrada.js` (teclado, mando y táctil), `js/sonido.js` (sintetizado), `js/marcador.js`, `js/minimapa.js` (redondo, gira con el coche), `js/mapa-isla.js` (pantalla de la conquista) y `js/garaje-panel.js` (pantalla del garaje).
+- **Partida**: `js/principal.js` (menú y bucle), `js/entrada.js` (teclado, mando y táctil), `js/sonido.js` (motores por capas de régimen, choques y roturas grabados), `js/marcador.js`, `js/minimapa.js` (redondo, gira con el coche), `js/mapa-isla.js` (pantalla de la conquista) y `js/garaje-panel.js` (pantalla del garaje).
 - `js/three.min.js`: Three.js 0.187 (licencia MIT en `js/three-LICENSE.txt`) recortado con `scripts/three-entrada.js`.
 
 ## Controles
@@ -79,6 +81,8 @@ La versión `debug` sirve para probar. Para publicarla hace falta `assembleRelea
 ## Recursos
 
 Lo que hay en `recursos/` ya está preparado; `scripts/recursos/` guarda cómo se hizo a partir de los originales. Los coches se dibujan en `modelos.mjs`, se construyen con `carrocero.mjs` y se generan con `node propios.mjs <carpeta>`. Autores y licencias en [`CREDITOS.md`](./CREDITOS.md).
+
+`recursos/sonidos.bin` y `sonidos.json` son el banco de sonidos. Se generan con `scripts/recursos/sonidos.py` a partir de las grabaciones de `CREDITOS.md`. El icono sale de `scripts/recursos/icono.cjs`, que fotografía el Guirre GT del juego.
 
 Se pueden regenerar las cuatro capas de detalle de 2048 × 2048 con `node scripts/recursos/detalle.mjs` desde la raíz. El generador usa ImageMagick (`convert`) y una semilla fija. No hace falta ejecutarlo para jugar. Las fotos aportan el color de base y las capas añaden el relieve del árido y los poros, las marcas de reparación y fisuras y la textura del barniz. En dispositivos que declaran hasta 3 GB de memoria se decodifican a 1024 × 1024.
 

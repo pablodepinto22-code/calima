@@ -66,11 +66,25 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   avance(.12); await respiro();
 
   // --- Edificios ------------------------------------------------------------------
+  // Lo que da vida a una fachada: toldos sobre los escaparates, aparatos de aire, macetas en los balcones y bajantes
+  const rv = azar(4242), LONAS = ['#b5402a', '#1f6a66', '#c98a1f', '#2f4a78', '#5a2f52', '#3f6a34'].map(lin), CREMA = [.62, .57, .47];
+  function vestir(M, b, D, tipo, plantas) {
+    const W = b.hx * 2, y = D.y0;
+    if (D.PB) { const n = Math.floor(W / 5), c = LONAS[Math.floor(rv() * 6)], rayas = rv() < .55; for (let k = 0; k < n; k++) if (rv() < .62) {
+      const u0 = -b.hx + k * 5 + .35, w = 4.3, t = rayas ? 7 : 1; for (let q = 0; q < t; q++) { const a = u0 + w * q / t, e = u0 + w * (q + 1) / t, col = q % 2 ? CREMA : c, A = D.P(a, y + 3.62, b.hz + .06), B2 = D.P(e, y + 3.62, b.hz + .06), C = D.P(e, y + 3.02, b.hz + 1.5), E2 = D.P(a, y + 3.02, b.hz + 1.5), F1 = [C[0], C[1] - .24, C[2]], F0 = [E2[0], E2[1] - .24, E2[2]]; M.cara(E2, C, B2, A, col); M.cara(C, E2, A, B2, por(col, .5)); M.cara(F0, F1, C, E2, por(col, .9)); M.cara(F1, F0, E2, C, por(col, .5)); }
+    } }
+    if (tipo === F.viviendas || tipo === F.casa) {
+      const m = tipo === F.casa ? 2.9 : 3.2, hp = tipo === F.casa ? 3 : 3.1, col = Math.floor(W / m); for (let p = 0; p < Math.min(plantas, 5); p++) for (let k = 0; k < col; k++) { const z = rv(), h = y + (D.PB || 0) + p * hp, u = -b.hx + (k + .5) * m; if (!p && !D.PB) continue;
+        if (z < .15) { const q = D.P(u + m * .42, h + .35, b.hz + .20); M.caja(q[0], q[1], q[2], .78, .56, .36, b.giro, [.50, .50, .48, .2], { base: true }); const f = D.P(u + m * .42, h + .42, b.hz + .385); M.caja(f[0], f[1], f[2], .46, .42, .02, b.giro, [.09, .09, .10], { base: true }); }
+        else if (z < .42) { const q = D.P(u, h + .50, b.hz + .19), v = rv(); M.caja(q[0], q[1], q[2], 1.5, .24, .30, b.giro, [.42, .19, .10], { base: true }); for (let j = 0; j < 5; j++) { const o = D.P(u - .58 + j * .29, h + .70, b.hz + .19 + (rv() - .5) * .1), al = .16 + rv() * .22; M.caja(o[0], o[1], o[2], .28, al, .26, b.giro + rv(), v < .4 && j % 2 ? [.55, .10, .16] : v > .75 && j % 2 ? [.62, .42, .06] : [.05 + rv() * .03, .10 + rv() * .05, .03], { base: true }); } } }
+    }
+    if (rv() < .8) { const u = (rv() < .5 ? -1 : 1) * (b.hx - .14), a = D.P(u, y, b.hz + .09), e = D.P(u, Math.min(D.h, y + 26), b.hz + .09); M.tubo(a, e, .055, .055, 5, [.20, .20, .20, .4]); }
+  }
   const obra = { E: ESTILOS.torres, r, sol: solNoche, luzDe, halo, noche: 1 }, { edificio, rotular } = crearObra(obra); let hechos = 0;
   for (const b of plano.edificios) {
     const E = obra.E = ESTILOS[b.barrio], S = trozo(b.x, b.z); let lo = Infinity, hi = -Infinity; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const y = plano.altura(b.x + u * b.hx * b.c + v * b.hz * b.s, b.z - u * b.hx * b.s + v * b.hz * b.c); lo = Math.min(lo, y); hi = Math.max(hi, y); }
     const y0 = hi + BORDILLO, bajo = hi - lo + .8;
-    if (b.frente) { const tipo = elige(E.frente, r()), n = E.plantas[0] + Math.floor(r() ** 1.4 * (E.plantas[1] - E.plantas[0] + 1)), pl = tipo === F.nave ? 1 + Math.floor(r() * 1.6) : tipo === F.garaje ? Math.min(5, n) : n, D = edificio(S, b, y0, pl, tipo, { tienda: tipo !== F.nave && tipo !== F.garaje && r() < E.tienda, bajo, ligero: true }); D.y0 = y0; rotular(S, b, D, pl, tipo); }
+    if (b.frente) { const tipo = elige(E.frente, r()), n = E.plantas[0] + Math.floor(r() ** 1.4 * (E.plantas[1] - E.plantas[0] + 1)), pl = tipo === F.nave ? 1 + Math.floor(r() * 1.6) : tipo === F.garaje ? Math.min(5, n) : n, D = edificio(S, b, y0, pl, tipo, { tienda: tipo !== F.nave && tipo !== F.garaje && r() < E.tienda, bajo, ligero: true }); D.y0 = y0; rotular(S, b, D, pl, tipo); vestir(S.gen, b, D, tipo, pl); }
     else { const centro = Math.max(0, 1 - Math.hypot(b.x + 20, b.z + 20) / 420), n = E.detras[0] + Math.floor(r() ** (b.barrio === 'torres' ? 1.1 : 2) * (E.detras[1] - E.detras[0]) * (b.barrio === 'torres' ? .45 + .75 * centro : 1)); edificio(S, b, y0, n, elige(E.fondo, r()), { cerca: 1, bajo }); }
     if (++hechos % 260 === 0) { avance(.12 + .3 * hechos / plano.edificios.length); await respiro(); }
   }
@@ -162,7 +176,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     for (let i = 0; i < t.n; i++) { let a = 0; for (let q = 0; q < 20; q++) a += t.curva[(i + q) % t.n] * t.paso; if (Math.abs(a) < 1.05) continue; const lado = -Math.sign(a), j = i + 10, c = Math.max(6, Math.round(15 / t.paso)); // lado de fuera
       let ant = null; const N = 10; for (let k = 0; k <= N; k++) { const e = (k / N - .5) * 2, q = j + Math.round(e * c), d = lado * ((t.ancho[((q % t.n) + t.n) % t.n]) / 2 + 3.5), p = at(q, d), fila = [[p[0], p[1] + .9, p[2]], [p[0], p[1] + 2.5, p[2]], k / N]; if (ant) f.cara(ant[0], fila[0], fila[1], ant[1], [1, 1, 1], { uv: [ant[2], 0, fila[2], 1] }); ant = fila; } i += 24; }
     cierreDeRuta(t, g, Y);
-    ruta.add(new Mesh(g.geometria(solNoche, { luces, emi: true }), M.gen), new Mesh(s.geometria(solNoche), materialSalida()), new Mesh(lona.geometria(solNoche), material({ map: texturaMeta(t.ficha.nombre), roughness: .68 }, { clave: 'meta', parches: { emision: 'totalEmissiveRadiance += diffuseColor.rgb * (.23 + 1.6 * uNoche);' } })), new Mesh(f.geometria(solNoche), flecha)); ruta.children[3].renderOrder = 6; grupo.add(ruta);
+    ruta.add(new Mesh(g.geometria(solNoche, { luces, emi: true }), M.gen), new Mesh(s.geometria(solNoche), materialSalida()), new Mesh(lona.geometria(solNoche), material({ map: texturaMeta(t.ficha.nombre), roughness: .68 }, { clave: 'meta', parches: { emision: 'totalEmissiveRadiance += diffuseColor.rgb * (.23 + 1.6 * uNoche);' } })), new Mesh(f.geometria(solNoche), flecha)); ruta.children[3].renderOrder = 6; grupo.add(ruta); return ruta;
   }
 
   return {

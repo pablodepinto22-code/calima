@@ -1,5 +1,6 @@
 // Texturas que se dibujan al arrancar: ruido, rótulos, vallas y humo. Las fotográficas están en recursos.js.
 import { CanvasTexture, DataTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RepeatWrapping, RGBAFormat, SRGBColorSpace } from './three.min.js';
+import { filtrar } from './filtro.js';
 import { azar, fbm, ruido } from './ruido.js';
 
 export const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
@@ -25,8 +26,8 @@ export function texturaRuido(N = 256) {
   }
   const t = new DataTexture(d, N, N, RGBAFormat);
   t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter;
-  t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
-  return t;
+  t.generateMipmaps = true; t.needsUpdate = true;
+  return filtrar(t, 4);
 }
 
 // Rótulos pintados y vallas. Todos los nombres son inventados para esta isla.

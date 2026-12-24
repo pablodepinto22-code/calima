@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync, writeFileSync, appendFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const destino = process.argv[2] || 'CALIMA.html';
+const destino = process.argv[2] || 'REBUFO.html';
 const texto = ruta => readFileSync(ruta, 'utf8');
 const datos = ruta => readFileSync('recursos/' + ruta).toString('base64');
 const css = texto('css/juego.css').replace(/\.\.\/recursos\/(letra\/[\w-]+\.woff2)/g, (_, ruta) => 'data:font/woff2;base64,' + datos(ruta));
@@ -21,6 +21,7 @@ writeFileSync(destino, inicio);
 for (const ruta of ['CREDITOS.md', 'js/three-LICENSE.txt', 'recursos/letra/LICENSE.txt']) {
   appendFileSync(destino, '<script type="text/plain" id="' + ruta + '">\n' + texto(ruta) + '</script>\n');
 }
+for (const ruta of ['sonidos.json', 'sonidos.bin']) appendFileSync(destino, '<script type="application/octet-stream" id="' + ruta + '">' + datos(ruta) + '</script>\n');
 for (const dir of ['coches', 'detalle', 'plantas', 'tex']) {
   for (const archivo of readdirSync('recursos/' + dir)) {
     const ruta = dir + '/' + archivo;
@@ -31,7 +32,7 @@ for (const dir of ['coches', 'detalle', 'plantas', 'tex']) {
 // Se decodifican únicamente las imágenes y mallas que vaya pidiendo la escena.
 // El blob comprimido sustituye al texto base64 y se reutiliza al volver al circuito.
 function iniciar(modulos) {
-  const archivos = new Map(), tipos = { jpg: 'image/jpeg', webp: 'image/webp', bin: 'application/octet-stream' };
+  const archivos = new Map(), tipos = { jpg: 'image/jpeg', webp: 'image/webp', bin: 'application/octet-stream', json: 'application/json' };
   globalThis.calimaRecurso = ruta => {
     if (!archivos.has(ruta)) {
       const nodo = document.getElementById(ruta);

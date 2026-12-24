@@ -3,6 +3,7 @@
 import { AdditiveBlending, BufferAttribute, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial } from './three.min.js';
 import { GLSL_FOTO, material, uniformes } from './materiales.js';
 import { lienzo, textura } from './texturas.js';
+import { texturaTiendas } from './tiendas.js';
 
 export const FACHADA = { cristal: 0, bandas: 1, viviendas: 2, tienda: 3, nave: 4, casa: 5, lamas: 6, garaje: 7 };
 // tipo y semilla (0 a 1) en un solo número
@@ -18,16 +19,17 @@ export const GLSL_CIUDAD = /* glsl */`
     return mix(vec3(1., .66, .34), vec3(.62, .82, 1.), mix(step(.6, azC(vec2(b, 5.))), .4, junto)) * w * 1.5 + vec3(.26, .15, .10) * exp(-abs(e) * 6.);
   }`;
 
+let tiendas = null; // se dibuja una sola vez
 export function materialFachada(T) {
   return material({ vertexColors: true, roughness: .8 }, {
-    clave: 'ciudad', luz: true, uniforms: { tR: { value: T.revoco.c }, tH: { value: T.hormigon.c }, tRn: { value: T.revoco.n } },
+    clave: 'ciudad', luz: true, uniforms: { tR: { value: T.revoco.c }, tH: { value: T.hormigon.c }, tRn: { value: T.revoco.n }, tTi: { value: tiendas ||= texturaTiendas() } },
     parches: {
       vPars: 'varying vec2 vMe; varying vec3 vNorM;', vFin: 'vMe = uv; vNorM = normal;',
-      fPars: `varying vec2 vMe; varying vec3 vNorM; uniform sampler2D tR, tH, tRn, uRuido; float gVid = 0., gRu = .85, gMe = 0.; vec3 gNo = vec3(0.); ${GLSL_FOTO} ${GLSL_CIUDAD}
+      fPars: `varying vec2 vMe; varying vec3 vNorM; uniform sampler2D tR, tH, tRn, tTi, uRuido; float gVid = 0., gRu = .85, gMe = 0.; vec3 gNo = vec3(0.); ${GLSL_FOTO} ${GLSL_CIUDAD}
         float franja(float x, float a, float b, float w){ return smoothstep(a - w, a + w, x) * (1. - smoothstep(b - w, b + w, x)); }`,
       albedo: `
         vec3 Ng = normalize(vNorM), Vg = normalize(vCalima), Tg = normalize(cross(vec3(0.,1.,0.), Ng) + 1e-5);
-        float cod = (1. - vSol.w) * 8., tipo = floor(cod), sem = fract(cod), S = floor(sem * 60.) + tipo * 61.;
+        float cod = (1. - vSol.w) * 8., tipo = floor(cod), sem = fract(cod), S = floor((1. - vSol.w) * 255. + .5);
         vec2 M = tipo < .5 ? vec2(1.5, 3.7) : tipo < 1.5 ? vec2(3., 3.5) : tipo < 2.5 ? vec2(3.2, 3.1) : tipo < 3.5 ? vec2(5., 5.) : tipo < 4.5 ? vec2(5., 7.) : tipo < 5.5 ? vec2(2.9, 3.) : tipo < 6.5 ? vec2(1.8, 3.6) : vec2(8., 3.);
         vec4 Hu = tipo < .5 ? vec4(.035, .965, .20, .985) : tipo < 1.5 ? vec4(.012, .988, .34, .90) : tipo < 2.5 ? vec4(.20, .80, .30, .84) : tipo < 3.5 ? vec4(.05, .95, .07, .76) : tipo < 4.5 ? vec4(.14, .86, .70, .86) : tipo < 5.5 ? vec4(.27, .73, .28, .80) : tipo < 6.5 ? vec4(.30, .92, .06, .94) : vec4(.02, .98, .42, .88);
         vec2 c = vMe / M, id = floor(c), f = fract(c), w = min(fwidth(c) * .75, .5); float lej = clamp(max(fwidth(c).x, fwidth(c).y) * 1.7 - .45, 0., 1.);
@@ -70,12 +72,15 @@ export function materialFachada(T) {
           if (tipo < 6.5 && !(tipo > 2.5 && tipo < 3.5)) { float ba = ofi > .5 ? step(.45, azC(id + S)) * .75 * azC(id * 1.3 + S) : h3 > .55 ? h2 * .95 : 0.; float fy = (f.y - Hu.z) / (Hu.w - Hu.z); cor = step(1. - ba, fy); if (ofi < .5 && h3 < .35) cor = max(cor, step(.62 - .3 * h2, abs(f.x - .5) / (Hu.y - Hu.x) * 2.)); }
           vec3 col = cu * caida * lz * 1.55; col = mix(col, lz * (.40 + .25 * sin(f.y * 60.) * (1. - lej)) * (ofi > .5 ? .55 : .9), cor);
           if (tipo > 2.5 && tipo < 3.5) { // escaparate: estantes, color propio y cierre metálico
-            vec3 to = h2 < .3 ? vec3(1., .74, .46) : h2 < .5 ? vec3(.30, 1., .86) : h2 < .7 ? vec3(1., .32, .52) : h2 < .85 ? vec3(1., .92, .80) : vec3(.46, .58, 1.);
-            float gx = (fondo ? p3.x : p3.z) * (3. + floor(h3 * 4.)), es = 1.; if (fondo || tm == qr.x) { float mu2 = step(h2 * .5, azC(vec2(floor(gx), ir.x + S))), ba2 = fract(p3.y * 5.); es = mix(1.15 - .5 * p3.y, step(.10, ba2) * (.25 + .95 * azC(vec2(floor(gx * 7.), floor(p3.y * 5.) + S)) * step(ba2, .45 + .5 * azC(vec2(floor(gx * 7.) + 3., floor(p3.y * 5.))))), mu2 * step(p3.y, .82)); float fi = length((vec2(fract(gx * .5), p3.y) - vec2(.5, .34)) * vec2(3.2 / 1.4, 1.)); if (!(mu2 > .5) && fondo) es *= smoothstep(.10, .16, fi) * .85 + .15; } col = cu * (caida + .25) * to * 1.9 * es; col += to * .25 * smoothstep(.70, .76, f.y);
+            float cual = floor(azC(vec2(floor(id.x * .5), S)) * 8.); vec2 cel = vec2(mod(cual, 4.), floor(cual / 4.)), gx = dFdx(c) * .25, gy = dFdy(c) * .25; vec3 to = cual < .5 || cual > 5.5 && cual < 6.5 ? vec3(1., .80, .56) : cual > 1.5 && cual < 2.5 ? vec3(.70, .88, 1.) : cual > 3.5 && cual < 5.5 ? vec3(.92, .97, 1.) : vec3(1., .90, .72);
+            vec2 q3 = clamp(p3.xy, .012, .988); if (!fondo && tm == qr.x) q3 = vec2(p3.z, p3.y); // la pared del costado repite el fondo, en penumbra
+            vec3 fo3 = techo ? vec3(.60) : tm == qr.y ? vec3(.30, .23, .17) * (.8 + .3 * step(.5, fract((floor(p3.x * 6.) + floor(p3.z * 6.)) * .5))) : textureGrad(tTi, vec2((cel.x + q3.x) * .25, 1. - (cel.y + 1. - q3.y) * .25), gx, gy).rgb * (fondo ? 1. : .55);
+            float t1 = .34 / rd.z; vec3 p1 = vec3(fr, 0.) + rd * t1; if (t1 < tm && p1.x > .01 && p1.x < .99 && p1.y > .005 && p1.y < .99) { vec4 pr = textureGrad(tTi, vec2((cel.x + p1.x) * .25, 1. - (cel.y + 3. - p1.y) * .25), gx, gy); fo3 = mix(fo3, pr.rgb / max(pr.a, .01) * 1.15, pr.a); }
+            col = fo3 * to * (.62 + .5 * p3.y) * 1.25 * (.75 + .5 * h3); col += to * .35 * smoothstep(.70, .755, f.y);
           }
           float ci = tipo > 2.5 && tipo < 3.5 && en < .5 ? 1. : 0.; col = mix(col, lz * vec3(.34, .27, .22) * 1.2, lej * (tipo > 2.5 && tipo < 3.5 ? 0. : .9)); en = mix(en, ofi > .5 ? .46 : .5, lej * .92);
           float co = max(-dot(Vg, Ng), 0.), rf = .04 + .96 * pow(1. - co, 5.); vec3 Rg = reflect(Vg, normalize(Ng + (Tg * (azC(id + S) - .5) + vec3(0., azC(id * 2.1 + S) - .5, 0.)) * .022)); Rg.y = abs(Rg.y) + .004;
-          vec3 cie = min(cieloFoto(Rg, 2.), vec3(4.)) * (1. - uNoche * .4) + uNoche * ciudadReflejada(Rg, max(ma.b * .02, lej * .3), vec2(0.));
+          vec3 cie = min(cieloFoto(Rg, 2.), vec3(4.)) * (1. - uNoche * .4) + uNoche * ciudadReflejada(Rg, max(ma.b * .02, lej * .3), vec2(.62));
           vec3 dia = cu * (caida * .5 + .04) * cieloDifuso(Ng) * (1. - .7 * cor) + cor * vec3(.5, .47, .42) * cieloDifuso(Ng) * .7;
           float marco = tipo < .5 ? 0. : (1. - franja(f.x, Hu.x + .022, Hu.y - .022, w.x) * franja(f.y, Hu.z + .02, Hu.w - .02, w.y)) * (1. - lej);
           if (tipo > 1.5 && tipo < 2.5 || tipo > 4.5 && tipo < 5.5) marco = max(marco, franja(f.x, .488, .512, w.x) * (1. - lej));

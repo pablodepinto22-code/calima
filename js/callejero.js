@@ -144,7 +144,7 @@ export function crearCallejero() {
       for (const lado of [-1, 1]) for (const e of [8, 16, 24]) {
         const q = s + e, z = f(), que = f(); if (q > c.largo - c.corte[1] - 7 || mitad(q)) continue; const p = puntoCalle(c, q, lado * (w + 1.28)); if (en(p.x, p.z) < 2) continue;
         if (z < .30) { const g = p.rumbo + (que < .3 ? Math.PI : 0) + (que - .5) * .05, B = caja(p.x, p.z, g, 1.76, 4.1); if (B && !macizos.some(o => Math.abs(o.x - p.x) < 5 && Math.abs(o.z - p.z) < 5)) { B.coche = true; macizos.push(B); guardar(B); aparcados.push({ x: p.x, z: p.z, giro: g, q: que }); } }
-        else if (z < .44) muebles.push({ ...puntoCalle(c, q, lado * (w + 1.9)), lado, que: TRASTOS[b][Math.floor(que * TRASTOS[b].length)] });
+        else if (z < .56) muebles.push({ ...puntoCalle(c, q, lado * (w + 1.9)), lado, que: TRASTOS[b][Math.floor(que * TRASTOS[b].length)] });
       }
     }
   }

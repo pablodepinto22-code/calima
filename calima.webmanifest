@@ -1,5 +1,5 @@
 {
-  "name": "Calima", "short_name": "Calima", "lang": "es", "description": "Carreras arcade por una isla volcánica.",
+  "name": "Rebufo", "short_name": "Rebufo", "lang": "es", "description": "Carreras arcade por una isla volcánica.",
   "start_url": "./index.html", "scope": "./", "display": "fullscreen", "display_override": ["fullscreen", "standalone"], "orientation": "landscape",
   "background_color": "#10191d", "theme_color": "#10191d", "categories": ["games"],
   "icons": [

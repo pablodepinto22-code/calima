@@ -28,7 +28,7 @@ export function crearCoche(idModelo, t, s, d) {
     derrapando: false, enSuelo: true, nitro: .5, usandoNitro: false, marcha: 1, rpm: 1000, corte: 0,
     aLong: 0, aLat: 0, volante: 0, gas: 0, freno: 0, mano: false, rebufo: 0, golpe: 0, golpeLado: 0, roce: 0, aterriza: 0,
     agua: 0, adherencia: 1, patina: 0, cargaDel: .5, apoyo: 1,
-    mezcla: 0, tFreno: 0, balanceo: 0, cabeceo: 0, hunde: 0, vb: 0, vc: 0, vh: 0,
+    mezcla: 0, tFreno: 0, tClavado: 0, tSale: 0, nSale: 0, balanceo: 0, cabeceo: 0, hunde: 0, vb: 0, vc: 0, vh: 0,
     via: null, sv: 0, dv: 0, iv: 0, // atajo por el que va, y su posición dentro de él
     rueda: 0, alto: 0, gx: 0, gz: 0, perdido: false, caido: false, // en la ciudad: subido a la acera, cuesta, si está fuera del circuito y si ha caído al agua
   };
@@ -163,7 +163,9 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   // Cuanto más rápido, más pesa el volante: se mueve más despacio y el centro es más fino, así un temblor del pulgar no llega a las ruedas.
   // Las teclas necesitan además un recorrido poco a poco. `firme`: los rivales, que ya corrigen solos
   const rapido = suave(16, 62, c.vel), pide = acotar(mandos.giro || 0, -1, 1), volante = mandos.firme ? pide : Math.sign(pide) * Math.abs(pide) ** (1 + .25 * rapido * (1 - c.mezcla));
-  const respuesta = mandos.firme ? Math.abs(pide) > Math.abs(c.volante) ? 7 : 11 : Math.abs(volante) > Math.abs(c.volante) ? (mandos.directo ? 18 - 4 * rapido : 7 - 2.4 * rapido) : (mandos.directo ? 20 - 4 * rapido : 11 - 3 * rapido);
+  // Con el joystick, un giro decidido llega enseguida y un temblor pequeño se queda por el camino
+  const pulgar = 7 + 28 * suave(.04, .4, Math.abs(volante - c.volante));
+  const respuesta = mandos.firme ? Math.abs(pide) > Math.abs(c.volante) ? 7 : 11 : Math.abs(volante) > Math.abs(c.volante) ? (mandos.directo ? pulgar : 7 - 2.4 * rapido) : (mandos.directo ? pulgar : 11 - 3 * rapido);
   c.volante += (volante - c.volante) * Math.min(1, respuesta * dt);
 
   const sen = Math.sin(c.rumbo), cos = Math.cos(c.rumbo);
@@ -221,7 +223,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   let ang = vel > 3 && vF > 0 ? envolver(psi0 - c.rumbo) : 0;
   const curva = Math.abs(c.volante);
   // El derrape se busca: volante a fondo y freno mantenido un momento. Frenar girando un poco solo frena; antes cruzaba el coche sin querer
-  c.tFreno = freno > .5 && curva > (c.exhibe ? .6 : .85) && vF > 15 && vF < 48 && !mandos.firme && c.enSuelo ? c.tFreno + dt : 0;
+  c.tFreno = freno > .5 && curva > (c.exhibe ? .6 : .85) && vF > 15 && vF < 48 && !mandos.firme && !mandos.asistido && c.enSuelo ? c.tFreno + dt : 0;
   if (!c.derrapando && c.enSuelo && vF > 13 && ((mano && curva > .18) || c.tFreno > (c.exhibe ? .15 : .35) || Math.abs(ang) > (mandos.firme ? .2 : .32))) {
     c.derrapando = true; c.ladoDerrape = Math.sign(Math.abs(ang) > .2 ? ang : c.volante); c.tDerrape = 0;
   }
@@ -264,9 +266,18 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
       const dif = Ca ? envolver(Math.atan2(Ca.tx * sg, Ca.tz * sg) - c.rumbo) : envolver(Math.atan2(via.tx[iVia], via.tz[iVia]) - c.rumbo), suelto = 1 - Math.min(1, curva * 1.6);
       if (enCalle && Math.abs(dif) < (libre ? .5 : .9)) objetivo += mandos.ayuda * (acotar((libre ? 0 : via.curva[iVia]) * vF, -limite, limite) * (.25 + .5 * suelto) - dif * 1.5 * suelto);
     }
-    objetivo += (cruza - objetivo) * mz; c.giroVel += (objetivo - c.giroVel) * Math.min(1, (mandos.firme ? 10 : 10 - 2.5 * rapido) * dt * 2.64 / m.batalla);
+    objetivo += (cruza - objetivo) * mz; c.giroVel += (objetivo - c.giroVel) * Math.min(1, (mandos.firme ? 10 : 14 - 2 * rapido) * dt * 2.64 / m.batalla);
   }
   c.rumbo -= c.giroVel * dt;
+  // Clavado de frente contra algo con el pie a fondo: recula un poco y se endereza solo, sin tener que buscar la marcha atrás. Si vuelve a clavarse enseguida, recula más
+  c.tClavado = !mandos.firme && gas > .3 && c.vel < 4.5 && c.roce > .5 && !bloqueado ? c.tClavado + dt : Math.max(0, c.tClavado - dt * .5); c.tSale = Math.max(-5, c.tSale - dt);
+  if (c.tClavado > .5 && c.tSale <= 0) { c.nSale = c.tSale > -4 ? Math.min(4, c.nSale + 1) : 1; c.tSale = .35 + .25 * c.nSale; c.tClavado = 0; }
+  if (c.tSale > 0 && !mandos.firme) {
+    const Ca = plano && (t.paseo || c.perdido) ? plano.calleEn(c.x, c.z, calle) : null; let meta;
+    if (Ca) meta = Math.atan2(Ca.tx, Ca.tz) + (Ca.tx * sen + Ca.tz * cos < 0 ? Math.PI : 0);
+    else { const V = c.via || t, k = (c.via ? c.iv : c.i) + Math.round(14 / V.paso), q = c.via ? Math.min(V.n - 1, k) : k % V.n; meta = Math.atan2(V.x[q] - c.x, V.z[q] - c.z); } // al centro de la calle, un poco más adelante
+    const dif = envolver(meta - c.rumbo), va = -5.5; c.rumbo += acotar(dif, -2.6 * dt, 2.6 * dt); c.vx = sen * va; c.vz = cos * va; c.giroVel = 0;
+  }
 
   // Traslación y suelo
   c.x += c.vx * dt; c.z += c.vz * dt;
