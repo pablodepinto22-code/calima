@@ -6,20 +6,21 @@ import { suave } from './ruido.js';
 import { alturaEn, indiceDe, localizar, valor } from './trazado.js';
 import { rampaEn } from './cierre.js';
 
+// `giro`: cuánto más que el agarre puede girar el coche en manos del jugador. Los rivales no lo usan.
 // kg, metros y fracción del par en el eje delantero. Batallas y anchos según las mallas.
 export const COCHES = {
-  guirre: { id: 'guirre', masa: 1370, largo: 4.2, semi: 1, alto: 1.19, batalla: 2.64, cdg: 0.46, parDel: 0, nombre: 'Guirre GT', tipo: 'Equilibrado', potencia: 242, traccion: 9.9, punta: 78, agarre: 17.0, derrape: 1, frenada: 15.8 },
-  perenquen: { id: 'perenquen', masa: 1270, largo: 3.88, semi: 1.01, alto: 1.37, batalla: 2.48, cdg: 0.5, parDel: 0.38, integral: true, nombre: 'Perenquén RS', tipo: 'Agarre y derrape', potencia: 222, traccion: 10.8, punta: 74, agarre: 16.8, derrape: 1.12, frenada: 15.4 },
-  malpais: { id: 'malpais', masa: 1690, largo: 4.54, semi: 1.04, alto: 1.3, batalla: 2.8, cdg: 0.53, parDel: 0, nombre: 'Malpaís V8', tipo: 'Potencia', potencia: 264, traccion: 9.6, punta: 81, agarre: 16.6, derrape: 1.0, frenada: 15.4 },
-  cernicalo: { id: 'cernicalo', masa: 1080, largo: 3.92, semi: 0.87, alto: 1.26, batalla: 2.44, cdg: 0.47, parDel: 0, nombre: 'Cernícalo 16', tipo: 'Viejo y noble', potencia: 178, traccion: 9.0, punta: 63, agarre: 15.4, derrape: 1.12, frenada: 13.8 },
-  tabaiba: { id: 'tabaiba', masa: 1480, largo: 4.16, semi: 1.0, alto: 1.21, batalla: 2.64, cdg: 0.45, parDel: 0.5, integral: true, nombre: 'Tabaiba GT4', tipo: 'Salida y aplomo', potencia: 234, traccion: 11.6, punta: 75, agarre: 16.9, derrape: 1.06, frenada: 15.4 },
-  alisio: { id: 'alisio', masa: 1230, largo: 4.9, semi: 1.025, alto: 1.13, batalla: 2.94, cdg: 0.39, parDel: 0, nombre: 'Alisio LM', tipo: 'Velocidad punta', potencia: 284, traccion: 10.2, punta: 88, agarre: 18.0, derrape: .84, frenada: 17.2 },
-  jameo: { id: 'jameo', masa: 1120, largo: 4, semi: 1, alto: 1.09, batalla: 2.56, cdg: 0.42, parDel: 0, nombre: 'Jameo Spyder', tipo: 'Derrape', potencia: 212, traccion: 9.8, punta: 71, agarre: 16.0, derrape: 1.24, frenada: 15.0 },
-  mencey: { id: 'mencey', masa: 1550, largo: 4.5, semi: 0.995, alto: 1.3, batalla: 2.82, cdg: 0.48, parDel: 0.32, integral: true, nombre: 'Mencey GT', tipo: 'Estable y rápido', potencia: 262, traccion: 10.6, punta: 83, agarre: 17.4, derrape: .90, frenada: 16.0 },
+  guirre: { id: 'guirre', masa: 1370, largo: 4.2, semi: 1, alto: 1.19, batalla: 2.64, cdg: 0.46, parDel: 0, nombre: 'Guirre GT', tipo: 'Equilibrado', potencia: 242, traccion: 9.9, punta: 78, agarre: 17.0, giro: 1.62, derrape: 1, frenada: 15.8 },
+  perenquen: { id: 'perenquen', masa: 1270, largo: 3.88, semi: 1.01, alto: 1.37, batalla: 2.48, cdg: 0.5, parDel: 0.38, integral: true, nombre: 'Perenquén RS', tipo: 'Agarre y derrape', potencia: 222, traccion: 10.8, punta: 74, agarre: 16.8, giro: 1.62, derrape: 1.12, frenada: 15.4 },
+  malpais: { id: 'malpais', masa: 1690, largo: 4.54, semi: 1.04, alto: 1.3, batalla: 2.8, cdg: 0.53, parDel: 0, nombre: 'Malpaís V8', tipo: 'Potencia', potencia: 264, traccion: 9.6, punta: 81, agarre: 16.6, giro: 1.55, derrape: 1.0, frenada: 15.4 },
+  cernicalo: { id: 'cernicalo', masa: 1080, largo: 3.92, semi: 0.87, alto: 1.26, batalla: 2.44, cdg: 0.47, parDel: 0, nombre: 'Cernícalo 16', tipo: 'Viejo y noble', potencia: 178, traccion: 9.0, punta: 63, agarre: 15.4, giro: 1.50, derrape: 1.12, frenada: 13.8 },
+  tabaiba: { id: 'tabaiba', masa: 1480, largo: 4.16, semi: 1.0, alto: 1.21, batalla: 2.64, cdg: 0.45, parDel: 0.5, integral: true, nombre: 'Tabaiba GT4', tipo: 'Salida y aplomo', potencia: 234, traccion: 11.6, punta: 75, agarre: 16.9, giro: 1.56, derrape: 1.06, frenada: 15.4 },
+  alisio: { id: 'alisio', masa: 1230, largo: 4.9, semi: 1.025, alto: 1.13, batalla: 2.94, cdg: 0.39, parDel: 0, nombre: 'Alisio LM', tipo: 'Velocidad punta', potencia: 284, traccion: 10.2, punta: 88, agarre: 18.0, giro: 1.68, derrape: .84, frenada: 17.2 },
+  jameo: { id: 'jameo', masa: 1120, largo: 4, semi: 1, alto: 1.09, batalla: 2.56, cdg: 0.42, parDel: 0, nombre: 'Jameo Spyder', tipo: 'Derrape', potencia: 212, traccion: 9.8, punta: 71, agarre: 16.0, giro: 1.64, derrape: 1.24, frenada: 15.0 },
+  mencey: { id: 'mencey', masa: 1550, largo: 4.5, semi: 0.995, alto: 1.3, batalla: 2.82, cdg: 0.48, parDel: 0.32, integral: true, nombre: 'Mencey GT', tipo: 'Estable y rápido', potencia: 262, traccion: 10.6, punta: 83, agarre: 17.4, giro: 1.60, derrape: .90, frenada: 16.0 },
 };
 export const MARCHAS = [0, 13, 23, 34, 46, 60, 90];
 export const RPM_MAX = 8200;
-const G = 9.81;
+const G = 9.81, ROCE_GIRO = .30;
 const acotar = (v, a, b) => Math.min(b, Math.max(a, v));
 const envolver = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -211,8 +212,10 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
     if (mano && vF > 1) a -= 4.2;
     if (!gas && !freno && Math.abs(vF) > .1) a -= Math.sign(vF) * 1.5;
   }
-  const fuerzas = neumaticos(c, a, vel, dt);
+  const fuerzas = neumaticos(c, a, vel, dt), viveza = mandos.firme ? 1 : m.giro || 1;
   a = fuerzas.avance - resist * vF * Math.abs(vF);
+  // Girar más de lo que da el agarre se puede siempre, pero cuesta velocidad: frenar antes de la curva sigue saliendo a cuenta
+  if (viveza > 1 && c.enSuelo && vF > 8) a -= Math.max(0, Math.abs(c.aLat) - fuerzas.lateral) * ROCE_GIRO;
   if (c.enSuelo) {
     a -= G * pendiente;
     a -= Math.sign(vF) * (tierra * .85 + c.alto * 1.1 + c.campo * (1.5 + .0017 * vel * vel) + c.agua * .00024 * vel * vel);
@@ -240,8 +243,8 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   // Entre agarrar y derrapar se pasa poco a poco, tanto al entrar como al salir
   c.mezcla = acotar(c.mezcla + (c.derrapando ? dt * (mano || mandos.firme ? 6 : 3) : -dt * (mandos.firme ? 20 : 3)), 0, 1); const mz = c.mezcla * c.mezcla * (3 - 2 * c.mezcla);
   // Agarre lateral: el neumático trabaja con algo de deslizamiento, que crece con la fuerza, hasta su límite.
-  const total = fuerzas.lateral;
-  const agarre = total * 1.12 * (1 - mz) + mz * total * (.74 + .52 * Math.min(Math.abs(ang), .8)) * m.derrape * (mano ? .82 : 1);
+  const total = fuerzas.lateral * viveza * (viveza > 1 ? 1 + .22 * freno : 1); // y frenando se gira casi igual: es cuando más falta hace
+  const agarre = total * 1.12 * (1 - mz) + mz * total / Math.sqrt(viveza) * (.74 + .52 * Math.min(Math.abs(ang), .8)) * m.derrape * (mano ? .82 : 1);
   // Cada fotograma el giro del morro convierte parte del avance en velocidad lateral; esto la corrige.
   const quita = acotar(mandos.firme ? -vL : -vL * (1 - Math.exp(-dt * (36 + 50 * c.mezcla))), -agarre * dt, agarre * dt);
   vL += quita;

@@ -8,6 +8,15 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.20: girar mucho más, y más con cada mejora
+
+- **`giro` en cada coche** (`COCHES` en `js/fisica.js`): cuánto más que el agarre puede girar en manos del jugador, de 1,50 a 1,68. Pasado el agarre se pierde algo de velocidad (`ROCE_GIRO`), para que frenar siga saliendo a cuenta. Frenando se gira casi lo mismo.
+- **Mejora nueva: Dirección** (`js/economia.js`), tres niveles de +5,5 %. Los neumáticos suman un 2 % por nivel. El garaje enseña la barra Giro.
+- **Grados por segundo a 200 km/h:** Cernícalo de inicio, de 17 a 26; mejorado al máximo, 34; Alisio al máximo, 41 (antes 20).
+- **Rivales** (`BREGA` en `js/carrera.js`): no usan `giro`, pero llevan más goma, más freno y un 6,5 % más de ritmo; por vuelta tardan un 4–9 % menos y no chocan más. Con piloto automático en el puesto del jugador, como en las pruebas, no se les aplica.
+- **Medallas y puertas** un 5 % más exigentes (`scripts/marcas.mjs`, `HOLGURA`).
+- **Medido con la persona simulada**, sin usar turbo, en Difícil: en «flores.1» con el Cernícalo de serie pasa de sexto (+19 s) a tercero (+6 s); en «mirador.2», de sexto (+22 s) a cuarto (+4,5 s). Contra Polvo, igual de reñido que antes.
+
 ### 0.19: conducción más directa
 
 - **Respuesta:** del dedo a girar al 90 %, de 150–375 ms a 75–125 ms; en enderezarse al soltar, de 260–375 a unos 100. Había tres filtros seguidos (volante, exponente a gran velocidad y guiñada) y cada uno sumaba (`avanzarCoche` en `js/fisica.js`).

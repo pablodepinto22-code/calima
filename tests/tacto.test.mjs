@@ -7,6 +7,7 @@ import { FRENADAS, apuro, asistir } from '../js/ayudas.js';
 import { crearTrazado, crearTrazada } from '../js/trazado.js';
 import { crearCarrera } from '../js/carrera.js';
 import { COCHES, MARCHAS, avanzarCoche, crearCoche } from '../js/fisica.js';
+import { iguales, mejorar } from '../js/economia.js';
 import { crearPalanca, ejeAnalogico, mandosTactiles } from '../js/entrada.js';
 import { PIEZAS } from '../js/destruccion.js';
 import { VARIANTES, claseGolpe, mezclaRegimen } from '../js/sonido.js';
@@ -71,4 +72,15 @@ test('al soltar el joystick el derrape termina y el coche sigue recto', () => {
     const c = lanzar(id, v); let max = 0; for (let T = 0; T < 1.5; T += 1 / 120) { avanzarCoche(c, con(1, { freno: T < .6 ? 1 : 0 }), 1 / 120, llano); max = Math.max(max, Math.abs(c.angulo)); } assert.ok(max > .25, `${id}: no derrapa (${max.toFixed(2)})`);
     for (let T = 0; T < 1; T += 1 / 120) avanzarCoche(c, con(0), 1 / 120, llano); assert.ok(!c.derrapando && Math.abs(c.angulo) < .03 && Math.abs(c.giroVel) < .03, `${id} a ${v}: sigue a ${c.angulo.toFixed(2)} rad y gira ${c.giroVel.toFixed(2)}`);
   }
+});
+// Grados por segundo a fondo con el joystick
+const gira = (id, v, mejoras = null, x = {}) => { const c = lanzar(id, v); c.modelo = mejorar(c.modelo, mejoras); let m = 0; for (let i = 0; i < 40; i++) { avanzarCoche(c, con(1, x), 1 / 120, llano); m = Math.max(m, Math.abs(c.giroVel) * 57.3); } return m; };
+test('hasta el primer coche gira con ganas a cualquier velocidad, y con cada mejora de dirección gira más', () => {
+  for (const id of Object.keys(COCHES)) for (const [v, pide] of [[15, 58], [40, 30], [56, 23]]) {
+    let antes = gira(id, v); assert.ok(antes > pide, `${id} a ${v} m/s: ${antes.toFixed(0)}°/s`); assert.ok(gira(id, v, null, { freno: 1 }) > antes * .8, `${id} a ${v}: frenando no gira`);
+    for (let n = 1; n <= 3; n++) { const g = gira(id, v, { direccion: n }); assert.ok(g > antes * 1.02, `${id} a ${v}, nivel ${n}: ${antes.toFixed(1)} -> ${g.toFixed(1)}`); antes = g; } assert.ok(gira(id, v, iguales(3)) > antes);
+  }
+});
+test('girar a fondo cuesta velocidad, pero no clava el coche', () => {
+  const c = lanzar('guirre', 50), r = lanzar('guirre', 50); for (let T = 0; T < 1; T += 1 / 120) { avanzarCoche(c, con(1), 1 / 120, llano); avanzarCoche(r, con(0), 1 / 120, llano); } assert.ok(c.vel < r.vel - 1.5 && c.vel > r.vel * .82, `${r.vel.toFixed(1)} recto, ${c.vel.toFixed(1)} girando`);
 });

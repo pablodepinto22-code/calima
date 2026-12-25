@@ -7,7 +7,8 @@ import { BANDAS, PRUEBAS, ZONAS_MAPA } from '../js/conquista.js';
 import { crearPiloto } from '../js/piloto.js';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
 
-const ORO = 1.03, PLATA = 1.11, BRONCE = 1.22; // sobre lo que tarda un Guirre muy bien llevado. Contra las primeras bandas, algo más
+const ORO = .98, PLATA = 1.055, BRONCE = 1.16; // El jugador gira más que el piloto automático, así que el oro está por debajo de su tiempo.
+// sobre lo que tarda un Guirre muy bien llevado. Contra las primeras bandas, algo más
 function medir(id) {
   const q = PRUEBAS[id], t = crearTrazado(q.circuito);
   const t2 = { ...t, ficha: { ...t.ficha, ambiente: q.hora } }, e = crearCarrera(t2, { linea: crearTrazada(t), modo: 'crono', modelo: 'guirre', piloto: crearPiloto(.97) }); for (let T = 0; T < 400 && e.estado !== 'fin'; T += .05) e.avanzar(.05, {}); const v = e.jugador.tiempoFin * (1 + Math.max(0, .94 - BANDAS[ZONAS_MAPA[q.zona].banda].nivel) * .8); return [ORO, PLATA, BRONCE].map(k => Math.round(v * k));

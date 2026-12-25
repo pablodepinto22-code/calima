@@ -72,7 +72,7 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
   const goma = p.presa ? acotar(1.005 - ventaja / 1800, .955, 1.01) : p.elastico ? acotar(1 - ventaja / 520, .90, 1.10) : acotar(1 - ventaja / 1500, p.dura?.espera ?? .93, p.dura?.vuela ?? 1.07); // en un duelo nadie se escapa del todo; en una caza, quien huye mira atrás
   // En mojado anticipa la frenada y deja un margen para girar sin bloquear ruedas.
   const precaucion = 1 - .11 * mojado;
-  const ritmo = p.destreza * (p.dura?.k ?? 1) * goma * (p.extra ?? 1) * precaucion;
+  const ritmo = p.destreza * (p.dura?.k ?? 1) * goma * (p.extra ?? 1) * (p.brega ?? 1) * precaucion;
   const adelante = Math.round((vel * (.21 + .12 * mojado)) / t.paso);
   let vMeta = Math.min((A && falta < 0 ? 90 : linea.v[(i + adelante) % n]), vAtajo) * ritmo;
   if (!A) {

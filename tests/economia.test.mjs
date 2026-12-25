@@ -14,7 +14,7 @@ test('sin dinero no se compra nada, y con dinero se cobra justo', () => {
   let d = B.dinero, ant = 0; for (let i = 0; i < NIVELES; i++) { const p = precioMejora(B, 'jameo', 'motor'); assert.ok(p > ant); ant = p; assert.ok(comprarMejora(B, 'jameo', 'motor')); d -= p; assert.equal(B.dinero, d); } assert.equal(precioMejora(B, 'jameo', 'motor'), null); assert.ok(!comprarMejora(B, 'jameo', 'motor'));
 });
 test('las mejoras se notan y una pieza pagada sirve para siempre', () => {
-  const a = COCHES.cernicalo, b = mejorar(a, iguales(NIVELES)); assert.ok(b.potencia > a.potencia * 1.1 && b.punta > a.punta && b.agarre > a.agarre && b.frenada > a.frenada); assert.ok(nota(b) > nota(a)); assert.ok(Object.keys(MEJORAS).length === 4); assert.equal(mejorar(a, null).potencia, a.potencia);
+  const a = COCHES.cernicalo, b = mejorar(a, iguales(NIVELES)); assert.ok(b.potencia > a.potencia * 1.1 && b.punta > a.punta && b.agarre > a.agarre && b.giro > a.giro * 1.15 && b.frenada > a.frenada); assert.ok(nota(b) > nota(a)); assert.ok(Object.keys(MEJORAS).length === 5); assert.equal(mejorar(a, null).potencia, a.potencia);
   const B = nuevaBolsa(); B.dinero = 9999; const v = Object.keys({ lava: 1, viento: 1, drago: 1 }).find(k => precioPieza(B, INICIAL, 'vinilo', k) > 0); const e = { ...deSerie(INICIAL), vinilo: v }; assert.equal(porPagar(B, INICIAL, e).length, 1); assert.equal(soloPagado(B, INICIAL, e).vinilo, SERIE[INICIAL].vinilo); assert.ok(comprarPieza(B, INICIAL, 'vinilo', v)); assert.equal(porPagar(B, INICIAL, e).length, 0); assert.equal(precioPieza(B, INICIAL, 'vinilo', v), 0);
 });
 test('ganar paga más que perder, y las bandas fuertes más que las flojas', () => {

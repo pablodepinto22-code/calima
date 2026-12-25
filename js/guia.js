@@ -22,7 +22,7 @@ export function crearGuia() {
   return {
     malla: m,
     actualizar(c, p, t, linea, alfa, luz, dt) {
-      m.visible = !!linea && c.enSuelo && !c.perdido && !t.paseo; if (!m.visible) return; const W = t.plano, L = t.largo, U = m.material.uniforms, k = Math.sqrt((c.modelo.agarre || 15.5) / 15.5) * Math.sqrt(c.adherencia || 1); U.uV.value = c.vel / k; U.uLuz.value = luz;
+      m.visible = !!linea && c.enSuelo && !c.perdido && !t.paseo; if (!m.visible) return; const W = t.plano, L = t.largo, U = m.material.uniforms, k = Math.sqrt((c.modelo.agarre || 15.5) / 15.5) * Math.sqrt(1 + ((c.modelo.giro || 1) - 1) * .45) * Math.sqrt(c.adherencia || 1); U.uV.value = c.vel / k; U.uLuz.value = luz;
       const suave = tDe === t ? 1 - Math.exp(-dt * 7) : 1; tDe = t; const adelanto = c.vel * dt * (1 - alfa); // de dónde arranca: pegado a lo que se ve
       for (let i = 0; i < N; i++) {
         const q = 5 + i * PASO - adelanto; let V = t, s = c.s + q, d, v, metro;

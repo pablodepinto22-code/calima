@@ -14,7 +14,7 @@ function permitida(c, t, linea, q) {
  */
 export function apuro(c, t, linea, margen = 1.03) {
   if (!linea || c.perdido || !c.enSuelo || c.vF < 12) return 0;
-  const agarre = Math.sqrt((c.modelo.agarre || 15.5) / 15.5) * Math.sqrt(c.adherencia || 1), v = c.vF, lejos = v * v / (2 * FRENA) + 12; let peor = 0;
+  const agarre = Math.sqrt((c.modelo.agarre || 15.5) / 15.5) * Math.sqrt(1 + ((c.modelo.giro || 1) - 1) * .45) * Math.sqrt(c.adherencia || 1), v = c.vF, lejos = v * v / (2 * FRENA) + 12; let peor = 0;
   for (let q = 3; q < lejos; q += 4) { const vq = permitida(c, t, linea, q) * agarre * margen; if (vq >= v) continue; const hace = (v * v - vq * vq) / (2 * q); if (hace > peor) peor = hace; }
   return suave(FRENA * .62, FRENA * 1.12, peor / Math.max(.5, c.adherencia || 1));
 }

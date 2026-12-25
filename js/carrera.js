@@ -47,6 +47,10 @@ export const RIVALES = [
 // Los rivales llevan coches distintos al del jugador siempre que se puede
 export const cochesDe = (modo, modelo) => MODOS[modo].rivales ? RIVALES.slice(0, MODOS[modo].rivales).map(r => r.coche === modelo ? MODOS[modo].rivales > 5 ? 'malpais' : r.otro : r.coche) : [];
 
+// El jugador gira más de lo que da el agarre (`giro` en fisica.js). Para que la carrera siga reñida, a los rivales se les da a cambio goma y ritmo.
+// Con piloto automático en el puesto del jugador, como en las pruebas, nadie lleva esa ventaja
+export const BREGA = { agarre: 1.20, frenada: 1.08, ritmo: 1.065 };
+const bregar = m => ({ ...m, agarre: m.agarre * BREGA.agarre, frenada: m.frenada * BREGA.frenada });
 const brioso = (m, k) => k ? { ...m, potencia: m.potencia * k, punta: m.punta * (1 + (k - 1) * .5), agarre: m.agarre * (1 + (k - 1) * .6) } : m;
 // Posición del paso anterior: el dibujo interpola entre las dos
 const fijar = c => { c.xa = c.x; c.ya = c.y; c.za = c.z; c.ra = c.rumbo; };
@@ -66,7 +70,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
   for (let p = 0; p < total; p++) {
     const esJugador = p === puestoJugador, ficha = esJugador ? null : gente[r++];
     const sale = inicio - 9 - p * 8.5 + (M.ventaja && !esJugador ? M.ventaja : 0), c = crearCoche(esJugador ? modelo : otros[r - 1], t, sale, total === 1 ? 0 : (p % 2 ? 3 : -3));
-    c.modelo = esJugador ? afinar(mejorar(c.modelo, mejoras), puesta) : brioso(mejorar(c.modelo, ficha.mejoras), ficha.brio); c.nombre = esJugador ? 'Tú' : ficha.nombre; c.esJugador = esJugador; c.equipo = esJugador || !!ficha.equipo; c.pintura = ficha?.pintura; c.fuera = 0;
+    c.modelo = esJugador ? afinar(mejorar(c.modelo, mejoras), puesta) : brioso(mejorar(c.modelo, ficha.mejoras), ficha.brio); if (!esJugador && !piloto) c.modelo = bregar(c.modelo); c.nombre = esJugador ? 'Tú' : ficha.nombre; c.esJugador = esJugador; c.equipo = esJugador || !!ficha.equipo; c.pintura = ficha?.pintura; c.fuera = 0;
     c.fragil = esJugador ? 1 : .6; c.soloChapa = soloChapa; c.dano.tregua = CUENTA + 2; // en el lío de la salida la chapa aguanta
     c.vuelta = 0; c.progreso = 0; c.tiempoFin = 0; c.mejorVuelta = 0; c.inicioVuelta = 0; c.puesto = p + 1;
     c.sPrev = c.s; c.recorrido = sale - META;
@@ -74,7 +78,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
     coches.push(c);
     pilotos.push(esJugador ? piloto : crearPiloto(ficha.destreza, p % 2 ? .8 : -.8, ficha.arrojo)); if (!esJugador && ficha.implacable) pilotos[p].implacable = true;
   }
-  const dura = DUREZAS[dureza] || DUREZAS.dificil; for (const p of pilotos) if (p && p !== piloto) { p.dura = p.implacable ? { ...dura, espera: dura.espera * .985, vuela: dura.vuela + .02 } : dura; if (M.hilo) p.elastico = true; if (M.ventaja) p.presa = true; }
+  const dura = DUREZAS[dureza] || DUREZAS.dificil; for (const p of pilotos) if (p && p !== piloto) { if (!piloto) p.brega = BREGA.ritmo; p.dura = p.implacable ? { ...dura, espera: dura.espera * .985, vuela: dura.vuela + .02 } : dura; if (M.hilo) p.elastico = true; if (M.ventaja) p.presa = true; }
   const jugador = coches[puestoJugador], amigo = coches.find(c => c.equipo && !c.esJugador) || null, suPiloto = amigo && pilotos[coches.indexOf(amigo)];
 
   const e = {
@@ -88,7 +92,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
   if (M.radares) { e.radares = ponerRadares(t, linea, deInicio, e.meta, META).map(r => ({ r, ...sitioEn(t, r, META) })); for (const c of coches) { c.radar = 0; c.suma = 0; } }
   e.cuentaRadar = c => { const n = e.radares.length, media = c.radar ? c.suma / c.radar : 100; return c.suma + (n - c.radar) * media; };
   // Puertas: el reloj baja solo y cada una lo sube
-  if (M.puertas) { const D0 = DUREZAS[dureza] || DUREZAS.dificil; e.puertas = ponerPuertas(t, linea, deInicio, e.meta, META, HOLGURA * (holgura ?? 1) / D0.k).map(q => ({ ...q, ...sitioEn(t, q.r, META) })); e.puerta = 0; e.queda = e.puertas[0].da; e.agotado = false; }
+  if (M.puertas) { const D0 = DUREZAS[dureza] || DUREZAS.dificil; e.puertas = ponerPuertas(t, linea, deInicio, e.meta, META, HOLGURA * (piloto ? 1 : .95) * (holgura ?? 1) / D0.k).map(q => ({ ...q, ...sitioEn(t, q.r, META) })); e.puerta = 0; e.queda = e.puertas[0].da; e.agotado = false; }
   e.destrozos = crearDestrozos(t, linea);
   for (const p of pilotos) if (p) p.grandes = e.destrozos.grandes;
   const suceso = (tipo, datos) => e.sucesos.push({ tipo, ...datos });

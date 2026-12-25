@@ -21,7 +21,7 @@ const APARTADOS = {
 const el = (et, clase, txt) => { const n = document.createElement(et); if (clase) n.className = clase; if (txt !== undefined) n.textContent = txt; return n; };
 
 // Cifras del coche en barras, de peor a mejor
-const CIFRAS = { Empuje: m => (m.potencia - 165) / 170, Punta: m => (m.punta - 60) / 34, Agarre: m => (m.agarre - 14.4) / 5.2, Frenos: m => (m.frenada - 13) / 6.6 };
+const CIFRAS = { Empuje: m => (m.potencia - 165) / 170, Punta: m => (m.punta - 60) / 34, Agarre: m => (m.agarre - 14.4) / 5.2, Giro: m => (m.giro - 1.3) / .75, Frenos: m => (m.frenada - 13) / 6.6 };
 
 /** estado(): { id, garaje, bolsa }. alPagar(id): se ha comprado algo. alElegir(id): otro coche. alCambiar(): el estilo ha cambiado. alMirar(vista): mueve la cámara */
 export function crearPanelGaraje(caja, { estado, alElegir, alCambiar, alMirar, alPagar }) {

@@ -8,6 +8,7 @@ export const PRECIOS = { cernicalo: 2500, jameo: 9000, perenquen: 14000, tabaiba
 export const MEJORAS = {
   motor: { nombre: 'Motor', texto: 'Más empuje y más punta', precio: 900 }, turbo: { nombre: 'Turbo', texto: 'Empuja más y dura más', precio: 700 },
   frenos: { nombre: 'Frenos', texto: 'Frena más tarde', precio: 600 }, gomas: { nombre: 'Neumáticos', texto: 'Más agarre y mejor salida', precio: 800 },
+  direccion: { nombre: 'Dirección', texto: 'Gira más rápido', precio: 650 },
 };
 export const NIVELES = 3;
 // Lo estético se compra una vez y sirve para todos tus coches. Pintar no cuesta
@@ -43,12 +44,12 @@ export const soloPagado = (B, id, estilo) => { const e = { ...estilo }; for (con
 
 /** El coche con sus mejoras puestas */
 export function mejorar(m, q) {
-  if (!q) return m; const n = k => entero(q[k], 0, NIVELES), a = n('motor'), t = n('turbo'), f = n('frenos'), g = n('gomas'); if (!a && !t && !f && !g) return m;
-  return { ...m, potencia: m.potencia * (1 + .055 * a), punta: m.punta * (1 + .018 * a), traccion: m.traccion * (1 + .03 * g), agarre: m.agarre * (1 + .026 * g), frenada: m.frenada * (1 + .045 * f), empuje: (m.empuje ?? 1) + .09 * t, gasto: (m.gasto ?? 1) - .06 * t };
+  if (!q) return m; const n = k => entero(q[k], 0, NIVELES), a = n('motor'), t = n('turbo'), f = n('frenos'), g = n('gomas'), d = n('direccion'); if (!a && !t && !f && !g && !d) return m;
+  return { ...m, potencia: m.potencia * (1 + .055 * a), punta: m.punta * (1 + .018 * a), traccion: m.traccion * (1 + .03 * g), agarre: m.agarre * (1 + .026 * g), giro: m.giro * (1 + .02 * g + .055 * d), frenada: m.frenada * (1 + .045 * f), empuje: (m.empuje ?? 1) + .09 * t, gasto: (m.gasto ?? 1) - .06 * t };
 }
-export const iguales = n => ({ motor: n, turbo: n, frenos: n, gomas: n });
+export const iguales = n => ({ motor: n, turbo: n, frenos: n, gomas: n, direccion: n });
 // Nota de un coche, de 0 a 100: sirve para comparar sin leer cifras
-export const nota = m => Math.round(Math.max(1, Math.min(100, 100 * ((m.potencia - 170) / 175 * .34 + (m.punta - 61) / 32 * .26 + (m.agarre - 14.6) / 4.6 * .24 + (m.frenada - 13) / 6 * .10 + ((m.empuje ?? 1) - 1) / .3 * .06))));
+export const nota = m => Math.round(Math.max(1, Math.min(100, 100 * ((m.potencia - 170) / 175 * .34 + (m.punta - 61) / 32 * .26 + (m.agarre - 14.6) / 4.6 * .18 + (m.giro - 1.5) / .5 * .06 + (m.frenada - 13) / 6 * .10 + ((m.empuje ?? 1) - 1) / .3 * .06))));
 
 // Premios: por puesto (o medalla) y banda. Lo que ya es tuyo paga menos
 const REPARTO = [.10, 1, .55, .30];
