@@ -324,7 +324,10 @@ export function crearDestrozos(t, linea) {
       tocar(c, suceso); const D = c.dano; if (!D) continue; const antes = c.danoAntes ?? D.total; c.danoAntes = D.total; if (D.total - antes < .07) continue; // un golpe serio arranca trozos
       const sn = Math.sin(c.rumbo), co = Math.cos(c.rumbo), l = D.version % 2 ? 1 : -1, e = D.version % 3 ? 1 : -1; echar('chapa', D.version % 2, c.x + sn * 2 * e, c.y + .5, c.z + co * 2 * e, c.vx * .7 + co * l * 2, 2.6, c.vz * .7 - sn * l * 2); if (D.total - antes > .13) { echar('tapacubos', 0, c.x + sn * 1.2 * e + co * l * .95, c.y + .34, c.z + co * 1.2 * e - sn * l * .95, c.vx * .9 + co * l * 2.4, 1.8, c.vz * .9 - sn * l * 2.4, 3).q = mult(giro(0, 1, 0, c.rumbo), giro(0, 0, 1, L90)); for (let i = 0; i < 4; i++) echar('vidrio', 0, c.x + sn * 2 * e, c.y + .7, c.z + co * 2 * e, c.vx * .5 + (i - 1.5) * 1.6, 2 + i * .4, c.vz * .5 + (i % 2 - .5) * 3); }
     }
-    if ((E.mitad ^= 1) && activas.size) for (const p of [...activas]) mover(p, dt * 2);
+    if ((E.mitad ^= 1) && E.motor) { const L = [], T0 = performance.now(); for (const p of [...activas]) if (p.T.mota || p.espera > 0) mover(p, dt * 2); else { if (p.tregua > 0) p.tregua -= dt * 2; p.vida += dt * 2; L.push(p); }
+      if (L.length) E.motor.paso(L, coches, dt * 2, { alMover: p => { p.estado = SUELTA; p.quieta = p.vida = 0; activas.add(p); p.golpes = 1; if (!p.g.roto) { p.g.roto = true; } }, alParar: p => { p.estado = QUIETA; p.g.roto = true; activas.delete(p); }, alGolpe: (p, x, y, z, v) => { salir(p); p.x = x; p.y = y; p.z = z; if (p.y < -60) { p.estado = FUERA; activas.delete(p); return; } entrar(p); if (v && PARTE[p.tipo]) partir(p); } }); E.ms = performance.now() - T0; }
+    else if (E.mitad && activas.size) { const T0 = performance.now(); for (const p of [...activas]) mover(p, dt * 2); E.ms = performance.now() - T0; }
   };
+  E.ponerMotor = f => { E.motor = f(t, alcance); }; if (globalThis.__jolt) E.ponerMotor(globalThis.__jolt);
   return E;
 }
