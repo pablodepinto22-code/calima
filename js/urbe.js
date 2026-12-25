@@ -23,7 +23,7 @@ const NEGRO = [.035, .036, .04, .4], HORMIGON = [.34, .33, .31], ACERO = [.30, .
 // Hasta dónde se dibuja cada capa: la silueta se ve de lejos, el detalle no hace falta
 const LEJOS = { edi: 1000, gen: 380, neo: 620, ace: 700, verde: 520, via: 800, halos: 1e9, lamp: 420 };
 export const FICHA_CIUDAD = { nombre: 'ciudad', ciudad: true, estilo: 'torres', paisaje: 'pinar', cebras: [] };
-const respiro = () => new Promise(r => setTimeout(r));
+import { apurado, respiro } from './ceder.js';
 
 // Sol y cielo de noche: entre casas la luna apenas llega. Sirve al acumulador de geometría
 let campo = null; // límites de la ciudad: fuera, la luna da de lleno
@@ -94,7 +94,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     let ultimo; if (b.frente) { const tipo = elige(E.frente, r()), n = E.plantas[0] + Math.floor(r() ** 1.4 * (E.plantas[1] - E.plantas[0] + 1)), pl = tipo === F.nave ? 1 + Math.floor(r() * 1.6) : tipo === F.garaje ? Math.min(5, n) : n, D = edificio(S, b, y0, pl, tipo, { tienda: tipo !== F.nave && tipo !== F.garaje && r() < E.tienda, bajo, ligero: true }); D.y0 = y0; ultimo = [pl, tipo]; rotular(S, b, D, pl, tipo); vestir(S.gen, b, D, tipo, pl); }
     else { const centro = Math.max(0, 1 - Math.hypot(b.x + 20, b.z + 20) / 420), n = E.detras[0] + Math.floor(r() ** (b.barrio === 'torres' ? 1.1 : 2) * (E.detras[1] - E.detras[0]) * (b.barrio === 'torres' ? .45 + .75 * centro : 1)); ultimo = [n, elige(E.fondo, r())]; edificio(S, b, y0, n, ultimo[1], { cerca: 1, bajo }); }
     { const [pl2, ti2] = ultimo; Object.assign(obra, aparte); edificio({ edi: silueta(b.x, b.z) }, b, y0, pl2, ti2, { cerca: 0, bajo: 0 }); Object.assign(obra, { luzDe, halo }); }
-    if (++hechos % 260 === 0) { avance(.12 + .3 * hechos / plano.edificios.length); await respiro(); }
+    hechos++; if (apurado()) { avance(.12 + .3 * hechos / plano.edificios.length); await respiro(); }
   }
 
   // --- Muelle: grúas, cargueros y contenedores al otro lado de la acera; bolardos en el borde -----
@@ -154,7 +154,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   for (const S of trozos.values()) {
     if (S.via.k.length) { const g = new BufferGeometry(), p = new Float32Array(S.via.p), no = new Float32Array(S.via.n); g.setAttribute('position', new BufferAttribute(p, 3)); g.setAttribute('normal', new BufferAttribute(no, 3)); g.setAttribute('aRuta', new Float32BufferAttribute(S.via.ruta, 4)); g.setAttribute('aDir', new Float32BufferAttribute(S.via.dir, 3)); g.setAttribute('aSol', new BufferAttribute(solNoche.hornear(p, no), 4, true)); g.setAttribute('aLuz', new BufferAttribute(luces.hornear(p, no), 3, true)); g.setIndex(S.via.k); g.computeBoundingSphere(); vias.push(poner(g, calzada, 'via')); S.via = null; }
     for (const [k, mat] of [['edi', M.edi], ['gen', M.gen], ['neo', M.neo], ['ace', M.ace], ['verde', verde]]) if (!S[k].vacia) poner(S[k].geometria(solNoche, { luces: k === 'neo' ? null : luces, emi: k === 'gen' }), mat, k, k === 'edi' ? -1 : 0);
-    if (++n % 8 === 0) { avance(.45 + .4 * n / trozos.size); await respiro(); }
+    n++; if (apurado()) { avance(.45 + .4 * n / trozos.size); await respiro(); }
   }
   for (const [m, mat, lz] of [[orilla, monteM, null], [lejanos, M.edi, luces]]) { const o = new Mesh(m.geometria(solNoche, { luces: lz }), mat); o.matrixAutoUpdate = false; grupo.add(o); }
   for (const m of siluetas.values()) { const o = poner(m.geometria(solNoche, { luces: null }), M.edi, 'edi', -1); partes.at(-1).silueta = true; o.visible = false; void o; }

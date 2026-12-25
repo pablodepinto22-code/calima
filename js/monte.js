@@ -9,7 +9,8 @@ import { azar, ruido, suave } from './ruido.js';
 const LADO = 320, FINO = 8, MEDIO = 16, GRUESO = 53.3333, CUNETA = [0, .5, 1.5, 3.2, 5.6, 8.6, 12.4], TIPO = { cumbre: 'montana', pago: 'montana', pinar: 'montana', autopista: 'montana', norte: 'costa', costa: 'costa', sur: 'costa', aero: 'costa', lava: 'lava' };
 const HORMIGON = [.36, .35, .33], ACERO = [.42, .43, .45, .7], BLANCO = [.66, .65, .62], NEGRO = [.035, .036, .04, .4], ROJO = [.55, .07, .04];
 export const FICHA_MONTE = { mate: true, nombre: 'afueras', ciudad: true, paisaje: 'pinar', cebras: [] };
-const hip = Math.hypot, respiro = () => new Promise(r => setTimeout(r));
+import { apurado, respiro } from './ceder.js';
+const hip = Math.hypot;
 
 // La luna da de lleno fuera de la ciudad
 export const solMonte = { edificio() {}, arbol() {}, visible: () => .95, cielo: () => 1, hornear(p, n, { extra = null } = {}) { const nv = p.length / 3, o = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { o[i * 4] = 242; o[i * 4 + 1] = 250 * (extra ? extra(i) : 1); o[i * 4 + 2] = o[i * 4 + 3] = 255; } return o; } };
@@ -58,7 +59,7 @@ export async function crearMonte({ plano, P, luces, halos, trozo, luzDe, halo, l
   };
   const mallas = []; for (let z = MUNDO.Z0; z < MUNDO.Z1 - 20; z += LADO) {
     for (let x = MUNDO.X0; x < MUNDO.X1 - 20; x += LADO) {
-      let via = false; for (let a = 0; a <= LADO && !via; a += 20) for (let b = 0; b <= LADO; b += 20) if (A.borde(x + a, z + b) < 40) { via = true; break; }
+      if (apurado()) await respiro(); let via = false; for (let a = 0; a <= LADO && !via; a += 20) for (let b = 0; b <= LADO; b += 20) if (A.borde(x + a, z + b) < 40) { via = true; break; }
       const f = loseta(x, z, via ? FINO : MEDIO, 2.5); if (!f) continue; const g = loseta(x, z, GRUESO, 14), cx = x + LADO / 2, cz = z + LADO / 2; const a = poner(cuajar(f), mats.suelo, { losa: true }); mallas.push(a); if (g) { const b = poner(cuajar(g), mats.suelo, { losa: true }); mallas.push(b); partes.at(-1).lejana = partes.at(-2); partes.at(-2).fina = true; for (const p of partes.slice(-2)) { p.x = cx; p.z = cz; } }
     }
     await respiro();

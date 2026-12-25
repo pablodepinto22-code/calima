@@ -24,6 +24,7 @@ import { crearCamara } from './camara.js';
 import { crearDestrozosMalla } from './destrozos-malla.js';
 import { repartir, repartirCiudad } from './destruccion.js';
 import { crearPostes } from './postes.js';
+import { respiro } from './ceder.js';
 import { crearUrbe, crearFaro } from './urbe.js';
 import { crearAparcados, MODELOS as APARCADOS } from './aparcados.js';
 import { crearLluvia } from './lluvia.js';
@@ -37,7 +38,6 @@ export const CALIDADES = {
   maxima: { ligero: false, lejos: 1, nombre: 'Máxima', px: 2.5, mp: 3.4, muestras: 4, movimiento: 4, bloom: 6, sombra: 4096, zona: 80, cerca: 70, hierba: { hierba: 1, lejos: 120 }, trastos: 210 },
 };
 const MONTE = [.25, .35, 0, 1, .2, .15, .05]; // cuánto bosque se refleja en la chapa, por zona
-const respiro = () => new Promise(r => setTimeout(r));
 
 export async function crearEscena(lienzo, { calidad = 'alta', calma = false, reducidas = false, progreso = () => {} } = {}) {
   const renderer = new WebGLRenderer({ canvas: lienzo, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false });

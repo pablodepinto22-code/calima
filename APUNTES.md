@@ -8,6 +8,12 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.18 (en curso): menú inmediato
+- **El menú sale en cuanto está el mapa** y la isla se levanta por detrás (`levantar` en `js/principal.js`), a trocitos de 12 ms (`js/ceder.js`). Lo que necesita el mundo entero espera en `esperarMundo` con la barra de carga. La carrera rápida enseña el coche, así que sigue esperando.
+- **No se dibuja el 3D mientras el mapa o la historia lo tapan** (`tapado`).
+- **Cálculo más corto, mismo resultado:** los 42 circuitos salen idénticos bit a bit. `localizar` se salta los puntos que no pueden ganar, `bosquejo` ya no levanta enteros los circuitos sueltos y `Luces.hornear` solo mira las lámparas que alcanzan cada casilla.
+- **Medido** en un móvil simulado con 4G, desde cero hasta el menú: de 16,6 a 2,8 s; con el procesador cuatro veces más lento, de 47 a 5,5 s. LCP 2,8 s (ahora es el mapa; antes salía pasados los 16 s) y CLS 0,013.
+
 ### 0.17.1: coches comprimidos
 - **Los ocho coches pasan de 12,5 a 4,9 MB** con meshoptimizer, sin pérdida: los mismos triángulos, con la misma posición, normal y oclusión. También van en mejor orden para la gráfica.
 - **Descompresor:** WebAssembly y, si la página lo bloquea, JavaScript puro. Se descarga con el primer coche, no antes del título.

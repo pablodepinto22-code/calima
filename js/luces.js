@@ -15,11 +15,13 @@ export class Luces {
     return s;
   }
   hornear(p, n) {
-    const o = new Float32Array(p.length);
+    // Por casillas de 12,5 m se guardan solo las lámparas que alcanzan alguna de sus esquinas o su interior
+    const o = new Float32Array(p.length), LADO = 12.5, casillas = this.finas ||= new Map(); if (this.cuantas !== this.lista.length) { casillas.clear(); this.cuantas = this.lista.length; }
     let kx = NaN, kz = NaN, L = [];
+    const cerca = (a, b) => { const k = a * 65536 + b; let l = casillas.get(k); if (!l) { const x0 = a * LADO, z0 = b * LADO; l = this.cerca(x0 + 1, z0 + 1).filter(q => Math.hypot(Math.max(x0 - q.x, 0, q.x - x0 - LADO), Math.max(z0 - q.z, 0, q.z - z0 - LADO)) < q.alcance + .01); casillas.set(k, l); } return l; };
     for (let i = 0; i < p.length; i += 3) {
-      const a = Math.floor(p[i] / 50), b = Math.floor(p[i + 2] / 50);
-      if (a !== kx || b !== kz) { L = this.cerca(p[i], p[i + 2]); kx = a; kz = b; }
+      const a = Math.floor(p[i] / LADO), b = Math.floor(p[i + 2] / LADO);
+      if (a !== kx || b !== kz) { L = cerca(a, b); kx = a; kz = b; }
       for (const l of L) {
         const dx = l.x - p[i], dy = l.y - p[i + 1], dz = l.z - p[i + 2], d2 = dx * dx + dy * dy + dz * dz;
         if (d2 > l.alcance * l.alcance) continue;

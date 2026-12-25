@@ -20,11 +20,10 @@ function catmull(p0, p1, p2, p3, u) {
 
 function suavizar(v, veces) {
   const n = v.length;
-  let a = Float64Array.from(v);
+  let a = Float64Array.from(v), b = new Float64Array(n);
   for (let k = 0; k < veces; k++) {
-    const b = new Float64Array(n);
-    for (let i = 0; i < n; i++) b[i] = a[i] * .5 + (a[mod(i - 1, n)] + a[mod(i + 1, n)]) * .25;
-    a = b;
+    b[0] = a[0] * .5 + (a[n - 1] + a[1 % n]) * .25; for (let i = 1; i < n - 1; i++) b[i] = a[i] * .5 + (a[i - 1] + a[i + 1]) * .25; if (n > 1) b[n - 1] = a[n - 1] * .5 + (a[n - 2] + a[0]) * .25;
+    const c = a; a = b; b = c;
   }
   return a;
 }
@@ -52,7 +51,11 @@ function remuestrear(cols, n) {
 
 // circuito: una ficha de circuitos.js o su nombre
 export function crearTrazado(circuito = 'isla') {
-  const ficha = typeof circuito === 'string' ? CIRCUITOS[circuito] || ruta(circuito) : circuito; if (ficha.ciudad) return trazarRuta(ficha); const puntos = ficha.puntos;
+  const ficha = typeof circuito === 'string' ? CIRCUITOS[circuito] || ruta(circuito) : circuito; return ficha.ciudad ? trazarRuta(ficha) : completar(...ejeSuelto(ficha));
+}
+// Eje de un circuito suelto: la curva que pasa por sus puntos, suavizada y rizada
+function ejeSuelto(ficha) {
+  const puntos = ficha.puntos;
   const N = puntos.length, SUB = 60;
   const c = { x: [], y: [], z: [], ancho: [], zona: [] };
   for (let i = 0; i < N; i++) {
@@ -66,7 +69,7 @@ export function crearTrazado(circuito = 'isla') {
   }
   let r = remuestrear(c);
   for (const [k, v] of [['x', 60], ['z', 60], ['y', 260], ['ancho', 40]]) r.cols[k] = suavizar(r.cols[k], v);
-  return completar(...serpentear(ficha, r));
+  return serpentear(ficha, r);
 }
 
 // Riza las rectas: donde la carretera va derecha se le añaden eses de unos metros. No toca la salida, las bocas de los atajos, el puente, el túnel ni el muelle.
@@ -106,7 +109,7 @@ const trazarRuta = ficha => { const plano = crearCallejero(); return completar(f
 // Solo el dibujo y la medida de un circuito, para mapas y menús: mucho más rápido que levantarlo entero
 const bosquejos = new Map();
 export function bosquejo(id) {
-  if (bosquejos.has(id)) return bosquejos.get(id); const ficha = ruta(id); let b; if (!ficha) b = crearTrazado(id); else { const r = ejeDeRuta(ficha, crearCallejero()), { x, z } = r.cols, n = x.length; b = { ficha, n, paso: r.largo / n, largo: r.largo, x, z, tx: new Float64Array(n), tz: new Float64Array(n), atajos: [] }; for (let i = 0; i < n; i++) { const p = mod(i - 1, n), q = (i + 1) % n, l = Math.hypot(x[q] - x[p], z[q] - z[p]); b.tx[i] = (x[q] - x[p]) / l; b.tz[i] = (z[q] - z[p]) / l; } }
+  if (bosquejos.has(id)) return bosquejos.get(id); const deCiudad = ruta(id), [ficha, r] = deCiudad ? [deCiudad, ejeDeRuta(deCiudad, crearCallejero())] : ejeSuelto(CIRCUITOS[id]), { x, z } = r.cols, n = x.length, b = { ficha, n, paso: r.largo / n, largo: r.largo, x, z, tx: new Float64Array(n), tz: new Float64Array(n), atajos: [] }; for (let i = 0; i < n; i++) { const p = mod(i - 1, n), q = (i + 1) % n, l = Math.hypot(x[q] - x[p], z[q] - z[p]); b.tx[i] = (x[q] - x[p]) / l; b.tz[i] = (z[q] - z[p]) / l; }
   bosquejos.set(id, b); return b;
 }
 
@@ -265,6 +268,7 @@ export function posicionEn(t, s, d = 0) {
   return { x: x - tz / l * d, y: alturaEn(t, s, d), z: z + tx / l * d, rumbo: Math.atan2(tx, tz) };
 }
 
+const saltos = new WeakMap(); function mayorSalto(t) { let m = saltos.get(t.x); if (!m) { m = .01; for (let i = 1; i < t.n; i++) m = Math.max(m, Math.hypot(t.x[i] - t.x[i - 1], t.z[i] - t.z[i - 1])); saltos.set(t.x, m *= 1.000001); } return m; }
 // Proyecta un punto sobre el eje. Con `cerca` busca solo alrededor de ese índice.
 export function localizar(t, px, pz, cerca = -1, sal = {}) {
   let mejor = Infinity, i0 = 0;
@@ -273,7 +277,8 @@ export function localizar(t, px, pz, cerca = -1, sal = {}) {
     if (q < mejor) { mejor = q; i0 = i; }
   };
   if (cerca >= 0) for (let k = -8; k <= 8; k++) probar(t.abierta ? acotar(cerca + k, 0, t.n - 1) : mod(cerca + k, t.n));
-  if (cerca < 0 || mejor > 900) { mejor = Infinity; for (let i = 0; i < t.n; i++) probar(i); }
+  // Búsqueda completa. Entre un punto y el siguiente no hay más de `salto` metros, así que desde uno lejano se pueden pasar por alto los que no llegarían a ser el más cercano
+  if (cerca < 0 || mejor > 900) { const salto = mayorSalto(t); let r = Infinity; mejor = Infinity; for (let i = 0; i < t.n;) { const a = mejor; probar(i); if (mejor < a) { r = Math.sqrt(mejor); i++; } else i += Math.max(1, Math.floor((Math.hypot(t.x[i] - px, t.z[i] - pz) - r) / salto - 1e-6)); } }
   const dx = px - t.x[i0], dz = pz - t.z[i0];
   const av = dx * t.tx[i0] + dz * t.tz[i0];
   sal.i = i0;
