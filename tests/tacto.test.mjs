@@ -6,7 +6,8 @@ import { crearCompas } from '../js/ritmo.js';
 import { FRENADAS, apuro, asistir } from '../js/ayudas.js';
 import { crearTrazado, crearTrazada } from '../js/trazado.js';
 import { crearCarrera } from '../js/carrera.js';
-import { COCHES } from '../js/fisica.js';
+import { COCHES, MARCHAS, avanzarCoche, crearCoche } from '../js/fisica.js';
+import { crearPalanca, ejeAnalogico, mandosTactiles } from '../js/entrada.js';
 import { PIEZAS } from '../js/destruccion.js';
 import { VARIANTES, claseGolpe, mezclaRegimen } from '../js/sonido.js';
 
@@ -50,4 +51,24 @@ test('los bucles casan el final con el principio, sin chasquido', () => {
 test('la mezcla de regímenes no cambia de volumen ni usa más de dos capas', () => {
   for (let r = 700; r < 9500; r += 37) { const w = mezclaRegimen(r, J.rpm), e = w.reduce((a, v) => a + v * v, 0); assert.ok(Math.abs(e - 1) < 1e-9, `${r}: ${e}`); assert.ok(w.filter(v => v > 1e-6).length <= 2); }
   assert.deepEqual([.1, .4, 1].map(claseGolpe), ['roce', 'golpe', 'choque']);
+});
+
+// Recta llana y sin bordes, para medir solo cómo responde el coche al dedo
+const N = 1500, serie = v => new Float64Array(N).fill(v), llano = { n: N, paso: 4, largo: N * 4, x: serie(0), y: serie(0), z: serie(0).map((_, i) => i * 4), tx: serie(0), tz: serie(1), pend: serie(0), peralte: serie(0), curva: serie(0), ancho: serie(4000), zona: new Uint8Array(N), ficha: { ambiente: 'mediodia', nombre: 'llano' }, mojado: 0, atajos: [], abierta: false };
+const lanzar = (id, v) => { const c = crearCoche(id, llano, 800, 0); c.vz = c.vel = c.vF = v; while (c.marcha < 6 && MARCHAS[c.marcha] < v) c.marcha++; return c; };
+const con = (dedo, x) => { const m = mandosTactiles({ giro: dedo, gas: 1, ...x }); return { ...m, mano: false, directo: m.giro !== 0, ayuda: 0 }; };
+test('el coche obedece al joystick en menos de 0,14 s, también en correcciones pequeñas y a toda velocidad', () => {
+  for (const id of Object.keys(COCHES)) for (const v of [15, 35, 60]) for (const dedo of [1, .5, .25]) {
+    const c = lanzar(id, v), W = []; for (let i = 0; i < 72; i++) { avanzarCoche(c, con(dedo), 1 / 120, llano); W.push(Math.abs(c.giroVel)); }
+    const tope = Math.max(...W), t90 = W.findIndex(w => w > tope * .9) / 120; assert.ok(t90 < .14, `${id} a ${v} m/s, dedo ${dedo}: ${t90.toFixed(3)} s`);
+    let T = 0; while (Math.abs(c.giroVel) > W[71] * .1 && T < 1) { avanzarCoche(c, con(0), 1 / 120, llano); T += 1 / 120; } assert.ok(T < .15, `${id} a ${v} m/s tarda ${T.toFixed(3)} s en enderezarse`);
+  }
+});
+test('medio recorrido del joystick gira cerca de la mitad', () => { assert.ok(ejeAnalogico(.5) > .36 && ejeAnalogico(.25) > .11, `${ejeAnalogico(.5)} ${ejeAnalogico(.25)}`); });
+test('al volver el pulgar, el joystick vuelve sin holgura aunque se hubiera pasado del círculo', () => { const p = crearPalanca(200, 300, 60, 844); p.mover(380, 300); assert.equal(p.giro, 1); p.mover(368, 300); assert.ok(p.giro < .82, `${p.giro}`); });
+test('al soltar el joystick el derrape termina y el coche sigue recto', () => {
+  for (const id of Object.keys(COCHES)) for (const v of [25, 40]) {
+    const c = lanzar(id, v); let max = 0; for (let T = 0; T < 1.5; T += 1 / 120) { avanzarCoche(c, con(1, { freno: T < .6 ? 1 : 0 }), 1 / 120, llano); max = Math.max(max, Math.abs(c.angulo)); } assert.ok(max > .25, `${id}: no derrapa (${max.toFixed(2)})`);
+    for (let T = 0; T < 1; T += 1 / 120) avanzarCoche(c, con(0), 1 / 120, llano); assert.ok(!c.derrapando && Math.abs(c.angulo) < .03 && Math.abs(c.giroVel) < .03, `${id} a ${v}: sigue a ${c.angulo.toFixed(2)} rad y gira ${c.giroVel.toFixed(2)}`);
+  }
 });

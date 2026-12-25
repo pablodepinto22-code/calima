@@ -30,7 +30,7 @@ export function crearCoche(idModelo, t, s, d) {
     derrapando: false, enSuelo: true, nitro: .5, usandoNitro: false, nitroEspera: 0, nitroSeco: false, nitroSuelto: false, dano: crearDano(), marcha: 1, rpm: 1000, corte: 0,
     aLong: 0, aLat: 0, volante: 0, gas: 0, freno: 0, mano: false, rebufo: 0, golpe: 0, golpeLado: 0, roce: 0, aterriza: 0,
     agua: 0, adherencia: 1, patina: 0, cargaDel: .5, apoyo: 1,
-    mezcla: 0, tFreno: 0, tClavado: 0, tSale: 0, nSale: 0, balanceo: 0, cabeceo: 0, hunde: 0, vb: 0, vc: 0, vh: 0,
+    mezcla: 0, directo: false, tFreno: 0, tClavado: 0, tSale: 0, nSale: 0, balanceo: 0, cabeceo: 0, hunde: 0, vb: 0, vc: 0, vh: 0,
     via: null, sv: 0, dv: 0, iv: 0, // atajo por el que va, y su posición dentro de él
     rueda: 0, alto: 0, campo: 0, gx: 0, gz: 0, perdido: false, caido: false, // en la ciudad: subido a la acera, cuesta, si está fuera del circuito y si ha caído al agua
   };
@@ -164,12 +164,12 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   const roto = c.dano.roto > 0, gas = bloqueado || roto ? 0 : acotar(mandos.gas || 0, 0, 1), freno = bloqueado ? 1 : roto ? .45 : acotar(mandos.freno || 0, 0, 1); // roto: sin motor, se para solo
   const mano = !bloqueado && !!mandos.mano;
   c.gas = bloqueado && !roto ? acotar(mandos.gas || 0, 0, 1) : gas; c.freno = freno; c.mano = mano;
-  // Cuanto más rápido, más pesa el volante: se mueve más despacio y el centro es más fino, así un temblor del pulgar no llega a las ruedas.
-  // Las teclas necesitan además un recorrido poco a poco. `firme`: los rivales, que ya corrigen solos
-  const rapido = suave(16, 62, c.vel), pide = acotar(mandos.giro || 0, -1, 1), volante = mandos.firme ? pide : Math.sign(pide) * Math.abs(pide) ** (1 + .25 * rapido * (1 - c.mezcla));
-  // Con el joystick, un giro decidido llega enseguida y un temblor pequeño se queda por el camino
-  const pulgar = 7 + 28 * suave(.04, .4, Math.abs(volante - c.volante));
-  const respuesta = mandos.firme ? Math.abs(pide) > Math.abs(c.volante) ? 7 : 11 : Math.abs(volante) > Math.abs(c.volante) ? (mandos.directo ? pulgar : 7 - 2.4 * rapido) : (mandos.directo ? pulgar : 11 - 3 * rapido);
+  // El joystick manda casi al momento, también en las correcciones pequeñas: solo se quita el temblor del pulgar.
+  // Las teclas son todo o nada y necesitan un recorrido, algo más largo cuanto más rápido. `firme`: los rivales, que ya corrigen solos
+  const rapido = suave(16, 62, c.vel), pide = acotar(mandos.giro || 0, -1, 1), volante = mandos.firme ? pide : Math.sign(pide) * Math.abs(pide) ** (1 + .10 * rapido * (1 - c.mezcla));
+  const pulgar = 26 + 26 * suave(.03, .3, Math.abs(volante - c.volante));
+  const respuesta = mandos.firme ? Math.abs(pide) > Math.abs(c.volante) ? 7 : 11 : Math.abs(volante) > Math.abs(c.volante) ? (mandos.directo ? pulgar : 9 - 2.6 * rapido) : (mandos.directo || c.directo ? pulgar : 17 - 4 * rapido);
+  c.directo = !!mandos.directo || c.directo && !pide; // al soltar el joystick se endereza igual de rápido que gira
   c.volante += (volante - c.volante) * Math.min(1, respuesta * dt);
 
   const sen = Math.sin(c.rumbo), cos = Math.cos(c.rumbo);
@@ -227,13 +227,14 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   let ang = vel > 3 && vF > 0 ? envolver(psi0 - c.rumbo) : 0;
   const curva = Math.abs(c.volante);
   // El derrape se busca: volante a fondo y freno mantenido un momento. Frenar girando un poco solo frena; antes cruzaba el coche sin querer
-  c.tFreno = freno > .5 && curva > .85 && vF > 15 && vF < 48 && !mandos.firme && !mandos.asistido && c.enSuelo ? c.tFreno + dt : 0;
+  c.tFreno = freno > .5 && curva > .92 && vF > 15 && vF < 48 && !mandos.firme && !mandos.asistido && c.enSuelo ? c.tFreno + dt : 0;
   if (!c.derrapando && c.enSuelo && vF > 13 && ((mano && curva > .18) || c.tFreno > .35 || Math.abs(ang) > (mandos.firme ? .2 : .32))) {
     c.derrapando = true; c.ladoDerrape = Math.sign(Math.abs(ang) > .2 ? ang : c.volante); c.tDerrape = 0;
   }
   if (c.derrapando) {
     c.tDerrape += dt;
-    if (vF < 8 || (!mano && c.tDerrape > .35 && Math.abs(ang) < .09)) c.derrapando = false;
+    // Acaba al enderezarse. Con el volante suelto, el jugador no tiene que esperar a que esté recto del todo
+    if (vF < 8 || (!mano && c.tDerrape > .35 && Math.abs(ang) < (!mandos.firme && curva < .12 ? .16 : .09))) c.derrapando = false;
   }
 
   // Entre agarrar y derrapar se pasa poco a poco, tanto al entrar como al salir
@@ -242,7 +243,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   const total = fuerzas.lateral;
   const agarre = total * 1.12 * (1 - mz) + mz * total * (.74 + .52 * Math.min(Math.abs(ang), .8)) * m.derrape * (mano ? .82 : 1);
   // Cada fotograma el giro del morro convierte parte del avance en velocidad lateral; esto la corrige.
-  const quita = acotar(mandos.firme ? -vL : -vL * (1 - Math.exp(-dt * (26 + 60 * c.mezcla))), -agarre * dt, agarre * dt);
+  const quita = acotar(mandos.firme ? -vL : -vL * (1 - Math.exp(-dt * (36 + 50 * c.mezcla))), -agarre * dt, agarre * dt);
   vL += quita;
   c.aLat += (quita / dt - c.aLat) * Math.min(1, 9 * dt);
 
@@ -257,8 +258,9 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   } else {
     let cruza = 0; if (mz > 0) { // cruzado: el volante pide un ángulo, menor cuanto más rápido
       const lado = c.ladoDerrape, meta = c.volante * lado, corre = 1 - .38 * suave(28, 62, vel);
-      const beta = lado * (meta > 0 ? (mandos.firme ? .3 : .22) + .44 * meta * (gas > .2 ? 1 : .8) : Math.max(0, .2 + .7 * meta)) * (mano ? 1.12 : 1) * corre;
-      cruza = acotar(dPsi + (beta - ang) * (mandos.firme ? 3.6 : 2.9), -1.8, 1.8);
+      // Al jugador el ángulo se lo da entero el volante: suelto pide cero, así que el coche se endereza solo y nunca se queda cruzado
+      const beta = lado * (mandos.firme ? meta > 0 ? .3 + .44 * meta * (gas > .2 ? 1 : .8) : Math.max(0, .2 + .7 * meta) : meta > 0 ? .64 * meta ** 1.2 * (gas > .2 ? 1 : .84) : 0) * (mano ? 1.12 : 1) * corre;
+      cruza = acotar(dPsi + (beta - ang) * (mandos.firme ? 3.6 : Math.abs(beta) < Math.abs(ang) ? 4.6 : 3.4), -2.1, 2.1);
     }
     const apoyoGiro = Math.max(0, total * .98 + G * caida * Math.sign(c.volante * vF));
     const limite = Math.min(Math.abs(vF) * .40 / m.batalla, apoyoGiro / Math.max(Math.abs(vF), 1), 1.9);
@@ -270,7 +272,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
       const dif = Ca ? envolver(Math.atan2(Ca.tx * sg, Ca.tz * sg) - c.rumbo) : envolver(Math.atan2(via.tx[iVia], via.tz[iVia]) - c.rumbo), suelto = 1 - Math.min(1, curva * 1.6);
       if (enCalle && Math.abs(dif) < (libre ? .5 : .9)) objetivo += mandos.ayuda * (acotar((libre ? 0 : via.curva[iVia]) * vF, -limite, limite) * (.25 + .5 * suelto) - dif * 1.5 * suelto);
     }
-    objetivo += (cruza - objetivo) * mz; c.giroVel += (objetivo - c.giroVel) * Math.min(1, (mandos.firme ? 10 : 14 - 2 * rapido) * dt * 2.64 / m.batalla);
+    objetivo += (cruza - objetivo) * mz; c.giroVel += (objetivo - c.giroVel) * Math.min(1, (mandos.firme ? 10 : 27 - 4 * rapido) * dt * 2.64 / m.batalla);
   }
   c.rumbo -= c.giroVel * dt;
   // Clavado de frente contra algo con el pie a fondo: recula un poco y se endereza solo, sin tener que buscar la marcha atrás. Si vuelve a clavarse enseguida, recula más

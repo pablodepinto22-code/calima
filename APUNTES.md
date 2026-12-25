@@ -8,6 +8,16 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.19: conducción más directa
+
+- **Respuesta:** del dedo a girar al 90 %, de 150–375 ms a 75–125 ms; en enderezarse al soltar, de 260–375 a unos 100. Había tres filtros seguidos (volante, exponente a gran velocidad y guiñada) y cada uno sumaba (`avanzarCoche` en `js/fisica.js`).
+- **Joystick casi lineal** (`ejeAnalogico`): con medio recorrido giraba un 23–29 %, ahora un 37–40 %; con un cuarto, de un 4–7 a un 12–15 %.
+- **Derrape que no terminaba:** con el volante suelto se seguía pidiendo un ángulo de .2 rad y solo se salía por debajo de .09, así que el coche se quedaba cruzado y girando solo. Ahora el ángulo lo da entero el volante.
+- **Dedos** (`js/entrada.js`): el quinto de arriba de la pantalla no servía de joystick; un segundo pulgar en espera no lo heredaba; al volver de una pausa se perdían los dedos apoyados; al pasarse del círculo había un 20 % de holgura para deshacer el giro.
+- **Cámara:** llega 133 ms después del coche, antes 167–183, sin más temblor.
+- **Medido con una persona simulada** (180 ms de reflejos, pulso tembloroso, 30 fps), dos vueltas en isla, cristal, flores y niebla: de 144 toques con los muros a 11, y entre 3 y 13 s menos por vuelta. Alargar el tiempo de freno que pide el derrape (.35 a .5 s) empeoraba: 31 toques.
+- Los rivales (`firme`) conducen igual que antes.
+
 ### 0.18: menú inmediato, fuego, polvo y árboles que caen
 - **Árboles de orilla** (`js/orilla.js`) en los seis circuitos sueltos: van a 1,5–2 m del borde y un golpe de más de 5,5 m/s contra el talud a su altura los tumba hacia la pista. La lista es pura (sin gráficos) y la comparten la partida y el dibujo; el dibujo solo marca `fuera` los que coinciden con una casa. Las bombonas también los tumban.
 - **Las piezas caídas ya no quedan metidas unas en otras** (`apartar` en `js/destruccion.js`, cajas orientadas y ejes separadores). Tras caer tres andamios: de 168 parejas solapadas a 0; tres pilas de troncos, de 96 a 4.

@@ -16,7 +16,7 @@ export function crearCamara(cam, { calma = false } = {}) {
       e.t += dt;
       const k = ac(c.vel / 75, 0, 1.2), der = c.vel > 6 ? env(Math.atan2(c.vx, c.vz) - p.rumbo) : 0;
       const quiere = p.rumbo + der * .42 + (e.atras ? Math.PI : 0);
-      if (e.atras) { e.rumbo = quiere; e.vr = 0; } else muelle(e, 'rumbo', 'vr', quiere, 9.5 + k * 3.5, dt, env(quiere - e.rumbo));
+      if (e.atras) { e.rumbo = quiere; e.vr = 0; } else muelle(e, 'rumbo', 'vr', quiere, 13 + k * 4, dt, env(quiere - e.rumbo));
       // Mira un poco hacia donde va la carretera, antes de llegar a la curva
       let gira = 0; if (t?.curva && !t.paseo && !c.perdido && !e.atras) { const V = c.via || t, i = c.via ? c.iv : c.i, n = Math.round((10 + c.vel * .75) / V.paso), cierra = !c.via; for (let q = 2; q <= n; q += 2) { const j = cierra ? (i + q) % V.n : Math.min(V.n - 1, i + q); gira += (V.curva?.[j] || 0) * V.paso * 2; } }
       muelle(e, 'asoma', 'va', ac(gira * .16, -.13, .13) * ac(c.vel / 20, 0, 1), 3.4, dt);
