@@ -10,6 +10,8 @@ Todas son de diciembre de 2026.
 
 ### 0.18 (en curso): fuego, polvo y árboles que caen
 - **Árboles de orilla** (`js/orilla.js`) en los seis circuitos sueltos: van a 1,5–2 m del borde y un golpe de más de 5,5 m/s contra el talud a su altura los tumba hacia la pista. La lista es pura (sin gráficos) y la comparten la partida y el dibujo; el dibujo solo marca `fuera` los que coinciden con una casa. Las bombonas también los tumban.
+- **Las piezas caídas ya no quedan metidas unas en otras** (`apartar` en `js/destruccion.js`, cajas orientadas y ejes separadores). Tras caer tres andamios: de 168 parejas solapadas a 0; tres pilas de troncos, de 96 a 4.
+- **Jolt Physics: probado y descartado.** Está en la rama `prueba-jolt`, con las medidas en `PRUEBA-JOLT.md`: apila bien, pero suma 0,9 MB, casi siempre cuesta entre 4 y 40 veces más por paso y da tirones de hasta 27 ms.
 - **Fuego de tebeo** (`llama` en `js/efectos.js`): lenguas en la misma tanda de dibujo que las bolitas. Arde un rato donde revienta una bombona y en el motor de un coche roto.
 - **Polvo:** corona a ras de suelo en las explosiones, polvo y hojas donde cae un árbol y terrones al derrapar en tierra. El humo de las ruedas no ha cambiado.
 

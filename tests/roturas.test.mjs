@@ -49,3 +49,13 @@ test('con todo cayendo a la vez, un paso sigue siendo barato', () => {
   for (let k = 0; k < 20 / DT; k++) E.paso([], DT, () => {}); assert.equal(E.activas.size, 0, 'quedan piezas en marcha');
 });
 test('en los circuitos de la isla también hay de todo', () => { const vistos = new Set(); for (const id of ['isla', 'lava', 'noche', 'pinar']) { const t = crearTrazado(id), l = crearTrazada(t), E = crearDestrozos(t, l); for (const p of E.piezas) vistos.add(p.tipo); assert.ok(crearCoche('guirre', t, 0, 0)); } for (const k of ['bombona', 'sandia', 'banco', 'moto', 'cubo', 'bolardo']) assert.ok(vistos.has(k), k); });
+test('lo que cae no se queda metido en lo demás', () => {
+  const eje = ([x, y, z, w], k) => k === 0 ? [1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y)] : k === 1 ? [2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)] : [2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)], por = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+  // Lo que se solapan dos cajas en el eje de las caras que menos
+  const dentro = (p, q) => { const A = [0, 1, 2].map(k => eje(p.q, k)), B = [0, 1, 2].map(k => eje(q.q, k)), a = [p.T.hx, p.T.hy, p.T.hz], b = [q.T.hx, q.T.hy, q.T.hz], d = [q.x - p.x, q.y - p.y, q.z - p.z], C = A.flatMap(u => B.map(v => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]])).map(c => [c, Math.hypot(...c)]).filter(([, n]) => n > .05).map(([c, n]) => c.map(v => v / n)); return Math.min(...[...A, ...B, ...C].map(n => a.reduce((s, h, k) => s + h * Math.abs(por(A[k], n)), 0) + b.reduce((s, h, k) => s + h * Math.abs(por(B[k], n)), 0) - Math.abs(por(d, n)))); };
+  for (const [id, que] of [['isla', 'andamio'], ['niebla', 'troncos']]) {
+    const t = crearTrazado(id), E = crearDestrozos(t, crearTrazada(t)), G = E.grupos.find(g => g.derrumbe === que), P = G.piezas.find(p => p.ancla), sn = t.tx[P.i], co = t.tz[P.i], c = crearCoche('guirre', t, 0, 0); c.dano = crearDano(); Object.assign(c, { x: P.x - sn * 8, z: P.z - co * 8, y: P.y - P.T.hy, rumbo: Math.atan2(sn, co), vx: sn * 26, vz: co * 26, vel: 26 });
+    for (let k = 0; k < 1100; k++) { if (k < 100) { c.x += c.vx * DT; c.z += c.vz * DT; } E.paso(k < 100 ? [c] : [], DT, () => {}); } assert.ok(G.roto, que);
+    const V = [...E.piezas, ...E.restos].filter(p => p.estado !== 2 && p.g.roto && !p.T.mota && !p.largo && p.T.masa > .004 && p.tipo !== 'farola' && Math.hypot(p.x - G.x, p.z - G.z) < 60); let n = 0; assert.ok(V.length > 10); for (let a = 0; a < V.length; a++) for (let b = a + 1; b < V.length; b++) if (dentro(V[a], V[b]) > .06) n++; assert.ok(n <= 3, `${id}: ${n} parejas de ${V.length} piezas`); assert.equal(E.activas.size, 0, 'todo acaba quieto');
+  }
+});
