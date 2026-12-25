@@ -13,7 +13,7 @@ Rama de prueba, no se junta con `main`. Usa el paquete oficial `jolt-physics` 1.
 
 Medido en Node, en un ordenador; en un móvil será más lento con los dos.
 
-**Decisión: no se queda.** Apila mucho mejor, pero cuesta entre 3 y 40 veces más por paso según el objeto, da un tirón al crear el suelo, pesa casi el doble que todo el código del juego y habría que rehacer la caída de farolas y árboles. En las fotos a la altura de la pista no se distinguen.
+**Decisión: no se queda.** Apila mucho mejor, pero casi siempre cuesta entre 4 y 40 veces más por paso, según el objeto, da un tirón al crear el suelo, pesa casi el doble que todo el código del juego y habría que rehacer la caída de farolas y árboles. En las fotos a la altura de la pista no se distinguen.
 Lo que sí se aprovecha en `main` es la medida: nuestras piezas quedaban metidas unas en otras, y eso se corrige con código propio.
 
 Para repetirla: `node scripts/prueba-jolt/jolt1.mjs isla andamio` y `node scripts/prueba-jolt/solapa.mjs isla andamio`.
