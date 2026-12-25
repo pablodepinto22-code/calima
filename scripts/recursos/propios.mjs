@@ -17,5 +17,5 @@ for (const [id, F] of Object.entries(PROPIOS)) {
   }
   partes.placa0 = clases.placa;
   const lim = [[9, -9], [9, -9], [9, -9]]; for (const k of ['pintura', 'carbono', 'negro', 'ala']) clases[k]?.p.forEach((v, i) => { const q = lim[i % 3]; q[0] = Math.min(q[0], v); q[1] = Math.max(q[1], v); });
-  const r = v => +v.toFixed(3); empaquetar(SAL, id, { id, largo: r(F.frente - F.cola), zMin: r(lim[2][0]), zMax: r(lim[2][1]), alto: r(lim[1][1]), medio: r(lim[0][1]), ejes: F.ejes, radio: F.radio, via: via.map(r), escapes: E.escapes, zPlaca: r(E.zPlaca) }, partes);
+  const r = v => +v.toFixed(3); empaquetar(SAL, id, { id, largo: r(F.frente - F.cola), zMin: r(lim[2][0]), zMax: r(lim[2][1]), alto: r(lim[1][1]), medio: r(lim[0][1]), ejes: F.ejes, radio: F.radio, via: via.map(r), escapes: E.escapes, zPlaca: r(E.zPlaca) }, partes, true);
 }

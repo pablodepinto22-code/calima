@@ -8,6 +8,12 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.17.1: coches comprimidos
+- **Los ocho coches pasan de 12,5 a 4,9 MB** con meshoptimizer, sin pérdida: los mismos triángulos, con la misma posición, normal y oclusión. También van en mejor orden para la gráfica.
+- **Descompresor:** WebAssembly y, si la página lo bloquea, JavaScript puro. Se descarga con el primer coche, no antes del título.
+- La matrícula (`placa0`) no se reordena: sus coordenadas de textura dependen del orden de sus vértices.
+- Es la fase 1 de cinco. Siguen: acortar la espera hasta el menú; mejor fuego y polvo, y árboles que caen en los seis circuitos sueltos; probar Jolt en una rama solo para los objetos que se rompen; probar Material Maker con dos o tres texturas. Descartados: Terrain3D, Voxel Tools, The Forge, ozz-animation y FastNoise2 (no son para web) y, por ahora, Effekseer y Recast.
+
 ### 0.17: más físicas y objetos que se rompen
 - **Se parten de verdad** (`js/roturas.js`): cajas, tablones, bancos, maceteros, sandías, lunas y vallas se deshacen en astillas, cascotes, cristales, papeles y hojas. Los restos salen de una reserva fija que se reutiliza, así que la cuenta no crece.
 - **Reacción en cadena:** lo que sale despedido tira lo que encuentra: motos en fila, bolardos, cubos o la farola que derriba un coche aparcado.

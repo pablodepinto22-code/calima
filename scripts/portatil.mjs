@@ -15,10 +15,10 @@ if (!fin) throw new Error('No se encuentra el módulo principal');
 const modulos = {};
 for (const nombre of readdirSync('js').filter(n => n.endsWith('.js'))) {
   // Las URL blob: no tienen directorio base. El mapa enlaza también los ciclos de importación.
-  modulos['calima/' + nombre] = texto(join('js', nombre)).replace(/(from\s*['"])\.\//g, '$1calima/');
+  modulos['calima/' + nombre] = texto(join('js', nombre)).replace(/((?:from\s*|\bimport\()['"])\.\//g, '$1calima/');
 }
 writeFileSync(destino, inicio);
-for (const ruta of ['CREDITOS.md', 'js/three-LICENSE.txt', 'recursos/letra/LICENSE.txt']) {
+for (const ruta of ['CREDITOS.md', 'js/three-LICENSE.txt', 'js/meshopt-LICENSE.txt', 'recursos/letra/LICENSE.txt']) {
   appendFileSync(destino, '<script type="text/plain" id="' + ruta + '">\n' + texto(ruta) + '</script>\n');
 }
 for (const ruta of ['sonidos.json', 'sonidos.bin', 'musica.json', 'musica.bin', 'mapa.webp']) appendFileSync(destino, '<script type="application/octet-stream" id="' + ruta + '">' + datos(ruta) + '</script>\n');
