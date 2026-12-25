@@ -27,6 +27,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/paseo.js`: conducir libremente por la ciudad, con tráfico y guiado hasta la siguiente prueba.
   - `js/economia.js`: dinero, precios, mejoras, premios y paso de las partidas antiguas.
   - `js/trazado.js`: calzada a partir de la ficha, consultas geométricas y trazada ideal.
+  - `js/orilla.js`: árboles pegados a la pista que caen en los circuitos sueltos. `js/ceder.js`: trabajo a trocitos para que el menú responda.
   - `js/roturas.js`: en qué se deshace cada cosa, y la reserva de restos.
   - `js/destruccion.js`: objetos que se rompen (`PIEZAS`, `CONJUNTOS`) y estructuras grandes (`DERRUMBES`): reparto, golpes y caída.
   - `js/firme.js` comparte entre física y dibujo la distribución de charcos en coordenadas de la pista.

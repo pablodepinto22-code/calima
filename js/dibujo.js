@@ -12,7 +12,7 @@ function aTextura(c, { repetir = true, aniso = 4 } = {}) {
 
 // Color de cada suelo y con qué trazo se pinta
 const PINTA = {
-  asfalto: [[98, 101, 114], 'manchas'], asfalto2: [[118, 114, 118], 'manchas'], hormigon: [[168, 163, 151], 'manchas'], tejas: [[205, 92, 54], 'tejas'], acera: [[158, 150, 156], 'manchas'],
+  asfalto: [[98, 101, 114], 'asfalto'], asfalto2: [[118, 114, 118], 'asfalto'], hormigon: [[168, 163, 151], 'manchas'], tejas: [[205, 92, 54], 'tejas'], acera: [[158, 150, 156], 'manchas'],
   hierba: [[126, 164, 62], 'hierba'], bosque: [[122, 122, 58], 'hierba'], roca: [[158, 122, 98], 'facetas'], grava: [[186, 163, 130], 'cantos'],
   niebla_hierba: [[86, 150, 66], 'hierba'], niebla_bosque: [[78, 108, 48], 'hierba'], niebla_roca: [[106, 116, 106], 'facetas'], niebla_grava: [[134, 116, 94], 'cantos'],
   malpais_hierba: [[184, 130, 68], 'hierba'], malpais_bosque: [[92, 66, 66], 'cantos'], malpais_roca: [[92, 70, 76], 'facetas'], malpais_grava: [[150, 100, 76], 'cantos'],
@@ -26,14 +26,25 @@ const TRAZO = {
     for (let k = 0; k < 9; k++) mancha(g, tono(c, k % 2 ? .97 : 1.025), r() * L, r() * L, 40 + r() * 80, r);
     for (let k = 0; k < 26; k++) { const x = r() * L, y = r() * L, w = 3 + r() * 5; casar(x, y, 12, (X, Y) => { g.fillStyle = tono(c, k % 3 ? .90 : 1.10); g.beginPath(); g.ellipse(X, Y, w, w * .55, r() * 3, 0, 7); g.fill(); }); }
   },
+  // Manchas suaves, chinitas de dos tonos y grietas finas selladas con alquitrán
+  asfalto(g, c, r) {
+    TRAZO.manchas(g, c, r); for (let k = 0; k < 150; k++) { const x = r() * L, y = r() * L, w = 1.3 + r() * 1.9; casar(x, y, 6, (X, Y) => { g.fillStyle = tono(c, k % 5 < 3 ? .84 : 1.17); g.beginPath(); g.ellipse(X, Y, w, w * .7, 0, 0, 7); g.fill(); }); }
+    g.lineCap = g.lineJoin = 'round'; for (let k = 0; k < 4; k++) { let a = r() * 6.28; const x = r() * L, y = r() * L, P = [[0, 0]]; for (let i = 0; i < 7; i++) { a += (r() - .5) * 1.5; const [u, v] = P.at(-1), l = 14 + r() * 20; P.push([u + Math.cos(a) * l, v + Math.sin(a) * l]); } const b = a + (r() < .5 ? 1 : -1), [u, v] = P[3], R = [[u, v], [u + Math.cos(b) * 24, v + Math.sin(b) * 24], [u + Math.cos(b + .5) * 42, v + Math.sin(b + .5) * 42]];
+      casar(x, y, 250, (X, Y) => { for (const [w, t, o] of [[4.2, 1.07, 2], [3, .70, 0]]) { g.strokeStyle = tono(c, t); g.lineWidth = w; for (const Q of [P, R]) { g.beginPath(); Q.forEach(([p, q], i) => g[i ? 'lineTo' : 'moveTo'](X + p, Y + q + o)); g.stroke(); } } }); }
+  },
+  // Tres capas: manchas, matojos con su sombra y, encima, hojas sueltas y florecillas
   hierba(g, c, r) {
     for (let k = 0; k < 12; k++) mancha(g, tono(c, k % 2 ? .90 : 1.07), r() * L, r() * L, 45 + r() * 80, r);
+    for (let k = 0; k < 16; k++) { const R = 15 + r() * 15, x = r() * L, y = r() * L, q = Array.from({ length: 9 }, () => .7 + r() * .5); casar(x, y, 50, (X, Y) => { for (const [d, t, e] of [[5, .72, 1.05], [0, .96, 1], [-4, 1.15, .62]]) { g.fillStyle = tono(c, t); g.beginPath(); for (let i = 0; i < 18; i++) { const a = i / 18 * 6.2832, w = R * e * (i % 2 ? .72 : 1.12 * q[i >> 1]); g[i ? 'lineTo' : 'moveTo'](X + Math.cos(a) * w, Y + d + Math.sin(a) * w * .72); } g.fill(); } }); }
     g.lineCap = 'round'; for (let k = 0; k < 90; k++) { const x = r() * L, y = r() * L, h = 13 + r() * 15, i = (r() - .5) * 9, col = tono(c, k % 3 ? .78 : 1.22); casar(x, y, 40, (X, Y) => { g.strokeStyle = col; g.lineWidth = 4.5; g.beginPath(); for (const d of [-1, 0, 1]) { g.moveTo(X + d * 3, Y); g.lineTo(X + d * 9 + i, Y - h * (d ? .75 : 1)); } g.stroke(); }); }
   },
   facetas(g, c, r) { // losas de roca con una cara clara y otra oscura
     const N = 5, P = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) P.push([(i + .15 + r() * .7) / N * L, (j + .15 + r() * .7) / N * L, .84 + Math.floor(r() * 4) * .10]);
     const im = g.getImageData(0, 0, L, L), d = im.data; for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) { let a = 1e9, b = 1e9, q = null; for (const p of P) { let u = Math.abs(p[0] - x), v = Math.abs(p[1] - y); u = Math.min(u, L - u); v = Math.min(v, L - v); const e = u * u * .8 + v * v * 1.3; if (e < a) { b = a; a = e; q = p; } else if (e < b) b = e; } const w = Math.sqrt(b) - Math.sqrt(a), k = q[2] * (w < 5 ? .74 : w < 11 ? 1.10 : 1), o = (y * L + x) * 4; for (let n = 0; n < 3; n++) d[o + n] = c[n] * k; }
     g.putImageData(im, 0, 0);
+    // Vetas y grietas: un trazo oscuro con su filo de luz debajo
+    g.lineCap = g.lineJoin = 'round'; for (let k = 0; k < 26; k++) { const x = r() * L, y = r() * L, a = (r() - .5) * .9 + (k % 4 ? 0 : 1.3), n = 2 + Math.floor(r() * 3), P = [[0, 0]]; for (let i = 0; i < n; i++) { const b = a + (r() - .5) * 1.1, l = 9 + r() * 17; P.push([P[i][0] + Math.cos(b) * l, P[i][1] + Math.sin(b) * l]); } casar(x, y, 120, (X, Y) => { for (const [w, t, o] of [[3, 1.14, 2.6], [2.8, .66, 0]]) { g.strokeStyle = tono(c, t); g.lineWidth = w; g.beginPath(); P.forEach(([p, q], i) => g[i ? 'lineTo' : 'moveTo'](X + p, Y + q + o)); g.stroke(); } }); }
+    for (let k = 0; k < 34; k++) { const x = r() * L, y = r() * L, w = 2 + r() * 3.4; casar(x, y, 8, (X, Y) => { g.fillStyle = tono(c, k % 3 ? .74 : 1.16); g.beginPath(); g.ellipse(X, Y, w, w * .66, .3, 0, 7); g.fill(); }); }
   },
   cantos(g, c, r) {
     for (let k = 0; k < 8; k++) mancha(g, tono(c, k % 2 ? .93 : 1.05), r() * L, r() * L, 45 + r() * 70, r);
