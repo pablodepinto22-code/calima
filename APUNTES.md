@@ -8,6 +8,11 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.18 (en curso): fuego, polvo y árboles que caen
+- **Árboles de orilla** (`js/orilla.js`) en los seis circuitos sueltos: van a 1,5–2 m del borde y un golpe de más de 5,5 m/s contra el talud a su altura los tumba hacia la pista. La lista es pura (sin gráficos) y la comparten la partida y el dibujo; el dibujo solo marca `fuera` los que coinciden con una casa. Las bombonas también los tumban.
+- **Fuego de tebeo** (`llama` en `js/efectos.js`): lenguas en la misma tanda de dibujo que las bolitas. Arde un rato donde revienta una bombona y en el motor de un coche roto.
+- **Polvo:** corona a ras de suelo en las explosiones, polvo y hojas donde cae un árbol y terrones al derrapar en tierra. El humo de las ruedas no ha cambiado.
+
 ### 0.18 (en curso): menú inmediato
 - **El menú sale en cuanto está el mapa** y la isla se levanta por detrás (`levantar` en `js/principal.js`), a trocitos de 12 ms (`js/ceder.js`). Lo que necesita el mundo entero espera en `esperarMundo` con la barra de carga. La carrera rápida enseña el coche, así que sigue esperando.
 - **No se dibuja el 3D mientras el mapa o la historia lo tapan** (`tapado`).

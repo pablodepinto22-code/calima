@@ -1,6 +1,7 @@
 // Árboles, matas y hierba de cada paisaje. De lejos cada árbol es una lámina dibujada desde ocho lados; de cerca, una malla.
 import { BufferAttribute, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, Quaternion, ShaderMaterial, Sphere, Vector3, DynamicDrawUsage } from './three.min.js';
 import { material, SOL, uniformes } from './materiales.js';
+import { indiceDe } from './trazado.js';
 import { azar, ruido } from './ruido.js';
 import { punto, zonaEn } from './carretera.js';
 import { ESPECIES, laminasArboles, laminasMatas, mallaArbol } from './arbolado.js';
@@ -28,10 +29,12 @@ const PLANTAS = {
   },
 };
 
-export function plantar(t, suelo, relieve, cabe, { densidad = 1 } = {}) {
+export function plantar(t, suelo, relieve, cabe, { densidad = 1, orilla = [] } = {}) {
   const K = PLANTAS[t.ficha.paisaje], r = azar(2024), arboles = [], celdas = new Map(), info = {};
   const libre = (x, z, d) => { const a = Math.floor(x / 6), b = Math.floor(z / 6); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const q of celdas.get(i * 4096 + j) || []) if (Math.hypot(q.x - x, q.z - z) < d) return false; return true; };
   const poner = (sp, x, z, i, esc) => { const y = suelo.altura(x, z); if (y < 1.6) return false; const a = { sp, x, y: y - .15, z, s: esc * K.talla[sp], rot: r() * 6.283, tinte: .82 + r() * .36, sec: Math.floor(i / t.n * NS) }; arboles.push(a); const k = Math.floor(x / 6) * 4096 + Math.floor(z / 6); if (celdas.has(k)) celdas.get(k).push(a); else celdas.set(k, [a]); return true; };
+  // Los que se pueden tumbar van primero, y el resto les deja sitio
+  for (const o of orilla) { o.fuera = !cabe(o.x, o.z, .8, .4); if (o.fuera) continue; const e = ESPECIES[t.ficha.paisaje][o.sp], a = { sp: o.sp, x: o.x, y: suelo.altura(o.x, o.z) - .15, z: o.z, s: Math.min(8.2 / e.alto, 2.5 / e.medio, 1.5) * o.talla, rot: o.rot, tinte: o.tinte, sec: Math.floor(indiceDe(t, o.s) / t.n * NS), cae: true }; arboles.push(a); const k = Math.floor(a.x / 6) * 4096 + Math.floor(a.z / 6); if (celdas.has(k)) celdas.get(k).push(a); else celdas.set(k, [a]); }
   for (let i = 0; i < t.n; i += 2) for (const lado of [-1, 1]) {
     const z = zonaEn(t, i); if (z === 'puente' || z === 'puerto') continue;
     const veces = K.veces[z] || 0;
@@ -97,7 +100,8 @@ export function crearVegetacion(t, suelo, sol, arboles, { copias = 36, luces = n
   const M4 = new Matrix4(), ult = new Vector3(1e9, 0, 0);
   // --- Los que se lleva un coche: desaparecen de su sitio y se dibujan caídos, siguiendo a su pieza ---
   const CAIDOS = 14, sitio = new Map(), quita = new Set(), Q1 = new Quaternion(), Q2 = new Quaternion(), V1 = new Vector3(), V2 = new Vector3(), EJE = new Vector3(0, 1, 0), clave = (x, z) => Math.round(x * 10) + ',' + Math.round(z * 10); let caidos = null, previos = null, cuantos = 0;
-  if (sectoresN !== NS) { sectores.filter(l => l.length).forEach((l, k) => l.forEach((a, i) => { if (a.sp !== 4) sitio.set(clave(a.x, a.z), [laminas[k], i, a]); }));
+  const ciudad = sectoresN !== NS;
+  if (ciudad || arboles.some(a => a.cae)) { sectores.filter(l => l.length).forEach((l, k) => l.forEach((a, i) => { if (ciudad ? a.sp !== 4 : a.cae) sitio.set(clave(a.x, a.z), [laminas[k], i, a]); }));
     const mat = material({ vertexColors: true }, { sol: false, clave: 'arbolCaido', faros: false, uniforms: uL, parches: { ...cerca, vFin: 'vO2 = aO; vLu = aLu; vQ = 0.;' } });
     caidos = cercanos.map(({ b }) => { const g = b.geometry.clone(); g.setAttribute('aLu', new InstancedBufferAttribute(new Float32Array(CAIDOS), 1)); const m = new InstancedMesh(g, mat, CAIDOS); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.count = 0; m.visible = false; mallas.push(m); return m; }); }
   const ver = (q, si) => { const [m, i, a] = q; a.caido = !si; m.geometry.attributes.aP.setW(i, si ? a.s : 0); m.geometry.attributes.aP.needsUpdate = true; ult.x = 1e9; };

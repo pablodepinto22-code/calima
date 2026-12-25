@@ -17,16 +17,22 @@ export function crearEfectos(escena, { humo = 150, chispas = 160, motas = 200, h
   const mh = new Mesh(gh, new ShaderMaterial({
     uniforms: uniformes,
     vertexShader: `attribute vec4 aP; attribute vec4 aC; varying vec2 vU; varying vec4 vC; varying float vL; varying vec2 vG;
-      void main(){ vec4 p = viewMatrix * vec4(aP.xyz, 1.); p.xy += position.xy * aP.w; vG = vec2(sin(aC.w * 40.), cos(aC.w * 40.)); vU = position.xy * 2.; vC = aC; vL = -p.z; gl_Position = projectionMatrix * p; if (aP.w < .01) gl_Position = vec4(2.,2.,2.,1.); }`,
-    fragmentShader: `uniform float uTunel; varying vec2 vU; varying vec4 vC; varying float vL; varying vec2 vG; ${GLSL_CIELO}
+      void main(){ vec4 p = viewMatrix * vec4(aP.xyz, 1.); p.xy += position.xy * aP.w * (aC.z < 0. ? vec2(.82, 1.35) : vec2(1.)); vG = vec2(sin(aC.w * 40.), cos(aC.w * 40.)); vU = position.xy * 2.; vC = aC; vL = -p.z; gl_Position = projectionMatrix * p; if (aP.w < .01) gl_Position = vec4(2.,2.,2.,1.); }`,
+    fragmentShader: `uniform float uTunel, uTiempo; varying vec2 vU; varying vec4 vC; varying float vL; varying vec2 vG; ${GLSL_CIELO}
       // Nube de tebeo: tres bolas juntas. Pegada a la cámara se quita, para no tapar la carretera
       float nube(vec2 q){ return min(length(q) - .62, min(length(q - vG * .46) - .44, length(q + vec2(vG.y, -vG.x) * .44) - .40)); }
-      void main(){ float d = nube(vU); if (d > 0. || vL < 3.2) discard; vec3 b = vC.rgb * (cieloDifuso(vec3(0.,1.,0.)) + vec3(1.05,.95,.78) * .8) * (1. - .85 * uTunel);
+      // Lengua de fuego: gota con la punta que baila; amarilla por dentro, roja por fuera y con filo de tinta
+      vec4 llama(){ float s = vC.w, y = vU.y * .5 + .5; vec2 q = vec2(vU.x + sin(y * 5. + uTiempo * 17. + s * 40.) * .22 * y, y);
+        float a = .56 * sqrt(max(0., 1. - pow(abs(q.y - .30) / (q.y < .30 ? .30 : .70), 1.7))) * mix(1., .55, smoothstep(.3, 1., q.y)), d = abs(q.x) / max(a, .001); if (d > 1. || vL < 2.2) discard;
+        float k = d + q.y * .62 + (1. - vC.r) * .55; return vec4(d > .86 ? vec3(.30,.02,.01) : k < .62 ? vec3(2.6,2.3,1.1) : k < .98 ? vec3(2.5,1.25,.10) : vec3(1.9,.36,.05), 1.); }
+      void main(){ if (vC.b < 0.) { gl_FragColor = llama(); return; } float d = nube(vU); if (d > 0. || vL < 3.2) discard; vec3 b = vC.rgb * (cieloDifuso(vec3(0.,1.,0.)) + vec3(1.05,.95,.78) * .8) * (1. - .85 * uTunel);
         b *= nube(vU * 1.04 + vec2(.10, -.16)) < -.05 ? 1.10 : .78; gl_FragColor = vec4(d > -.085 ? b * vec3(.34,.31,.42) : b, 1.); }`,
   }));
   mh.frustumCulled = false; mh.renderOrder = 3; escena.add(mh);
   // tam: diámetro en metros. suelo: altura que no debe atravesar
   const bolita = (x, y, z, vx, vy, vz, tam, vida, c, { peso = -.5, suelo = -1e4 } = {}) => { const p = H[hi = (hi + 1) % humo]; if (p.v <= 0) vivas++; Object.assign(p, { x, y, z, vx, vy, vz, tam, vida, peso, suelo, v: vida, g: Math.random(), r: c[0], v2: c[1], b: c[2] }); };
+  // Una lengua de fuego: sube, tiembla y se apaga del amarillo al rojo. Va en la misma tanda que las bolitas (azul negativo)
+  const llama = (x, y, z, vx, vy, vz, tam, vida) => bolita(x, y, z, vx, vy, vz, tam, vida, [1, 0, -1], { peso: -2.2 });
 
   // --- Chispas: tiras estiradas en la dirección de su velocidad ---
   const C = Array.from({ length: chispas }, () => ({ v: 0 })); let ci = 0;
@@ -111,7 +117,7 @@ export function crearEfectos(escena, { humo = 150, chispas = 160, motas = 200, h
       let n = 0; vivas = 0; const fr = Math.exp(-2.4 * dt);
       for (const p of H) {
         if (p.v <= 0) continue; p.v -= dt; if (p.v <= 0) continue; vivas++; const f = 1 - p.v / p.vida; p.vx *= fr; p.vz *= fr; p.vy -= p.peso * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-        const t = p.tam * (f < .22 ? .45 + f * 2.5 : f > .5 ? Math.sqrt(Math.max(0, (1 - f) * 2)) : 1); hp.setXYZW(n, p.x, Math.max(p.y, p.suelo + t * .42), p.z, t); hc.setXYZW(n, p.r, p.v2, p.b, p.g); n++;
+        const t = p.tam * (f < .22 ? .45 + f * 2.5 : f > .5 ? Math.sqrt(Math.max(0, (1 - f) * 2)) : 1); hp.setXYZW(n, p.x, Math.max(p.y, p.suelo + t * .42), p.z, t); hc.setXYZW(n, p.b < 0 ? 1 - f : p.r, p.v2, p.b, p.g); n++;
       }
       gh.instanceCount = n; mh.visible = n > 0; hp.needsUpdate = hc.needsUpdate = true;
     }
@@ -127,7 +133,7 @@ export function crearEfectos(escena, { humo = 150, chispas = 160, motas = 200, h
     { E.forEach((p, i) => { if (p.v <= 0) return ep.setW(i, 0); p.v -= dt; const f = 1 - Math.max(0, p.v) / .3; ep.setXYZW(i, p.x, p.y + f * .5, p.z, p.v <= 0 ? 0 : p.tam * (f < .3 ? .5 + f * 2.2 : f > .72 ? (1 - f) * 4 : 1.12)); }); ep.needsUpdate = true; }
   }
   function limpiar() { borrar(); for (const p of E) p.v = 0; for (const p of H) p.v = 0; vivas = gh.instanceCount = 0; for (const p of C) p.v = 0; sa.array.fill(0); sa.needsUpdate = true; }
-  return { bolita, echarChispa, estallar, marcar, borrar, huella, actualizar, limpiar };
+  return { bolita, llama, echarChispa, estallar, marcar, borrar, huella, actualizar, limpiar };
 }
 
 // Llama del turbo: lengua de color liso con el corazón claro y la punta que baila
