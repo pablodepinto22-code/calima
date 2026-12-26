@@ -1,6 +1,6 @@
 // El GPS: el mapa de toda la isla con sus territorios y la ficha de cada prueba. Desde aquí solo se pone rumbo; a los sitios se va conduciendo.
+import { guiando, PRIMERA } from './primeros.js';
 import { bosquejo } from './trazado.js';
-import { DUREZAS } from './carrera.js';
 import { premio } from './economia.js';
 import { LAMINA, TERRITORIOS } from './territorios.js';
 import { ALIADOS, BANDAS, CALDERA, campeon, dueloListo, dueno, ganadas, medalla, PIDE, polvoListo, porGanar, prueba, PRUEBAS, repetida, retoDe, terminada, vencidos, zonaDe, ZONAS_MAPA, zonasDe } from './conquista.js';
@@ -55,7 +55,7 @@ function crearLamina(raiz) {
 }
 
 const TIENDA = { taller: 'M7 17l7-7M14 4a4 4 0 0 0 5 5l-3 3-4-4z', pintura: 'M12 4c4 5 5 7 5 10a5 5 0 0 1-10 0c0-3 1-5 5-10z', ruedas: 'M12 4a8 8 0 1 0 .01 0M12 9a3 3 0 1 0 .01 0', luces: 'M9 18h6M12 4a5 5 0 0 1 3 9v2H9v-2a5 5 0 0 1 3-9z', piezas: 'M4 10l8-5 8 5M6 10v9h12v-9', coches: 'M4 16v-4l3-5h10l3 5v4zM8 16v2M16 16v2', equipo: 'M7 5h10l-2 7H9zM12 12v6M8 19h8', emisora: 'M12 20V9M8 5a5 5 0 0 0 0 8M16 5a5 5 0 0 1 0 8', ferri: 'M4 14h16l-3 5H7zM12 14V5l5 6', escuela: 'M4 9l8-4 8 4-8 4zM7 11v5l5 3 5-3v-5', gasolina: 'M6 20V5h8v15M14 10h3v7h2V9l-3-3M8 9h4' };
-export function crearMapaIsla(raiz, { alIr, dureza }) {
+export function crearMapaIsla(raiz, { alIr }) {
   let aqui = null, tiendas = [], destino = null, e = null, sel = null, visto = null; const lam = crearLamina(raiz), lado = nodo('div', undefined, 'ficha'); raiz.append(lado);
   const esZona = s => !!ZONAS_MAPA[s], enCaldera = () => sel === 'vuelta' || !!sel?.startsWith('final.'), jefeDe = () => /^(cara|duelo):/.test(sel || '') ? sel.split(':')[1] : null, zonaSel = () => !sel || enCaldera() || jefeDe() ? null : zonaDe(sel), elegir = s => { sel = s; pintar(); };
   // Cada territorio recuerda por qué prueba vas
@@ -80,7 +80,7 @@ export function crearMapaIsla(raiz, { alIr, dureza }) {
   // Sin nada elegido: cómo va el reparto de la isla
   function pintarResumen() {
     const mias = Object.keys(ZONAS_MAPA).filter(z => dueno(e, z) === 'tu').length, todas = Object.keys(ZONAS_MAPA).length, cab = nodo('div', undefined, 'cab'), av = nodo('div', undefined, 'reparto'); lado.replaceChildren(); lado.style.setProperty('--c', TUYO); cab.append(nodo('p', 'Quién manda en Calima', 'sobre'), nodo('h2', `${mias} de ${todas} territorios`)); lado.append(cab);
-    const cuantos = {}; for (const z in ZONAS_MAPA) { const d = dueno(e, z); cuantos[d] = (cuantos[d] || 0) + 1; } for (const [d, n] of Object.entries(cuantos).sort((a, b) => (b[0] === 'tu') - (a[0] === 'tu'))) { const u = nodo('i'); u.style.background = colorDe(d); u.style.flexGrow = n; av.append(u); } lado.append(av, nodo('p', 'Toca un territorio para ver sus pruebas, o una banda para ir a por ella.', 'como'));
+    const cuantos = {}; for (const z in ZONAS_MAPA) { const d = dueno(e, z); cuantos[d] = (cuantos[d] || 0) + 1; } for (const [d, n] of Object.entries(cuantos).sort((a, b) => (b[0] === 'tu') - (a[0] === 'tu'))) { const u = nodo('i'); u.style.background = colorDe(d); u.style.flexGrow = n; av.append(u); } lado.append(av, nodo('p', guiando(e) ? `Primero, ${BANDAS[PRIMERA].nombre}. Las demás bandas se abren cuando se rinda ${BANDAS[PRIMERA].jefe}.` : 'Toca un territorio para ver sus pruebas, o una banda para ir a por ella.', 'como'));
     if (e.pulso) { const b = nodo('button', `Defender ${ZONAS_MAPA[e.pulso.zona].nombre}`, 'correr alarma'); b.type = 'button'; b.onclick = () => entrar(e.pulso.zona); lado.append(b); }
     lado.append(bandas()); if (terminada(e)) { const v = nodo('button', CALDERA.nombre, 'ir vuelta'); v.type = 'button'; v.onclick = subir; lado.append(v); }
     const ir = nodo('button', 'Lo siguiente de la historia', 'correr'); ir.type = 'button'; ir.onclick = () => elegir(sugerir()); lado.append(ir);
@@ -104,8 +104,8 @@ export function crearMapaIsla(raiz, { alIr, dureza }) {
     }
     lado.append(nodo('p', P.modo === 'duelo' ? 'Corréis los dos solos. Quien va delante tira del hilo: llévatelo entero o llega a la meta con más de tu lado.' : final ? `Dos vueltas de ${pista(P.circuito).km} km a la isla, a solas contra Polvo y con la calima encima. Es la carrera más difícil del juego.` : jefe ? `${vueltasDe(P)}, los dos a solas. Si ganas, el jefe se juega su trozo de hilo.` : `${P.defensa ? 'Una vuelta con lluvia. Queda entre los dos primeros y lo conservas.' : `${HORA[P.hora]}. ${como(P)}`}`, 'como'));
     if (P.marcas) { const m = nodo('dl', undefined, 'marcas'); ['Oro', 'Plata', 'Bronce'].forEach((q, i) => { const d = nodo('div'); d.append(nodo('dt', q), nodo('dd', tiempo(P.marcas[i]))); m.append(d); }); lado.append(m); }
-    const paga = premio(P, 1, { gana: true, dureza: DUREZAS[dureza()].pago, repetida: repetida(e, P) }), pg = nodo('p', undefined, 'paga'); pg.append(nodo('span', 'Premio al ganar'), nodo('b', miles(paga))); lado.append(pg);
-    const ir = nodo('button', 'Poner rumbo', 'correr'); ir.type = 'button'; ir.onclick = () => alIr(P.id); const sal = nodo('div', undefined, 'sal'); sal.append(ir); lado.append(sal);
+    const paga = premio(P, 1, { gana: true, repetida: repetida(e, P) }), pg = nodo('p', undefined, 'paga'); pg.append(nodo('span', 'Premio al ganar'), nodo('b', miles(paga))); lado.append(pg);
+    const antes = guiando(e) && P.banda !== PRIMERA, ir = nodo('button', antes ? `Primero, ${BANDAS[PRIMERA].nombre}` : 'Poner rumbo', 'correr'); ir.type = 'button'; ir.disabled = antes; ir.onclick = () => alIr(P.id); const sal = nodo('div', undefined, 'sal'); sal.append(ir); lado.append(sal);
     if (terminada(e) && !arriba) { const v = nodo('button', CALDERA.nombre, 'ir vuelta'); v.type = 'button'; v.onclick = subir; lado.append(v); }
     lado.append(bandas());
   }

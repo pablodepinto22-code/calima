@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { crearCallejero } from '../js/callejero.js';
-import { crearCarrera, DUREZAS } from '../js/carrera.js';
+import { crearCarrera } from '../js/carrera.js';
 import { CIRCUITOS } from '../js/circuitos.js';
 import { avanzarCoche, COCHES, crearCoche } from '../js/fisica.js';
 import { nueva } from '../js/conquista.js';
@@ -38,9 +38,9 @@ test('las casas paran al coche y no lo tragan', () => {
 test('todas las rutas se corren enteras sin atascos', () => {
   for (const id of ['cristal', 'flores', 'muelle', 'mirador']) { const { t, linea } = ruta(id), e = crearCarrera(t, { linea, vueltas: 1, modelo: 'guirre', piloto: crearPiloto(.95) }); let T = 0, muros = 0; for (; e.estado !== 'fin' && T < 190; T += .1) { e.avanzar(.1, {}); muros += e.sucesos.filter(s => s.tipo === 'muro' && s.coche === e.jugador && s.fuerza > 5).length; e.sucesos.length = 0; } assert.equal(e.estado, 'fin', id); assert.ok(muros < 6, `${id}: ${muros} golpes`); }
 });
-test('cuanto más dura la partida, antes llegan los rivales', () => {
-  const { t, linea } = ruta('cristal'), mejor = dureza => { const e = crearCarrera(t, { linea, vueltas: 1, modelo: 'guirre', dureza, piloto: crearPiloto(1) }); for (let T = 0; e.coches.filter(c => !c.esJugador && c.tiempoFin).length < 3 && T < 200; T += .1) { e.avanzar(.1, {}); e.sucesos.length = 0; } return e.coches.filter(c => !c.esJugador && c.tiempoFin).reduce((a, c) => a + c.tiempoFin, 0); };
-  assert.ok(DUREZAS.normal.k < DUREZAS.dificil.k && DUREZAS.dificil.k <= DUREZAS.leyenda.k); assert.ok(mejor('normal') > mejor('leyenda'));
+test('no hay niveles que elegir: quien va peor de lo que quiere aprieta, y quien va muy por delante levanta', () => {
+  const { t, linea } = ruta('cristal'), e = crearCarrera(t, { linea, vueltas: 2, modelo: 'guirre' }), y = e.jugador; while (e.estado === 'cuenta') e.avanzar(.1, {}); const L = e.pilotos.filter(p => p), pasa = s => { for (let T = 0; T < s; T += .1) e.avanzar(.1, {}); };
+  y.recorrido += 300; pasa(1.5); assert.ok(Math.max(...L.map(p => p.acoso)) > .9, 'nadie aprieta'); y.recorrido -= 900; pasa(3); assert.ok(L.every(p => p.acoso < 0), 'nadie levanta'); assert.ok(e.coches.filter(c => !c.esJugador).every(c => c.modelo.potencia < 600));
 });
 test('al pasear hay tráfico que circula, y el guiado lleva hasta la siguiente carrera', () => {
   const t = trazadoPaseo(), D = plano.nodos.values().next().value, s = sitiosDe(plano, nueva()).find(q => q.gesto === 'parrilla'), e = crearPaseo(t, { sitios: [s] }), y = e.jugador, x0 = y.x, z0 = y.z; e.ir(s); let choques = 0, movido = 0; const antes = e.coches.map(c => [c.x, c.z]);

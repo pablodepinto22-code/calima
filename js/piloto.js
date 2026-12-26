@@ -18,13 +18,13 @@ export const FIRMAS = {
 const NADIE = {};
 // ¿Coge el próximo atajo? Lo decide una vez por vuelta, unos metros antes; los más lanzados lo hacen más a menudo.
 const PROBAR = {};
-function elegirAtajo(p, c, t) {
+function elegirAtajo(p, c, t, ventaja) {
   if (p.atajo && !c.via) { const r = lejos(t, c.s, p.atajo.sm[p.atajo.n - 1]); if (r > -4) { p.salida = { d: p.atajo.d1, desde: c.recorrido - 35 }; p.atajo = null; } else if (t.plano && lejos(t, c.s, p.atajo.de) > p.atajo.entra * p.atajo.paso + 16) p.atajo = null; } // se le ha pasado la entrada
   for (const a of t.atajos) {
     const falta = -lejos(t, c.s, a.de); if (falta < 70 || falta > 190) continue;
     const clave = a.indice + ':' + Math.floor((c.recorrido + falta) / t.largo); if (p.visto === clave) continue;
     p.visto = clave; const az = Math.sin((p.destreza * 7919 + a.indice * 31.7 + Math.floor(c.recorrido / t.largo) * 17.3) * 12.9898) * 43758.5453;
-    p.atajo = (p.siempre ?? (p.firma?.atajos ? true : undefined) ?? az - Math.floor(az) < .16 + p.arrojo * .5) ? a : null;
+    p.atajo = p.noble && ventaja > -6 ? null /* a solas, el atajo se guarda para cuando va perdiendo */ : (p.siempre ?? (p.firma?.atajos ? true : undefined) ?? az - Math.floor(az) < .16 + p.arrojo * .5) ? a : null;
   }
 }
 const lejos = (t, s, s0) => { let q = (s - s0) % t.largo; if (q < -t.largo / 2) q += t.largo; else if (q > t.largo / 2) q -= t.largo; return q; }; // metros pasados desde s0
@@ -64,7 +64,7 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
   if (!sale && lado && empuja > .1 && vel > 14) { meta += Math.sign(lado.d - c.d) * 1.7 * empuja; if (lado.d > c.d) max = Infinity; else min = -Infinity; if (Math.abs(lado.d - c.d) < 2.6) p.hace = 'empuja'; }
   // Fallos: quien no tiene temple apura de más cuando le aprietan, y se abre
   if (!F.temple && acoso && dAcoso < 9 && !(p.fallo > 0) && c.recorrido > (p.siguiente ?? 0)) { p.siguiente = c.recorrido + 260; const az = Math.sin((c.recorrido + p.destreza * 971) * 12.9898) * 43758.5453; if (az - Math.floor(az) < (1.02 - p.destreza) * 1.7 * (p.nervios ?? 1)) p.fallo = 1.5; } if (p.fallo > 0) p.fallo -= dt;
-  elegirAtajo(p, c, t); const A = p.atajo || c.via, falta = A ? -lejos(t, c.s, A.de) : 0;
+  elegirAtajo(p, c, t, ventaja); const A = p.atajo || c.via, falta = A ? -lejos(t, c.s, A.de) : 0;
   p.desvio += (meta + p.carril * .5 * (F.fino ?? 1) - p.desvio) * Math.min(1, 2.6 * dt);
 
   // Punto de persecución sobre la trazada
@@ -92,8 +92,8 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
   const goma = p.presa ? acotar(1.005 - ventaja / 1800, .955, 1.01) : p.elastico ? acotar(1 - ventaja / 520, .90, 1.10) : acotar(1 - ventaja / 1500, p.dura?.espera ?? .93, p.dura?.vuela ?? 1.07); // en un duelo nadie se escapa del todo; en una caza, quien huye mira atrás
   // En mojado anticipa la frenada y deja un margen para girar sin bloquear ruedas.
   const precaucion = 1 - .11 * mojado;
-  const techo = t.plano || abierta || p.firma ? Infinity : .998 * precaucion; // en una curva entre muros, por mucha prisa que lleve, no pasa de lo que agarra
-  const subida = t.pend?.[i] > .025, ritmo = Math.min(techo, (subida && F.cuesta || 1) * (abierta && F.recta || 1) * (p.fallo > 0 ? 1 + .045 * suelto : 1) * p.destreza * (t.plano ? 1 : .988) * (p.dura?.k ?? 1) * goma * (p.extra ?? 1) * (t.plano || abierta ? p.garra ?? 1 : 1 + ((p.garra ?? 1) - 1) * .4) * /* entre muros, el apretón se guarda para las rectas */ (p.brega ?? 1) * precaucion);
+  const techo = t.plano || abierta || p.firma ? Infinity : .998 * precaucion * (1 + (p.acoso ?? 0) * .24); // en una curva entre muros, por mucha prisa que lleve, no pasa de lo que agarra
+  const subida = t.pend?.[i] > .025, ritmo = Math.min(techo, (subida && F.cuesta || 1) * (abierta && F.recta || 1) * (p.fallo > 0 ? 1 + .045 * suelto : 1) * p.destreza * (t.plano ? 1 : .988) * (p.dura?.k ?? 1) * goma * (p.extra ?? 1) * (1 + (p.acoso ?? 0) * .28) * (p.brega ?? 1) * precaucion);
   const adelante = Math.round((vel * (.21 + .12 * mojado)) / t.paso);
   let vMeta = Math.min((A && falta < 0 ? 90 : linea.v[(i + adelante) % n]), vAtajo) * ritmo;
   if (!A) {

@@ -36,7 +36,7 @@ export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = n
   // --- Gente con nombre: quien espera en su sitio ('quieto'), quien va a tu lado mientras habla ('escolta') y quien se marcha ('trafico') ---
   const gente = e.gente = [];
   /** ficha: { nombre, coche, pintura }. donde: { x, z, rumbo }. Devuelve su coche */
-  e.traer = (ficha, donde, papel = 'quieto') => { const c = poner(ficha.coche, false); c.nombre = ficha.nombre; c.pintura = ficha.pintura; c.soloChapa = true; colocar(c, donde.x, donde.z, donde.rumbo); gente.push({ c, papel, ficha, quieto: 0, mandos: { gas: 0, freno: 1, giro: 0, mano: false, nitro: false, firme: true } }); return c; };
+  e.traer = (ficha, donde, papel = 'quieto') => { const c = poner(ficha.coche, false); c.nombre = ficha.nombre; c.pintura = ficha.pintura; c.soloChapa = true; colocar(c, donde.x, donde.z, donde.rumbo); gente.push({ c, papel, ficha, quieto: 0, casa: { x: donde.x, z: donde.z, rumbo: donde.rumbo }, mandos: { gas: 0, freno: 1, giro: 0, mano: false, nitro: false, firme: true } }); return c; };
   e.echar = c => { const i = coches.indexOf(c); if (i < 0 || c.esJugador) return; coches.splice(i, 1); const k = gente.findIndex(g => g.c === c); if (k >= 0) gente.splice(k, 1); const m = modos.findIndex(q => q.c === c); if (m >= 0) modos.splice(m, 1); };
   e.papel = (c, papel) => { const g = gente.find(q => q.c === c); if (!g) return; g.papel = papel; g.quieto = 0; };
   const detras = m => { const s = Math.sin(jugador.rumbo), q = Math.cos(jugador.rumbo); return { x: jugador.x - s * m, z: jugador.z - q * m, rumbo: jugador.rumbo }; };
@@ -50,7 +50,13 @@ export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = n
   const guiarGente = (g, dt) => {
     if (g.papel === 'escolta') return escoltar(g, dt); const M = g.mandos;
     if (g.papel === 'huye') { const c = g.c, q = P.calleLejos(c.x, c.z, calle), sg = q.tx * Math.sin(c.rumbo) + q.tz * Math.cos(c.rumbo) < 0 ? -1 : 1, w = q.calle.w * .2, m = 6 + c.vel * .5; M.giro = acotar(-envolver(Math.atan2(q.x + q.tx * sg * m - q.tz * sg * w - c.x, q.z + q.tz * sg * m + q.tx * sg * w - c.z) - c.rumbo) * 2.4, -1, 1); M.gas = 1; M.freno = 0; return M; }
-    M.gas = M.giro = 0; M.freno = 1; return M; };
+    M.gas = M.giro = M.freno = 0; M.mano = true; return M; }; // con el freno pisado y parado, el coche iría marcha atrás
+  // Quien espera no se mueve de su sitio: si le empujan, vuelve en cuanto le dejan hueco
+  function aguantar(g, dt) {
+    const c = g.c, H = g.casa, dx = H.x - c.x, dz = H.z - c.z, d = Math.hypot(dx, dz), gira = envolver(H.rumbo - c.rumbo), libre = Math.hypot(jugador.x - H.x, jugador.z - H.z) > 5.2;
+    c.vx *= .9; c.vz *= .9; if (c.vel > .4 || (d < .02 && Math.abs(gira) < .01)) return; if (d > 14) { if (libre) colocar(c, H.x, H.z, H.rumbo); return; } if (!libre && d > .8) return;
+    const k = Math.min(1, dt * 2.2 / Math.max(d, .02)); c.x += dx * k; c.z += dz * k; c.y = P.altura(c.x, c.z); c.rumbo += acotar(gira, -dt * 1.2, dt * 1.2); c.vx = c.vz = 0;
+  }
 
   // --- Tráfico: cada coche sigue su carril y en cada cruce elige por dónde seguir -------------
   const nodos = [...P.nodos.values()].filter(n => /^\d/.test(n.id));
@@ -92,12 +98,12 @@ export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = n
 
   // Encajado entre casas: si aprieta un pedal tres segundos y no se mueve ni metro y medio, vuelve a la calle
   const clavo = { x: 0, z: 0, t: 0 };
-  function desencajar(m, dt) { const c = jugador; if (Math.hypot(c.x - clavo.x, c.z - clavo.z) > 1.5 || c.dano.roto || e.trato.sitio || !(m.gas > .5 || m.freno > .5)) { clavo.x = c.x; clavo.z = c.z; clavo.t = 0; return; } if ((clavo.t += dt) > 3) { clavo.t = 0; enCarril(c, c.x, c.z, c.rumbo); suceso('repuesto', { coche: c }); } }
+  function desencajar(m, dt) { const c = jugador; if (Math.hypot(c.x - clavo.x, c.z - clavo.z) > 1.5 || c.dano.roto || e.trato.avance > 0 || !(m.gas > .5 || m.freno > .5)) { clavo.x = c.x; clavo.z = c.z; clavo.t = 0; return; } if ((clavo.t += dt) > 3) { clavo.t = 0; enCarril(c, c.x, c.z, c.rumbo); suceso('repuesto', { coche: c }); } }
 
   function paso(mandos) {
     const dt = PASO; e.tiempo += dt; guiar(dt);
     for (const c of coches) {
-      const g = c.esJugador ? null : gente.find(q => q.c === c), m = c.esJugador ? mandos : g ? guiarGente(g, dt) : conducir(modos.find(q => q.c === c), dt); avanzarCoche(c, m, dt, t, false); if (c.esJugador) rellenar(c, dt * GOTEO * 1.5);
+      const g = c.esJugador ? null : gente.find(q => q.c === c), m = c.esJugador ? mandos : g ? guiarGente(g, dt) : conducir(modos.find(q => q.c === c), dt); avanzarCoche(c, m, dt, t, false); if (g?.papel === 'quieto') aguantar(g, dt); if (c.esJugador) rellenar(c, dt * GOTEO * 1.5);
       if (c.caido) { suceso('agua', { coche: c, x: c.x, y: c.y, z: c.z }); if (c.esJugador || g) enCarril(c, c.x, c.z, c.rumbo); else modos.find(q => q.c === c).T = null; }
       const q = pasarDano(c, dt); if (q === 'roto') suceso('roto', { coche: c }); else if (q) { remendar(c); if (c.esJugador) { enCarril(c, c.x, c.z, c.rumbo); suceso('repuesto', { coche: c }); } else if (!g) { c.dano = crearDano(); modos.find(o => o.c === c).T = null; } }
       if (c.golpe > 1.2) suceso('muro', { coche: c, fuerza: c.golpe, lado: c.golpeLado }); if (c.aterriza > 2) suceso('aterriza', { coche: c, fuerza: c.aterriza });

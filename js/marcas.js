@@ -1,13 +1,13 @@
 // Oro, plata y bronce: segundos en las contrarreloj. Lo escribe scripts/marcas.mjs
 export const MARCAS = {
-  'obsidiana.3': [111, 120, 131],
-  'linea.1': [65, 70, 77],
-  'naves.4': [68, 73, 80],
-  'bocana.1': [85, 92, 101],
-  'mirador.4': [99, 107, 118],
-  'escaleras.2': [100, 108, 119],
-  'cono.1': [95, 102, 112],
-  'pinar.2': [165, 178, 196],
-  'costa.1': [161, 173, 190],
-  'aero.1': [113, 122, 134],
+  'obsidiana.3': [92, 97, 104],
+  'linea.1': [54, 57, 61],
+  'naves.4': [53, 56, 60],
+  'bocana.1': [68, 71, 76],
+  'mirador.4': [76, 80, 86],
+  'escaleras.2': [75, 79, 85],
+  'cono.1': [79, 83, 89],
+  'pinar.2': [130, 137, 147],
+  'costa.1': [127, 133, 143],
+  'aero.1': [88, 92, 99],
 };

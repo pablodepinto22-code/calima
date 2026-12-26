@@ -8,6 +8,14 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.25: una sola dificultad, guía del primer territorio y coches a tu gusto
+- **Misiones de la calle:** quien te esperaba daba marcha atrás y se iba, porque el freno a fondo con el coche parado mete la marcha atrás. Por eso «Párate a su lado» no se cumplía nunca. Ahora aguanta con el freno de mano y, si lo empujas, vuelve a su sitio.
+- **Dificultad única:** ya no hay Normal, Difícil y Leyenda. Los rivales se miden contigo cada décima (`apretar`): si te quedas cerca, corren pegados; si te escapas, aprietan en curva y en recta. A partir de la tercera derrota seguida aflojan un poco (`rendija`).
+- **Contra un jefe a solas** corre pegado a ti y guarda los atajos para cuando va perdiendo, así que se decide al final. Polvo no hace ninguna concesión.
+- **Marcas de las contrarrelojes** sacadas de una persona simulada (`scripts/persona.mjs`): antes sobraban de 14 a 43 segundos.
+- **Guía del primer territorio** (`js/primeros.js`): siete pasos, con tarjeta, flecha y ruta: primera carrera, taller, tres territorios de Risco Vivo, cara a cara e hilo. Mientras dura solo se ven los sitios de esa banda y las tiendas, y nadie te quita territorios. Al rendirse Yaiza se acaba para siempre.
+- **Personalizar:** en el taller de Candelaria se puede hacer todo. Hay 8 colores, 2 acabados, 8 vinilos y 6 llantas más, capós, alerones y bajos nuevos, y tres apartados que no existían: techo, escape y faros. El primer coche admite ruedas, luces y piezas aunque siga oxidado, y quitarle el óxido cuesta 500.
+
 ### 0.24: la primera noche no se puede ganar
 
 - **Tres capas** (`js/noche.js`): Polvo quiere sacarte cada vez más metros y tiene coche para hacerlo; no se le rompe, no se le empuja y, si se queda clavado o muy atrás, vuelve a salir por detrás de ti; y si a 430 metros de la meta vas por delante, te echa de la carretera (`EMBISTE`). `resultado` solo puede ser `pierde` o `embiste`: ganar ya no está entre los finales.
@@ -307,6 +315,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 
 ## Qué está comprobado y qué no
 
+- **Comprobado en la 0.25:** 172 pruebas automáticas, con dos archivos nuevos: `tests/primeros.test.mjs` y `tests/reto.test.mjs`. La maniobra de entrada, con su rival esperando, en todos los sitios de la isla. En un móvil simulado: la tarjeta de la guía, el taller, las piezas y vinilos nuevos, y entrar en la travesía de la Cuesta de las Flores. La historia entera seguida no se ha jugado a mano, ni se ha probado en un móvil real.
 - **Comprobado en la 0.24:** 159 pruebas automáticas. 20 carreras simuladas de la primera noche, tres de ellas con un coche entre 1,3 y 2,2 veces mejor: nadie va por delante de Polvo en ninguna de las diez medidas de cada una. La embestida se ha visto en un móvil simulado, forzándola.
 - **Comprobado en la 0.23:** 157 pruebas automáticas y 184 recorridos con conductores erráticos sin atascos. En un móvil simulado: hoja de inscripción en cuatro tamaños de pantalla, primera noche, mapa y conversación en la calle. Llegar al menú tarda lo mismo que en la 0.22 (1,6 s y 1,5 s) y dibujar la primera noche cuesta un 4 % más (287 ms y 277, sin tarjeta gráfica). Falta un móvil real.
 - **Comprobado en la 0.22:** 152 pruebas automáticas. Sin gráficos: 184 recorridos con conductores erráticos en todas las pruebas y por la calle, buscando atascos, saltos y salidas del mapa. En un móvil simulado, tumbado y de pie: la apertura entera, perdiendo y ganando (adelantando la carrera), escenas de antes y después de una prueba y de rendir a Yaiza, tiendas, GPS y pausa. Cada imagen cuesta un 1 % más con un retrato en vivo. Sin probar en un móvil real.

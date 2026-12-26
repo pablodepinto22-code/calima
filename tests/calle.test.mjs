@@ -19,7 +19,7 @@ import { FRASES } from '../js/radio.js';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
 import { revisarGaraje } from '../js/garaje.js';
 
-const plano = crearCallejero(), e0 = nueva(), sitios = sitiosDe(plano, e0);
+const plano = crearCallejero(), e0 = Object.assign(nueva(), { hechas: { 'muelle.1': 1 } }), sitios = sitiosDe(plano, e0); // con la guía del principio ya pasada: salen todos
 
 test('cada sitio cae en una calle, separado de los demás, y todas las pruebas y tiendas tienen el suyo', () => {
   for (const s of sitios) { assert.ok(plano.en(s.x, s.z) === 1, `${s.id} no está en la calzada`); assert.ok(GESTOS[s.gesto], s.id); assert.ok(s.nombre && /^#/.test(s.color)); for (const o of sitios) if (o !== s) assert.ok(Math.hypot(o.x - s.x, o.z - s.z) > 33, `${s.id} y ${o.id}, encima`); }
@@ -37,6 +37,23 @@ test('quien espera en cada prueba tiene coche, y no aparece encima del tuyo', ()
   for (const s of sitios) { const q = anfitrion(s, e0), L = plazas(s); if (q) assert.ok(COCHES[CONDUCE[q].coche], `${s.id}: ${q}`); if (s.gesto === 'parrilla') for (const p of L) assert.ok(Math.hypot(p.x - s.x, p.z - s.z) > 6, s.id); }
   for (const b of Object.values(BANDAS)) { const k = b.jefe.toLowerCase(); assert.ok(FIRMAS[k] && ESTILO_JEFE[k] && FRASES.TRUCOS[k].length <= 60, k); assert.ok(vestirJefe(b.jefe, b.coche)); } assert.equal(vestirJefe('Aday', 'guirre'), null);
   for (const [k, F] of Object.entries(CONDUCE)) assert.ok(F.nombre && COCHES[F.coche], k);
+});
+test('quien espera no se va: ni solo, ni de un empujón, y con otra prueba al lado', () => {
+  const s = sitios.find(q => q.id === 'flores.3'), t = trazadoPaseo('noche'), e = crearPaseo(t, { sitios, trafico: 0 }), c = e.traer(CONDUCE.yaiza, plazas(s)[0]), H = plazas(s)[0], d = () => Math.hypot(c.x - H.x, c.z - H.z); e.anfitrion(c, s);
+  for (let T = 0; T < 20; T += .1) e.avanzar(.1, {}); assert.ok(d() < .3, 'se ha ido: ' + d()); Object.assign(c, { x: c.x + 3, z: c.z + 1, vx: 4 }); for (let T = 0; T < 12; T += .1) e.avanzar(.1, {}); assert.ok(d() < .3, 'no vuelve: ' + d());
+});
+test('en todos los sitios de la isla se puede hacer la maniobra, con su rival esperando', () => {
+  const t = trazadoPaseo('noche'), P = t.plano, e = crearPaseo(t, { sitios, trafico: 0 }), y = e.jugador, env = a => Math.atan2(Math.sin(a), Math.cos(a)), A = { radar: [14, 29], arco: [12, 12], barrera: [12, 12], hilo: [12, 14], rampa: [12, 15], tunel: [12, 10], surtidor: [12, 9], derrape: [22, 19] };
+  for (const s of sitios) {
+    const sn = Math.sin(s.rumbo), co = Math.cos(s.rumbo), q = anfitrion(s, e0), L = plazas(s), c = q && L.length ? e.traer(CONDUCE[q], L[0]) : null, [lejos, v] = A[s.gesto] || [15, 7]; if (c) e.anfitrion(c, s); const Y = { x: s.x - sn * lejos, z: s.z - co * lejos };
+    Object.assign(y, { ...Y, y: P.altura(Y.x, Y.z), rumbo: s.rumbo, vx: sn * v, vz: co * v, vel: v, vF: v, giroVel: 0, vb: 0, derrapando: false }); e.ir(s); e.trato.soltar(); let hecho = '', T = 0;
+    for (; T < 14 && !hecho; T += 1 / 30) {
+      const m = { gas: 0, freno: 0, giro: 0, mano: false }, dx = s.x - y.x, dz = s.z - y.z, a = dx * sn + dz * co, G = s.gesto, X = G === 'toque' ? c : { x: s.x + sn * Math.max(0, 9 - a), z: s.z + co * Math.max(0, 9 - a) }; m.giro = Math.max(-1, Math.min(1, -env(Math.atan2(X.x - y.x, X.z - y.z) - y.rumbo) * 2.4));
+      if (A[G]) { m.gas = y.vel < v ? 1 : 0; if (G === 'derrape') { m.giro = 1; m.mano = T < .7; m.gas = .7; } } else if (G === 'toque') m.gas = y.vel < 5 ? .5 : 0; else if (G === 'corro' && a < 8) { m.gas = 1; m.freno = 1; m.giro = 0; } else if (G === 'semaforo' && e.trato.avance >= .6) m.gas = 1; else if (a > (G === 'semaforo' ? 3 : 4)) m.gas = y.vel < 6 ? .5 : 0; else if (y.vel > .8) m.freno = .8; else m.mano = true;
+      e.avanzar(1 / 30, m); hecho = e.sucesos.find(o => o.tipo === 'entra')?.sitio.id || ''; e.sucesos.length = 0;
+    }
+    assert.equal(hecho, s.id, `${s.id} (${s.gesto}): no se puede`); if (c) e.echar(c);
+  }
 });
 test('quien te acompaña no empuja tu coche parado y te sigue cuando arrancas', () => {
   const e = crearPaseo(trazadoPaseo(), { sitios, trafico: 0 }), y = e.jugador; for (let k = 0; k < 5; k++) e.avanzar(.1, {}); const x0 = y.x, z0 = y.z, c = e.junto({ nombre: 'Guaci', coche: 'perenquen', pintura: 'retama' });
@@ -63,7 +80,7 @@ test('en cada tienda hay algo que hacer, y nada se lleva sin pagarlo', () => {
 });
 test('la primera noche: seis jefes, una clase que nunca se atasca y tres escenas que se leen a tiempo', () => {
   for (const k of ['prologo', 'prologo:cae', 'prologo:taller']) for (const q of frasesDe(ESCENAS[k])) assert.ok(leer(q.txt) >= 2.3 && leer(q.txt) <= 8);
-  const t = crearTrazado('central'), elenco = Object.values(BANDAS).map((B, k) => ({ nombre: B.jefe, coche: B.coche, destreza: .90 - k * .012, arrojo: .5, mejoras: iguales(1) })), e = crearCarrera(t, { linea: crearTrazada(t), modo: 'travesia', modelo: 'alisio', mejoras: iguales(3), desde: .06, elenco, dureza: 'normal' }); assert.equal(e.coches.length, 7);
+  const t = crearTrazado('central'), elenco = Object.values(BANDAS).map((B, k) => ({ nombre: B.jefe, coche: B.coche, destreza: .90 - k * .012, arrojo: .5, mejoras: iguales(1) })), e = crearCarrera(t, { linea: crearTrazada(t), modo: 'travesia', modelo: 'alisio', mejoras: iguales(3), desde: .06, elenco }); assert.equal(e.coches.length, 7);
   const E = crearEscuela(e, { lista: ['gas', 'giro', 'freno', 'turbo', 'derrape'], plazo: 15 }); let q = '', T = 0; while (e.estado === 'cuenta') e.avanzar(1 / 60, {}); for (; T < 90 && q !== 'fin'; T += 1 / 60) { e.avanzar(1 / 60, {}); q = E.paso(1 / 60, {}, e.sucesos); e.sucesos.length = 0; } assert.equal(q, 'fin'); assert.ok(T < 80, 'sin tocar nada, la clase también acaba: ' + T);
 });
 test('los jefes se notan: Ubay no deja un atajo y Doramas cierra la puerta', () => {

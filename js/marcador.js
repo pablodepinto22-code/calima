@@ -15,18 +15,25 @@ export function plano(t, margen = 90) {
 }
 
 export function crearMarcador() {
-  const el = Object.fromEntries(['puesto', 'total', 'vuelta', 'crono', 'vel', 'marcha', 'rpm', 'nitro', 'puntos', 'cadena', 'aviso', 'plano', 'cajaPuesto', 'cajaVuelta', 'cajaPuntos', 'cajaCorte', 'corte', 'hilo', 'hiloNudo', 'hiloRival', 'socio', 'cuenta', 'cajaBarrio', 'barrio', 'cajaBolsa', 'bolsa', 'cajaFalta', 'falta', 'trato', 'dano', 'cajaTramo', 'tramo', 'tramoQue'].map(k => [k, $('#' + k)]));
+  const el = Object.fromEntries(['puesto', 'total', 'vuelta', 'crono', 'vel', 'marcha', 'rpm', 'nitro', 'puntos', 'cadena', 'aviso', 'plano', 'cajaPuesto', 'cajaVuelta', 'cajaPuntos', 'cajaCorte', 'corte', 'hilo', 'hiloNudo', 'hiloRival', 'socio', 'cuenta', 'cajaBarrio', 'barrio', 'cajaBolsa', 'bolsa', 'cajaFalta', 'falta', 'trato', 'guia', 'dano', 'cajaTramo', 'tramo', 'tramoQue'].map(k => [k, $('#' + k)]));
   const turbo = $('#pedales .turbo'), previo = {}; const texto = (k, v) => { if (previo[k] !== v) { previo[k] = v; el[k].textContent = v; } };
   const zonas = [...el.dano.querySelectorAll('[data-zona]')], TONO = z => z < .04 ? 'rgba(255,244,226,.55)' : z < .3 ? '#ffd166' : z < .65 ? '#ff8a3c' : '#ff4a5f';
   const mini = crearMinimapa(el.plano), socio = $('#pedales .equipo'); let fin = 0, cada = 0, junto = null, tMini = 0, hace = '';
   return {
     preparar(e) {
-      mini.preparar(e); const M = e.modo, libre = M === 'paseo'; el.cajaBarrio.hidden = el.cajaBolsa.hidden = !libre; el.cajaFalta.hidden = true; el.trato.hidden = true; $('#crono').parentElement.hidden = libre; el.cajaPuesto.hidden = !['circuito', 'eliminacion', 'travesia', 'radares', 'tropel'].includes(M); el.cajaVuelta.hidden = M !== 'circuito'; el.cajaTramo.hidden = !['travesia', 'radares', 'puertas', 'tropel', 'caza'].includes(M); texto('tramoQue', { travesia: 'Faltan', tropel: 'Faltan', caza: 'Te lleva', radares: 'Radares', puertas: 'Te quedan' }[M] || ''); el.cajaTramo.classList.toggle('corte', M === 'puertas'); el.cajaPuntos.hidden = M !== 'libre'; el.cajaCorte.hidden = M !== 'eliminacion'; el.hilo.hidden = M !== 'duelo';
+      mini.preparar(e); const M = e.modo, libre = M === 'paseo'; $('#botonGps').hidden = !libre; el.cajaBarrio.hidden = el.cajaBolsa.hidden = !libre; el.cajaFalta.hidden = true; el.trato.hidden = true; $('#crono').parentElement.hidden = libre; el.cajaPuesto.hidden = !['circuito', 'eliminacion', 'travesia', 'radares', 'tropel'].includes(M); el.cajaVuelta.hidden = M !== 'circuito'; el.cajaTramo.hidden = !['travesia', 'radares', 'puertas', 'tropel', 'caza'].includes(M); texto('tramoQue', { travesia: 'Faltan', tropel: 'Faltan', caza: 'Te lleva', radares: 'Radares', puertas: 'Te quedan' }[M] || ''); el.cajaTramo.classList.toggle('corte', M === 'puertas'); el.cajaPuntos.hidden = M !== 'libre'; el.cajaCorte.hidden = M !== 'eliminacion'; el.hilo.hidden = M !== 'duelo';
       el.socio.hidden = socio.hidden = !e.apoyo; if (e.apoyo) { el.socio.querySelector('b').textContent = e.apoyo.nombre; socio.querySelector('span').textContent = e.apoyo.nombre; } if (M === 'duelo') el.hiloRival.textContent = e.coches.find(c => !c.esJugador).nombre;
       for (const k of Object.keys(previo)) delete previo[k]; junto = null; cada = 19; previo.tramoQue = el.tramoQue.textContent; el.total.textContent = e.coches.length; el.aviso.textContent = ''; el.cuenta.textContent = '';
     },
     avisar(txt, clase = '', ms = 1700) { el.aviso.textContent = txt; el.aviso.className = 'aviso ver ' + clase; clearTimeout(fin); fin = setTimeout(() => el.aviso.classList.remove('ver'), ms); },
     dinero(n) { texto('bolsa', miles(n)); },
+    /** La tarjeta de la guía: por qué paso vas y qué hay que hacer. Sin nada, se esconde */
+    guia(G) {
+      const n = el.guia, k = G ? [G.id, G.titulo, G.txt, G.llevas, G.cerca].join('|') : ''; if (previo.guia === k) return; previo.guia = k; n.hidden = !G; if (!G) return;
+      n.classList.toggle('cerca', !!G.cerca); n.classList.toggle('fin', !!G.fin); n.querySelector('.cual').textContent = G.fin ? 'Risco Vivo se rinde' : `Paso ${G.n} de ${G.de}`; n.querySelector('b').textContent = G.titulo; n.querySelector('p').textContent = G.txt;
+      n.querySelector('.puntos').replaceChildren(...Array.from({ length: G.pide || 0 }, (_, i) => { const u = document.createElement('u'); if (i < G.llevas) u.className = 'si'; return u; }));
+    },
+    flecha(a) { if (el.guia.hidden || a === null) return; const q = Math.round(a * 57.3 / 4) * 4; if (previo.flecha !== q) { previo.flecha = q; el.guia.firstElementChild.style.transform = `rotate(${q}deg)`; } },
     cuenta(txt) { el.cuenta.textContent = txt; el.cuenta.classList.remove('late'); void el.cuenta.offsetWidth; if (txt) el.cuenta.classList.add('late'); },
     pintar(e, dt = .02) {
       const c = e.jugador, D = e.derrape;

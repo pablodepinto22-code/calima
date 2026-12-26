@@ -2,6 +2,7 @@
 // Hace veinticinco años la Vuelta de Calima se cortó en una noche de polvo. El hilo de meta se partió en seis trozos, uno por banda.
 // Alguien manda cada año una carta sin firma: «Se busca a alguien que corra y que sepa parar». Este año le llega a quien juega. La escribe Bentor, que ganó la última Vuelta sin parar a ayudar y espera que alguien le gane.
 // La primera noche, los seis jefes y Polvo se lo quitan todo a quien juega. Con el coche viejo de Candelaria toca recuperarlo banda a banda, reunir el hilo y volver a correr contra Polvo. Las bandas se ganan en cualquier orden, así que cada escena se entiende sin las demás.
+import { guiando, toca } from './primeros.js';
 import { BANDAS, CALDERA, campeon, dueloListo, dueno, ganadas, PIDE, polvoListo, porGanar, PRUEBAS, retoDe, terminada, vencidos, ZONAS_MAPA, zonasDe } from './conquista.js';
 import { ESCENAS_NUEVAS } from './escenas.js';
 import { NOCHE } from './vinetas.js';
@@ -161,7 +162,8 @@ export const ESCENAS = {
     [C, 'risa', '¡Un trozo! Esta noche hay seis jefes durmiendo mal. Bueno, cinco: Yaiza duerme como un tronco.'],
     [X, 'normal', 'Candelaria, ¿qué pasó aquella noche?'],
     [C, 'serio', 'Que se levantó polvo. Pásame la llave del doce.'],
-    [G, 'serio', 'Eso no es una respuesta, {n}. Lo sabes tú, lo sé yo y lo sabe la llave del doce.'] ] },
+    [G, 'serio', 'Eso no es una respuesta, {n}. Lo sabes tú, lo sé yo y lo sabe la llave del doce.'],
+    [C, 'normal', 'Ya te sabes el oficio, así que no te llevo más de la mano. La isla entera está en el mapa: tú eliges por dónde.'] ] },
   hilos3: { titulo: 'Medio hilo', capitulo: 4, cuando: 'menu', si: e => e.rendidas.length >= 3, lineas: [
     [G, 'risa', 'Tres trozos. En los pueblos ya barren las cunetas, por si acaso.'],
     [G, 'normal', 'He mirado tu carta al trasluz. El papel es de las hojas de tiempos de la Vuelta. Hace veinticinco años que no se imprimen.'],
@@ -190,7 +192,7 @@ export const ESCENAS = {
   derrota: { titulo: 'Otra vez', cuando: 'despues', si: (e, q) => !q.gana, lineas: [
     [X, 'pena', 'Casi.'],
     [G, 'normal', '«Casi» es una palabra muy larga. Acabar también paga, y el circuito ya te lo sabes un poco más.'],
-    [G, 'risa', 'En Radio Rebufo puedes pedir ayudas para girar y frenar, o rivales que aprieten menos. No se lo cuento a nadie.'] ] },
+    [G, 'risa', 'Aquí nadie regala nada. Sube el motor en el taller, y si te cuesta girar o frenar, pide ayudas en Radio Rebufo.'] ] },
   pulso: { titulo: 'Nos la quieren quitar', cuando: 'menu', si: e => !!e.pulso, lineas: [
     [G, 'serio', 'Una banda quiere recuperar lo suyo. Tienes el sitio marcado en rojo: atraviesa el coche y córtales la calle.'],
     [G, 'normal', 'Defiéndelo antes de hacer otras tres pruebas. Si quedas entre los dos primeros, sigue siendo tuyo.'] ] },
@@ -211,10 +213,10 @@ export const ESCENAS = {
 };
 
 
-export const nuevaHistoria = () => ({ v: 1, vistas: [], escuela: false, vueltas: 0 });
+export const nuevaHistoria = () => ({ v: 1, vistas: [], escuela: false, vueltas: 0, taller: false, dicho: '', libre: false }); // taller, dicho, libre: por dónde va la guía del primer territorio
 // Si la partida es de antes de la historia, lo ya vivido se da por visto y solo se cuenta el principio
 export function revisarHistoria(g, e) {
-  const h = nuevaHistoria();
+  const h = nuevaHistoria(), B = e.bolsa; h.taller = g?.taller === true || B.restaurado || B.coches.length > 1 || Object.values(B.mejoras).some(M => Object.values(M).some(n => n > 0)); h.libre = typeof g?.libre === 'boolean' ? g.libre : !guiando(e); if (typeof g?.dicho === 'string') h.dicho = g.dicho.slice(0, 20);
   if (g && g.v === 1) { h.vistas = Object.keys(ESCENAS).filter(k => Array.isArray(g.vistas) && g.vistas.includes(k)); h.escuela = g.escuela === true; if (h.vistas.includes('prologo') || e.pruebas) for (const k of ['prologo', 'prologo:cae', 'prologo:taller']) vista(h, k); if (h.vistas.includes('prologo')) vista(h, 'prologo:apuesta'); h.vueltas = Number.isFinite(g.vueltas) ? Math.max(0, Math.floor(g.vueltas)) : 0; return h; }
   if (e.pruebas) h.vistas = Object.keys(ESCENAS).filter(k => k !== 'isla' && vivida(e, k)); return h;
 }
@@ -245,5 +247,5 @@ export function siguiente(h, e) {
   if (terminada(e)) { const q = CALDERA.pruebas.find(x => !e.hechas[x.id]), n = vencidos(e); return { id: q.id, accion: 'Subir a La Caldera', txt: `${n ? `Llevas ${n} de los 6 jefes.` : 'En La Caldera te esperan otra vez los seis jefes, y van con todo.'} Toca la prueba de ${BANDAS[q.banda].jefe}.` }; }
   if (e.pulso) return { id: e.pulso.zona + '.d', accion: 'Defender', txt: `${BANDAS[ZONAS_MAPA[e.pulso.zona].banda].nombre} va a por ${ZONAS_MAPA[e.pulso.zona].nombre}. Defiéndelo.` };
   const b = ORDEN.find(q => dueloListo(e, q)); if (b) { const id = retoDe(e, b), cara = id.startsWith('cara:'); return { id, accion: cara ? 'Cara a cara' : 'Tirar del hilo', txt: cara ? `Sus tres territorios son tuyos. ${BANDAS[b].jefe} te espera, cara a cara.` : `${BANDAS[b].jefe} se juega su trozo de hilo contigo.` }; }
-  const f = ORDEN.find(q => !e.rendidas.includes(q)), L = zonasDe(f), z = L.find(q => dueno(e, q) !== 'tu'), n = L.filter(q => dueno(e, q) === 'tu').length; const k = ganadas(e, z), id = porGanar(e, z); return { id, accion: 'Correr', txt: `${n ? `Llevas ${n} de los 3 territorios de` : 'Quítale sus 3 territorios a'} ${BANDAS[f].nombre}. Toca ${ZONAS_MAPA[z].nombre}: ${k ? `te ${PIDE - k === 1 ? 'falta una prueba' : `faltan ${PIDE - k} pruebas`}` : `gana ${PIDE} de sus 4 pruebas`}.` };
+  const f = ORDEN.find(q => !e.rendidas.includes(q)), L = zonasDe(f), z = L.find(q => dueno(e, q) !== 'tu'), n = L.filter(q => dueno(e, q) === 'tu').length; const k = ganadas(e, z), id = guiando(e) ? toca(e, z).id : porGanar(e, z); return { id, accion: 'Correr', txt: `${n ? `Llevas ${n} de los 3 territorios de` : 'Quítale sus 3 territorios a'} ${BANDAS[f].nombre}. Toca ${ZONAS_MAPA[z].nombre}: ${k ? `te ${PIDE - k === 1 ? 'falta una prueba' : `faltan ${PIDE - k} pruebas`}` : `gana ${PIDE} de sus 4 pruebas`}.` };
 }

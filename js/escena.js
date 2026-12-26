@@ -165,7 +165,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   // Cambia el aspecto del coche del jugador sin tocar lo demás
   function vestir(estilo, id = null) {
     const k = coches.find(o => o.c.esJugador); if (!k) return; const m = crearCocheMalla(R, id || k.c.modelo.id, estilo, { yo: true }); m.raiz.traverse(o => { if (o.isMesh && !o.renderOrder) o.renderOrder = -2; });
-    m.raiz.position.copy(k.m.raiz.position); m.raiz.rotation.copy(k.m.raiz.rotation); for (const l of k.llamas) m.chasis.add(l); escena.remove(k.m.raiz); k.m.liberar(); k.m = m; k.dano = null; k.caja.raiz = m.raiz; escena.add(m.raiz);
+    m.raiz.position.copy(k.m.raiz.position); m.raiz.rotation.copy(k.m.raiz.rotation); k.llamas.forEach((l, i) => { const q = m.escapes[i % m.escapes.length]; if (q) l.position.set(...q); m.chasis.add(l); }); escena.remove(k.m.raiz); k.m.liberar(); k.m = m; k.dano = null; k.caja.raiz = m.raiz; escena.add(m.raiz);
   }
   function moverCoche(k, alfa, dt, movimiento) {
     const { c, m, pos: p } = k, E = m.spec, D = c.dano; if (k.dano !== D || k.version !== D.version) { k.dano = D; k.version = D.version; m.abollar(D); } m.alumbrar(Math.max(c.enSuelo ? (A.neon || 0) * .73 : 0, api.luzTaller));

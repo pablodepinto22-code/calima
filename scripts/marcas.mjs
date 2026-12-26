@@ -1,17 +1,17 @@
 // Calcula las marcas de oro, plata y bronce de cada contrarreloj y escribe js/marcas.js.
-// Uso: node scripts/marcas.mjs            Las corre un piloto automático.
+// Uso: node scripts/marcas.mjs            Las corren un piloto automático muy fino y una persona simulada, con el coche con el que se llega a cada banda. Vale el mejor de los dos.
 import { writeFileSync } from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { crearCarrera } from '../js/carrera.js';
-import { BANDAS, PRUEBAS, ZONAS_MAPA } from '../js/conquista.js';
-import { crearPiloto } from '../js/piloto.js';
+import { PRUEBAS, ZONAS_MAPA } from '../js/conquista.js';
+import { iguales } from '../js/economia.js';
+import { COCHE, corre } from './persona.mjs';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
 
-const ORO = .98, PLATA = 1.055, BRONCE = 1.16; // El jugador gira más que el piloto automático, así que el oro está por debajo de su tiempo.
-// sobre lo que tarda un Guirre muy bien llevado. Contra las primeras bandas, algo más
+const ORO = .965, PLATA = 1.015, BRONCE = 1.09; // Se gana con oro o plata: hay que igualar casi del todo al mejor de los dos
 function medir(id) {
-  const q = PRUEBAS[id], t = crearTrazado(q.circuito);
-  const t2 = { ...t, ficha: { ...t.ficha, ambiente: q.hora } }, e = crearCarrera(t2, { linea: crearTrazada(t), modo: 'crono', modelo: 'guirre', piloto: crearPiloto(.97) }); for (let T = 0; T < 400 && e.estado !== 'fin'; T += .05) e.avanzar(.05, {}); const v = e.jugador.tiempoFin * (1 + Math.max(0, .94 - BANDAS[ZONAS_MAPA[q.zona].banda].nivel) * .8); return [ORO, PLATA, BRONCE].map(k => Math.round(v * k));
+  const q = PRUEBAS[id], t = crearTrazado(q.circuito), [modelo, n] = COCHE[ZONAS_MAPA[q.zona].banda], t2 = { ...t, ficha: { ...t.ficha, ambiente: q.hora } }, linea = crearTrazada(t);
+  const v = Math.min(...[null, 1.08].map(pulso => corre(crearCarrera(t2, { linea, modo: 'crono', modelo, mejoras: iguales(n) }), { pulso }))); return [ORO, PLATA, BRONCE].map(k => Math.round(v * k));
 }
 if (!isMainThread) { for (const id of workerData) parentPort.postMessage([id, medir(id)]); } else {
   const L = Object.keys(PRUEBAS).filter(k => PRUEBAS[k].modo === 'crono'), M = {}, N = 4;

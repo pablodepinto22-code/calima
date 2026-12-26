@@ -1,6 +1,7 @@
 // Los sitios de la isla y cómo se entra en cada uno: siempre conduciendo, y cada clase con su propia maniobra. Solo reglas, sin pantalla.
 import { MODOS } from './carrera.js';
 import { BANDAS, CALDERA, dueloListo, dueno, polvoListo, prueba, retoDe, terminada, ZONAS_MAPA } from './conquista.js';
+import { alcance } from './primeros.js';
 import { bosquejo } from './trazado.js';
 
 const acotar = (v, a, b) => Math.min(b, Math.max(a, v)), kmh = c => c.vel * 3.6;
@@ -13,8 +14,8 @@ export const GESTOS = {
   arco: { pide: 'Cruza el arco', hecho: (c, q) => q.cruza ? Infinity : 0 },
   derrape: { pide: 'Derrapa delante de la banda', hecho: (c, q) => q.r < 30 && c.derrapando && c.vel > 6 && Math.abs(c.angulo) > .1 ? 2.6 : 0 },
   barrera: { pide: 'Llévate la barrera por delante', hecho: (c, q) => q.cruza && c.vel > 7 ? Infinity : 0 },
-  toque: { pide: 'Dale un toque a su coche', hecho: (c, q) => q.suyo < 5.3 && c.vel > .8 ? Infinity : 0 },
-  lado: { pide: 'Párate a su lado', hecho: (c, q) => q.suyo < 7.5 && c.vel < 2.5 ? 1.2 : -2 },
+  toque: { pide: 'Dale un toque a su coche', hecho: (c, q) => q.suyo < 5.8 && c.vel > .6 ? Infinity : 0 },
+  lado: { pide: 'Párate a su lado', hecho: (c, q) => Math.min(q.suyo, q.r) < 8.5 && c.vel < 3 ? 1.3 : -2 },
   hilo: { pide: 'Cruza el hilo', hecho: (c, q) => q.cruza ? Infinity : 0 },
   cruzado: { pide: 'Atraviesa el coche y corta la calle', hecho: (c, q) => q.r < 11 && c.vel < 3 && q.torcido > .55 ? 1.4 : -1 },
   foso: { pide: 'Párate dentro', hecho: (c, q) => Math.abs(q.a) < 5 && Math.abs(q.l) < 5 && c.vel < 2.5 ? 1.8 : -2 },
@@ -68,7 +69,7 @@ export function sitiosDe(P, e) {
     for (const q of CALDERA.pruebas) pon(q.id, q.circuito, q.desde || 0, { ...deModo(q.modo), banda: q.banda, nombre: BANDAS[q.banda].jefe, que: 'La Caldera', hecha: !!e.hechas[q.id], color: e.hechas[q.id] ? HECHA : CUMBRE, jefe: true });
     if (polvoListo(e)) pon('vuelta', 'anillo', 0, { modo: 'circuito', gesto: 'parrilla', nombre: 'Polvo', que: 'La Vuelta de Calima', color: '#ffffff', jefe: true });
   }
-  return L;
+  return alcance(L, e);
 }
 /** Quién espera en un sitio con su coche, o null si está vacío */
 export const anfitrion = (s, e) => { if (!s || s.clase !== 'prueba') return null; if (s.id === 'vuelta') return 'polvo'; const B = BANDAS[s.banda]; return e.rendidas.includes(s.banda) && !s.jefe ? null : B.jefe.toLowerCase(); };
@@ -85,6 +86,8 @@ export function crearTrato() {
     get sitio() { return s; }, get avance() { return f; }, soltar() { f = 0; antes = null; },
     /** Los sitios en los que ya estás no cuentan hasta que te alejes: así no vuelves a entrar nada más salir */
     olvidar(c, sitios, m = 30) { f = 0; antes = null; s = null; for (const o of sitios) if (lejos(o, c) < m * m) fuera.add(o.id); },
+    /** Este sí cuenta aunque ya estés dentro */
+    recordar(id) { fuera.delete(id); },
     /** Devuelve el sitio cuando se acaba la maniobra. libre: false mientras no se pueda entrar en nada */
     paso(dt, c, sitios, destino, mandos, coche = null, libre = true) {
       let m = Infinity, n = null; for (const o of sitios) { const d = lejos(o, c); if (fuera.has(o.id)) { if (d > 34 ** 2) fuera.delete(o.id); continue; } if (d > 46 ** 2 || !(o === destino || o === s && f > 0 || kmh(c) < 42 || o.gesto === 'surtidor')) continue; const v = o === destino ? d * .3 : d; if (v < m) { m = v; n = o; } }

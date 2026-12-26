@@ -1,6 +1,6 @@
 // Vinilos propios de CALIMA, dibujados en el sombreador sobre la chapa: grietas de lava, alisio, drago, pintaderas...
 // Coordenadas del dibujo: z a lo largo del coche y c subiendo por el costado y siguiendo por el capó hasta el centro.
-export const TIPOS = ['liso', 'grietas', 'viento', 'drago', 'franjas', 'pintadera', 'estratos', 'plumas', 'ondas', 'rofe', 'tuneras', 'bruma', 'isobaras', 'oxido'];
+export const TIPOS = ['liso', 'grietas', 'viento', 'drago', 'franjas', 'pintadera', 'estratos', 'plumas', 'ondas', 'rofe', 'tuneras', 'bruma', 'isobaras', 'oxido', 'panal', 'damero', 'llamarada', 'rayo', 'mitades', 'brochazo', 'doble', 'astillas'];
 export const GLSL_VINILO = /* glsl */`
   uniform float uVin, uAncho; uniform vec3 uV1, uV2;
   float bordeV(float d){ float w = max(fwidth(d) * .75, 1e-4); return smoothstep(w, -w, d); }
@@ -36,6 +36,22 @@ export const GLSL_VINILO = /* glsl */`
       float a = 1.047; vec2 q = mat2(cos(a), sin(a), -sin(a), cos(a)) * vec2(z, c) * 17., f = fract(q) - .5; float t = smoothstep(.75, -1.75, z + (c - .6) * .35); m.x = max(bordeV((length(f) - t * .78) / 17.), step(.985, t)); m.y = bordeV(abs(z + (c - .6) * .35 - .92) - .018);
     } else if (uVin < 12.5) { // isobaras: curvas de nivel del parte del tiempo
       float h = sin(z * 1.35 + 1.1) * .55 + sin(c * 3.1 - z * .8) * .45 + sin(z * 2.7 + c * 2.2) * .22, g = h * 4.6, w = fwidth(g) * .75 + 1e-4, k = floor(g + .5), d = abs(g - k); m.x = smoothstep(.13 + w, .13 - w, d); m.y = m.x * step(abs(mod(k, 3.)), .1);
+    } else if (uVin > 20.5) { // astillas: triángulos sueltos que se apelotonan detrás
+      vec2 q = vec2(z, c) * vec2(3.4, 4.2), n = floor(q), f = fract(q); float s = step(f.x, f.y); vec2 h = azarV(n + s * 17.); float den = smoothstep(1.3, -1.9, z + (c - .6) * .5); m.x = step(h.x, den * .85); m.y = m.x * step(.72, h.y);
+    } else if (uVin > 19.5) { // doble: dos franjas anchas de punta a punta con filete
+      float arriba = smoothstep(uAncho * .86, uAncho * .80, ax); m.x = bordeV(abs(ax - .17) - .095) * arriba; m.y = bordeV(abs(ax - .295) - .012) * arriba;
+    } else if (uVin > 18.5) { // brochazo: una pasada de brocha ancha, con las cerdas marcadas
+      float o = c - .62 - .10 * z - .05 * sin(z * 2.1), pel = azarV(vec2(floor(o * 46.), 3.)).x, fin = -1.7 + pel * .9, ini = 1.55 - pel * .5; m.x = bordeV(abs(o) - .24 + .03 * sin(z * 9. + pel * 6.)) * step(fin, z) * step(z, ini); m.y = m.x * step(.80, azarV(vec2(floor(o * 34.), 9.)).y);
+    } else if (uVin > 17.5) { // mitades: un color delante y otro detrás, con el corte al sesgo
+      float o = z + (c - .6) * .55 - .15; m.x = bordeV(o); m.y = bordeV(abs(o + .07) - .035);
+    } else if (uVin > 16.5) { // rayo: quiebros a lo largo del costado
+      float u = abs(fract(z * .85 + .2) - .5) * 2., o = c - .58 - (u - .5) * .30 + .06 * z, h = .055 + .05 * smoothstep(1.6, -1.8, z); m.x = bordeV(abs(o) - h); m.y = bordeV(abs(o - h - .045) - .014);
+    } else if (uVin > 15.5) { // llamarada: lenguas que nacen en el morro y se van hacia atrás
+      for (int i = 0; i < 6; i++) { float k = float(i), c0 = .26 + k * .17, L = 1.9 + .8 * fract(k * .618), t = clamp((2.05 - z) / L, 0., 1.), o = c - c0 - .07 * sin(t * 5.5 + k * 1.9) * t, h = .105 * (1. - t) * (1. + .35 * sin(t * 9. + k)); m.x = max(m.x, bordeV(abs(o) - h) * step(t, .999)); m.y = max(m.y, bordeV(abs(o) - h * .42) * step(t, .72)); }
+    } else if (uVin > 14.5) { // damero: cuadros que se van perdiendo hacia el morro
+      vec2 q = vec2(z, c) * 6.2, n = floor(q), f = abs(fract(q) - .5); float t = .5 * smoothstep(1.0, -1.1, z), k = mod(n.x + n.y, 2.); m.x = bordeV((max(f.x, f.y) - t) / 6.2) * k * step(.03, t); m.y = m.x * step(.86, azarV(n).x);
+    } else if (uVin > 13.5) { // panal: celdillas de seis lados, unas llenas y otras solo con el borde
+      vec2 q = vec2(z, c) * 5.4, r = vec2(1., 1.7320508), a = mod(q, r) - r * .5, b = mod(q - r * .5, r) - r * .5, g = dot(a, a) < dot(b, b) ? a : b, id = q - g; vec2 e = abs(g); float d = max(dot(e, vec2(.5, .8660254)), e.x), h = azarV(floor(id * 7.)).x, den = smoothstep(1.25, -1.6, z); m.x = max(bordeV((d - .43) / 5.4) * step(h, den * .62), bordeV((abs(d - .46) - .025) / 5.4) * step(h, den * 1.2)); m.y = bordeV((d - .24) / 5.4) * step(h, den * .22);
     } else { // óxido: chapa vieja, comida por los bajos y los bordes, con una puerta de otro color
       vec2 q = vec2(z, c); float n = 0., a = .5; for (int i = 0; i < 5; i++) { vec2 g = q * 2.6 * pow(2.1, float(i)) + 3.1 + sign(P.x) * 5., k = floor(g), f = fract(g); f *= f * (3. - 2. * f); n += a * mix(mix(azarV(k).x, azarV(k + vec2(1.,0.)).x, f.x), mix(azarV(k + vec2(0.,1.)).x, azarV(k + 1.).x, f.x), f.y); a *= .5; }
       float bajo = smoothstep(.72, .22, P.y), t = .67 - .26 * bajo - .07 * smoothstep(1.2, 1.9, abs(z)); m.x = smoothstep(t, t + .045, n) * .92; float puerta = step(-.42, z) * step(z, .48) * step(P.y, .80) * step(0., P.x) * step(uAncho * .80, ax); m.y = max(puerta * .80 * (1. - m.x), smoothstep(t + .10, t + .15, n) * .6);

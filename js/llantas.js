@@ -12,6 +12,12 @@ const DISENOS = {
   abanico: { n: 20, giro: .9, P: [[.060, .007, .078], [.15, .006, .098], [R + .004, .008, .112]], fondo: .030 },
   erizo: { n: 12, doble: .012, P: [[.052, .008, .074], [.17, .005, .096], [R + .004, .006, .110]], fondo: .028 },
   trebol: { n: 3, doble: .17, P: [[.070, .030, .060], [.16, .026, .084], [R + .004, .040, .106]], fondo: .045 },
+  timple: { n: 5, P: [[.062, .030, .074], [.15, .024, .092], [R + .004, .040, .108]], fondo: .040 },
+  helice: { n: 7, giro: -2.4, P: [[.055, .012, .078], [.15, .024, .098], [R + .004, .020, .108]], fondo: .036 },
+  gemela: { n: 7, doble: .034, P: [[.056, .011, .072], [.16, .009, .092], [R + .004, .012, .110]], fondo: .032 },
+  rosa: { n: 9, doble: .05, giro: .5, P: [[.058, .008, .070], [.15, .010, .088], [R + .004, .016, .108]], fondo: .030 },
+  cruceta: { n: 4, doble: .10, P: [[.066, .022, .064], [.16, .020, .088], [R + .004, .026, .108]], fondo: .042 },
+  hondo: { n: 10, P: [[.060, .012, .010], [.13, .010, .022], [.205, .016, .040]], fondo: .030, borde: .198, tornillos: 30 },
   campo: { n: 8, P: [[.070, .026, .050], [.14, .020, .066], [.236, .030, .090]], fondo: .05, borde: .232, tornillos: 16 },
 };
 const cache = new Map();
@@ -25,7 +31,7 @@ export function llanta(id, lejos = false) {
   const m = lejos ? 18 : 44, B = D.borde;
   torno([[FUERA + .004, R - .012], [FUERA + .014, R + .002], [FUERA + .004, R + .016], [FUERA - .02, R + .016]], m); // pestaña
   torno([[-.13, R - .006], [.06, R - .012], [FUERA + .004, R - .012]].reverse(), m, B ? .9 : .5); // garganta, vista por dentro
-  if (B) { torno([[.092, B - .010], [.098, B + .006], [.092, R - .012]].map(([x, r]) => [x - (id === 'cuenco' ? .042 : 0), r]), m); }
+  if (B) { torno([[.092, B - .010], [.098, B + .006], [.092, R - .012]].map(([x, r]) => [x - (id === 'cuenco' || id === 'hondo' ? .042 : 0), r]), m); }
   torno([[D.P[0][2] - .05, .062], [D.P[0][2] + .010, .060], [D.P[0][2] + .016, .046], [D.P[0][2] + .010, .0]].reverse(), lejos ? 10 : 24); // buje
   const radio = (a0, giro, ladoG) => {
     const S = lejos ? 1 : 5, sec = []; for (let i = 0; i <= S * (D.P.length - 1); i++) { const f = i / S, j = Math.min(D.P.length - 2, Math.floor(f)), t = f - j, [A, C] = [D.P[j], D.P[j + 1]], q = u => A[u] + (C[u] - A[u]) * t * (S > 1 ? t * (3 - 2 * t) / Math.max(t, 1e-6) : 1), r = A[0] + (C[0] - A[0]) * t; sec.push([r, q(1), q(2), a0 + giro * (r - D.P[0][0]) + ladoG * (r - D.P[0][0]) / R]); }

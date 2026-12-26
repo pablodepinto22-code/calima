@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BANDAS, nueva, prueba, revisar } from '../js/conquista.js';
-import { comprarCoche, comprarMejora, comprarPieza, ganar, iguales, INICIAL, mejorar, MEJORAS, NIVELES, nota, nuevaBolsa, porPagar, precioMejora, precioPieza, PRECIOS, premio, respetar, restaurar, revisarBolsa, SALDO, soloPagado } from '../js/economia.js';
+import { comprarCoche, comprarMejora, comprarPieza, ganar, iguales, INICIAL, mejorar, MEJORAS, NIVELES, nota, nuevaBolsa, porPagar, precioMejora, precioPieza, PRECIOS, RESTAURAR, premio, respetar, restaurar, revisarBolsa, SALDO, soloPagado } from '../js/economia.js';
 import { COCHES } from '../js/fisica.js';
 import { deSerie, SERIE } from '../js/garaje.js';
 
@@ -10,7 +10,7 @@ test('se empieza con el peor coche y cada uno más caro es mejor', () => {
   for (const k of l) assert.ok(COCHES[k].alto < 1.4, `${k} no tiene altura de deportivo`);
 });
 test('sin dinero no se compra nada, y con dinero se cobra justo', () => {
-  const B = nuevaBolsa(); assert.equal(B.dinero, SALDO); assert.ok(!comprarCoche(B, 'alisio')); assert.ok(!restaurar(B)); assert.equal(B.dinero, SALDO); ganar(B, 100000); assert.ok(comprarCoche(B, 'jameo')); assert.equal(B.dinero, SALDO + 100000 - PRECIOS.jameo); assert.ok(!comprarCoche(B, 'jameo')); assert.ok(!comprarMejora(B, 'alisio', 'motor'));
+  const B = nuevaBolsa(); assert.equal(B.dinero, SALDO); assert.ok(!comprarCoche(B, 'alisio')); B.dinero = RESTAURAR - 1; assert.ok(!restaurar(B)); B.dinero = SALDO; assert.ok(SALDO >= RESTAURAR, 'el óxido se quita con lo que se empieza'); ganar(B, 100000); assert.ok(comprarCoche(B, 'jameo')); assert.equal(B.dinero, SALDO + 100000 - PRECIOS.jameo); assert.ok(!comprarCoche(B, 'jameo')); assert.ok(!comprarMejora(B, 'alisio', 'motor'));
   let d = B.dinero, ant = 0; for (let i = 0; i < NIVELES; i++) { const p = precioMejora(B, 'jameo', 'motor'); assert.ok(p > ant); ant = p; assert.ok(comprarMejora(B, 'jameo', 'motor')); d -= p; assert.equal(B.dinero, d); } assert.equal(precioMejora(B, 'jameo', 'motor'), null); assert.ok(!comprarMejora(B, 'jameo', 'motor'));
 });
 test('las mejoras se notan y una pieza pagada sirve para siempre', () => {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ALIADOS, aliadosDe, BANDAS, CALDERA, campeon, cochesDe, dueloListo, ganadas, medalla, nueva, PIDE, polvoListo, porGanar, prueba, PRUEBAS, PULSO, repetida, resolver, retoDe, revisar, superada, terminada, vencidos, ZONAS_MAPA, zonasDe } from '../js/conquista.js';
-import { crearCarrera, MODOS, PASO } from '../js/carrera.js';
+import { conBrio, crearCarrera, MODOS, PASO } from '../js/carrera.js';
 import { RUTAS, ruta } from '../js/rutas.js';
 import { LAMINA, TERRITORIOS } from '../js/territorios.js';
 import { COCHES } from '../js/fisica.js';
@@ -76,7 +76,7 @@ test('radares: cada paso suma la velocidad y ordena a los coches', () => {
   assert.equal(k.estado, 'fin'); assert.equal(v.length, k.radares.length); assert.ok(Math.abs(v.reduce((a, b) => a + b, 0) - k.jugador.suma) < 2); const S = k.orden.map(c => k.cuentaRadar(c)); assert.ok(S.every((x, i) => !i || S[i - 1] >= x), S.join());
 });
 test('caza: la presa sale con ventaja, y se gana al dejarla atrás', () => {
-  const P = prueba(nueva(), 'bocana.4'), k = lanzar(P, 'alisio', 1); assert.equal(k.coches.length, 2); const o = k.coches.find(c => !c.esJugador); assert.ok(o.recorrido - k.jugador.recorrido > 120); hasta(k, 300); assert.equal(k.estado, 'fin'); assert.ok(k.atrapado && k.puestoEquipo() === 1);
+  const P = prueba(nueva(), 'bocana.4'), k = lanzar(P, 'alisio', 1.12); k.jugador.modelo = conBrio(k.jugador.modelo, .4); assert.equal(k.coches.length, 2); const o = k.coches.find(c => !c.esJugador); assert.ok(o.recorrido - k.jugador.recorrido > 120); hasta(k, 300); assert.equal(k.estado, 'fin'); assert.ok(k.atrapado && k.puestoEquipo() === 1);
   const lento = lanzar(P, 'cernicalo', .6); hasta(lento, 400); assert.ok(!lento.atrapado && lento.puestoEquipo() === 2);
 });
 test('tropel: ocho coches, y todos acaban en su sitio', () => {
@@ -86,6 +86,6 @@ test('Polvo no espera a nadie: con un coche corriente no se le gana', () => {
   const e = nueva(); e.rendidas = Object.keys(BANDAS); e.coche = 'mencey'; const P = prueba(e, 'vuelta'), k = lanzar({ ...P, vueltas: 1 }, 'mencey', .97); hasta(k, 200); assert.equal(k.estado, 'fin'); assert.equal(k.puestoEquipo(), 2); const o = k.coches.find(c => !c.esJugador); assert.ok(o.tiempoFin && k.jugador.tiempoFin - o.tiempoFin > 1.5, `${k.jugador.tiempoFin - o.tiempoFin}`);
 });
 test('puertas: quien conduce bien llega; quien se queda quieto, no', () => {
-  const P = prueba(nueva(), Object.values(PRUEBAS).find(q => q.modo === 'puertas').id), k = lanzar(P, 'alisio', .95); hasta(k, 400); assert.equal(k.estado, 'fin'); assert.ok(!k.agotado, `puerta ${k.puerta}`); assert.ok(k.puerta >= k.puertas.length - 1);
+  const P = prueba(nueva(), Object.values(PRUEBAS).find(q => q.modo === 'puertas').id), k = lanzar(P, 'alisio', 1.08); k.jugador.modelo = conBrio(k.jugador.modelo, .3); hasta(k, 400); assert.equal(k.estado, 'fin'); assert.ok(!k.agotado, `puerta ${k.puerta}`); assert.ok(k.puerta >= k.puertas.length - 1);
   const lento = lanzar(P, 'cernicalo', .45); hasta(lento, 400); assert.equal(lento.estado, 'fin'); assert.ok(lento.agotado);
 });

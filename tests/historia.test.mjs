@@ -70,7 +70,7 @@ test('lo próximo que propone se puede correr siempre', () => {
   assert.ok(campeon(e));
 });
 test('una partida de antes no repite lo vivido, y lo guardado se recupera aunque llegue roto', () => {
-  const { e, h } = jugar(7); const orden = q => ({ ...q, vistas: [...q.vistas].sort() }); assert.deepEqual(orden(revisarHistoria(JSON.parse(JSON.stringify(h)), e)), orden(h));
+  const { e, h } = jugar(7); const orden = q => ({ ...q, vistas: [...q.vistas].sort() }); assert.deepEqual(orden(revisarHistoria(JSON.parse(JSON.stringify(h)), e)), orden({ ...h, taller: true }));
   const vieja = nueva(); for (const z of ['flores', 'flores', 'cono']) resolver(vieja, prueba(vieja, z), { puesto: 1 }); const g = revisarHistoria(undefined, vieja); assert.deepEqual(pendientes(g, vieja, 'menu').filter(k => k !== 'pulso'), []); assert.ok(g.vistas.includes('banda:risco') && !g.vistas.includes('banda:brezo'));
   for (const mala of [null, 5, {}, { v: 1, vistas: 'x', vueltas: -4 }, { v: 1, vistas: ['nada', 'prologo'], escuela: 'si' }]) { const q = revisarHistoria(mala, nueva()); assert.equal(q.escuela, false); assert.equal(q.vueltas, 0); assert.ok(q.vistas.every(k => ESCENAS[k])); }
 });

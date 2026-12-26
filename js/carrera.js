@@ -27,12 +27,15 @@ export const MODOS = {
   libre: { nombre: 'Libre', texto: 'La carretera para ti, sin crono', rivales: 0, vueltas: Infinity },
 };
 
-// Lo duros que son los rivales. k: ritmo. espera y vuela: cuánto aflojan si van por delante y cuánto aprietan si van por detrás. pago: premios
-export const DUREZAS = {
-  normal: { nombre: 'Normal', texto: 'Perdonan algún fallo', k: .992, espera: .975, vuela: 1.065, pago: .8, nervios: 1.3, puerta: .6, garra: .14 },
-  dificil: { nombre: 'Difícil', texto: 'Aprietan y apenas esperan', k: 1.032, espera: .997, vuela: 1.09, pago: 1, nervios: .8, garra: .36 },
-  leyenda: { nombre: 'Leyenda', texto: 'No esperan a nadie', k: 1.055, espera: 1, vuela: 1.10, pago: 1.3, nervios: .2, puerta: 1.2, garra: .60 },
-};
+// No hay niveles que elegir: los rivales son así de duros para todo el mundo.
+// k: ritmo. espera y vuela: cuánto aflojan si van por delante y cuánto aprietan si van por detrás. puerta: cuánto cierran. acoso: cuánto más puede andar su coche para no perderte
+export const DUREZA = { k: 1.034, espera: 1, vuela: 1.09, nervios: .15, puerta: 1.25, acoso: .90 };
+// Metros que cada rival quiere sacarte en la salida y en la meta, del mejor al peor. Quien va peor de lo que quiere, aprieta
+export const QUIERE = [[16, 50], [4, 28], [-8, 4], [-18, -14], [-28, -30]];
+// Contra un jefe, los dos solos: no se escapa. Corre pegado a ti y se decide en las últimas curvas
+const A_SOLAS = [16, 12], AL_HILO = [4, 0];
+/** Un coche que anda más de lo suyo. b: 0, como siempre; 1, el doble de potencia */
+export const conBrio = (m, b) => b > .004 ? { ...m, potencia: m.potencia * (1 + b), punta: m.punta * (1 + b * .6), agarre: m.agarre * (1 + b * .8), frenada: m.frenada * (1 + b * .8) } : m;
 
 export const RIVALES = [
   { nombre: 'Nira', coche: 'alisio', otro: 'malpais', destreza: .99, arrojo: .9 },
@@ -55,7 +58,7 @@ const brioso = (m, k) => k ? { ...m, potencia: m.potencia * k, punta: m.punta * 
 // Posición del paso anterior: el dibujo interpola entre las dos
 const fijar = c => { c.xa = c.x; c.ya = c.y; c.za = c.z; c.ra = c.rumbo; };
 
-export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = crearTrazada(t), piloto = null, elenco = null, aliado = null, vueltas = null, puesta = null, mejoras = null, dureza = 'dificil', soloChapa = false, desde = null, holgura = null } = {}) {
+export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = crearTrazada(t), piloto = null, elenco = null, aliado = null, vueltas = null, puesta = null, mejoras = null, soloChapa = false, desde = null, holgura = null } = {}) {
   // elenco: rivales propios de la prueba. aliado: compañero con su oficio. desde: fracción de la ruta en la que se sale, para correr solo el final
   const L = t.largo, M = { ...MODOS[modo], vueltas: vueltas ?? MODOS[modo].vueltas ?? t.ficha.vueltas }; if (elenco) M.rivales = elenco.length + (aliado ? 1 : 0);
   const gente = elenco ? [...elenco, ...(aliado ? [{ ...aliado, equipo: true }] : [])] : RIVALES;
@@ -78,7 +81,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
     coches.push(c);
     pilotos.push(esJugador ? piloto : crearPiloto(ficha.destreza, p % 2 ? .8 : -.8, ficha.arrojo)); if (!esJugador) { pilotos[p].firma = FIRMAS[ficha.firma] || null; c.firma = ficha.firma || null; pilotos[p].calma = ficha.calma ?? 1; if (ficha.implacable) pilotos[p].implacable = true; if (ficha.firma === 'doramas') c.modelo = { ...c.modelo, masa: c.modelo.masa * 1.35 }; }
   }
-  const dura = DUREZAS[dureza] || DUREZAS.dificil; for (const p of pilotos) if (p && p !== piloto) { p.nervios = dura.nervios ?? 1; p.puerta = dura.puerta ?? 1; if (!piloto) p.brega = BREGA.ritmo; p.dura = p.implacable ? { ...dura, espera: dura.espera * .985, vuela: dura.vuela + .02 } : dura; if (M.hilo) p.elastico = true; if (M.ventaja) p.presa = true; }
+  const dura = DUREZA; for (const p of pilotos) if (p && p !== piloto) { p.nervios = dura.nervios; p.puerta = dura.puerta; if (!piloto) p.brega = BREGA.ritmo; p.dura = p.implacable ? { ...dura, espera: dura.espera * .985, vuela: dura.vuela + .02 } : dura; if (M.hilo) p.elastico = true; if (M.ventaja) p.presa = true; }
   const jugador = coches[puestoJugador], amigo = coches.find(c => c.equipo && !c.esJugador) || null, suPiloto = amigo && pilotos[coches.indexOf(amigo)];
 
   const e = {
@@ -92,15 +95,22 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
   if (M.radares) { e.radares = ponerRadares(t, linea, deInicio, e.meta, META).map(r => ({ r, ...sitioEn(t, r, META) })); for (const c of coches) { c.radar = 0; c.suma = 0; } }
   e.cuentaRadar = c => { const n = e.radares.length, media = c.radar ? c.suma / c.radar : 100; return c.suma + (n - c.radar) * media; };
   // Puertas: el reloj baja solo y cada una lo sube
-  if (M.puertas) { const D0 = DUREZAS[dureza] || DUREZAS.dificil; e.puertas = ponerPuertas(t, linea, deInicio, e.meta, META, HOLGURA * (piloto ? 1 : .95) * (holgura ?? 1) / D0.k).map(q => ({ ...q, ...sitioEn(t, q.r, META) })); e.puerta = 0; e.queda = e.puertas[0].da; e.agotado = false; }
+  if (M.puertas) { e.puertas = ponerPuertas(t, linea, deInicio, e.meta, META, HOLGURA * (piloto ? 1 : .95) * (holgura ?? 1) * .715).map(q => ({ ...q, ...sitioEn(t, q.r, META) })); e.puerta = 0; e.queda = e.puertas[0].da; e.agotado = false; }
   e.destrozos = crearDestrozos(t, linea);
   for (const p of pilotos) if (p) p.grandes = e.destrozos.grandes;
   const suceso = (tipo, datos) => e.sucesos.push({ tipo, ...datos });
 
-  // Garra: quien se queda atrás aprieta los dientes. Con jefes, entera; con su gente, algo menos, y entre muros la mitad. Nadie la tiene si va por delante
-  const conGarra = piloto || M.ventaja ? [] : coches.filter(c => !c.esJugador && !c.equipo).map(c => ({ c, base: c.modelo, p: pilotos[coches.indexOf(c)], k: 0 })); let tGarra = 0;
+  // Acoso: cada rival tiene un sitio que quiere respecto a ti, y cuanto peor va, más corre. En los últimos metros se les acaba parte del fuelle
+  const acosan = piloto ? [] : coches.filter(c => !c.esJugador && !c.equipo).map(c => ({ c, base: c.modelo, p: pilotos[coches.indexOf(c)], k: 0 })).sort((a, b) => b.p.destreza - a.p.destreza), sale0 = jugador.recorrido; let tAcoso = 0;
+  const aSolas = acosan.length === 1 && !M.ventaja && !acosan[0].p.implacable; if (aSolas) acosan[0].p.noble = true; // Polvo, ni eso
   function apretar(dt) {
-    if ((tGarra -= dt) > 0) return; tGarra = .4; for (const g of conGarra) { const d = jugador.recorrido - g.c.recorrido, q = Math.max(0, Math.min(1, (d + 6) / 70)) * dura.garra * (g.p.firma ? 1 : t.plano ? .8 : .45) * g.p.calma; g.k += Math.max(-.02, Math.min(.02, q - g.k)); g.p.garra = 1 + g.k * .75; g.c.modelo = g.k > .002 ? { ...brioso(g.base, 1 + g.k), agarre: g.base.agarre * (1 + g.k), frenada: g.base.frenada * (1 + g.k) } : g.base; }
+    if ((tAcoso -= dt) > 0) return; tAcoso = .1; const f = M.cortes ? Math.min(1, e.tiempo / 90) : M.hilo ? .5 : Math.max(0, Math.min(1, (jugador.recorrido - sale0) / (e.meta - sale0))), fuelle = M.cortes || M.hilo || f < .9 ? 1 : .75;
+    acosan.forEach((g, i) => {
+      if (g.p.calma === 0) return; // a este lo lleva otro: la primera noche
+      const solo = aSolas, [a, z] = solo ? M.hilo ? AL_HILO : A_SOLAS : QUIERE[Math.min(i, QUIERE.length - 1)], va = g.c.recorrido - jugador.recorrido;
+      const falta = M.ventaja ? 95 - va : M.radares ? (16 - i * 9 - (e.cuentaRadar(g.c) - e.cuentaRadar(jugador))) * 1.6 : a + (z - a) * f - va;
+      const corto = M.hilo ? 12 : 34, q = solo && falta < -corto ? Math.max(-1.2, (falta + corto) / 60) : falta < -90 ? Math.max(-.6, (falta + 90) / 250) : /* con media calle de ventaja, levanta un poco */ Math.max(0, Math.min(1, falta / 45) + Math.max(0, Math.min(.7, (falta - 50) / 80))) * dura.acoso * (g.p.calma ?? 1) * (i > 2 ? .7 : 1) * fuelle; g.k += Math.max(-.04, Math.min(.08, q - g.k)); g.p.acoso = g.k; g.c.modelo = conBrio(g.base, g.k);
+    });
   }
 
   // Devuelve un coche a la pista, en la trazada o en el hueco libre más cercano a ella

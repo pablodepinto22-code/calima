@@ -123,15 +123,15 @@ export function prueba(e, id) {
   const [clase, suya] = id.split(':'), jefazo = suya ? clase : null, final = FINALES[id], z = jefazo || final ? null : zonaDe(id), Z = z && ZONAS_MAPA[z], defensa = !!z && e.pulso?.zona === z && (id === z || id.endsWith('.d')); if (z) id = defensa ? z + '.d' : PRUEBAS[id] ? id : porGanar(e, z);
   const b = suya || final?.banda || Z.banda, B = BANDAS[b], [rc, vc, hc] = CARAS[b];
   const Q = jefazo === 'cara' ? { modo: 'circuito', circuito: rc, vueltas: vc, hora: hc } : jefazo ? { modo: 'duelo', circuito: B.duelo, hora: b === 'bajamar' ? 'lluvia' : 'noche' } : final || (defensa ? { ...Z.pruebas.find(q => q.modo === 'circuito') || Z.pruebas[0], modo: 'circuito', vueltas: 1, desde: null, hora: 'lluvia' } : PRUEBAS[id]), modo = Q.modo;
-  const racha = apuro(e), nivel = (final ? 1.08 : Math.min(1.09, B.mano + zonasDe(b).filter(q => e.mias.includes(q)).length * .006 - (modo === 'radares' ? .19 : 0) + (defensa ? .012 : 0))) + racha, taller = final ? 3 : Math.min(3, B.taller + 1), brio = final ? 1.18 : B.brio, jefe = { nombre: B.jefe, coche: B.coche, destreza: Math.min(1.13, nivel + (jefazo || final ? B.temple : .008)), arrojo: .85, brio: brio + (jefazo ? .03 : 0), firma: B.jefe.toLowerCase(), pintura: B.pintura, mejoras: iguales(Math.min(3, taller + (jefazo ? 1 : 0))) };
+  const racha = apuro(e), nivel = (final ? 1.08 : Math.min(1.09, B.mano + zonasDe(b).filter(q => e.mias.includes(q)).length * .006 - (modo === 'radares' ? .14 : 0) + (defensa ? .012 : 0))) + racha, taller = final ? 3 : Math.min(3, B.taller + 1), brio = final ? 1.18 : B.brio, jefe = { nombre: B.jefe, coche: B.coche, destreza: Math.min(1.13, nivel + (jefazo || final ? B.temple : .008)), arrojo: .85, brio: brio + (jefazo ? .03 : 0), firma: B.jefe.toLowerCase(), pintura: B.pintura, mejoras: iguales(Math.min(3, taller + (jefazo ? 1 : 0))) };
   const gente = B.gente.map(([nombre, coche, arrojo], k) => ({ nombre, coche, destreza: nivel - .004 - k * .010, arrojo, brio, mejoras: iguales(final ? 3 : taller) })), conAliado = !jefazo && ['circuito', 'eliminacion', 'travesia', 'radares', 'tropel'].includes(modo), A = ALIADOS[ALIADOS[e.aliado].de === b && final ? 'guaci' : e.aliado];
   // En un tropel sale la banda entera, con alguien más que han llamado para la ocasión
   const vecina = Object.keys(BANDAS)[(Object.keys(BANDAS).indexOf(b) + 1) % 6], refuerzo = { nombre: BANDAS[vecina].gente[0][0], coche: BANDAS[vecina].gente[0][1], destreza: nivel - .05, arrojo: .5, mejoras: iguales(taller ? taller - 1 : 0) };
   // En una caza huye la mejor mano de la banda; en la zona final, su jefe
   const dar = reparto(e), presa = final ? { ...jefe, destreza: 1.05, mejoras: iguales(3) } : { ...gente[0], destreza: nivel }, sale = modo === 'caza' ? [presa] : modo === 'duelo' || jefazo ? [jefe] : modo === 'tropel' ? [jefe, ...gente, refuerzo] : conAliado ? [jefe, ...gente].slice(0, 4) : [];
   // Con el coche de la lona recién sacado, las primeras pruebas perdonan más. Después, nadie espera
-  const verde = final || jefazo ? 0 : Math.max(0, 1 - Object.keys(e.hechas).length / 5);
-  const elenco = sale.map(q => ({ ...q, coche: dar(q.coche), ...(verde ? { destreza: q.destreza - .07 * verde, calma: 1 - verde * .9 } : {}) })), aliado = conAliado ? { nombre: A.nombre, coche: dar(A.coche, A.otro), pintura: A.pintura, destreza: A.destreza + (final ? .02 : 0), arrojo: .6, rol: A.rol, mejoras: iguales(taller) } : null;
+  const verde = final || jefazo ? 0 : Math.max(0, 1 - Object.keys(e.hechas).length / 2);
+  const rendija = Math.max(0, Math.min(.35, (-(e.racha || 0) - 2) * .09)); /* a la tercera derrota seguida aprietan un poco menos, para que nadie se quede atascado */ const elenco = sale.map(q => ({ ...q, coche: dar(q.coche), calma: 1 - rendija, ...(verde ? { destreza: q.destreza - .02 * verde, calma: 1 - verde * .35 } : {}) })), aliado = conAliado ? { nombre: A.nombre, coche: dar(A.coche, A.otro), pintura: A.pintura, destreza: A.destreza + (final ? .02 : 0), arrojo: .6, rol: A.rol, mejoras: iguales(taller) } : null;
   return { id, zona: z, final: !!final, banda: b, modo, defensa, circuito: Q.circuito, hora: Q.hora ?? null, vueltas: Q.vueltas ?? (modo === 'duelo' ? ruta(Q.circuito).largos : null), desde: Q.desde ?? null, holgura: 1 + (.96 - B.nivel) * 1.3, bote: final ? 6000 : Math.round(B.bote * (jefazo ? 1 : .75)), elenco, aliado, marcas: z && !defensa ? marcas(id) : null, nombre: jefazo === 'cara' ? `Cara a cara con ${B.jefe}` : jefazo ? `El hilo de ${B.jefe}` : final ? `La prueba de ${B.jefe}` : defensa ? Z.nombre : Q.nombre };
 }
 // Medalla de una contrarreloj: 1 oro, 2 plata, 3 bronce, 0 nada. La prueba se gana con oro o plata
@@ -139,7 +139,7 @@ export const medalla = (P, valor) => { if (!P.marcas) return 0; const i = P.marc
 export const superada = (P, puesto) => P.marcas ? puesto === 1 || puesto === 2 : puesto === 1;
 
 // Encadenar victorias pone nerviosa a la isla: quien te espera sale más fuerte. Si pierdes varias seguidas, aflojan un poco
-export const apuro = e => { const r = e.racha || 0; return r > 0 ? Math.min(.055, r * .009) : Math.max(-.045, r * .015); };
+export const apuro = e => { const r = e.racha || 0; return r > 0 ? Math.min(.055, r * .009) : Math.max(-.02, r * .006); };
 const suerte = e => { e.semilla = (e.semilla * 16807) % 2147483647; return e.semilla / 2147483647; };
 /** Aplica el resultado de una prueba. puesto: 1 a n contando solo rivales (o la medalla). Devuelve lo ocurrido, para contarlo. */
 export function resolver(e, P, { puesto, gana = superada(P, puesto) }) {
@@ -154,7 +154,7 @@ export function resolver(e, P, { puesto, gana = superada(P, puesto) }) {
     if (!e.mias.includes(P.zona)) { pasa.push({ tipo: 'avance', zona: P.zona, antes, ahora }); if (ahora >= PIDE) { e.mias.push(P.zona); pasa.push({ tipo: 'tomada', zona: P.zona }); if (dueloListo(e, P.banda)) pasa.push({ tipo: 'reto', banda: P.banda }); } }
   }
   if (e.pulso && !P.defensa && --e.pulso.queda <= 0) { const z = e.pulso.zona; e.pulso = null; pasa.push(perder(e, z)); }
-  if (!e.pulso && !P.defensa && P.zona) { const dis = e.mias.filter(z => z !== P.zona && !e.rendidas.includes(ZONAS_MAPA[z].banda)); if (dis.length && suerte(e) < PULSO.cada) { const z = dis[Math.floor(suerte(e) * dis.length)]; e.pulso = { zona: z, queda: PULSO.plazo }; pasa.push({ tipo: 'pulso', zona: z, banda: ZONAS_MAPA[z].banda }); } }
+  if (!e.pulso && !P.defensa && P.zona && (e.rendidas.length || P.banda !== 'risco')) { /* mientras dura la guía del principio nadie quita nada */ const dis = e.mias.filter(z => z !== P.zona && !e.rendidas.includes(ZONAS_MAPA[z].banda)); if (dis.length && suerte(e) < PULSO.cada) { const z = dis[Math.floor(suerte(e) * dis.length)]; e.pulso = { zona: z, queda: PULSO.plazo }; pasa.push({ tipo: 'pulso', zona: z, banda: ZONAS_MAPA[z].banda }); } }
   return pasa;
 }
 // Perder un territorio borra pruebas ganadas hasta quedarse a una de recuperarlo

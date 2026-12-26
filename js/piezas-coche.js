@@ -87,7 +87,7 @@ function capo(T, C, tipo) {
     const A = fila(0, 0), B = fila(0, .012), D = fila(.22, .012); T.piel('ala', [B, A]); T.piel('negro', [D, B], { o: i => .15 + .5 * i });
     T.cara('negro', [D[1], ...D.slice(2, -1).filter((_, i) => i % 2), D[M - 1]].reverse().map(q => q), .1);
   };
-  const L = Math.min(.95, largo * .86), a = z0 + (largo - L) * .35; if (tipo === 'toma') una(0, .24, .085, a, a + L); else for (const s of [-1, 1]) una(s * .30, .125, .060, a + L * .08, a + L * .92);
+  const L = Math.min(.95, largo * .86), a = z0 + (largo - L) * .35; if (tipo === 'toma') una(0, .24, .085, a, a + L); else if (tipo === 'volcan') una(0, .33, .135, a - L * .02, a + L * .84); else if (tipo === 'trio') { una(0, .15, .080, a + L * .1, a + L); for (const s of [-1, 1]) una(s * .40, .095, .050, a, a + L * .72); } else for (const s of [-1, 1]) una(s * .30, .125, .060, a + L * .08, a + L * .92);
 }
 // Perfil de ala entre x -w y w: curvo por debajo, con el borde de salida levantado
 function plano(T, { w, y, z, c, cab, k = 'ala', flecha = 0 }) {
@@ -96,10 +96,11 @@ function plano(T, { w, y, z, c, cab, k = 'ala', flecha = 0 }) {
 const chapaPlana = (T, x, g, P) => { for (const s of [-1, 1]) T.barra('ala', [x - g / 2, x + g / 2].map(X => P.map(([y, z]) => [s * X, y, z]))); };
 function ala(T, C, tipo) {
   const zc = C.zCola, y0 = C.yCola, w = Math.min(.92, C.medio - .10);
+  if (tipo === 'colin') { const N = 18, W0 = Math.min(.86, w), S = []; for (let i = 0; i <= N; i++) { const u = i / N * 2 - 1, x = u * W0, e = 1 - .5 * Math.abs(u) ** 6, h = d => Math.max(y0 - .10, Math.min(C.alto(x, Math.max(zc + d, zc + .02)), y0 + .05)); S.push([[.34, -.010], [.22, .014], [.10, .050], [.0, .098], [-.055, .125], [-.050, .108], [.0, .060], [.04, -.012]].map(([d, q]) => [x, h(d) + q * e, zc + d + .06 * u * u])); } T.barra('ala', S); return; }
   if (tipo === 'labio') { const N = 16, F = [[.16, .000], [.06, .012], [-.01, .044], [-.035, .056], [-.032, .046], [.0, .022], [.03, -.012]], S = []; let W = .74; while (W > .4 && C.alto(W, zc + .06) < y0 - .07) W -= .02; for (let i = 0; i <= N; i++) { const u = i / N * 2 - 1, x = u * W, e = 1 - .55 * Math.abs(u) ** 5; S.push(F.map(([dz, h]) => { const z = zc + .03 + dz + .05 * u * u; return [x, Math.max(y0 - .07, Math.min(C.alto(x, Math.max(z, zc + .02)), y0 + .05)) + h * e, z]; })); } T.barra('ala', S); return; }
-  const h = tipo === 'media' ? .20 : .34, z = zc + .10, y = y0 + h, W = tipo === 'media' ? Math.min(w, .78) : w, c = tipo === 'media' ? .24 : .29;
-  plano(T, { w: W, y, z, c, cab: .16, flecha: .04 }); if (tipo === 'doble') plano(T, { w: W, y: y + .115, z: z - .11, c: .15, cab: .42, flecha: .04 });
-  const a = tipo === 'doble' ? .17 : .10; chapaPlana(T, W + .006, .010, [[y - .10, z + c * .62], [y + .03, z + c * .62], [y + a, z - c * .35], [y + a, z - c * .85], [y - .10, z - c * .55]]);
+  const h = tipo === 'media' ? .20 : tipo === 'gigante' ? .46 : .34, z = zc + (tipo === 'gigante' ? .02 : .10), y = y0 + h, W = tipo === 'media' ? Math.min(w, .78) : tipo === 'gigante' ? w + .07 : w, c = tipo === 'media' ? .24 : tipo === 'gigante' ? .36 : .29;
+  plano(T, { w: W, y, z, c, cab: .16, flecha: .04 }); if (tipo === 'doble' || tipo === 'triple') plano(T, { w: W, y: y + .115, z: z - .11, c: .15, cab: .42, flecha: .04 }); if (tipo === 'triple') plano(T, { w: W, y: y - .13, z: z + .05, c: .17, cab: .10, flecha: .04 });
+  const a = tipo === 'doble' || tipo === 'triple' ? .17 : tipo === 'gigante' ? .15 : .10; chapaPlana(T, W + .006, .010, [[y - .10, z + c * .62], [y + .03, z + c * .62], [y + a, z - c * .35], [y + a, z - c * .85], [y - .10, z - c * .55]]);
   // Pies: suben por delante y cogen el plano desde arriba
   const xp = W * .52, yb = C.alto(xp, z + .10) - .01, yb2 = C.alto(xp, z + .24) - .01; chapaPlana(T, xp, .016, tipo === 'media' ? [[yb2, z + .20], [y - .005, z + .07], [y - .005, z - .05], [yb, z + .06]] : [[yb2, z + .24], [y + .050, z + .10], [y + .058, z - .02], [y + .012, z - .02], [y + .012, z + .02], [yb, z + .12]]);
 }
@@ -109,11 +110,14 @@ function bajos(T, C, tipo, I) {
     const S = [], N = 12, a = e1 + r + .03, b = e0 - r - .03; for (let i = 0; i <= N; i++) { const z = mez(a, b, i / N), X = C.lado(z), s = .5 + .5 * suave(0, .12, i / N) * suave(0, .12, 1 - i / N); S.push([[X - .05, y + .012, z], [X + .050 * s, y + .006, z], [X + .058 * s, y - .006, z], [X + .050 * s, y - .016, z], [X - .05, y - .016, z]]); }
     for (const s of [-1, 1]) T.barra('ala', S.map(q => q.map(([X, Y, Zz]) => [s * X, Y, Zz])));
   }
-  if (tipo === 'filo') { // hoja delantera: sigue la planta del morro
+  if (tipo === 'quilla' || tipo === 'completo') { // quillas de la cola: cinco hojas que salen por debajo del paragolpes
+    const z = C.zMin + .03, W = C.medio - .34; T.barra('ala', [-W, W].map(x => [[x, y + .05, z + .16], [x, y + .062, z - .015], [x, y + .046, z - .02], [x, y + .03, z + .16]])); for (let i = -2; i <= 2; i++) { const x = i * W / 2.3; T.barra('ala', [x - .007, x + .007].map(X => [[X, y + .055, z + .16], [X, y + .055, z - .035], [X, y - .005, z - .045], [X, y - .015, z + .12]])); }
+  }
+  if (tipo === 'filo' || tipo === 'completo') { // hoja delantera: sigue la planta del morro
     const zf = x => { let z = C.zMax; while (z > C.zMax - .7 && C.lado(z) < Math.abs(x)) z -= .01; return z; }, W = C.medio - .10, N = 18, S = [];
     for (let i = 0; i <= N; i++) { const u = i / N * 2 - 1, x = u * W, z = zf(x) + .055 * (1 - Math.abs(u) ** 6); S.push([[x, y - .016, z - .24], [x, y + .002, z - .02], [x, y - .004, z], [x, y - .018, z - .01], [x, y - .026, z - .24]]); } T.barra('ala', S);
     for (const s of [-1, 1]) { const x = s * W * .62, z = zf(x) + .02; T.barra('negro', [[[x - .006, y, z], [x + .006, y, z], [x + .006, y, z - .012], [x - .006, y, z - .012]], [[x - .006, y + .17, z - .12], [x + .006, y + .17, z - .12], [x + .006, y + .17, z - .13], [x - .006, y + .17, z - .13]]]); }
-  } else for (const [k, e] of I.ejes.entries()) { // aletines atornillados sobre el paso de rueda
+  } if (tipo === 'aletines' || tipo === 'completo') for (const [k, e] of I.ejes.entries()) { // aletines atornillados sobre el paso de rueda
     const ri = I.radio + .030, re = ri + .062, N = 22, S = [], g = i => mez(-.06, Math.PI + .06, i / N);
     // El borde de dentro y el de fuera se apoyan cada uno en su punto de la chapa, así que siguen la planta y el hombro del coche
     const apoyo = R => { let q = Array.from({ length: N + 1 }, (_, i) => C.flanco(e + Math.cos(g(i)) * R, I.radio + Math.sin(g(i)) * R)); const m = Math.max(...q); q = q.map((v, i) => { for (let d = 0; d <= N; d++) for (const s of [i - d, i + d]) if (q[s] > m - .30) return q[s]; return m; }); for (let n = 0; n < 3; n++) q = q.map((v, i) => (q[Math.max(0, i - 1)] + v * 2 + q[Math.min(N, i + 1)]) / 4); return q; }, A = apoyo(ri + .022), B = apoyo(re + .012);
@@ -121,13 +125,30 @@ function bajos(T, C, tipo, I) {
     for (const s of [-1, 1]) { T.barra('ala', S.map(q => q.map(([a, b, c]) => [s * a, b, c]))); for (let i = 1; i < 6; i++) { const G = i / 6 * Math.PI, R = ri + .032, n = Math.round((G + .06) / (Math.PI + .12) * N), c = [s * mez(A[n] + .036, Math.min(A[n] + .02, B[n] + .016), .4), I.radio + Math.sin(G) * R, e + Math.cos(G) * R], q = d => Array.from({ length: 6 }, (_, j) => [c[0] + s * d, c[1] + Math.sin(j / 6 * 6.283) * .008, c[2] + Math.cos(j / 6 * 6.283) * .008]); T.barra('cromo', [q(-.01), q(.006)]); } }
   }
 }
+// Un cilindro a lo largo del coche, con la boca negra hacia atrás
+function cola(T, x, y, z, r, largo) { const N = 14, aro = (Z, R) => Array.from({ length: N }, (_, i) => [x + Math.cos(i / N * 6.2832) * R, y + Math.sin(i / N * 6.2832) * R, Z]); T.barra('cromo', [aro(z + largo, r), aro(z + .012, r), aro(z, r * 1.06)], { tapas: false }); T.barra('cromo', [aro(z, r * 1.06), aro(z + .004, r * .84)], { tapas: false }); T.fuera('negro', aro(z + .006, r * .86), [x, y, z + 1], .2); }
+/** Colas de escape añadidas a las de serie. Devuelve de dónde salen las llamas */
+function escapes(T, I, tipo) {
+  const L = I.escapes || [], y = L[0]?.[1] ?? I.radio * .8, z = L[0]?.[2] ?? I.zMin + .02, sale = [], pon = (x, r, Y = y, Z = z) => { cola(T, x, Y, Z - .035, r, .24); sale.push([+x.toFixed(3), Y, Z - .035]); };
+  if (tipo === 'centro') { pon(-.085, .062); pon(.085, .062); return sale; } if (!L.length) { for (const s of [-1, 1]) pon(s * .5, .055); return sale; }
+  const lados = [...new Set(L.map(q => Math.sign(q[0]) || 1))]; for (const s of lados) { const q = L.filter(o => (Math.sign(o[0]) || 1) === s), x = Math.max(...q.map(o => Math.abs(o[0]))), d = Math.min(...q.map(o => Math.abs(o[0]))); if (tipo === 'trabuco') pon(s * (x + d) / 2, .088); else if (tipo === 'doble') pon(s * (d - .115), .044); else { pon(s * (d - .115), .044); pon(s * (d - .055), .040, y + .085); pon(s * (d - .165), .036, y + .078); } }
+  return [...L, ...sale];
+}
+// Encima del techo. Se apoya en la chapa medida, detrás del parabrisas
+function techo(T, C, tipo) {
+  let zt = 0, yt = -1; for (let z = C.zMin + .6; z < C.zMax - .8; z += .04) { const h = C.alto(0, z); if (h > yt + .002) { yt = h; zt = z; } } const h = (x, z) => C.alto(x, z);
+  if (tipo === 'toma') { const M = 12, N = 8, a = zt - .34, b = zt + .20, fila = (t, d) => Array.from({ length: M + 1 }, (_, j) => { const u = j / M * 2 - 1, k = 1 - Math.abs(u) ** 4, z = mez(b, a, t), x = u * (.17 * mez(1, .7, t) - d); return [x, h(x, z) + (.115 - d) * k * (1 - suave(.2, 1, t)) + (d ? .004 : -.004), z - (1 - k) * .02]; }); T.piel('pintura', Array.from({ length: N + 1 }, (_, i) => fila(i / N, 0))); const A = fila(0, 0), B = fila(0, .012), D = fila(.25, .012); T.piel('ala', [B, A]); T.piel('negro', [D, B], { o: i => .15 + .5 * i }); T.cara('negro', [...D].reverse(), .1); }
+  else if (tipo === 'focos') { const z = zt + .16, W = .46, y = yt + .075, caja = (k, x0, x1, y0, y1, z0, z1) => T.barra(k, [x0, x1].map(X => [[X, y0, z1], [X, y1, z1], [X, y1, z0], [X, y0, z0]])); caja('negro', -W, W, y - .012, y + .012, z - .014, z + .014); for (const s of [-1, 1]) caja('negro', s * W - .012, s * W + .012, h(s * W, z) - .01, y + .012, z - .014, z + .014); for (let i = 0; i < 4; i++) { const x = (i - 1.5) * .235, N = 14, aro = (Z, R) => Array.from({ length: N }, (_, j) => [x + Math.cos(j / N * 6.2832) * R, y + .072 + Math.sin(j / N * 6.2832) * R, Z]); T.barra('negro', [aro(z - .045, .03), aro(z - .02, .062), aro(z + .02, .066)]); T.fuera('faro', aro(z + .024, .057), [x, y + .072, z - 1], 1); } }
+  else if (tipo === 'tabla') { const y = yt + .085, L = 1.02, N = 20, S = []; for (const z of [zt - .34, zt + .22]) { const W = .40; T.barra('negro', [-W, W].map(X => [[X, y - .028, z + .016], [X, y - .008, z + .016], [X, y - .008, z - .016], [X, y - .028, z - .016]])); for (const s of [-1, 1]) T.barra('negro', [s * W - .012, s * W + .012].map(X => [[X, h(s * W, z) - .01, z + .016], [X, y - .01, z + .016], [X, y - .01, z - .016], [X, h(s * W, z) - .01, z - .016]])); } for (let i = 0; i <= N; i++) { const u = i / N * 2 - 1, w = Math.max(.012, .245 * (1 - Math.abs(u) ** 2.6) * (1 - .12 * u)), z = zt - .06 + u * L, l = y + .035 * Math.max(0, u) ** 3; S.push(Array.from({ length: 10 }, (_, j) => { const a = j / 10 * 6.2832; return [Math.cos(a) * w + .02, l + Math.sin(a) * .024 + .012, z]; })); } T.barra('faro', S); T.barra('ala', [-.007, .007].map(X => [[X + .02, y + .03, zt - .06 - L * .80], [X + .02, y + .19, zt - .06 - L * .95], [X + .02, y + .17, zt - .06 - L * .99], [X + .02, y + .03, zt - .06 - L * .93]])); }
+  else { const a = zt - .46, b = zt - .20, y = z => h(0, z); T.barra('ala', [-.008, .008].map(X => [[X, y(b) - .01, b], [X, y(a) + .15, a + .02], [X, y(a) + .14, a - .05], [X, y(a) - .02, a]])); }
+}
 const medidas = new WeakMap();
 // Devuelve { chapa, resto }: geometrías de los accesorios elegidos, o null
 export function accesorios(bin, e) {
   const T = new Taller(), I = bin.info, mide = () => { if (!medidas.has(bin)) medidas.set(bin, medirChapa(bin)); return medidas.get(bin); };
-  if (e.capo !== 'serie') capo(T, mide(), e.capo); if (!['serie', 'sin'].includes(e.ala)) ala(T, mide(), e.ala); if (e.bajos !== 'serie') bajos(T, mide(), e.bajos, I);
-  const q = T.sale(), resto = ['ala', 'negro', 'cromo'].filter(k => q[k]).map(k => ({ q: q[k], pz: PZ.indexOf(k) }));
-  return { chapa: q.pintura ? unir([{ q: q.pintura }]) : null, resto: resto.length ? unir(resto) : null };
+  if (e.capo !== 'serie') capo(T, mide(), e.capo); if (!['serie', 'sin'].includes(e.ala)) ala(T, mide(), e.ala); if (e.bajos !== 'serie') bajos(T, mide(), e.bajos, I); if (e.techo && e.techo !== 'serie') techo(T, mide(), e.techo); const llamas = e.escape && e.escape !== 'serie' ? escapes(T, I, e.escape) : I.escapes;
+  const q = T.sale(), resto = ['ala', 'negro', 'cromo', 'faro'].filter(k => q[k]).map(k => ({ q: q[k], pz: PZ.indexOf(k) }));
+  return { chapa: q.pintura ? unir([{ q: q.pintura }]) : null, resto: resto.length ? unir(resto) : null, llamas };
 }
 // Llanta más grande: el neumático pierde flanco por dentro y conserva el diámetro
 export function rueda(goma, llanta, disco, k) {

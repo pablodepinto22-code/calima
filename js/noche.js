@@ -1,5 +1,6 @@
 // La primera noche: seis jefes, Polvo y una carrera que no se puede ganar. Reglas y texto, sin pantalla.
 import { BANDAS, POLVO } from './conquista.js';
+import { conBrio } from './carrera.js';
 import { iguales } from './economia.js';
 import { recolocar } from './fisica.js';
 
@@ -23,7 +24,6 @@ export function crearNoche(carrera, t) {
   const k = carrera.coches.findIndex(c => c.firma === 'polvo'), polvo = carrera.coches[k], p = carrera.pilotos[k], yo = carrera.jugador, sale = yo.recorrido;
   const suyo = { ...polvo.modelo, masa: polvo.modelo.masa * 6 }; /* a él nadie lo saca de la calle */ let brio = 0, quieto = 0, echa = false; polvo.soloChapa = true;
   const jefes = carrera.coches.map((c, i) => ({ c, p: carrera.pilotos[i], base: c.modelo, brio: 0 })).filter(q => q.p && q.c !== polvo && q.c !== yo); jefes.forEach(q => { q.p.calma = 0; }); p.calma = 0;
-  const conBrio = (base, b) => b > .004 ? { ...base, potencia: base.potencia * (1 + b), punta: base.punta * (1 + b * .6), agarre: base.agarre * (1 + b * .8), frenada: base.frenada * (1 + b * .8) } : base;
   const e = {
     polvo, get avance() { return acotar((yo.recorrido - sale) / (carrera.meta - sale), 0, 1); }, get delante() { return polvo.recorrido - yo.recorrido; }, get suelto() { return e.avance > .45; },
     paso(dt) {

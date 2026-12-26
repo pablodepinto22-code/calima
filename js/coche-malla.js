@@ -6,7 +6,7 @@ import { aGeometria, pieza } from './recursos.js';
 import { lienzo, texturaContacto, texturaFlanco, texturaNeon } from './texturas.js';
 import { llanta } from './llantas.js';
 import { accesorios, planas, PZ, rueda, unir } from './piezas-coche.js';
-import { ACABADOS, ALTURAS, CAIDAS, COLORES, deSerie, LUNAS, NEONES, PINZAS, TALLAS, TINTES } from './garaje.js';
+import { ACABADOS, ALTURAS, CAIDAS, COLORES, deSerie, FAROS, LUNAS, NEONES, PINZAS, TALLAS, TINTES } from './garaje.js';
 import { COCHES } from './fisica.js';
 import { ABOLLADURAS } from './danos.js';
 import { GLSL_VINILO, TIPOS } from './vinilos.js';
@@ -130,7 +130,7 @@ export const materialesAparcado = () => ({ chapa: liso({ color: 0xffffff }, 'apa
 
 // Chapa: color plano, vinilo, golpes y acabado. El acabado decide cuánto brilla, si lleva chispas de metal y si cambia de tono de refilón
 function chapa(e, I, uNeonC, uNeon, golpes) {
-  const P = COLORES[e.color], F = ACABADOS[e.acabado] || { metal: 0, barniz: 0, perla: .05 }, metal = F.metal ?? P.metal, uniforms = { uPerla: { value: new Color(P.perla) }, uAca: { value: new Vector3(.12 + .88 * F.barniz + .2 * metal, metal, Math.min(1, F.perla * .48)) }, uVin: { value: TIPOS.indexOf(e.vinilo) }, uAncho: { value: I.medio - .035 }, uV1: { value: new Color(COLORES[e.va].base) }, uV2: { value: new Color(COLORES[e.vb].base) }, uNeonC: { value: uNeonC }, uNeon, ...golpes };
+  const P = COLORES[e.color], F = ACABADOS[e.acabado] || { metal: 0, barniz: 0, perla: .05 }, metal = F.metal ?? P.metal, uniforms = { uPerla: { value: new Color(P.perla) }, uAca: { value: new Vector3(.12 + .88 * F.barniz + .2 * metal, metal, Math.min(1.6, F.perla * .48)) }, uVin: { value: TIPOS.indexOf(e.vinilo) }, uAncho: { value: I.medio - .035 }, uV1: { value: new Color(COLORES[e.va].base) }, uV2: { value: new Color(COLORES[e.vb].base) }, uNeonC: { value: uNeonC }, uNeon, ...golpes };
   return material({ color: P.base }, {
     ...faros, clave: 'pintura', uniforms, parches: {
       ...O, fPars: OF + ' uniform vec3 uPerla, uNeonC, uAca; uniform float uNeon;' + GLSL_VINILO,
@@ -149,7 +149,7 @@ let serie = 0;
 export function crearCocheMalla(R, id, estilo, { yo = false } = {}) {
   const e = { ...deSerie(id), ...estilo }, G = geometrias(R, id), I = G.info, raiz = new Group(), chasis = new Group(), neonC = new Color(NEONES[e.neon] || '#000000'), uNeon = { value: 0 }, conNeon = !!NEONES[e.neon];
   const golpes = { uGolpes: { value: 0 }, uAbo: { value: Array.from({ length: ABOLLADURAS }, () => new Vector4()) }, uHon: { value: Array.from({ length: ABOLLADURAS }, () => new Vector3()) }, uRoto: { value: 0 } };
-  const pint = chapa(e, I, neonC, uNeon, golpes), Ti = TINTES[e.tinte], resto = conjunto({ llanta: [Ti.color, ...Ti.mat, 4] }, golpes), luna = cristal(LUNAS[e.lunas], golpes), mPinza = liso({ color: PINZAS[e.pinza] }), propios = [pint, resto, luna, mPinza], tirar = [];
+  const pint = chapa(e, I, neonC, uNeon, golpes), Ti = TINTES[e.tinte], resto = conjunto({ llanta: [Ti.color, ...Ti.mat, 4], ...(e.faros !== 'serie' ? { faro: [0xd6dade, .10, .75, 0, FAROS[e.faros].color, .75] } : {}) }, golpes), luna = cristal(LUNAS[e.lunas], golpes), mPinza = liso({ color: PINZAS[e.pinza] }), propios = [pint, resto, luna, mPinza], tirar = [];
   const kit = accesorios(G.bin, e), malla = (g, m, donde, sombra = false) => { const o = new Mesh(g, m); o.receiveShadow = sombra; donde.add(o); return o; };
   const niveles = G.niveles.map((n, l) => {
     const g = new Group(); malla(n.chapa, pint, g, l === 0); malla(e.ala !== 'serie' && n.sinAla || n.resto, resto, g, l === 0); if (n.cristal) malla(n.cristal, luna, g).renderOrder = 4;
@@ -184,7 +184,7 @@ export function crearCocheMalla(R, id, estilo, { yo = false } = {}) {
   const cortes = yo ? [24, 60] : [0, 40];
   poner(); rodar({ modelo: COCHES[id], vF: 0, giroVel: 0, gas: 0, patina: 0, mano: false, enSuelo: true }, 0, 0);
   return {
-    raiz, chasis, spec: I, radio: I.radio, escapes: I.escapes, altura: ALTURAS[e.altura].y, via: G.via, rodar,
+    raiz, chasis, spec: I, radio: I.radio, escapes: kit.llamas, altura: ALTURAS[e.altura].y, via: G.via, rodar,
     alumbrar(f) { luz = conNeon ? f : 0; neon.material.opacity = f; uNeon.value = luz; }, frenar(f) { resto.userData.brillo('piloto', 0xff0a03, f); },
     // Copia los golpes al sombreador
     abollar(D) { const G = D.golpes; golpes.uGolpes.value = G.length; G.forEach((q, i) => { golpes.uAbo.value[i].set(q.x, q.y, q.z, q.r); golpes.uHon.value[i].set(q.dx, 0, q.dz); }); golpes.uRoto.value = Math.max(0, Math.min(1, (D.total - .3) / .6)); },

@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import { crearCallejero } from '../js/callejero.js';
+import { BANDAS, nueva, prueba, PRUEBAS, resolver, revisar, ZONAS_MAPA, zonasDe } from '../js/conquista.js';
+import { comprarMejora, precioMejora, premio, ganar } from '../js/economia.js';
+import { COMO, CONSEJOS, consejo, flecha, guiando, paso, PASOS, PRIMERA } from '../js/primeros.js';
+import { nuevaHistoria, revisarHistoria, siguiente } from '../js/historia.js';
+import { GESTOS, sitiosDe } from '../js/lugares.js';
+
+const P0 = crearCallejero(), gana = (e, id, si = true) => { const P = prueba(e, id); ganar(e.bolsa, premio(P, si ? 1 : 4, { gana: si, repetida: false })); return resolver(e, P, { puesto: si ? 1 : 4, gana: si }); };
+const visita = (h, e) => { h.taller = true; const k = ['motor', 'gomas', 'frenos', 'direccion', 'turbo'].find(q => (precioMejora(e.bolsa, e.coche, q) ?? Infinity) <= e.bolsa.dinero); if (k) comprarMejora(e.bolsa, e.coche, k); };
+
+test('la guía lleva de la primera carrera al hilo de Yaiza, paso a paso, y ahí te suelta', () => {
+  for (const falla of [0, 2, 3]) { // ganando siempre, perdiendo una de cada dos y una de cada tres
+    const e = nueva(5), h = nuevaHistoria(), pasos = []; let n = 0, ant = 0;
+    for (;;) {
+      const G = paso(h, e); if (!G) break; assert.ok(++n < 90, 'no se acaba'); if (pasos.at(-1) !== G.id) pasos.push(G.id);
+      assert.ok(G.n >= ant && G.n <= PASOS && G.de === PASOS, `${G.id}: paso ${G.n} después del ${ant}`); ant = G.n; assert.ok(G.titulo.length <= 26 && G.txt.length <= 95, `${G.id}: ${G.txt}`); assert.ok(!G.voz || G.voz[2].length <= 130);
+      const s = sitiosDe(P0, e).find(q => q.id === G.sitio); assert.ok(s, `${G.id}: no hay adónde ir (${G.sitio})`); assert.ok(COMO[s.gesto], `no se explica ${s.gesto}`);
+      if (s.clase === 'tienda') { const d = e.bolsa.dinero; visita(h, e); if (G.id === 'mejora') assert.ok(e.bolsa.dinero < d, 'manda al taller sin dinero'); } else gana(e, G.sitio, !falla || n % falla !== 0);
+      assert.equal(e.pulso, null, 'mientras dura la guía nadie te quita nada');
+    }
+    assert.ok(e.rendidas.includes(PRIMERA)); assert.equal(paso(h, e), null); for (const k of ['estreno', 'taller', 'flores', 'mirador', 'escaleras', 'cara', 'hilo']) assert.ok(pasos.includes(k), `falta el paso ${k}`);
+  }
+});
+test('mientras dura solo salen los sitios de la primera banda y las tiendas; después, todos', () => {
+  const e = nueva(5), S = sitiosDe(P0, e); assert.ok(S.every(s => s.clase === 'tienda' || s.banda === PRIMERA)); assert.equal(S.filter(s => s.clase === 'prueba').length, 12);
+  for (const z of zonasDe(PRIMERA)) for (const q of ZONAS_MAPA[z].pruebas) gana(e, q.id); gana(e, 'cara:risco'); gana(e, 'duelo:risco'); assert.equal(sitiosDe(P0, e).filter(s => s.clase === 'prueba').length, Object.keys(PRUEBAS).length);
+});
+test('si una prueba se atraganta se propone otra, y perder no te deja sin salida', () => {
+  const e = nueva(5), h = nuevaHistoria(); gana(e, 'flores.1'); h.taller = true; e.bolsa.dinero = 0; const a = paso(h, e).sitio; e.racha = -2; const b = paso(h, e).sitio; assert.notEqual(a, b); e.racha = -4; assert.notEqual(paso(h, e).sitio, b); assert.equal(siguiente(h, e).id, paso(h, e).sitio);
+});
+test('una partida que ya andaba por la isla no vuelve al principio', () => {
+  const e = nueva(5); gana(e, 'muelle.1'); assert.ok(!guiando(e)); assert.equal(paso(nuevaHistoria(), e), null); assert.ok(revisarHistoria({ v: 1, vistas: ['prologo'] }, revisar(JSON.parse(JSON.stringify(e)))).libre);
+  const f = nueva(5); f.bolsa.dinero = 5000; gana(f, 'flores.1'); comprarMejora(f.bolsa, f.coche, 'motor'); const h = revisarHistoria({ v: 1, vistas: ['prologo'] }, f); assert.ok(h.taller && !h.libre, 'quien ya pasó por el taller no repite ese paso'); const o = q => ({ ...q, vistas: [...q.vistas].sort() }); assert.deepEqual(o(revisarHistoria(JSON.parse(JSON.stringify(h)), f)), o(h));
+});
+test('hay consejos para cada tipo de prueba, y la flecha señala por dónde se va', async () => {
+  for (const q of Object.values(PRUEBAS)) assert.ok(CONSEJOS[q.modo], q.modo); assert.equal(consejo('caza', 2), consejo('caza', 0)); for (const k in COMO) assert.ok(GESTOS[k], k); assert.ok(BANDAS[PRIMERA]);
+  const c = { x: 0, z: 0, rumbo: 0 }; assert.ok(Math.abs(flecha([[0, 0], [0, 100]], c)) < .01); assert.ok(Math.abs(flecha([[0, 0], [-100, 0]], c) - Math.PI / 2) < .01, 'a la derecha, positivo'); assert.ok(Math.abs(Math.abs(flecha([[0, 0], [0, -100]], c)) - Math.PI) < .01); assert.equal(flecha([], c), null);
+  assert.match(await readFile(new URL('../index.html', import.meta.url), 'utf8'), /id="guia"/);
+});
