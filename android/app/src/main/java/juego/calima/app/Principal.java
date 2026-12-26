@@ -6,7 +6,10 @@ import android.graphics.Rect;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
+import android.view.Display;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -25,7 +28,11 @@ import java.util.Collections;
 /** Muestra el juego, que va dentro de la aplicación, a pantalla completa. No usa Internet. */
 public class Principal extends Activity {
     private static final String INICIO = "https://appassets.androidplatform.net/assets/index.html";
+    private static final long CADA = 8000; // milisegundos entre una toma de temperatura y otra
     private WebView vista;
+    private PowerManager energia;
+    private final Handler reloj = new Handler(Looper.getMainLooper());
+    private final Runnable termometro = this::tomarTemperatura;
 
     @Override
     @SuppressLint("SetJavaScriptEnabled") // solo se cargan los archivos propios de la aplicación
@@ -33,10 +40,11 @@ public class Principal extends Activity {
         super.onCreate(estado);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setVolumeControlStream(AudioManager.STREAM_MUSIC); // los botones de volumen mandan sobre el juego
-        PowerManager energia = getSystemService(PowerManager.class);
+        energia = getSystemService(PowerManager.class);
         if (energia != null && energia.isSustainedPerformanceModeSupported()) {
             getWindow().setSustainedPerformanceMode(true); // ritmo constante: sin arrancar rápido y frenarse al calentarse
         }
+        pedirPantallaTranquila();
         if (Build.VERSION.SDK_INT >= 28) {
             WindowManager.LayoutParams p = getWindow().getAttributes();
             p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
@@ -80,6 +88,35 @@ public class Principal extends Activity {
         vista.loadUrl(INICIO);
     }
 
+    /** El juego va a 60 imágenes: refrescar la pantalla a 120 o 144 solo gasta batería y reparte mal los fotogramas */
+    private void pedirPantallaTranquila() {
+        Display d = getWindowManager().getDefaultDisplay();
+        Display.Mode ahora = d.getMode(), mejor = null;
+        for (Display.Mode m : d.getSupportedModes()) {
+            if (m.getPhysicalWidth() != ahora.getPhysicalWidth() || m.getPhysicalHeight() != ahora.getPhysicalHeight() || m.getRefreshRate() < 59f) continue;
+            if (mejor == null || m.getRefreshRate() < mejor.getRefreshRate()) mejor = m;
+        }
+        WindowManager.LayoutParams p = getWindow().getAttributes();
+        p.preferredRefreshRate = 60f;
+        if (mejor != null) p.preferredDisplayModeId = mejor.getModeId();
+        getWindow().setAttributes(p);
+    }
+
+    /** Le cuenta al juego lo caliente que está el móvil, de 0 a 3, para que afloje antes de que lo haga el sistema */
+    private void tomarTemperatura() {
+        int calor = 0;
+        if (energia != null && Build.VERSION.SDK_INT >= 29) {
+            calor = Math.min(3, energia.getCurrentThermalStatus());
+            if (Build.VERSION.SDK_INT >= 30) {
+                float cerca = energia.getThermalHeadroom(20); // 1: a punto de frenarse
+                if (cerca >= .92f) calor = Math.max(calor, 2);
+                else if (cerca >= .80f) calor = Math.max(calor, 1);
+            }
+        }
+        vista.evaluateJavascript("globalThis.calimaCalor && calimaCalor(" + calor + ")", null);
+        reloj.postDelayed(termometro, CADA);
+    }
+
     private void ocultarBarras() {
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
@@ -102,6 +139,7 @@ public class Principal extends Activity {
 
     @Override
     protected void onPause() {
+        reloj.removeCallbacks(termometro);
         vista.onPause();
         super.onPause();
     }
@@ -110,6 +148,7 @@ public class Principal extends Activity {
     protected void onResume() {
         super.onResume();
         vista.onResume();
+        reloj.postDelayed(termometro, CADA);
     }
 
     @Override
@@ -123,6 +162,7 @@ public class Principal extends Activity {
 
     @Override
     protected void onDestroy() {
+        reloj.removeCallbacks(termometro);
         vista.destroy();
         super.onDestroy();
     }

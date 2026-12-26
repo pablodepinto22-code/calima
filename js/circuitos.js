@@ -8,7 +8,7 @@
 
 export const CIRCUITOS = {
   isla: {
-    nombre: 'Vuelta a la isla', texto: 'Puerto, cumbre y costa en una tarde de sol', ambiente: 'tarde', paisaje: 'pinar', vueltas: 2,
+    nombre: 'Vuelta a la isla', texto: 'Puerto, cumbre y costa, de punta a punta', ambiente: 'tarde', paisaje: 'pinar', vueltas: 2,
     cebras: [330, 760, 905, 1130], vallas: [[1480, 1], [2480, -1], [3560, -1], [4300, -1]], muelle: [330, 640], gruas: [390, 500, 600], faro: 5190, bajada: 3020,
     volcan: { x: 60, z: -2650, radio: 1700, alto: 690, humo: true },
     derrumbes: [{ s: 1310, tipo: 'andamio' }, { s: 780, tipo: 'deposito' }, { s: 2160, tipo: 'troncos' }],

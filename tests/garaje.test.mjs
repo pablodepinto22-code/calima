@@ -54,6 +54,6 @@ test('con la calidad elegida por el jugador se ahorra, pero no se cambia de nive
   const cpu = probar(equipo(22, 1), { fijada: true }); assert.ok(cpu.e.escala >= .69, 'si el freno no son los píxeles, no emborrona la imagen: ' + cpu.e.escala);
 });
 test('el tope de imágenes respeta pantallas rápidas', () => {
-  const fps = (hz, tope) => { let u = 0, n = 0; for (let k = 1; k <= hz * 4; k++) { const a = k * 1000 / hz; if (toca(a - u, tope)) { u = a; n++; } } return n / 4; };
-  assert.equal(fps(60, 60), 60); assert.equal(fps(120, 60), 60); assert.ok(fps(90, 60) >= 60); assert.ok(fps(144, 60) >= 60); assert.equal(fps(60, 30), 30); assert.equal(fps(120, 0), 120);
+  const fps = (hz, tope) => { let u = 0, n = 0; for (let k = 1; k <= hz * 4; k++) { const a = k * 1000 / hz; if (toca(a - u, tope, 1000 / hz)) { u = a; n++; } } return n / 4; };
+  assert.equal(fps(60, 60), 60); assert.equal(fps(120, 60), 60); assert.equal(fps(90, 60), 45, 'imágenes iguales entre sí antes que más imágenes a tirones'); assert.equal(fps(144, 60), 48); assert.equal(fps(120, 40), 40); assert.equal(fps(60, 30), 30); assert.equal(fps(120, 0), 120);
 });

@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { crearCallejero } from '../js/callejero.js';
+import { crearCarrera } from '../js/carrera.js';
+import { frasesDe, leer } from '../js/charla.js';
+import { BANDAS, nueva, prueba, ZONAS_MAPA } from '../js/conquista.js';
+import { iguales } from '../js/economia.js';
+import { crearEscuela } from '../js/escuela.js';
+import { COCHES } from '../js/fisica.js';
+import { ESCENAS } from '../js/historia.js';
+import { CONDUCE, ESTILO_JEFE, vestirJefe } from '../js/jefes.js';
+import { anfitrion, crearTrato, GESTOS, plazas, sitiosDe, TIENDAS } from '../js/lugares.js';
+import { crearVolante } from '../js/mostrador.js';
+import { crearTiendas } from '../js/opciones.js';
+import { crearPaseo, trazadoPaseo } from '../js/paseo.js';
+import { crearPiloto, FIRMAS } from '../js/piloto.js';
+import { FRASES } from '../js/radio.js';
+import { crearTrazada, crearTrazado } from '../js/trazado.js';
+import { revisarGaraje } from '../js/garaje.js';
+
+const plano = crearCallejero(), e0 = nueva(), sitios = sitiosDe(plano, e0);
+
+test('cada sitio cae en una calle, separado de los demás, y todas las pruebas y tiendas tienen el suyo', () => {
+  for (const s of sitios) { assert.ok(plano.en(s.x, s.z) === 1, `${s.id} no está en la calzada`); assert.ok(GESTOS[s.gesto], s.id); assert.ok(s.nombre && /^#/.test(s.color)); for (const o of sitios) if (o !== s) assert.ok(Math.hypot(o.x - s.x, o.z - s.z) > 33, `${s.id} y ${o.id}, encima`); }
+  for (const id of Object.keys(TIENDAS)) assert.ok(sitios.some(s => s.id === id), id); for (const Z of Object.values(ZONAS_MAPA)) for (const q of Z.pruebas) assert.ok(sitios.some(s => s.id === q.id), q.id);
+  assert.ok(new Set(sitios.map(s => s.gesto)).size >= 11, 'cada clase de sitio tiene su maniobra');
+});
+test('se entra haciendo la maniobra, no con pasar por encima', () => {
+  const hacer = (gesto, pasos) => { const s = { id: gesto, gesto, x: 0, z: 0, rumbo: 0, ancho: 12 }, T = crearTrato(); let r = null; for (const [c, m] of pasos) r ||= T.paso(.1, { x: 0, z: 0, rumbo: 0, vel: 0, angulo: 0, derrapando: false, ...c }, [s], s, { gas: 0, freno: 0, ...m }); return r; };
+  const cruza = vel => Array.from({ length: 21 }, (_, k) => [{ z: -vel + k * vel * .1, vel }, { gas: 1 }]), parado = (n, c = {}, m = {}) => Array.from({ length: n }, () => [c, m]);
+  assert.ok(hacer('radar', cruza(30))); assert.equal(hacer('radar', cruza(15)), null); assert.ok(hacer('tunel', cruza(9))); assert.equal(hacer('tunel', cruza(25)), null); assert.ok(hacer('rampa', cruza(16))); assert.ok(hacer('arco', cruza(10)));
+  assert.ok(hacer('parrilla', parado(20))); assert.equal(hacer('parrilla', cruza(20)), null); assert.ok(hacer('corro', parado(20, { vel: 1 }, { gas: 1, freno: 1 }))); assert.equal(hacer('corro', parado(20)), null);
+  assert.equal(hacer('semaforo', parado(30)), null); assert.ok(hacer('semaforo', [...parado(15), ...parado(2, {}, { gas: 1 })])); assert.equal(hacer('cruzado', parado(30)), null); assert.ok(hacer('cruzado', parado(30, { rumbo: 1.4 })));
+});
+test('quien espera en cada prueba tiene coche, y no aparece encima del tuyo', () => {
+  for (const s of sitios) { const q = anfitrion(s, e0), L = plazas(s); if (q) assert.ok(COCHES[CONDUCE[q].coche], `${s.id}: ${q}`); if (s.gesto === 'parrilla') for (const p of L) assert.ok(Math.hypot(p.x - s.x, p.z - s.z) > 6, s.id); }
+  for (const b of Object.values(BANDAS)) { const k = b.jefe.toLowerCase(); assert.ok(FIRMAS[k] && ESTILO_JEFE[k] && FRASES.TRUCOS[k].length <= 60, k); assert.ok(vestirJefe(b.jefe, b.coche)); } assert.equal(vestirJefe('Aday', 'guirre'), null);
+  for (const [k, F] of Object.entries(CONDUCE)) assert.ok(F.nombre && COCHES[F.coche], k);
+});
+test('quien te acompaña no empuja tu coche parado y te sigue cuando arrancas', () => {
+  const e = crearPaseo(trazadoPaseo(), { sitios, trafico: 0 }), y = e.jugador; for (let k = 0; k < 5; k++) e.avanzar(.1, {}); const x0 = y.x, z0 = y.z, c = e.junto({ nombre: 'Guaci', coche: 'perenquen', pintura: 'retama' });
+  for (let T = 0; T < 12; T += .1) e.avanzar(.1, {}); assert.ok(Math.hypot(y.x - x0, y.z - z0) < .5, 'me ha movido'); assert.ok(Math.hypot(c.x - y.x, c.z - y.z) < 40); e.echar(c); assert.ok(!e.coches.includes(c));
+});
+test('con el volante se elige: hay que soltar lo que venía pulsado y mantener para aceptar', () => {
+  const V = crearVolante(), paso = (n, m) => { const L = []; for (let k = 0; k < n; k++) { const q = V.paso(.05, { giro: 0, gas: 0, freno: 0, nitro: false, ...m }); if (q) L.push(q); } return L; };
+  assert.deepEqual(paso(40, { gas: 1 }), [], 'el gas con el que llegas no compra nada'); paso(1, {}); assert.deepEqual(paso(4, { gas: 1 }), [], 'un toque no basta'); paso(1, {}); assert.deepEqual(paso(12, { gas: 1 }), ['acepta']); paso(1, {});
+  assert.deepEqual(paso(3, { giro: 1 }), ['despues']); paso(1, {}); assert.deepEqual(paso(3, { giro: -1 }), ['antes']); paso(1, {}); assert.deepEqual(paso(5, { nitro: true }), ['apartado']); paso(1, {}); assert.deepEqual(paso(12, { freno: 1 }), ['sale']);
+});
+// Una partida de mentira para recorrer las tiendas enteras
+function partida(dinero) {
+  const e = nueva(), bolsa = e.bolsa, garaje = revisarGaraje(undefined), op = { circuito: 'isla', modo: 'circuito', hora: 'noche' }; bolsa.dinero = dinero;
+  const J = { op, bolsa, e, id: () => e.coche, estilo: () => garaje[e.coche], probar() {}, quedar(E) { garaje[e.coche] = E; }, mirar() {}, traer() {}, cambiar(id) { e.coche = id; }, guardar() {}, aplicar() {}, dibujo: () => '', cara: () => '', horas: { noche: { nombre: 'De noche' } }, circuitos: () => [{ id: 'isla', nombre: 'Isla', texto: 'x', donde: 'fuera' }, { id: 'cristal', nombre: 'C', texto: 'x', donde: 'ciudad' }, { id: 'costa', nombre: 'K', texto: 'x', donde: 'isla' }], zarpar() {}, ajustes: f => [f('Hora', 'hora', { noche: { nombre: 'De noche' } })], escenas: () => [] };
+  return { J, e, bolsa, garaje };
+}
+test('en cada tienda hay algo que hacer, y nada se lleva sin pagarlo', () => {
+  const viejo = globalThis.document, nodo = () => ({ style: {}, append() {}, addEventListener() {}, setAttribute() {} }); globalThis.document = { createElement: nodo, activeElement: null };
+  try {
+    for (const dinero of [0, 1e6]) for (const nuevo of [false, true]) { const { J, bolsa } = partida(dinero); bolsa.restaurado = nuevo; const T = crearTiendas(J); for (const k of ['taller', 'pintura', 'ruedas', 'luces', 'piezas', 'coches', 'equipo', 'ferri', 'emisora']) { const L = T[k](); assert.ok(L.length, k); for (const p of L) { assert.ok(p.nombre && p.opciones.length, k); for (const o of p.opciones) assert.ok(o.id !== undefined && o.nombre && !/undefined|NaN/.test(o.nombre + (o.precio ?? '') + (o.nota ?? '')), `${k}: ${JSON.stringify(o)}`); } } }
+    const { J, bolsa, e } = partida(0), T = crearTiendas(J), C = T.coches()[0], otro = C.opciones.find(o => o.id !== e.coche); assert.ok(otro.no); assert.equal(C.alAceptar(otro), false); assert.equal(bolsa.coches.length, 1);
+    bolsa.dinero = 1e6; assert.notEqual(T.coches()[0].alAceptar(otro), false); assert.equal(e.coche, otro.id); assert.ok(bolsa.dinero < 1e6);
+  } finally { globalThis.document = viejo; }
+});
+test('la primera noche: seis jefes, una clase que nunca se atasca y tres escenas que se leen a tiempo', () => {
+  for (const k of ['prologo', 'prologo:cae', 'prologo:taller']) for (const q of frasesDe(ESCENAS[k])) assert.ok(leer(q.txt) >= 2.3 && leer(q.txt) <= 8);
+  const t = crearTrazado('central'), elenco = Object.values(BANDAS).map((B, k) => ({ nombre: B.jefe, coche: B.coche, destreza: .90 - k * .012, arrojo: .5, mejoras: iguales(1) })), e = crearCarrera(t, { linea: crearTrazada(t), modo: 'travesia', modelo: 'alisio', mejoras: iguales(3), desde: .06, elenco, dureza: 'normal' }); assert.equal(e.coches.length, 7);
+  const E = crearEscuela(e, { lista: ['gas', 'giro', 'freno', 'turbo', 'derrape'], plazo: 15 }); let q = '', T = 0; while (e.estado === 'cuenta') e.avanzar(1 / 60, {}); for (; T < 90 && q !== 'fin'; T += 1 / 60) { e.avanzar(1 / 60, {}); q = E.paso(1 / 60, {}, e.sucesos); e.sucesos.length = 0; } assert.equal(q, 'fin'); assert.ok(T < 80, 'sin tocar nada, la clase también acaba: ' + T);
+});
+test('los jefes se notan: Ubay no deja un atajo y Doramas cierra la puerta', () => {
+  const P = prueba(nueva(), 'cara:bajamar'), t = crearTrazado(P.circuito), linea = crearTrazada(t), hace = new Set();
+  for (const mano of [.87, .88, .89]) /* a su ritmo: a quien va lejos no hay puerta que cerrarle */ { const e = crearCarrera(t, { linea, modo: P.modo, elenco: P.elenco, desde: P.desde, vueltas: 1, modelo: 'alisio', mejoras: iguales(3), piloto: crearPiloto(mano) }); for (let T = 0; T < 120 && e.estado !== 'fin'; T += .05) { e.avanzar(.05, {}); for (const q of e.sucesos) if (q.tipo === 'firma') { assert.equal(q.coche.nombre, 'Doramas'); hace.add(q.que); } e.sucesos.length = 0; } }
+  assert.ok((hace.has('cierra') || hace.has('empuja')) && !hace.has('turbo'), [...hace].join());
+  assert.ok(FIRMAS.ubay.atajos && FIRMAS.nira.temple && !FIRMAS.tino.temple && FIRMAS.tino.frena > 8.5);
+});
+test('la página tiene todo lo que buscan los programas', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), js = ['principal', 'marcador'].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
+  for (const [, id] of js.matchAll(/\$\('#([a-zA-Z]+)[^']*'\)/g)) assert.ok(html.includes(`id="${id}"`), id);
+});

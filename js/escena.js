@@ -26,22 +26,23 @@ import { postesDe, repartir, repartirCiudad } from './destruccion.js';
 import { arbolesDeOrilla } from './orilla.js';
 import { crearPostes } from './postes.js';
 import { respiro } from './ceder.js';
-import { crearUrbe, crearFaro } from './urbe.js';
+import { crearUrbe } from './urbe.js';
+import { crearSitios } from './sitios-malla.js';
 import { crearAparcados, MODELOS as APARCADOS } from './aparcados.js';
 import { crearLluvia } from './lluvia.js';
 import { alturaEn, crearTrazada, valor, ZONAS } from './trazado.js';
 
 // px: tope de densidad de pantalla; mp: millones de píxeles que se dibujan como mucho. muestras: suavizado de bordes. cerca: metros con árboles completos. hierba: parte de las matas y hasta dónde.
 export const CALIDADES = {
-  baja: { ligero: true, lejos: .55, px: 1.1, mp: .62, muestras: 2, movimiento: 0, bloom: 4, sombra: 1024, zona: 34, cerca: 0, hierba: { hierba: .3, lejos: 38 }, trastos: 95 },
-  media: { ligero: true, lejos: .75, px: 1.6, mp: 1.0, muestras: 4, movimiento: 0, bloom: 5, sombra: 1536, zona: 44, cerca: 22, hierba: { hierba: .6, lejos: 55 }, trastos: 120 },
+  baja: { ligero: true, lejos: .55, px: 1.2, mp: .66, muestras: 0, movimiento: 0, bloom: 4, sombra: 1024, zona: 34, cerca: 0, hierba: { hierba: .3, lejos: 38 }, trastos: 95 },
+  media: { ligero: true, lejos: .75, px: 1.7, mp: 1.15, muestras: 0, movimiento: 0, bloom: 5, sombra: 1536, zona: 44, cerca: 22, hierba: { hierba: .6, lejos: 55 }, trastos: 120 },
   alta: { ligero: false, lejos: 1, px: 2, mp: 1.8, muestras: 4, movimiento: 4, bloom: 6, sombra: 2048, zona: 56, cerca: 40, hierba: { hierba: 1, lejos: 80 }, trastos: 150 },
   maxima: { ligero: false, lejos: 1, nombre: 'Máxima', px: 2.5, mp: 3.4, muestras: 4, movimiento: 4, bloom: 6, sombra: 4096, zona: 80, cerca: 70, hierba: { hierba: 1, lejos: 120 }, trastos: 210 },
 };
 const MONTE = [.25, .35, 0, 1, .2, .15, .05]; // cuánto bosque se refleja en la chapa, por zona
 
 export async function crearEscena(lienzo, { calidad = 'alta', calma = false, reducidas = false, progreso = () => {} } = {}) {
-  const renderer = new WebGLRenderer({ canvas: lienzo, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false });
+  const marco = { alpha: false, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false }, renderer = new WebGLRenderer({ canvas: lienzo, context: lienzo.getContext('webgl2', marco) || undefined, ...marco }); // lienzo opaco: el sistema no lo mezcla con lo de detrás
   renderer.toneMapping = NoToneMapping; renderer.outputColorSpace = LinearSRGBColorSpace; renderer.info.autoReset = false;
   const escena = new Scene(), camara = new PerspectiveCamera(60, 1.6, .25, 9000);
   escena.fog = new FogExp2(0xffffff, .0002); escena.background = null;
@@ -135,7 +136,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     renderer.setPixelRatio(1); renderer.setSize(Math.max(8, Math.round(w * fuera)), Math.max(8, Math.round(h * fuera)), false);
     camara.aspect = w / h; camara.updateProjectionMatrix();
     // Con ahorro se quita lo que menos se nota en movimiento
-    pos.tamano(W, H, { muestras: ahorro ? Math.min(2, Q.muestras) : Q.muestras, movimiento: calma ? 0 : ahorro ? 0 : Q.movimiento, bloom: Q.bloom, ligero: Q.ligero }, escala);
+    pos.tamano(W, H, { muestras: ahorro ? 0 : Q.muestras, movimiento: calma ? 0 : ahorro ? 0 : Q.movimiento, bloom: Q.bloom, ligero: Q.ligero }, escala);
   }
   // Los coches echan la sombra de una silueta sencilla. Está en una capa que la cámara solo mira mientras se dibuja el mapa de sombras
   const deSombra = Object.getPrototypeOf(luzSol.shadow).updateMatrices, actualizaSombra = function (luz) { camara.layers.enable(CAPA_SOMBRA); deSombra.call(this, luz); };
@@ -149,19 +150,21 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   // Descarga las mallas que falten; las que ya están no se repiten
   const traerCoches = ids => Promise.all([...new Set(ids)].map(async id => { R.B[id] ||= await cargarCoche(id); }));
   function ponerCoches(carrera, estilos) {
-    arcos.poner(carrera);
-    for (const c of coches) { escena.remove(c.m.raiz); c.m.liberar(); c.estela.quitar(); for (const l of c.llamas) { l.geometry.dispose(); l.material.dispose(); } }
-    coches = carrera.coches.map((c, i) => {
-      const m = crearCocheMalla(R, c.modelo.id, estilos[i], { yo: c.esJugador }), llamas = m.escapes.map(p => { const l = crearLlama(); l.position.set(...p); m.chasis.add(l); return l; });
-      m.raiz.traverse(o => { if (o.isMesh && !o.renderOrder) o.renderOrder = -2; }); escena.add(m.raiz); return { c, m, llamas, estela: crearEstela(escena), salida: 0, huellas: [{}, {}], pos: { x: 0, y: 0, z: 0, rumbo: 0, pend: 0 }, caja: { raiz: m.raiz, antes: null, medio: new Vector3(m.spec.medio + .10, m.spec.alto / 2 + .02, m.spec.largo / 2 + .14) } };
-    });
+    arcos.poner(carrera); for (const k of coches) soltarCoche(k); coches = carrera.coches.map((c, i) => vestirse(c, estilos[i]));
     calentar(coches.map(k => k.m.raiz)); efectos.limpiar(); hogueras.length = 0; pos.olvidar();
   }
+  const soltarCoche = c => { escena.remove(c.m.raiz); c.m.liberar(); c.estela.quitar(); for (const l of c.llamas) { l.geometry.dispose(); l.material.dispose(); } };
+  function vestirse(c, estilo) {
+      const m = crearCocheMalla(R, c.modelo.id, estilo, { yo: c.esJugador }), llamas = m.escapes.map(p => { const l = crearLlama(); l.position.set(...p); m.chasis.add(l); return l; });
+      m.raiz.traverse(o => { if (o.isMesh && !o.renderOrder) o.renderOrder = -2; }); escena.add(m.raiz); return { c, m, llamas, estela: crearEstela(escena), salida: 0, huellas: [{}, {}], pos: { x: 0, y: 0, z: 0, rumbo: 0, pend: 0 }, caja: { raiz: m.raiz, antes: null, medio: new Vector3(m.spec.medio + .10, m.spec.alto / 2 + .02, m.spec.largo / 2 + .14) } };
+  }
+  // Coches que entran y salen con la partida en marcha: quien te espera, quien te acompaña
+  const sumar = (c, estilo) => { if (!coches.some(k => k.c === c)) coches.push(vestirse(c, estilo)); }, restar = c => { const i = coches.findIndex(k => k.c === c); if (i >= 0) soltarCoche(coches.splice(i, 1)[0]); };
 
   const env2 = a => Math.atan2(Math.sin(a), Math.cos(a)), HUMO = [.88, .87, .86], TERRON = [.40, .29, .18], POLVO = [.70, .54, .36], AGUA = [.70, .86, .98], HOJAS = [.36, .56, .28];
   // Cambia el aspecto del coche del jugador sin tocar lo demás
-  function vestir(estilo) {
-    const k = coches.find(o => o.c.esJugador); if (!k) return; const m = crearCocheMalla(R, k.c.modelo.id, estilo, { yo: true }); m.raiz.traverse(o => { if (o.isMesh && !o.renderOrder) o.renderOrder = -2; });
+  function vestir(estilo, id = null) {
+    const k = coches.find(o => o.c.esJugador); if (!k) return; const m = crearCocheMalla(R, id || k.c.modelo.id, estilo, { yo: true }); m.raiz.traverse(o => { if (o.isMesh && !o.renderOrder) o.renderOrder = -2; });
     m.raiz.position.copy(k.m.raiz.position); m.raiz.rotation.copy(k.m.raiz.rotation); for (const l of k.llamas) m.chasis.add(l); escena.remove(k.m.raiz); k.m.liberar(); k.m = m; k.dano = null; k.caja.raiz = m.raiz; escena.add(m.raiz);
   }
   function moverCoche(k, alfa, dt, movimiento) {
@@ -255,11 +258,9 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     lejos3.fill(1e12); for (const q of lamparas) { const d = (q[0] - p.x) ** 2 + (q[2] - p.z) ** 2; if (d >= lejos3[2] || q[3]) continue; let i = 2; while (i > 0 && d < lejos3[i - 1]) { lejos3[i] = lejos3[i - 1]; cerca3[i] = cerca3[i - 1]; i--; } lejos3[i] = d; cerca3[i] = q; }
     uniformes.uLamp.value.forEach((v, i) => { if (lejos3[i] < 1e12) v.set(...cerca3[i], A.farolas * Math.max(0, 1 - lejos3[i] / 4900)); else v.w = 0; });
   }
-  const cajas = []; let sitios = null;
-  const arcos = crearArcos(escena);
-  function ponerSitios(lista) { if (sitios) { escena.remove(sitios); for (const o of sitios.children) { o.geometry.dispose(); o.material.dispose(); } sitios = null; } if (!lista?.length || !t.plano) return; sitios = new Group(); for (const q of lista) { const f = crearFaro(q.color); f.position.set(q.x, t.plano.altura(q.x, q.z), q.z); sitios.add(f); } escena.add(sitios); }
+  const cajas = [], arcos = crearArcos(escena), sitios = crearSitios(escena);
   const api = {
-    ponerSitios, renderer, camara, escena, camaraJuego, pos, uniformes, tamano, ponerCalidad, ponerCoches, vestir, luzTaller: 0, traerCoches, montar, efectos,
+    ponerSitios: l => sitios.poner(l, t.plano), romperSitio: id => sitios.romper(id), sumar, restar, renderer, camara, escena, camaraJuego, pos, uniformes, tamano, ponerCalidad, ponerCoches, vestir, luzTaller: 0, traerCoches, montar, efectos,
     get circuito() { return t; }, get urbe() { return urbe; }, get ambiente() { return A; },
     get calidad() { return calidad; }, get escala() { return escala; }, get coches() { return coches; },
     reescalar(e) { escala = e; pos.region(escala); }, ahorrar(n) { if (n !== ahorro) { ahorro = n; tamano(); } }, get medidas() { return pos.medidas; },
@@ -277,15 +278,15 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       if (x.tipo === 'roto') { const c = x.coche, a = () => Math.random() - .5, pocos = calidad === 'baja' ? .5 : 1; if ((camara.position.x - c.x) ** 2 + (camara.position.z - c.z) ** 2 < 150 ** 2) { for (let n = 34 * pocos; n > 0; n--) efectos.echarChispa(c.x + a() * 1.6, c.y + .3 + Math.random() * .8, c.z + a() * 1.6, c.vx * .6 + a() * 12, 2 + Math.random() * 6, c.vz * .6 + a() * 12); for (let n = 8 * pocos; n > 0; n--) efectos.bolita(c.x + a() * 2, c.y + .6, c.z + a() * 2, c.vx * .3 + a() * 6, 1.5 + Math.random() * 2.5, c.vz * .3 + a() * 6, .9, .8, [.16, .15, .17]); } const k = coches.find(o => o.c === c); if (k) prender(0, 0, 0, 5, .9, k); if (c.esJugador) { camaraJuego.golpear(1); pos.u.uGolpe.value = 1; } }
       if (x.tipo === 'aterriza' && x.coche.esJugador) camaraJuego.golpear(Math.min(.5, x.fuerza * .05));
     },
-    dibujar(carrera, dt, { presentacion = false, movimiento = true, hueco, guia: trazada = null } = {}) {
+    dibujar(carrera, dt, { presentacion = false, movimiento = true, hueco, guia: trazada = null, foco = null } = {}) {
       tiempo += dt; uniformes.uTiempo.value = tiempo;
       for (const k of coches) moverCoche(k, movimiento ? carrera.alfa || 0 : 1, movimiento ? dt : 0, movimiento);
       const yo = coches.find(k => k.c === carrera.jugador), p = yo.pos, c = yo.c;
-      if (api.camaraLibre) api.camaraLibre(camara, p); else if (presentacion) camaraJuego.presentar(p, dt, hueco, yo.m.spec.largo); else if (dt > 0 || !camaraJuego.y) camaraJuego.seguir(p, c, t, dt);
+      if (api.camaraLibre) api.camaraLibre(camara, p); else if (presentacion) { const k = foco && coches.find(o => o.c === foco) || yo; camaraJuego.presentar(k.pos, dt, hueco, k.m.spec.largo); } else if (dt > 0 || !camaraJuego.y) camaraJuego.seguir(p, c, t, dt);
       const capo = !presentacion && camaraJuego.vista === 2; camara.layers.disable(CAPA_SOMBRA);
       camara.updateMatrixWorld();
-      for (const k of coches) { const q = k.pos; k.m.raiz.visible = !(k.c.fuera && carrera.tiempo - k.c.fuera > 3 && k !== yo); k.m.detalle(Math.hypot(camara.position.x - q.x, camara.position.y - q.y, camara.position.z - q.z) + (Q.ligero && !presentacion && !api.camaraLibre && camaraJuego.vista < 2 ? 24 : 0), !(capo && k === yo) && ve(q.x, q.y + .6, q.z, 3.4)); }
-      if (urbe && base) airear(); arcos.actualizar(carrera, dt); if (sitios) for (const f of sitios.children) { const d = carrera.destino, q = f.position; f.visible = d && d.x === q.x && d.z === q.z || (q.x - p.x) ** 2 + (q.z - p.z) ** 2 < 380 ** 2; }
+      for (const k of coches) { const q = k.pos; k.m.raiz.visible = !(k.c.fuera && carrera.tiempo - k.c.fuera > 3 && k !== yo) && !(api.camaraLibre && Math.hypot(camara.position.x - q.x, camara.position.z - q.z) < 4.1); /* en las tomas de cine, nadie tapa la cámara */ k.m.detalle(Math.hypot(camara.position.x - q.x, camara.position.y - q.y, camara.position.z - q.z) + (Q.ligero && !presentacion && !api.camaraLibre && camaraJuego.vista < 2 ? 24 : 0), !(capo && k === yo) && ve(q.x, q.y + .6, q.z, 3.4)); }
+      if (urbe && base) airear(); arcos.actualizar(carrera, dt); sitios.actualizar(carrera, camara, dt);
       const s = Math.sin(p.rumbo), q = Math.cos(p.rumbo);
       uniformes.uCuenta.value = presentacion ? -4 : carrera.reloj;
       uniformes.uFreno.value = presentacion ? 0 : c.mano ? 1 : c.freno;

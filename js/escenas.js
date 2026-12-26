@@ -70,6 +70,7 @@ export const ESCENAS_NUEVAS = {
   'vuelta:pierde2': despues('Mira la carretera', [P, 'serio', 'Ibas mirando mi coche. Mira la carretera.'], [G, 'normal', 'En la segunda vuelta gasta el turbo antes que tú. Pégate a su rebufo y sal en la última recta.']),
   'vuelta:gana': { vinetas: [['meta', 'Veinticinco años después, alguien rompe el hilo.']], ...despues('El hilo se rompe', [G, 'risa', '¡El hilo! ¡Has roto el hilo de meta!'], [P, 'normal', 'Doscientos metros. Ahí paró Candelaria, y ahí tendría que haber parado yo.'], [N, 'pena', 'Quítate el casco, papá.'],
     [B, 'pena', 'Yo también vi las luces del barranco. Las vi antes que nadie, y no levanté el pie.'],
+    [B, 'pena', 'Y el golpe de la primera noche fue mío. Si juntabas el hilo, había que contarlo todo. Me dio miedo.'],
     [B, 'pena', 'Gané una Vuelta que no era mía. Por eso partí el hilo. Por eso corro a solas: para que nadie la gane sin merecerla.'],
     [C, 'risa', 'Bentor, qué bobo eres. Veinticinco años dando vueltas, con lo cerca que está mi taller.'],
     [B, 'normal', 'Esta vez lo ha roto quien tenía que romperlo.'],

@@ -33,15 +33,15 @@ export const AMBIENTES = {
     suelo: [.050, .056, .070], cenit: [.125, .165, .285], foto: [.050, .070, .125], sat: 1, dens: .00015, expo: 1.75, disco: 0, faros: 1, mojado: .10, farolas: 1, noche: 1, neon: .6, tono: [.97, 1, 1.05], contraste: 1.05,
   },
 };
-// Paleta de cada ambiente: noches azules y claras, cielos vivos
+// Paleta de cada ambiente: noches de verdad, en las que manda la luz de las farolas, los rótulos y los faros; de día, cielos vivos
 for (const [k, v] of Object.entries({
   tarde: { lejos: [.50, .72, .92], cerca: [.92, .94, .92], suelo: [.42, .39, .33], cenit: [.50, .55, .62], foto: [1, 1, 1], sat: 1.05, dens: .00016, fuerza: 5.8, color: [1, .93, .78], expo: 1.12, tono: [1, 1, 1], contraste: 1 },
   ocaso: { lejos: [.62, .34, .52], cerca: [1.7, .86, .42], suelo: [.40, .24, .26], cenit: [.52, .40, .72], foto: [.8, .8, .8], sat: 1.05, fuerza: 5.2, expo: 1.15, tono: [1, 1, 1], contraste: 1 },
   bruma: { lejos: [.56, .68, .70], cerca: [.72, .80, .80], suelo: [.28, .33, .28], cenit: [.66, .78, .84], foto: [.75, .8, .8], dens: .0026, fuerza: 1.5, expo: 1.12, tono: [1, 1, 1], contraste: 1 },
   calima: { lejos: [.62, .36, .20], cerca: [1.05, .64, .32], suelo: [.40, .26, .18], cenit: [.62, .44, .34], foto: [.78, .70, .62], sat: 1, dens: .0032, fuerza: 1.8, expo: 1.15, tono: [1, 1, 1], contraste: 1 },
-  noche: { lejos: [.115, .080, .190], cerca: [.200, .110, .190], suelo: [.120, .075, .120], cenit: [.170, .180, .330], foto: [.22, .24, .34], sat: .9, fuerza: .8, expo: 1.72, tono: [1, 1, 1], contraste: 1 },
-  lluvia: { lejos: [.130, .100, .200], cerca: [.220, .125, .200], suelo: [.120, .085, .130], cenit: [.175, .180, .320], foto: [.20, .22, .32], sat: .9, fuerza: .6, dens: .0006, expo: 1.72, tono: [1, 1, 1], contraste: 1 },
-  sierra: { lejos: [.120, .165, .340], cerca: [.260, .210, .340], suelo: [.090, .100, .140], cenit: [.190, .250, .520], foto: [.26, .32, .50], sat: 1, fuerza: 2.6, expo: 1.45, tono: [1, 1, 1], contraste: 1 },
+  noche: { lejos: [.040, .036, .110], cerca: [.120, .055, .125], suelo: [.050, .036, .070], cenit: [.078, .092, .205], foto: [.085, .100, .190], sat: .95, fuerza: .5, mojado: .9, neon: 1, expo: 1.62, tono: [1, 1, 1], contraste: 1.05 },
+  lluvia: { lejos: [.050, .048, .115], cerca: [.130, .065, .135], suelo: [.050, .040, .072], cenit: [.080, .090, .195], foto: [.075, .088, .165], sat: .95, fuerza: .35, dens: .0008, expo: 1.62, tono: [1, 1, 1], contraste: 1.05 },
+  sierra: { lejos: [.050, .080, .200], cerca: [.130, .115, .230], suelo: [.044, .054, .092], cenit: [.105, .150, .350], foto: [.110, .150, .280], sat: 1, fuerza: 1.7, expo: 1.45, tono: [1, 1, 1], contraste: 1.03 },
 })) Object.assign(AMBIENTES[k], v);
 // Mezcla dos ambientes: k 0 el primero, 1 el segundo. Escribe en `sal` para no crear nada en cada fotograma
 export function mezclar(a, b, k, sal) {

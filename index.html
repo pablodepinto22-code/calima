@@ -35,10 +35,11 @@
   <p id="fps" class="fps" aria-hidden="true" hidden></p>
   <div id="hilo" class="hilo" hidden><span id="hiloRival">Rival</span><i><b id="hiloNudo"></b></i><span>Tú</span></div>
   <div id="socio" class="socio" hidden><b>Guaci</b><i></i><span class="teclas">F</span></div>
-  <button id="invita" type="button" class="invita" hidden><span>Correr</span><b></b><em class="teclas">F</em></button>
+  <div id="trato" class="trato" role="status" hidden><b></b><span></span><i></i></div>
+  <button id="botonGps" class="gps" aria-label="Mapa de la isla"></button>
   <p id="cadena" class="cadena"></p>
   <p id="aviso" class="aviso" role="status"></p>
-  <p id="radio" class="radio" role="status"><i></i><b></b><span></span></p>
+  
   <p id="cuenta" class="cuenta" aria-live="assertive"></p>
   <div id="leccion" class="leccion" hidden><i class="cara"></i><div><b class="nombre"></b><p class="pide" role="status"></p><p class="como"></p><i class="lleno"><u></u></i></div><button type="button" class="pasar">Pasar</button></div>
   <div class="reloj">
@@ -57,50 +58,20 @@
     </div>
   </div>
 </div>
-<main id="menu">
-  <h1>Rebufo</h1>
-  <p id="carga" class="carga" role="status"><span id="cargaTexto">Preparando</span><i><b id="cargaBarra"></b></i></p>
-  <nav id="pestanas" class="fila" hidden><button type="button" data-vista="conquista">Mapa</button><button type="button" data-vista="historia">Historia</button><button type="button" data-vista="rapida">Carrera rápida</button><button type="button" data-vista="garaje">Garaje</button><button type="button" id="ajustesArriba">Ajustes</button><p id="dinero" class="dinero" hidden><span>Dinero</span><b>0</b></p></nav>
-  <section id="conquista" aria-label="Conquista de la isla" hidden></section>
-  <section id="historia" aria-label="Historia" hidden></section>
-  <section id="garaje" aria-label="Garaje" hidden></section>
-  <form id="opciones" hidden>
-    <div id="pasos3" class="fila partes"><button type="button" data-paso="circuito">Circuito</button><button type="button" data-paso="coche">Coche</button><button type="button" data-paso="modo">Prueba</button></div>
-    <fieldset data-paso="circuito"><div id="grupos" class="fila"></div><div id="circuitos" class="fila cuatro"></div></fieldset>
-    <fieldset data-paso="coche" hidden><div id="coches" class="fila cuatro"></div><p id="cocheTexto" class="nota ver"></p></fieldset>
-    <fieldset data-paso="modo" hidden><div id="modos" class="fila cuatro"></div><p id="modoTexto" class="nota ver"></p></fieldset>
-    <p id="circuitoTexto" class="nota"></p>
-    <div class="salida"><button id="correr" type="submit">Correr</button></div>
-    <p class="nota conDedo">Joystick a la izquierda para girar. A la derecha, acelerar, freno y turbo. Para derrapar, gira a fondo y mantén el freno.</p>
-    <p class="nota teclas">Flechas o WASD para conducir. Espacio, derrape. Mayús, turbo. F, compañero. C, cámara. R, volver a la pista. P, pausa. También con mando.</p>
-  </form>
+<p id="radio" class="radio" role="status"><i></i><b></b><span></span></p>
+<div id="polvareda" aria-hidden="true" hidden></div>
+<aside id="parte" class="parte" aria-live="polite" hidden><h2 id="parteTitulo"></h2><div id="parteCuerpo"></div></aside>
+<section id="mostrador" class="mostrador" aria-label="Elegir con el coche" hidden></section>
+<section id="gps" aria-label="Mapa de la isla" hidden><header><h2>GPS</h2><div id="gpsTiendas"></div><button type="button" id="gpsCerrar">Volver al coche</button></header><div id="gpsMapa"></div></section>
+<main id="telon" class="portada">
+  <div id="portadaDibujos" aria-hidden="true"><i data-v="salida"></i><i data-v="primero"></i><i data-v="calima"></i></div>
+  <div id="telonDibujo"></div>
+  <h1 id="telonTitulo">Rebufo</h1>
+  <p id="telonSub">Seis bandas, una isla y toda la noche por delante</p>
+  <p class="carga" role="status"><i><b id="cargaBarra"></b></i><span id="cargaTexto">Preparando</span></p>
+  <p class="toca">Toca para arrancar</p>
 </main>
 <p id="girar" class="girar">Gira el móvil para jugar mejor</p>
-
-<dialog id="panel">
-  <h2 id="panelTitulo">Pausa</h2>
-  <div id="panelCuerpo"></div>
-  <div id="ajustes">
-    <fieldset><legend>Rivales</legend><div id="durezas" class="fila"></div><p id="durezaTexto" class="nota ver"></p></fieldset>
-    <fieldset><legend>Dirección del joystick</legend><div id="direcciones" class="fila"></div></fieldset>
-    <fieldset><legend>Música</legend><div id="musicas" class="fila"></div></fieldset>
-    <fieldset><legend>Voces durante la carrera</legend><div id="voces" class="fila"></div></fieldset>
-    <fieldset><legend>Ayuda en las curvas</legend><div id="ayudas" class="fila"></div><p class="nota ver">El juego empieza sin ayudas. Pon aquí las que quieras.</p></fieldset>
-    <fieldset><legend>Ayuda para frenar</legend><div id="frenadas" class="fila"></div><p id="frenadaTexto" class="nota ver"></p></fieldset>
-    <fieldset><legend>Guía de frenada en el suelo</legend><div id="guias" class="fila"></div></fieldset>
-    <fieldset><legend>Gráficos</legend><div id="calidades" class="fila"></div></fieldset>
-    <fieldset><legend>Golpes del coche</legend><div id="danos" class="fila"></div><p class="nota ver">Con «Se rompe», muchos golpes te dejan parado unos segundos.</p></fieldset>
-    <fieldset><legend>Imágenes por segundo</legend><div id="fluideces" class="fila"></div></fieldset>
-    <fieldset><legend>Enseñar los FPS al correr</legend><div id="contadores" class="fila"></div></fieldset>
-  </div>
-  <div class="fila acciones"><button id="panelListo">Listo</button><button id="panelSeguir">Seguir</button><button id="panelPasear">Seguir conduciendo</button><button id="panelGaraje">Garaje</button><button id="panelRepetir">Repetir</button><button id="panelMenu">Salir al menú</button></div>
-</dialog>
-<dialog id="relato" aria-label="Diálogo">
-  <p class="titulo"></p><button type="button" class="saltar">Saltar</button>
-  <div class="pagina" aria-live="polite" hidden></div>
-  <div class="figura casa"></div><div class="figura rival"></div>
-  <div class="bocadillo"><p class="quien"></p><p class="dicho" aria-live="polite"></p><div class="orden"><span class="pasos"></span><div class="salidas"></div></div></div>
-</dialog>
 <script type="module" src="js/principal.js"></script>
 </body>
 </html>

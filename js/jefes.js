@@ -1,0 +1,23 @@
+// Cómo es cada jefe por fuera: su coche vestido a su manera. Cómo conduce está en piloto.js y cómo habla, en radio.js. Solo datos.
+import { ALIADOS, BANDAS, POLVO } from './conquista.js';
+import { revisarEstilo } from './garaje.js';
+
+const E = (color, acabado, vinilo, va, vb, llanta, tinte, pinza, neon, placa, mas = {}) => ({ color, acabado, vinilo, va, vb, llanta, tinte, pinza, neon, placa, talla: 'grande', altura: 'baja', ...mas });
+export const ESTILO_JEFE = {
+  yaiza: E('tunera', 'perla', 'tuneras', 'salitre', 'tajinaste', 'trebol', 'blanco', 'rosa', 'rosa', 'RISCO', { ala: 'alta', capo: 'toma' }),
+  doramas: E('marea', 'mate', 'ondas', 'arena', 'picon', 'campo', 'negro', 'mostaza', 'sol', 'BAJAMAR', { bajos: 'filo', altura: 'serie', capo: 'doble' }),
+  tino: E('brasa', 'metal', 'grietas', 'picon', 'retama', 'erizo', 'dorado', 'amarillo', 'fuego', 'PICON', { capo: 'branquias', ala: 'doble' }),
+  nira: E('salitre', 'perla', 'viento', 'alisio', 'plata', 'disco', 'plata', 'azul', 'cielo', 'NIRA 1', { lunas: 'espejo', ala: 'media', altura: 'suelo' }),
+  ubay: E('laurel', 'satinado', 'bruma', 'basalto', 'verode', 'abanico', 'bronce', 'verde', 'no', 'NIEBLA', { lunas: 'negras', ala: 'labio' }),
+  arminda: E('picon', 'brillo', 'isobaras', 'jacaranda', 'plata', 'aspa', 'grafito', 'blanco', 'violeta', 'KM 0', { ala: 'alta', bajos: 'aletines', lunas: 'ahumadas' }),
+  polvo: E('arena', 'mate', 'estratos', 'tierra', 'basalto', 'cuenco', 'bronce', 'negro', 'no', '', { lunas: 'negras', ala: 'doble', bajos: 'filo', altura: 'suelo' }),
+};
+/** El estilo de quien se llama así en ese coche, o null si es uno más de la banda */
+export const vestirJefe = (nombre, coche) => { const S = ESTILO_JEFE[(nombre || '').toLowerCase()]; return S ? revisarEstilo(coche, S) : null; };
+
+/** Con qué coche aparece cada cual en la calle: { nombre, coche, pintura } */
+export const CONDUCE = {
+  candelaria: { nombre: 'Candelaria', coche: 'tabaiba', pintura: 'atardecer' }, guaci: { nombre: 'Guaci', coche: ALIADOS.guaci.otro, pintura: 'retama' },
+  ...Object.fromEntries(Object.values(BANDAS).map(B => [B.jefe.toLowerCase(), { nombre: B.jefe, coche: B.coche, pintura: B.pintura }])),
+  polvo: { nombre: 'Polvo', coche: POLVO.coche, pintura: POLVO.pintura }, bentor: { nombre: 'Polvo', coche: POLVO.coche, pintura: POLVO.pintura },
+};

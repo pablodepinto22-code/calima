@@ -4,6 +4,8 @@ import { crearCallejero } from '../js/callejero.js';
 import { crearCarrera, DUREZAS } from '../js/carrera.js';
 import { CIRCUITOS } from '../js/circuitos.js';
 import { avanzarCoche, COCHES, crearCoche } from '../js/fisica.js';
+import { nueva } from '../js/conquista.js';
+import { sitiosDe } from '../js/lugares.js';
 import { crearPaseo, trazadoPaseo } from '../js/paseo.js';
 import { crearPiloto } from '../js/piloto.js';
 import { RUTAS } from '../js/rutas.js';
@@ -41,9 +43,9 @@ test('cuanto más dura la partida, antes llegan los rivales', () => {
   assert.ok(DUREZAS.normal.k < DUREZAS.dificil.k && DUREZAS.dificil.k <= DUREZAS.leyenda.k); assert.ok(mejor('normal') > mejor('leyenda'));
 });
 test('al pasear hay tráfico que circula, y el guiado lleva hasta la siguiente carrera', () => {
-  const t = trazadoPaseo(), D = plano.nodos.values().next().value, s = { id: 'x', x: D.x, z: D.z }, e = crearPaseo(t, { sitios: [s] }), y = e.jugador, x0 = y.x, z0 = y.z; e.ir(s); let choques = 0, movido = 0; const antes = e.coches.map(c => [c.x, c.z]);
+  const t = trazadoPaseo(), D = plano.nodos.values().next().value, s = sitiosDe(plano, nueva()).find(q => q.gesto === 'parrilla'), e = crearPaseo(t, { sitios: [s] }), y = e.jugador, x0 = y.x, z0 = y.z; e.ir(s); let choques = 0, movido = 0; const antes = e.coches.map(c => [c.x, c.z]);
   for (let T = 0; T < 25; T += .1) { e.avanzar(.1, {}); choques += e.sucesos.filter(q => q.tipo === 'agua' || q.tipo === 'choque').length; e.sucesos.length = 0; } e.coches.forEach((c, i) => { if (c !== y && Math.hypot(c.x - antes[i][0], c.z - antes[i][1]) > 30) movido++; });
-  assert.ok(Math.hypot(y.x - x0, y.z - z0) < 1, 'nadie empuja al jugador parado'); assert.ok(movido >= 3, `${movido} coches en marcha`); assert.ok(choques < 3); assert.ok(e.guia.length > 1 && e.falta > 0); y.x = D.x; y.z = D.z; e.avanzar(1, {}); for (let i = 0; i < 10; i++) e.avanzar(.1, {}); assert.equal(e.junto, s);
+  assert.ok(Math.hypot(y.x - x0, y.z - z0) < 1, 'nadie empuja al jugador parado'); assert.ok(movido >= 3, `${movido} coches en marcha`); assert.ok(choques < 3); assert.ok(e.guia.length > 1 && e.falta > 0); Object.assign(y, { x: s.x, z: s.z, rumbo: s.rumbo, vx: 0, vz: 0 }); let entra = null; for (let i = 0; i < 40 && !entra; i++) { e.avanzar(.1, { gas: 1, freno: 1 }); entra = e.sucesos.find(q => q.tipo === 'entra'); } assert.equal(e.trato.sitio, s);
 });
 test('en ningún sitio quedan vallas: ni quitamiedos ni cercas', async () => {
   const { crearDestrozos } = await import('../js/destruccion.js'); for (const id of ['isla', 'niebla']) { const { t, linea } = ruta(id), D = crearDestrozos(t, linea); assert.ok(!JSON.stringify(D.objetos?.map(o => o.tipo) ?? []).includes('valla'), id); } assert.ok(ZONAS.length);

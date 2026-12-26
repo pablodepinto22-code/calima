@@ -5,10 +5,10 @@ const acotar = (v, a, b) => Math.min(b, Math.max(a, v));
  * meta: milisegundos por fotograma que se buscan. fijada: el jugador ha elegido la calidad y no se le cambia.
  * paso(ms) devuelve null o lo que hay que hacer: 'escala' (nueva resolución), 'ahorro' (quitar lo que menos se nota) o 'baja' (un nivel menos de calidad)
  */
-export function crearRitmo({ meta = 1000 / 60, escala = 1, ahorro = 0, fijada = false } = {}) {
+export function crearRitmo({ meta = 1000 / 60, escala = 1, ahorro = 0, fijada = false, techo = 1 } = {}) {
   let n = 0, suma = 0, buenas = 0, espera = 4, subida = 0, previa = 0, igual = 0;
   const e = {
-    meta, escala: acotar(+escala || 1, .5, 1), ahorro: ahorro ? 1 : 0, fijada, media: 0,
+    meta, techo, escala: acotar(+escala || 1, .5, techo), ahorro: ahorro ? 1 : 0, fijada, media: 0,
     olvidar() { n = suma = buenas = previa = igual = 0; },
     paso(ms) {
       if (!(ms > 0) || ms > 250) return null; suma += ms; if (++n < TRAMO) return null;
@@ -20,18 +20,23 @@ export function crearRitmo({ meta = 1000 / 60, escala = 1, ahorro = 0, fijada = 
         if (e.escala > min + .005 && igual < 3) { e.escala = Math.max(min, e.escala * acotar(Math.sqrt(e.meta / m), .8, .94)); return 'escala'; }
         if (!e.ahorro) { e.ahorro = 1; previa = igual = 0; return 'ahorro'; }
         if (!e.fijada && m > e.meta * 1.25) { previa = igual = 0; e.escala = .85; e.ahorro = 0; espera = 4; return 'baja'; }
+        if (m > e.meta * 1.3 && !e.lento) { e.lento = true; previa = igual = 0; return 'lento'; } /* ya no queda qué quitar: menos imágenes, pero todas iguales */
         if (igual >= 3 && e.escala < .7) { e.escala = .7; return 'escala'; }
         return null;
       }
       previa = igual = 0;
-      if (m <= e.meta * 1.05 && e.escala < 1) { if (++buenas >= espera) { buenas = 0; subida = 3; e.escala = e.escala > .93 ? 1 : e.escala * 1.08; return 'escala'; } } else buenas = 0;
+      if (m <= e.meta * 1.05 && e.escala < e.techo) { if (++buenas >= espera) { buenas = 0; subida = 3; e.escala = Math.min(e.techo, e.escala > .93 ? 1 : e.escala * 1.08); return 'escala'; } } else buenas = 0;
       return null;
     },
   };
   return e;
 }
-// Hay pantallas de 90, 120 o 144: con tope de 60 se saltan los fotogramas que sobran sin caer por debajo
-export const toca = (desde, tope) => !tope || desde >= 1000 / tope * .62;
+// Hay pantallas de 90, 120 o 144. Cada imagen dura un número entero de refrescos, siempre el mismo, y nunca se dibujan más de las pedidas:
+// a 144 Hz, un tope de 60 son 48 imágenes iguales, no 72, que calientan, ni 60 a saltos.
+export const refrescos = (T, tope) => tope ? Math.max(1, Math.ceil(1000 / tope / T - .15)) : 1;
+export const toca = (desde, tope, T = 1000 / 60) => !tope || desde >= (refrescos(T, tope) - .5) * T;
+/** Lo que se recorta según lo caliente que esté el móvil, de 0 (frío) a 3. fps: tope de imágenes. escala: resolución máxima */
+export const CALOR = [{ fps: 0, escala: 1, ahorro: 0 }, { fps: 0, escala: .88, ahorro: 1 }, { fps: 40, escala: .78, ahorro: 1 }, { fps: 30, escala: .68, ahorro: 1 }];
 
 /**
  * Compás: el tiempo que avanza la partida en cada fotograma. El navegador avisa unas veces antes y otras después, pero la pantalla cambia a intervalos fijos:

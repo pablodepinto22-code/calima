@@ -90,10 +90,10 @@ for (const id of Object.keys(CIRCUITOS)) test(`en ${id} una carrera completa ter
   let T = 0, muros = 0;
   for (; e.coches.some(q => !q.tiempoFin) && T < 420; T += PASO * 4) {
     e.avanzar(PASO * 4 + 1e-9, {});
-    muros += e.sucesos.filter(q => q.tipo === 'muro').length; e.sucesos.length = 0;
+    muros += e.sucesos.filter(q => q.tipo === 'muro' && q.fuerza > 2).length; e.sucesos.length = 0; // golpes: al arrastrarse, un solo toque deja una ristra de roces
   }
   assert.ok(e.coches.every(q => q.tiempoFin > 150 && q.tiempoFin < 400), e.coches.map(q => q.tiempoFin.toFixed(0)).join());
-  assert.ok(muros < 24, `muros: ${muros}`);
+  assert.ok(muros < 20, `muros: ${muros}`);
   assert.deepEqual(e.orden.map(q => q.puesto), [1, 2, 3, 4, 5, 6]);
   assert.equal(new Set(e.coches.map(q => q.nombre)).size, e.coches.length);
   const tiempos = e.orden.map(q => q.tiempoFin);

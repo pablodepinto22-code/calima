@@ -1,6 +1,6 @@
 // Dibuja la ciudad abierta entera: calles, cruces, aceras, edificios, parques, muelles y lo que se ve a lo lejos.
 // Se monta una vez; cada carrera solo añade encima su salida y las flechas de luz de su ruta.
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, AdditiveBlending, Float32BufferAttribute, Group, Mesh, ShaderMaterial, Vector3 } from './three.min.js';
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, AdditiveBlending, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, ShaderMaterial, Vector3 } from './three.min.js';
 import { material, uniformes } from './materiales.js';
 import { Malla } from './malla.js';
 import { Luces } from './luces.js';
@@ -87,11 +87,21 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     }
     if (rv() < .8) { const u = (rv() < .5 ? -1 : 1) * (b.hx - .14), a = D.P(u, y, b.hz + .09), e = D.P(u, Math.min(D.h, y + 26), b.hz + .09); M.tubo(a, e, .055, .055, 5, [.20, .20, .20, .4]); }
   }
+  // Tubos de neón que recorren esquinas y azoteas: de noche dibujan la calle entera. Cada barrio, con sus colores
+  const rn = azar(909), NEON = { torres: ['#1fd8ff', '#ff3d8a', '#8a5cff'], darsena: ['#ff8a1e', '#1fd8ff'], riscos: ['#ff3d8a', '#ffb52e', '#35e0b0'], ensanche: ['#ffb52e', '#ff5a3c', '#8a5cff'] };
+  function perfilar(M, b, D, plantas) {
+    const L = NEON[b.barrio] || NEON.ensanche, c = por(lin(L[Math.floor(rn() * L.length)]), 6), q = rn(), alto = D.h - D.y0, h0 = D.y0 + (D.PB ? 4.4 : 1), W = b.hx - .12; if (plantas < 2 || q > (b.barrio === 'torres' ? .62 : .40)) return;
+    const caja = (u, y, w, h) => { const p = D.P(u, y, b.hz + .13); M.caja(p[0], y, p[2], w, h, .14, b.giro, [0, 0, 0], { emi: c, base: true }); };
+    if (q < .34) for (const l of [-1, 1]) caja(l * W, h0, .16, Math.min(alto - 5, 46)); // esquinas
+    if (q < .14 || q > .30) caja(0, D.h - .35, W * 2, .18); // azotea
+    if (q > .22 && plantas > 4) for (let k = 1; k < 4; k++) caja(0, h0 + k * Math.min(alto - 6, 26) / 4, W * 2, .12); // a cada tantas plantas
+  }
+
   const obra = { E: ESTILOS.torres, r, sol: solNoche, luzDe, halo, noche: 1 }, { edificio, rotular } = crearObra(obra); let hechos = 0;
   for (const b of plano.edificios) {
     const E = obra.E = ESTILOS[b.barrio], S = trozo(b.x, b.z); let lo = Infinity, hi = -Infinity; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const y = plano.altura(b.x + u * b.hx * b.c + v * b.hz * b.s, b.z - u * b.hx * b.s + v * b.hz * b.c); lo = Math.min(lo, y); hi = Math.max(hi, y); }
     const y0 = hi + BORDILLO, bajo = hi - lo + .8;
-    let ultimo; if (b.frente) { const tipo = elige(E.frente, r()), n = E.plantas[0] + Math.floor(r() ** 1.4 * (E.plantas[1] - E.plantas[0] + 1)), pl = tipo === F.nave ? 1 + Math.floor(r() * 1.6) : tipo === F.garaje ? Math.min(5, n) : n, D = edificio(S, b, y0, pl, tipo, { tienda: tipo !== F.nave && tipo !== F.garaje && r() < E.tienda, bajo, ligero: true }); D.y0 = y0; ultimo = [pl, tipo]; rotular(S, b, D, pl, tipo); vestir(S.gen, b, D, tipo, pl); }
+    let ultimo; if (b.frente) { const tipo = elige(E.frente, r()), n = E.plantas[0] + Math.floor(r() ** 1.4 * (E.plantas[1] - E.plantas[0] + 1)), pl = tipo === F.nave ? 1 + Math.floor(r() * 1.6) : tipo === F.garaje ? Math.min(5, n) : n, D = edificio(S, b, y0, pl, tipo, { tienda: tipo !== F.nave && tipo !== F.garaje && r() < E.tienda, bajo, ligero: true }); D.y0 = y0; ultimo = [pl, tipo]; rotular(S, b, D, pl, tipo); vestir(S.gen, b, D, tipo, pl); perfilar(S.gen, b, D, pl); }
     else { const centro = Math.max(0, 1 - Math.hypot(b.x + 20, b.z + 20) / 420), n = E.detras[0] + Math.floor(r() ** (b.barrio === 'torres' ? 1.1 : 2) * (E.detras[1] - E.detras[0]) * (b.barrio === 'torres' ? .45 + .75 * centro : 1)); ultimo = [n, elige(E.fondo, r())]; edificio(S, b, y0, n, ultimo[1], { cerca: 1, bajo }); }
     { const [pl2, ti2] = ultimo; Object.assign(obra, aparte); edificio({ edi: silueta(b.x, b.z) }, b, y0, pl2, ti2, { cerca: 0, bajo: 0 }); Object.assign(obra, { luzDe, halo }); }
     hechos++; if (apurado()) { avance(.12 + .3 * hechos / plano.edificios.length); await respiro(); }
@@ -128,6 +138,11 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   for (const [tipo, q] of arcos) for (const c of plano.calles) if (c.tipo === tipo && (tipo === 'v' ? c.i : c.j) === q && c.barrio === 'torres') for (const s of [c.largo * .33, c.largo * .67]) {
     const p = plano.puntoCalle(c, s), g = p.rumbo, w = c.w / 2 + .6, S = trozo(p.x, p.z).gen, col = lin(Math.round(s) % 2 ? '#1fd8ff' : '#ff3d8a'), e = por(col, 7), y = plano.altura(p.x, p.z), en = (d, h) => { const o = plano.puntoCalle(c, s, d); return [o.x, y + h, o.z]; };
     for (const l of [-1, 1]) { S.caja(...en(l * w, 0), .4, 7.6, .4, g, NEGRO); S.caja(...en(l * (w - .23), .5), .05, 6.8, .14, g, [0, 0, 0], { emi: e }); luzDe(...en(l * (w - 1.6), 3.6), col, 190, 24); } S.caja(...en(0, 7.3), w * 2 + .4, .4, .4, g, NEGRO, { base: true }); S.caja(...en(0, 7.24), w * 2 - .6, .05, .16, g, [0, 0, 0], { emi: e, base: true });
+  }
+  // Los demás barrios también tienen su puerta de luz en las calles anchas
+  for (const c of plano.calles) if (ESTILOS[c.barrio] && c.barrio !== 'torres' && !c.fuera && !c.callejon && c.w >= 13 && c.largo > 90) {
+    const s = c.largo / 2, p = plano.puntoCalle(c, s), g = p.rumbo, w = c.w / 2 + .7, S = trozo(p.x, p.z).gen, L = NEON[c.barrio] || NEON.ensanche, col = lin(L[Math.round(c.largo) % L.length]), e = por(col, 6.5), y = plano.altura(p.x, p.z), en = (d, h) => { const o = plano.puntoCalle(c, s, d); return [o.x, y + h, o.z]; };
+    for (const l of [-1, 1]) S.caja(...en(l * w, 0), .3, 7, .3, g, NEGRO); for (let k = 0; k < 3; k++) S.caja(...en(0, 6.2 + k * .55), w * 2 * (1 - k * .24), .1, .16, g, [0, 0, 0], { emi: k === 1 ? por(CREMA, 7) : e, base: true }); S.caja(...en(0, 6.05), w * 2, .1, .3, g, NEGRO, { base: true }); luzDe(...en(0, 5.6), col, 230, 26);
   }
   // Guirnaldas de bombillas de casa a casa en el risco y en los callejones
   for (const c of plano.calles) if (c.barrio === 'riscos' && c.w < 15 || c.callejon) for (let s = c.corte[0] + 8; s < c.largo - c.corte[1]; s += 23) {
@@ -173,6 +188,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   // --- Lo propio de cada carrera: salida, meta y flechas de luz en las esquinas --------------
   let ruta = null; const flecha = new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, uniforms: { uTiempo: uniformes.uTiempo }, vertexShader: 'varying vec2 vU; varying float vD; void main(){ vU = uv; vec4 p = modelViewMatrix * vec4(position, 1.); vD = -p.z; gl_Position = projectionMatrix * p; }',
     fragmentShader: 'uniform float uTiempo; varying vec2 vU; varying float vD; void main(){ vec2 u = vec2(vU.x * 11. - uTiempo * 1.6, vU.y); float v = abs(u.y - .5), x = fract(u.x + v * .9), a = smoothstep(.0,.05,x) * smoothstep(.46,.40,x), b = smoothstep(.0,.08,vU.y) * smoothstep(1.,.92,vU.y) * smoothstep(0.,.03,vU.x) * smoothstep(1.,.97,vU.x), l = .10 + .05 * step(.5, fract(gl_FragCoord.y * .25)); gl_FragColor = vec4(mix(vec3(1.,.22,.04), vec3(1.,.62,.12), vU.y) * (a * 2.6 + l) * b, 1.) * smoothstep(3., 12., vD); }' });
+  const focos = crearFocos(plano); grupo.add(...focos);
   function ponerRuta(t) {
     if (ruta) { grupo.remove(ruta); ruta.traverse(o => { o.geometry?.dispose(); if (o.material && o.material !== flecha && o.material !== M.gen) { o.material.map?.dispose(); o.material.dispose(); } }); ruta = null; } if (!t || t.paseo) return;
     ruta = new Group(); const g = new Malla(), s = new Malla(), lona = new Malla(), f = new Malla(), at = (i, d, h = 0) => { const k = ((i % t.n) + t.n) % t.n, x = t.x[k] - t.tz[k] * d, z = t.z[k] + t.tx[k] * d; return Y(x, z, h); };
@@ -190,9 +206,9 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   }
 
   return {
-    grupo, lamparas, luces, plano, ponerRuta, mover(t) { campoA.mover(t); }, aparcados: plano.aparcados.map((a, k) => ({ ...a, y: plano.altura(a.x, a.z) + BORDILLO, k })),
+    grupo, lamparas, luces, plano, ponerRuta, mover(t) { campoA.mover(t); for (const f of focos) f.rotation.set(.42 + Math.sin(t * f.userData.v + f.userData.k) * .22, t * f.userData.v * .8 + f.userData.k, 0); }, aparcados: plano.aparcados.map((a, k) => ({ ...a, y: plano.altura(a.x, a.z) + BORDILLO, k })),
     // De día lo que hay alrededor echa sombra
-    solear(si) { for (const p of partes) if (['edi', 'gen', 'verde', 'lamp'].includes(p.capa) && !p.silueta) p.m.castShadow = si; for (const m of veg.mallas) if (m.userData.echa ??= m.castShadow) m.castShadow = si; },
+    solear(si) { for (const f of focos) f.visible = !si; for (const p of partes) if (['edi', 'gen', 'verde', 'lamp'].includes(p.capa) && !p.silueta) p.m.castShadow = si; for (const m of veg.mallas) if (m.userData.echa ??= m.castShadow) m.castShadow = si; },
     calidad(Q2) { veg.calidad(Q2.hierba); },
     actualizar(camara, E, Q2) {
       const { x, z } = camara.position; if ((x - ult[0]) ** 2 + (z - ult[1]) ** 2 > 100) { ult = [x, z]; for (const p of partes) if (p.silueta) p.m.visible = Math.hypot(p.x - x, p.z - z) + p.r > LEJOS.edi - 60; else p.m.visible = Math.hypot(p.x - x, p.z - z) - p.r < p.lejos * (p.capa === 'edi' ? 1 : Q2.lejos); campoA.ver(x, z, Q2.lejos); }
@@ -233,6 +249,13 @@ function cierreDeRuta(t, g, Y) {
     for (let k = 0; k < 3; k++) for (const l of [-1, 1]) for (let j = 0; j < 4; j++) { const w0 = R.W * .82 * j / 4, w1 = R.W * .82 * (j + 1) / 4, u = w => R.L * (.40 + k * .21) - w * .42, q = (w, d) => P(Math.max(0, u(w) + d), l * w, alto(Math.max(0, u(w) + d)) + .015); hacia([0, 1, 0], q(w0, 0), q(w1, 0), q(w1, .62), q(w0, .62), [.52, .28, .02, .05]); }
     hacia([R.tx, 0, R.tz], P(R.L, R.W, -.3), P(R.L, -R.W, -.3), P(R.L, -R.W, R.h), P(R.L, R.W, R.h), [.12, .12, .13, .3]); for (let v = -R.W + .5; v < R.W; v += 1) g.tubo(P(R.L + .02, v, -.2), P(R.L + .02, v, R.h - .1), .05, .05, 4, CHAPA);
   }
+}
+
+// Cañones de luz que barren el cielo desde las azoteas del centro
+function crearFocos(plano) {
+  const L = plano.edificios.filter(b => b.barrio === 'torres' && !b.frente).filter((b, k) => k % 9 === 3).slice(0, 5), n = 14, po = [], co = [], ix = []; for (let i = 0; i <= n; i++) for (const h of [0, 1]) { const a = i / n * Math.PI * 2, R = 2 + h * 19; po.push(Math.cos(a) * R, h * 330, Math.sin(a) * R); const v = h ? 0 : .13; co.push(v * .75, v * .9, v); if (i && h) ix.push(i * 2 - 2, i * 2, i * 2 + 1, i * 2 - 2, i * 2 + 1, i * 2 - 1); }
+  const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(po, 3)); g.setAttribute('color', new Float32BufferAttribute(co, 3)); g.setIndex(ix); const m = new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, fog: false });
+  return L.map((b, k) => { const f = new Mesh(g, m); f.position.set(b.x, plano.altura(b.x, b.z) + 34, b.z); f.userData = { v: .11 + k * .017, k: k * 1.7 }; f.renderOrder = 5; return f; });
 }
 
 // Columna de luz que marca un sitio: carreras, taller, concesionario

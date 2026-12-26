@@ -24,14 +24,14 @@ const por = (...L) => L.map(id => ({ por: '=' + id, nombre: NOMBRES_PISTA[id].no
 Object.assign(RUTAS, {
   nudo: isla('Nudo Norte', 'Autopista a fondo y vuelta por las esquinas de la ciudad', 'autopista', ['norte', 'loma', '9,0', '10,0', '10,1', '7,1', '7,2', '6,2', '6,1', '5,1', '5,2', '4,2', '4,0', '3,0'], { vueltas: 2, atajos: [{ por: '6,1', nombre: 'Salto del Ensanche', salto: true }, { por: '4,1', nombre: 'Pasaje del Norte' }] }),
   anillo: isla('La Circunvalación', 'Toda la autopista, el viaducto y la ciudad de lado a lado', 'autopista', ['norte', 'loma', 'este', 'llano', '12,5', '0,5', 'oeste', 'cruce'], { atajos: por('palmeral', 'retama') }),
-  playa: isla('Playa Larga', 'Curvas junto al mar y las naves del sur', 'sur', ['12,5', 'llano', 'pistaS', '12,8'], { ambiente: 'tarde', vueltas: 2, atajos: por('salina', 'tarajal') }),
-  cumbre: isla('Subida a La Cumbre', 'Nueve horquillas de subida y bajada por el pinar', 'cumbre', ['cruce', 'pago', 'pinar', 'norte'], { ambiente: 'tarde', atajos: por('arrieros', 'resina') }),
+  playa: isla('Playa Larga', 'Curvas junto al mar y las naves del sur', 'sur', ['12,5', 'llano', 'pistaS', '12,8'], { ambiente: 'noche', vueltas: 2, atajos: por('salina', 'tarajal') }),
+  cumbre: isla('Subida a La Cumbre', 'Nueve horquillas de subida y bajada por el pinar', 'cumbre', ['cruce', 'pago', 'pinar', 'norte'], { ambiente: 'noche', atajos: por('arrieros', 'resina') }),
   pinar: isla('El Pinar', 'Del bosque a los acantilados y vuelta por la lava', 'pinar', ['pinar', 'punta', 'ceniza', 'loma', 'norte'], { ambiente: 'bruma', atajos: por('lenador', 'azufre', 'resina') }),
-  acantilado: isla('Acantilados del Norte', 'La carretera más alta sobre el mar', 'norte', ['cabo', 'punta', 'pinar', 'pago'], { ambiente: 'ocaso', atajos: por('pescador', 'lenador', 'arrieros') }),
+  acantilado: isla('Acantilados del Norte', 'La carretera más alta sobre el mar', 'norte', ['cabo', 'punta', 'pinar', 'pago'], { ambiente: 'noche', atajos: por('pescador', 'lenador', 'arrieros') }),
   costa: isla('Costa del Viento', 'Eses largas entre molinos y subida a Pago Alto', 'costa', ['oeste', 'cabo', 'pago', 'cruce'], { ambiente: 'ocaso', atajos: por('molinos', 'faro') }),
-  volcan: isla('Las Coladas', 'Alrededor del volcán, por carreteras de piedra negra', 'lava', ['loma', 'ceniza', 'coladas', 'este'], { ambiente: 'ocaso', atajos: por('azufre', 'lapilli', 'cantera') }),
-  aero: isla('El Aeródromo', 'Un kilómetro de pista de aterrizaje y curvas de malpaís', 'aero', ['este', 'coladas', 'pistaN', 'pistaS', 'llano'], { ambiente: 'tarde', atajos: por('cantera', 'antena') }),
-  isla_entera: isla('Vuelta a Calima', 'La isla entera por la costa, de un tirón', 'costa', ['oeste', 'cabo', 'punta', 'ceniza', 'coladas', 'pistaN', 'pistaS', '12,8', '12,5', '0,5'], { ambiente: 'tarde', atajos: por('molinos', 'pescador', 'lapilli') }),
+  volcan: isla('Las Coladas', 'Alrededor del volcán, por carreteras de piedra negra', 'lava', ['loma', 'ceniza', 'coladas', 'este'], { ambiente: 'noche', atajos: por('azufre', 'lapilli', 'cantera') }),
+  aero: isla('El Aeródromo', 'Un kilómetro de pista de aterrizaje y curvas de malpaís', 'aero', ['este', 'coladas', 'pistaN', 'pistaS', 'llano'], { ambiente: 'lluvia', atajos: por('cantera', 'antena') }),
+  isla_entera: isla('Vuelta a Calima', 'La isla entera por la costa, de un tirón', 'costa', ['oeste', 'cabo', 'punta', 'ceniza', 'coladas', 'pistaN', 'pistaS', '12,8', '12,5', '0,5'], { ambiente: 'noche', atajos: por('molinos', 'pescador', 'lapilli') }),
 });
 // Rutas largas que juntan ciudad y campo, y vueltas grandes por varios barrios
 Object.assign(RUTAS, {

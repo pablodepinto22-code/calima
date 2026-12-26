@@ -7,43 +7,44 @@ import { MARCAS } from './marcas.js';
 import { INICIAL, iguales, PRECIOS, revisarBolsa, nuevaBolsa, ganar } from './economia.js';
 
 // nivel: cómo conducen. taller: mejoras que llevan sus coches. bote: lo que se paga al ganarles
+// temple: lo que aprieta de más su jefe cuando va en serio
 export const BANDAS = {
-  alisios: { nombre: 'Los Alisios', jefe: 'Nira', plural: true, lema: 'El viento no pide paso', color: '#2fb4ff', coche: 'alisio', pintura: 'salitre', barrio: BARRIOS.torres, duelo: 'entera', nivel: .93, taller: 2, bote: 3600, gente: [['Echedey', 'jameo', .7], ['Sira', 'guirre', .6], ['Moneiba', 'mencey', .5], ['Beneharo', 'cernicalo', .4]] },
-  bajamar: { nombre: 'Bajamar', jefe: 'Doramas', lema: 'Lo que baja, vuelve', color: '#ffd93b', coche: 'malpais', pintura: 'marea', barrio: BARRIOS.darsena, duelo: 'bocana', nivel: .872, taller: 0, bote: 1900, gente: [['Chaxi', 'tabaiba', .5], ['Rayco', 'perenquen', .8], ['Idaira', 'guirre', .5], ['Tanausú', 'mencey', .3]] },
-  risco: { nombre: 'Risco Vivo', jefe: 'Yaiza', lema: 'Cuesta arriba se ve quién eres', color: '#ff4f93', coche: 'mencey', pintura: 'tajinaste', barrio: BARRIOS.riscos, duelo: 'mirador', nivel: .83, taller: 0, bote: 1200, gente: [['Aday', 'cernicalo', .7], ['Gara', 'perenquen', .6], ['Nauzet', 'jameo', .5], ['Fayna', 'tabaiba', .3]] },
-  picon: { nombre: 'Picón', jefe: 'Tino', lema: 'Negro por fuera, fuego por dentro', color: '#ff8a1e', coche: 'jameo', pintura: 'brasa', barrio: BARRIOS.picon, duelo: 'cono', nivel: .90, taller: 1, bote: 2700, gente: [['Yeray', 'malpais', .8], ['Ayoze', 'tabaiba', .5], ['Cathaysa', 'alisio', .6], ['Zebenzui', 'perenquen', .4]] },
-  brezo: { nombre: 'Brezo', jefe: 'Ubay', lema: 'La niebla no se aparta: se atraviesa', color: '#8fdc5a', coche: 'perenquen', pintura: 'laurel', barrio: BARRIOS.cumbre, duelo: 'acantilado', nivel: .885, taller: 1, bote: 2400, gente: [['Dácil', 'mencey', .6], ['Airam', 'cernicalo', .7], ['Iballa', 'jameo', .5], ['Guacimara', 'tabaiba', .4]] },
-  cero: { nombre: 'Kilómetro Cero', jefe: 'Arminda', lema: 'Aquí se empieza a contar', color: '#b592ff', coche: 'guirre', pintura: 'basalto', barrio: BARRIOS.autopista, duelo: 'anillo', nivel: .94, taller: 2, bote: 4200, gente: [['Ancor', 'alisio', .8], ['Naira', 'malpais', .6], ['Bentejuí', 'mencey', .6], ['Teguise', 'jameo', .5]] },
+  alisios: { nombre: 'Los Alisios', jefe: 'Nira', plural: true, lema: 'El viento no pide paso', color: '#2fb4ff', coche: 'alisio', pintura: 'salitre', barrio: BARRIOS.torres, duelo: 'entera', nivel: .93, temple: .05, taller: 2, bote: 3600, gente: [['Echedey', 'jameo', .7], ['Sira', 'guirre', .6], ['Moneiba', 'mencey', .5], ['Beneharo', 'cernicalo', .4]] },
+  bajamar: { nombre: 'Bajamar', jefe: 'Doramas', lema: 'Lo que baja, vuelve', color: '#ffd93b', coche: 'malpais', pintura: 'marea', barrio: BARRIOS.darsena, duelo: 'bocana', nivel: .872, temple: .03, taller: 0, bote: 1900, gente: [['Chaxi', 'tabaiba', .5], ['Rayco', 'perenquen', .8], ['Idaira', 'guirre', .5], ['Tanausú', 'mencey', .3]] },
+  risco: { nombre: 'Risco Vivo', jefe: 'Yaiza', lema: 'Cuesta arriba se ve quién eres', color: '#ff4f93', coche: 'mencey', pintura: 'tajinaste', barrio: BARRIOS.riscos, duelo: 'mirador', nivel: .83, temple: .015, taller: 0, bote: 1200, gente: [['Aday', 'cernicalo', .7], ['Gara', 'perenquen', .6], ['Nauzet', 'jameo', .5], ['Fayna', 'tabaiba', .3]] },
+  picon: { nombre: 'Picón', jefe: 'Tino', lema: 'Negro por fuera, fuego por dentro', color: '#ff8a1e', coche: 'jameo', pintura: 'brasa', barrio: BARRIOS.picon, duelo: 'cono', nivel: .90, temple: .075, taller: 1, bote: 2700, gente: [['Yeray', 'malpais', .8], ['Ayoze', 'tabaiba', .5], ['Cathaysa', 'alisio', .6], ['Zebenzui', 'perenquen', .4]] },
+  brezo: { nombre: 'Brezo', jefe: 'Ubay', lema: 'La niebla no se aparta: se atraviesa', color: '#8fdc5a', coche: 'perenquen', pintura: 'laurel', barrio: BARRIOS.cumbre, duelo: 'acantilado', nivel: .885, temple: .02, taller: 1, bote: 2400, gente: [['Dácil', 'mencey', .6], ['Airam', 'cernicalo', .7], ['Iballa', 'jameo', .5], ['Guacimara', 'tabaiba', .4]] },
+  cero: { nombre: 'Kilómetro Cero', jefe: 'Arminda', lema: 'Aquí se empieza a contar', color: '#b592ff', coche: 'guirre', pintura: 'basalto', barrio: BARRIOS.autopista, duelo: 'anillo', nivel: .94, temple: .075, taller: 2, bote: 4200, gente: [['Ancor', 'alisio', .8], ['Naira', 'malpais', .6], ['Bentejuí', 'mencey', .6], ['Teguise', 'jameo', .5]] },
 };
 // Los territorios y sus cuatro pruebas: [modo, ruta, hora y, según el modo, vueltas o la fracción de la ruta en la que se sale]
 const CON_VUELTAS = { circuito: true };
 const zona = (nombre, banda, ...L) => ({ nombre, banda, pruebas: L.map(([modo, circuito, hora, n]) => ({ modo, circuito, hora, vueltas: CON_VUELTAS[modo] ? n : undefined, desde: CON_VUELTAS[modo] ? null : n ?? null })) });
 export const ZONAS_MAPA = {
-  cristal: zona('Paseo de Cristal', 'alisios', ['circuito', 'cristal', 'noche', 2], ['radares', 'rascacielos', 'ocaso'], ['puertas', 'cristal_r', 'lluvia'], ['caza', 'entera_r', 'noche', .35]),
-  obsidiana: zona('Plaza Obsidiana', 'alisios', ['eliminacion', 'obsidiana', 'noche'], ['circuito', 'obsidiana_r', 'ocaso', 2], ['crono', 'rascacielos_r', 'noche'], ['travesia', 'central', 'tarde', .12]),
-  linea: zona('Línea Alta', 'alisios', ['crono', 'linea', 'lluvia'], ['circuito', 'rascacielos', 'noche', 1], ['radares', 'central_r', 'ocaso'], ['tropel', 'linea_r', 'noche']),
+  cristal: zona('Paseo de Cristal', 'alisios', ['circuito', 'cristal', 'noche', 2], ['radares', 'rascacielos', 'noche'], ['puertas', 'cristal_r', 'lluvia'], ['caza', 'entera_r', 'noche', .35]),
+  obsidiana: zona('Plaza Obsidiana', 'alisios', ['eliminacion', 'obsidiana', 'noche'], ['circuito', 'obsidiana_r', 'lluvia', 2], ['crono', 'rascacielos_r', 'noche'], ['travesia', 'central', 'noche', .12]),
+  linea: zona('Línea Alta', 'alisios', ['crono', 'linea', 'lluvia'], ['circuito', 'rascacielos', 'noche', 1], ['radares', 'central_r', 'noche'], ['tropel', 'linea_r', 'noche']),
   muelle: zona('Muelle Viejo', 'bajamar', ['circuito', 'muelle', 'noche', 2], ['travesia', 'litoral', 'ocaso', .2], ['puertas', 'faro', 'noche'], ['eliminacion', 'muelle_r', 'lluvia']),
-  naves: zona('Las Naves', 'bajamar', ['tropel', 'naves', 'noche'], ['radares', 'litoral_r', 'tarde'], ['circuito', 'faro_r', 'ocaso', 2], ['crono', 'naves_r', 'bruma']),
-  bocana: zona('La Bocana', 'bajamar', ['crono', 'bocana', 'lluvia'], ['circuito', 'bocana_r', 'ocaso', 2], ['radares', 'faro', 'noche'], ['caza', 'playa_r', 'tarde', .1]),
-  flores: zona('Cuesta de las Flores', 'risco', ['circuito', 'flores', 'noche', 2], ['puertas', 'flores_r', 'tarde'], ['travesia', 'poniente', 'ocaso', .25], ['tropel', 'tejados', 'noche']),
-  mirador: zona('Mirador Alto', 'risco', ['caza', 'mirador', 'noche', .15], ['circuito', 'tejados_r', 'tarde', 2], ['radares', 'poniente_r', 'ocaso'], ['crono', 'mirador_r', 'noche']),
-  escaleras: zona('Las Escaleras', 'risco', ['eliminacion', 'escaleras', 'noche'], ['crono', 'tejados', 'lluvia'], ['circuito', 'escaleras_r', 'ocaso', 3], ['puertas', 'poniente', 'bruma']),
-  colada: zona('Colada Negra', 'picon', ['circuito', 'colada', 'noche', 2], ['radares', 'fragua', 'ocaso'], ['travesia', 'levante', 'noche', .2], ['eliminacion', 'colada_r', 'lluvia']),
-  cono: zona('Cono Norte', 'picon', ['crono', 'cono', 'noche'], ['tropel', 'fragua_r', 'bruma'], ['puertas', 'levante_r', 'tarde'], ['circuito', 'cono_r', 'ocaso', 2]),
-  jable: zona('El Jable', 'picon', ['eliminacion', 'jable', 'lluvia'], ['circuito', 'jable_r', 'noche', 2], ['radares', 'levante', 'tarde'], ['caza', 'playa', 'ocaso', .1]),
-  cumbre: zona('Subida a La Cumbre', 'brezo', ['circuito', 'cumbre', 'tarde', 1], ['caza', 'cumbre_r', 'ocaso', .4], ['puertas', 'travesera', 'bruma'], ['eliminacion', 'travesera_r', 'noche']),
-  pinar: zona('El Pinar', 'brezo', ['tropel', 'pinar', 'bruma'], ['crono', 'pinar_r', 'tarde'], ['travesia', 'interior', 'noche', .45], ['radares', 'cresta', 'ocaso']),
-  costa: zona('Costa del Viento', 'brezo', ['crono', 'costa', 'ocaso'], ['circuito', 'costa_r', 'tarde', 1], ['radares', 'acantilado', 'noche'], ['travesia', 'cresta_r', 'bruma', .4]),
-  nudo: zona('Nudo Norte', 'cero', ['circuito', 'nudo', 'noche', 2], ['radares', 'marea', 'tarde'], ['puertas', 'nudo_r', 'lluvia'], ['travesia', 'anillo', 'ocaso', .3]),
-  volcan: zona('Las Coladas', 'cero', ['eliminacion', 'volcan', 'ocaso'], ['tropel', 'volcan_r', 'noche'], ['circuito', 'fuego', 'tarde', 1], ['travesia', 'interior_r', 'bruma', .4]),
-  aero: zona('El Aeródromo', 'cero', ['crono', 'aero', 'tarde'], ['radares', 'aero_r', 'noche'], ['caza', 'fuego_r', 'ocaso', .35], ['circuito', 'marea_r', 'noche', 1]),
+  naves: zona('Las Naves', 'bajamar', ['tropel', 'naves', 'noche'], ['radares', 'litoral_r', 'noche'], ['circuito', 'faro_r', 'noche', 2], ['crono', 'naves_r', 'bruma']),
+  bocana: zona('La Bocana', 'bajamar', ['crono', 'bocana', 'lluvia'], ['circuito', 'bocana_r', 'lluvia', 2], ['radares', 'faro', 'noche'], ['caza', 'playa_r', 'noche', .1]),
+  flores: zona('Cuesta de las Flores', 'risco', ['circuito', 'flores', 'noche', 2], ['puertas', 'flores_r', 'noche'], ['travesia', 'poniente', 'noche', .25], ['tropel', 'tejados', 'noche']),
+  mirador: zona('Mirador Alto', 'risco', ['caza', 'mirador', 'noche', .15], ['circuito', 'tejados_r', 'noche', 2], ['radares', 'poniente_r', 'ocaso'], ['crono', 'mirador_r', 'noche']),
+  escaleras: zona('Las Escaleras', 'risco', ['eliminacion', 'escaleras', 'noche'], ['crono', 'tejados', 'lluvia'], ['circuito', 'escaleras_r', 'noche', 3], ['puertas', 'poniente', 'bruma']),
+  colada: zona('Colada Negra', 'picon', ['circuito', 'colada', 'noche', 2], ['radares', 'fragua', 'lluvia'], ['travesia', 'levante', 'noche', .2], ['eliminacion', 'colada_r', 'lluvia']),
+  cono: zona('Cono Norte', 'picon', ['crono', 'cono', 'noche'], ['tropel', 'fragua_r', 'bruma'], ['puertas', 'levante_r', 'noche'], ['circuito', 'cono_r', 'noche', 2]),
+  jable: zona('El Jable', 'picon', ['eliminacion', 'jable', 'lluvia'], ['circuito', 'jable_r', 'noche', 2], ['radares', 'levante', 'noche'], ['caza', 'playa', 'ocaso', .1]),
+  cumbre: zona('Subida a La Cumbre', 'brezo', ['circuito', 'cumbre', 'noche', 1], ['caza', 'cumbre_r', 'noche', .4], ['puertas', 'travesera', 'bruma'], ['eliminacion', 'travesera_r', 'noche']),
+  pinar: zona('El Pinar', 'brezo', ['tropel', 'pinar', 'bruma'], ['crono', 'pinar_r', 'noche'], ['travesia', 'interior', 'noche', .45], ['radares', 'cresta', 'lluvia']),
+  costa: zona('Costa del Viento', 'brezo', ['crono', 'costa', 'noche'], ['circuito', 'costa_r', 'noche', 1], ['radares', 'acantilado', 'noche'], ['travesia', 'cresta_r', 'bruma', .4]),
+  nudo: zona('Nudo Norte', 'cero', ['circuito', 'nudo', 'noche', 2], ['radares', 'marea', 'noche'], ['puertas', 'nudo_r', 'lluvia'], ['travesia', 'anillo', 'ocaso', .3]),
+  volcan: zona('Las Coladas', 'cero', ['eliminacion', 'volcan', 'noche'], ['tropel', 'volcan_r', 'noche'], ['circuito', 'fuego', 'noche', 1], ['travesia', 'interior_r', 'bruma', .4]),
+  aero: zona('El Aeródromo', 'cero', ['crono', 'aero', 'noche'], ['radares', 'aero_r', 'noche'], ['caza', 'fuego_r', 'lluvia', .35], ['circuito', 'marea_r', 'noche', 1]),
 };
 // La zona final: cada jefe elige su prueba y va con todo. Se corren en el orden que quieras; cuando caen los seis, sale Polvo
-const FINAL = { risco: ['caza', 'cresta', 'ocaso', .12], bajamar: ['tropel', 'marea', 'noche'], brezo: ['travesia', 'interior', 'bruma', .2], picon: ['eliminacion', 'fuego', 'lluvia'], cero: ['radares', 'fuego_r', 'tarde'], alisios: ['duelo', 'travesera', 'noche'] };
+const FINAL = { risco: ['caza', 'cresta', 'noche', .12], bajamar: ['tropel', 'marea', 'noche'], brezo: ['travesia', 'interior', 'bruma', .2], picon: ['eliminacion', 'fuego', 'lluvia'], cero: ['radares', 'fuego_r', 'noche'], alisios: ['duelo', 'travesera', 'noche'] };
 export const CALDERA = { nombre: 'La Caldera', color: '#ff6a5a', pruebas: Object.entries(FINAL).map(([banda, [modo, circuito, hora, desde = null]]) => ({ id: 'final.' + banda, banda, modo, circuito, hora, desde, nombre: ruta(circuito).nombre })) };
 const FINALES = Object.fromEntries(CALDERA.pruebas.map(q => [q.id, q]));
 // Dónde se corre el cara a cara con cada jefe: [ruta, vueltas, hora]
-const CARAS = { risco: ['escaleras_r', 2, 'ocaso'], bajamar: ['faro', 2, 'noche'], brezo: ['pinar', 1, 'bruma'], picon: ['fragua', 2, 'ocaso'], alisios: ['central', 1, 'lluvia'], cero: ['nudo', 2, 'noche'] };
+const CARAS = { risco: ['escaleras_r', 2, 'noche'], bajamar: ['faro', 2, 'noche'], brezo: ['pinar', 1, 'bruma'], picon: ['fragua', 2, 'noche'], alisios: ['central', 1, 'lluvia'], cero: ['nudo', 2, 'noche'] };
 export const PIDE = 3; // pruebas que hay que ganar para quedarse un territorio
 for (const [z, Z] of Object.entries(ZONAS_MAPA)) Z.pruebas.forEach((q, k) => { q.id = `${z}.${k + 1}`; q.zona = z; q.nombre = ruta(q.circuito).nombre; });
 export const PRUEBAS = Object.fromEntries(Object.values(ZONAS_MAPA).flatMap(Z => Z.pruebas.map(q => [q.id, q])));
@@ -99,7 +100,7 @@ export const marcas = id => MARCAS[id] || null;
 // Nadie repite coche en la parrilla: si el suyo está cogido, sale con otro
 const reparto = e => { const usados = new Set([e.coche]); return (...l) => { const k = [...l, ...TODOS].find(q => !usados.has(q)); usados.add(k); return k; }; };
 // La última carrera: dos vueltas enteras a la isla, con la calima encima, los dos solos. brio: cuánto más anda su coche que uno mejorado al máximo
-export const POLVO = { nombre: 'Polvo', color: '#e0b07a', coche: 'malpais', otro: 'alisio', pintura: 'jable', destreza: 1.04, brio: 1.04, arrojo: 1 };
+export const POLVO = { nombre: 'Polvo', color: '#e0b07a', coche: 'malpais', otro: 'alisio', pintura: 'jable', destreza: 1.075, brio: 1.08, arrojo: 1, firma: 'polvo' };
 function laVuelta(e) {
   return { id: 'vuelta', zona: null, hora: 'calima', desde: null, banda: 'cero', modo: 'circuito', defensa: false, circuito: 'anillo', vueltas: 2, bote: 25000, elenco: [{ ...POLVO, coche: reparto(e)(POLVO.coche, POLVO.otro), mejoras: iguales(3), implacable: true }], aliado: null, marcas: null, nombre: 'La Vuelta de Calima' };
 }
@@ -109,14 +110,16 @@ export function prueba(e, id) {
   if (id === 'vuelta') return laVuelta(e);
   const [clase, suya] = id.split(':'), jefazo = suya ? clase : null, final = FINALES[id], z = jefazo || final ? null : zonaDe(id), Z = z && ZONAS_MAPA[z], defensa = !!z && e.pulso?.zona === z && (id === z || id.endsWith('.d')); if (z) id = defensa ? z + '.d' : PRUEBAS[id] ? id : porGanar(e, z);
   const b = suya || final?.banda || Z.banda, B = BANDAS[b], [rc, vc, hc] = CARAS[b];
-  const Q = jefazo === 'cara' ? { modo: 'circuito', circuito: rc, vueltas: vc, hora: hc } : jefazo ? { modo: 'duelo', circuito: B.duelo } : final || (defensa ? { ...Z.pruebas.find(q => q.modo === 'circuito') || Z.pruebas[0], modo: 'circuito', vueltas: 1, desde: null, hora: 'lluvia' } : PRUEBAS[id]), modo = Q.modo;
-  const nivel = final ? .985 : Math.min(1.01, B.nivel + e.mias.length * .004 + (defensa ? .012 : 0)), taller = final ? 3 : B.taller, jefe = { nombre: B.jefe, coche: B.coche, destreza: Math.min(1.02, nivel + (jefazo || final ? .015 : .01)), arrojo: .85, pintura: B.pintura, mejoras: iguales(Math.min(3, taller + (jefazo ? 1 : 0))) };
+  const Q = jefazo === 'cara' ? { modo: 'circuito', circuito: rc, vueltas: vc, hora: hc } : jefazo ? { modo: 'duelo', circuito: B.duelo, hora: b === 'bajamar' ? 'lluvia' : 'noche' } : final || (defensa ? { ...Z.pruebas.find(q => q.modo === 'circuito') || Z.pruebas[0], modo: 'circuito', vueltas: 1, desde: null, hora: 'lluvia' } : PRUEBAS[id]), modo = Q.modo;
+  const nivel = final ? .985 : Math.min(1.01, B.nivel + e.mias.length * .004 + (defensa ? .012 : 0)), taller = final ? 3 : B.taller, jefe = { nombre: B.jefe, coche: B.coche, destreza: Math.min(1.045, nivel + (jefazo || final ? B.temple : .01)), arrojo: .85, ...(jefazo && B.taller ? { brio: 1 + .035 * B.taller } : {}), firma: B.jefe.toLowerCase(), pintura: B.pintura, mejoras: iguales(Math.min(3, taller + (jefazo ? 1 : 0))) };
   const gente = B.gente.map(([nombre, coche, arrojo], k) => ({ nombre, coche, destreza: nivel - .006 - k * .013, arrojo, mejoras: iguales(final ? 2 : B.taller) })), conAliado = !jefazo && ['circuito', 'eliminacion', 'travesia', 'radares', 'tropel'].includes(modo), A = ALIADOS[ALIADOS[e.aliado].de === b && final ? 'guaci' : e.aliado];
   // En un tropel sale la banda entera, con alguien más que han llamado para la ocasión
   const vecina = Object.keys(BANDAS)[(Object.keys(BANDAS).indexOf(b) + 1) % 6], refuerzo = { nombre: BANDAS[vecina].gente[0][0], coche: BANDAS[vecina].gente[0][1], destreza: nivel - .05, arrojo: .5, mejoras: iguales(taller ? taller - 1 : 0) };
   // En una caza huye la mejor mano de la banda; en la zona final, su jefe
   const dar = reparto(e), presa = final ? { ...jefe, destreza: .97, mejoras: iguales(2) } : { ...gente[0], destreza: nivel }, sale = modo === 'caza' ? [presa] : modo === 'duelo' || jefazo ? [jefe] : modo === 'tropel' ? [jefe, ...gente, refuerzo] : conAliado ? [jefe, ...gente].slice(0, 4) : [];
-  const elenco = sale.map(q => ({ ...q, coche: dar(q.coche) })), aliado = conAliado ? { nombre: A.nombre, coche: dar(A.coche, A.otro), pintura: A.pintura, destreza: A.destreza + (final ? .02 : 0), arrojo: .6, rol: A.rol, mejoras: iguales(taller) } : null;
+  // Con el coche de la lona recién sacado, las primeras pruebas perdonan más. Después, nadie espera
+  const verde = final || jefazo ? 0 : Math.max(0, 1 - Object.keys(e.hechas).length / 5);
+  const elenco = sale.map(q => ({ ...q, coche: dar(q.coche), ...(verde ? { destreza: q.destreza - .07 * verde, calma: 1 - verde * .9 } : {}) })), aliado = conAliado ? { nombre: A.nombre, coche: dar(A.coche, A.otro), pintura: A.pintura, destreza: A.destreza + (final ? .02 : 0), arrojo: .6, rol: A.rol, mejoras: iguales(taller) } : null;
   return { id, zona: z, final: !!final, banda: b, modo, defensa, circuito: Q.circuito, hora: Q.hora ?? null, vueltas: Q.vueltas ?? (modo === 'duelo' ? ruta(Q.circuito).largos : null), desde: Q.desde ?? null, holgura: 1 + (.96 - B.nivel) * 1.3, bote: final ? 6000 : Math.round(B.bote * (jefazo ? 1 : .75)), elenco, aliado, marcas: z && !defensa ? marcas(id) : null, nombre: jefazo === 'cara' ? `Cara a cara con ${B.jefe}` : jefazo ? `El hilo de ${B.jefe}` : final ? `La prueba de ${B.jefe}` : defensa ? Z.nombre : Q.nombre };
 }
 // Medalla de una contrarreloj: 1 oro, 2 plata, 3 bronce, 0 nada. La prueba se gana con oro o plata

@@ -1,9 +1,9 @@
-// Pantalla de la conquista: el mapa de toda la isla con sus territorios, la ficha de cada prueba, el compañero y el coche.
+// El GPS: el mapa de toda la isla con sus territorios y la ficha de cada prueba. Desde aquí solo se pone rumbo; a los sitios se va conduciendo.
 import { bosquejo } from './trazado.js';
 import { DUREZAS } from './carrera.js';
 import { premio } from './economia.js';
 import { LAMINA, TERRITORIOS } from './territorios.js';
-import { ALIADOS, aliadosDe, BANDAS, CALDERA, campeon, cochesDe, dueloListo, dueno, ganadas, medalla, PIDE, polvoListo, porGanar, prueba, PRUEBAS, repetida, retoDe, ROLES, terminada, vencidos, zonaDe, ZONAS_MAPA, zonasDe } from './conquista.js';
+import { ALIADOS, BANDAS, CALDERA, campeon, dueloListo, dueno, ganadas, medalla, PIDE, polvoListo, porGanar, prueba, PRUEBAS, repetida, retoDe, terminada, vencidos, zonaDe, ZONAS_MAPA, zonasDe } from './conquista.js';
 import { COCHES } from './fisica.js';
 import { MODOS } from './carrera.js';
 import { ruta } from './rutas.js';
@@ -54,7 +54,7 @@ function crearLamina(raiz) {
   const api = { marco, svg, encuadrar, todo, alCaber: null, visible: () => { medir(); return anchoV > 0; }, poner(l) { marcas = l.sort((a, b) => (b.s ? 2 : b.puesta ? 1 : 0) - (a.s ? 2 : a.puesta ? 1 : 0)); chapas.replaceChildren(...l.map(m => m.n)); if (k) pintar(); } }; return api;
 }
 
-export function crearMapaIsla(raiz, { alCorrer, alIr, alCambiar, dureza }) {
+export function crearMapaIsla(raiz, { alIr, dureza }) {
   let e = null, sel = null, visto = null; const lam = crearLamina(raiz), lado = nodo('div', undefined, 'ficha'); raiz.append(lado);
   const esZona = s => !!ZONAS_MAPA[s], enCaldera = () => sel === 'vuelta' || sel.startsWith('final.'), jefeDe = () => /^(cara|duelo):/.test(sel) ? sel.split(':')[1] : null, zonaSel = () => enCaldera() || jefeDe() ? null : zonaDe(sel), elegir = s => { sel = s; pintar(); };
   // Cada territorio recuerda por qué prueba vas
@@ -90,12 +90,10 @@ export function crearMapaIsla(raiz, { alCorrer, alIr, alCambiar, dureza }) {
     lado.append(nodo('p', P.modo === 'duelo' ? 'Corréis los dos solos. Quien va delante tira del hilo: llévatelo entero o llega a la meta con más de tu lado.' : final ? `Dos vueltas de ${pista(P.circuito).km} km a la isla, a solas contra Polvo y con la calima encima. Es la carrera más difícil del juego.` : jefe ? `${vueltasDe(P)}, los dos a solas. Si ganas, el jefe se juega su trozo de hilo.` : `${P.defensa ? 'Una vuelta con lluvia. Queda entre los dos primeros y lo conservas.' : `${HORA[P.hora]}. ${como(P)}`}`, 'como'));
     if (P.marcas) { const m = nodo('dl', undefined, 'marcas'); ['Oro', 'Plata', 'Bronce'].forEach((q, i) => { const d = nodo('div'); d.append(nodo('dt', q), nodo('dd', tiempo(P.marcas[i]))); m.append(d); }); lado.append(m); }
     const paga = premio(P, 1, { gana: true, dureza: DUREZAS[dureza()].pago, repetida: repetida(e, P) }), pg = nodo('p', undefined, 'paga'); pg.append(nodo('span', 'Premio al ganar'), nodo('b', miles(paga))); lado.append(pg);
-    const co = nodo('button', P.modo === 'duelo' ? 'Tirar del hilo' : jefe ? 'Correr' : P.defensa ? 'Defender' : e.hechas[P.id] ? 'Repetir' : 'Correr', 'correr'); co.type = 'button'; co.onclick = () => alCorrer(P.id); const ir = nodo('button', 'Ir conduciendo', 'ir'); ir.type = 'button'; ir.onclick = () => alIr(P.id); const sal = nodo('div', undefined, 'sal'); sal.append(co, ir); lado.append(sal);
+    const ir = nodo('button', 'Poner rumbo', 'correr'); ir.type = 'button'; ir.onclick = () => alIr(P.id); const sal = nodo('div', undefined, 'sal'); sal.append(ir); lado.append(sal);
     if (terminada(e) && !arriba) { const v = nodo('button', CALDERA.nombre, 'ir vuelta'); v.type = 'button'; v.onclick = subir; lado.append(v); }
     // Bandas: cuántos territorios les has quitado y si su jefe ya acepta el duelo. Tocar una lleva a su primer territorio pendiente
     const bs = nodo('div', undefined, 'bandas'); for (const [b, D] of Object.entries(BANDAS)) { const m = zonasDe(b).filter(q => dueno(e, q) === 'tu').length, listo = dueloListo(e, b), x = nodo('button', undefined, `banda${listo ? ' lista' : ''}${jefe === b ? ' puesta' : ''}`); x.type = 'button'; x.style.setProperty('--c', e.rendidas.includes(b) ? TUYO : D.color); x.append(nodo('b', D.nombre), nodo('span', e.rendidas.includes(b) ? 'Rendida' : listo ? `Retar a ${D.jefe}` : `${m} de 3 territorios`)); x.onclick = () => listo ? elegir(retoDe(e, b)) : entrar(zonasDe(b).find(q => dueno(e, q) !== 'tu') || zonasDe(b)[0]); bs.append(x); } lado.append(bs);
-    const fila = (tit, ids, act, pon, nombre) => { const f = nodo('fieldset'), c = nodo('div', undefined, 'fila'); f.append(nodo('legend', tit), c); for (const k of ids) { const x = nodo('button', nombre(k)); x.type = 'button'; x.setAttribute('aria-pressed', k === act); x.onclick = () => { pon(k); alCambiar(); pintar(); }; c.append(x); } lado.append(f); };
-    const R = ROLES[ALIADOS[e.aliado].rol]; fila(`Compañero: ${R.nombre}. ${R.texto}.`, aliadosDe(e), e.aliado, k => { e.aliado = k; }, k => ALIADOS[k].nombre); fila('Tu coche', cochesDe(e), e.coche, k => { e.coche = k; }, k => COCHES[k].nombre);
   }
   function pintar() {
     if (sel && esZona(sel)) sel = e.pulso?.zona === sel ? sel + '.d' : porGanar(e, sel); if (sel?.endsWith('.d') && e.pulso?.zona !== zonaDe(sel)) sel = porGanar(e, zonaDe(sel));

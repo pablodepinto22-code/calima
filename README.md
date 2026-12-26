@@ -38,6 +38,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/formatos.js`: dónde van los radares, las puertas y las salidas a mitad de ruta. `js/territorios.js`: contornos del mapa.
   - `js/radio.js`: voces durante la carrera. `js/escenas.js`: diálogos de territorios, jefes y zona final.
   - `js/temas.js`: las canciones, nota a nota, y cuál suena en cada carrera.
+  - `js/lugares.js`: qué hay en cada esquina y con qué maniobra se entra. `js/mostrador.js`, `js/opciones.js`: elegir con el volante, y lo que ofrece cada tienda. `js/jefes.js`: coche y estilo de cada personaje.
   - `js/historia.js`: escenas, personajes, cuándo sale cada diálogo y qué conviene correr después.
   - `js/escuela.js`: lecciones de conducir y cómo se mide que están superadas.
   - `js/garaje.js`: colores, acabados, vinilos, llantas, luces, piezas y puesta a punto que se pueden elegir, cómo sale cada coche de serie (`SERIE`) y revisión de lo guardado. La puesta a punto da por un lado lo que quita por el otro.
@@ -45,7 +46,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/ayudas.js`: ayuda para frenar (no, suave, completa).
 - **Dibujo** (lee la partida, nunca la modifica):
   - `js/dibujo.js`: suelos, fachadas, cielos y palmas pintados al arrancar.
-  - `js/relato.js`, `js/retratos.js`, `js/vinetas.js`, `js/historia-panel.js`: diálogos, retratos y viñetas en vectores, y pestaña Historia.
+  - `js/retratos.js`, `js/vinetas.js`: retratos y viñetas en vectores. `js/charla.js`: quien habla, desde su coche. `js/cine.js`: tomas de cámara. `js/sitios-malla.js`: cómo se ve cada sitio de la calle.
   - `js/postes.js`: farolas, con su luz, que caen al golpearlas. `js/arcos.js`: arcos de radares y puertas. `js/arbolado.js`: árboles y matas pintados.
   - `js/escena.js`: monta y desmonta cada circuito (`montar`), coches, sol, sombras y calidades (baja, media, alta y máxima).
   - `js/ambientes.js`: hora y tiempo (`AMBIENTES`): tarde, ocaso, bruma, noche, lluvia y calima.
@@ -63,7 +64,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/materiales.js`, `js/sol.js`, `js/luces.js`, `js/texturas.js`: cielo, calima, materiales, sombra lejana y lámparas horneadas por vértice, rótulos.
   - `js/posproceso.js`: contorno de tinta, resplandor, exposición, desenfoque por velocidad y tono.
   - `js/efectos.js`, `js/camara.js`: humo, huellas, chispas, polvo y cámaras.
-- **Partida**: `js/principal.js` (menú y bucle), `js/entrada.js` (teclado, mando y táctil), `js/sonido.js` (motores por capas de régimen, choques y roturas grabados), `js/musica.js` (secuenciador que toca los temas y sube de intensidad), `js/marcador.js`, `js/minimapa.js` (redondo, gira con el coche), `js/mapa-isla.js` (pantalla de la conquista) y `js/garaje-panel.js` (pantalla del garaje).
+- **Partida**: `js/principal.js` (primera noche, calle, carreras y bucle; no hay menú), `js/entrada.js` (teclado, mando y táctil), `js/sonido.js` (motores por capas de régimen, choques y roturas grabados), `js/musica.js` (secuenciador que toca los temas y sube de intensidad), `js/marcador.js`, `js/minimapa.js` (redondo, gira con el coche), `js/mapa-isla.js` (pantalla de la conquista) y `js/garaje-panel.js` (pantalla del garaje).
 - `js/mallas.js`: abre las mallas comprimidas de los coches con `js/meshopt_decoder.js` (meshoptimizer 1.3, WebAssembly) o, si no se permite, con `js/meshopt_decoder_reference.js` (JavaScript puro).
 - `js/three.min.js`: Three.js 0.187 (licencia MIT en `js/three-LICENSE.txt`) recortado con `scripts/three-entrada.js`.
 

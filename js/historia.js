@@ -17,14 +17,25 @@ const C = 'candelaria', G = 'guaci', Y = 'yaiza', D = 'doramas', T = 'tino', N =
 const recuerdo = b => NOCHE.filter(n => n[0] === b);
 // vinetas: página dibujada que se ve antes de hablar. capitulo: la escena abre capítulo. cuando: en qué momento puede salir. si: además, qué tiene que haber pasado. lineas: quién, con qué gesto y qué dice
 export const ESCENAS = {
-  prologo: { titulo: 'El coche de la lona', capitulo: 1, cuando: 'menu', si: () => true, vinetas: [
-    ['salida', 'Hace veinticinco años.'], ['primero', 'La isla entera en una noche. Candelaria iba en cabeza.'], ['calima', 'Entonces se levantó la calima.'],
+  prologo: { titulo: 'La noche del hilo', capitulo: 1, cuando: 'cine', lineas: [
+    [N, 'normal', 'Seis jefes, seis trozos de hilo. Y alguien sin banda que cree que puede llevárselos todos de una vez.'],
+    [T, 'risa', '¡Con ese Alisio yo también lo creería! ¡Vaya bicho!'],
+    [A, 'serio', 'La norma es la de siempre: quien gana se lleva el hilo. Quien no llega a la meta lo pierde todo.'],
+    [G, 'risa', 'Tú ni caso. Años ahorrando para este coche. Son cuatro calles: gas a fondo y yo te voy cantando.'] ] },
+  'prologo:cae': { titulo: 'Quien no llega', cuando: 'cine', lineas: [
+    [Y, 'pena', '¡Para, para! ¿Alguien ha visto de dónde salió ese coche?'],
+    [U, 'serio', 'Venía con las luces apagadas. Color arena. Ya no está.'],
+    [N, 'serio', 'La norma no pregunta. Quien no llega a la meta lo pierde todo. El Alisio se viene a Las Torres.'],
+    [D, 'normal', 'El dinero de la apuesta se queda en el puerto. No es nada personal.'],
+    [A, 'serio', 'Y las calles, cada una a su banda. Mañana, en esta isla, no serás nadie.'],
+    [G, 'pena', 'Se lo han llevado todo. Espera. Conozco a una mujer que tiene un coche debajo de una lona.'] ] },
+  'prologo:taller': { titulo: 'El coche de la lona', cuando: 'cine', vinetas: [
+    ['salida', 'La última Vuelta de Calima. La isla entera en una noche.'], ['primero', 'Candelaria iba en cabeza, con este mismo coche.'], ['calima', 'Entonces se levantó la calima.'],
     ['roto', 'Nadie vio la llegada. El hilo de la meta acabó en seis trozos, uno por banda.'], ['lona', 'Y el coche, bajo una lona. Hasta hoy.']], lineas: [
-    [C, 'risa', 'Cuidado con esa puerta, que se queda en la mano. Soy Candelaria, y esto es lo que queda de mi taller.'],
-    [C, 'serio', 'Desde aquella noche no se ha vuelto a correr. Cada banda se guardó su trozo de hilo y cerró su carretera.'],
-    [G, 'risa', 'Con los seis trozos se vuelve a tender el hilo. Y con el hilo tendido, la Vuelta se corre. Es la norma.'],
-    [C, 'normal', 'A mí ya me faltan reflejos. A ti te sobran ganas. Coge las llaves: ¿te enseño a llevarlo o sales ya?'],
-  ], opciones: [{ txt: 'Enséñame', va: 'escuela' }, { txt: 'Salgo ya' }] },
+    [C, 'risa', 'Cuidado con esa puerta, que se queda en la mano. Soy Candelaria. Un coche color arena, dices. Ya.'],
+    [C, 'serio', 'Te lo dejo. Está viejo y tiene más óxido que chapa, pero una noche fue el más rápido de Calima.'],
+    [G, 'normal', 'Las bandas corren cada noche en sus calles. Se las quitas una a una, y cada jefe acabará jugándose su trozo de hilo.'],
+    [C, 'normal', 'Para retar a una banda, busca su sitio y párate en la parrilla. Tienes la Cuesta de las Flores marcada. Y frena antes.'] ] },
 
   // --- La primera vez que corres contra cada banda
   'banda:risco': { titulo: 'Risco Vivo', cuando: 'antes', lineas: [
@@ -46,6 +57,7 @@ export const ESCENAS = {
   'banda:alisios': { titulo: 'Los Alisios', cuando: 'antes', lineas: [
     [N, 'normal', 'Las Torres tienen ascensor. Tú has subido por la escalera, y se te nota.'],
     [N, 'serio', 'Mi padre ganó la última Vuelta. El nombre que hay en lo alto de esta isla es el nuestro.'],
+    [N, 'risa', 'Tu Alisio está bien, por cierto. Le he cambiado la tapicería.'],
     [G, 'normal', 'Nira corre limpio y muy deprisa. Pégate a su rebufo y no lo sueltes.'] ] },
   'banda:cero': { titulo: 'Kilómetro Cero', cuando: 'antes', lineas: [
     [A, 'normal', 'Kilómetro Cero. Todas las carreteras de la isla salen de aquí, y todas acaban debiéndome algo.'],
@@ -92,7 +104,7 @@ export const ESCENAS = {
   'hilo:alisios': { titulo: 'La copa del armario', cuando: 'despues', vinetas: recuerdo('alisios'), lineas: [
     [N, 'normal', 'Mi padre cruzó la meta primero y no celebró nada. Metió la copa en un armario.'],
     [N, 'pena', 'Decía que esa Vuelta la había ganado otra persona. Por eso partió el hilo: para que nadie presumiera de él.'],
-    [N, 'risa', 'Yo sí presumía. Se acabó. Corro contigo.'] ] },
+    [N, 'risa', 'Yo sí presumía. Se acabó. Toma las llaves del Alisio: siempre fue tuyo. Corro contigo.'] ] },
   'hilo:cero': { titulo: 'Las luces de abajo', cuando: 'despues', vinetas: recuerdo('cero'), lineas: [
     [A, 'pena', 'Las luces de abajo eran las mías. Mandaron parar por el polvo, y yo no paré.'],
     [A, 'pena', 'Candelaria bajó con un cable y me sacó. Perdió la Vuelta por mí, y dejé que la isla la llamara cobarde.'],
@@ -124,17 +136,17 @@ export const ESCENAS = {
   // --- Consejos la primera vez que pasa algo
   victoria: { titulo: 'La primera', cuando: 'despues', si: (e, q) => q.gana, lineas: [
     [G, 'risa', '¡Primera victoria! Cada territorio tiene cuatro pruebas. Con tres ganadas, es tuyo.'],
-    [C, 'normal', 'Con lo que has ganado, pásate por el garaje: quítale el óxido o cómprale frenos. Tú verás.'] ] },
+    [C, 'normal', 'Con lo que has ganado, pásate por mi taller: quítale el óxido o cómprale frenos. Tú verás.'] ] },
   derrota: { titulo: 'Otra vez', cuando: 'despues', si: (e, q) => !q.gana, lineas: [
     [G, 'normal', 'Hoy no. Acabar también paga, y el circuito ya te lo sabes un poco más.'],
-    [G, 'risa', 'En Ajustes puedes ponerte ayudas para girar y frenar, o rivales que aprieten menos. No se lo cuento a nadie.'] ] },
+    [G, 'risa', 'En Radio Rebufo puedes pedir ayudas para girar y frenar, o rivales que aprieten menos. No se lo cuento a nadie.'] ] },
   pulso: { titulo: 'Nos la quieren quitar', cuando: 'menu', si: e => !!e.pulso, lineas: [
-    [G, 'serio', 'Una banda quiere recuperar lo suyo. En el mapa, el territorio parpadea en rojo.'],
+    [G, 'serio', 'Una banda quiere recuperar lo suyo. Tienes el sitio marcado en rojo: atraviesa el coche y córtales la calle.'],
     [G, 'normal', 'Defiéndelo antes de hacer otras tres pruebas. Si quedas entre los dos primeros, sigue siendo tuyo.'] ] },
   restaurado: { titulo: 'Como aquella noche', cuando: 'menu', si: e => e.bolsa.restaurado && !e.bolsa.antigua, lineas: [
     [C, 'pena', 'Ahí está. Así brillaba en la salida.'],
     [C, 'risa', 'Ahora píntalo como quieras. Yo ya lo tuve mi color.'] ] },
-  coche: { titulo: 'Dos en el garaje', cuando: 'menu', si: e => e.bolsa.coches.length > 1, lineas: [
+  coche: { titulo: 'Dos coches', cuando: 'menu', si: e => e.bolsa.coches.length > 1, lineas: [
     [G, 'risa', '¿Coche nuevo? El Cernícalo no se ofende. Bueno, un poco.'],
     [G, 'normal', 'Las mejoras se compran para cada coche. Las llantas, los vinilos y los alerones sirven para todos.'] ] },
   'modo:eliminacion': { titulo: 'Último fuera', cuando: 'antes', lineas: [ [G, 'normal', 'Esto es Último fuera: cada pocos segundos cae quien va en cola. Lo urgente no es ir delante, es no ir detrás.'] ] },
@@ -146,15 +158,16 @@ export const ESCENAS = {
   ...ESCENAS_NUEVAS,
 };
 
+
 export const nuevaHistoria = () => ({ v: 1, vistas: [], escuela: false, vueltas: 0 });
 // Si la partida es de antes de la historia, lo ya vivido se da por visto y solo se cuenta el principio
 export function revisarHistoria(g, e) {
   const h = nuevaHistoria();
-  if (g && g.v === 1) { h.vistas = Object.keys(ESCENAS).filter(k => Array.isArray(g.vistas) && g.vistas.includes(k)); h.escuela = g.escuela === true; h.vueltas = Number.isFinite(g.vueltas) ? Math.max(0, Math.floor(g.vueltas)) : 0; return h; }
-  if (e.pruebas) h.vistas = Object.keys(ESCENAS).filter(k => k !== 'prologo' && k !== 'isla' && vivida(e, k)); return h;
+  if (g && g.v === 1) { h.vistas = Object.keys(ESCENAS).filter(k => Array.isArray(g.vistas) && g.vistas.includes(k)); h.escuela = g.escuela === true; if (h.vistas.includes('prologo') || e.pruebas) for (const k of ['prologo', 'prologo:cae', 'prologo:taller']) vista(h, k); h.vueltas = Number.isFinite(g.vueltas) ? Math.max(0, Math.floor(g.vueltas)) : 0; return h; }
+  if (e.pruebas) h.vistas = Object.keys(ESCENAS).filter(k => k !== 'isla' && vivida(e, k)); return h;
 }
 function vivida(e, k) {
-  const [q, b] = k.split(':'); if (['vuelta', 'caldera', 'calima', 'epilogo'].includes(q)) return false; if (q === 'zona') return e.mias.includes(b); if (q === 'tirar') return e.caras.includes(b); if (q === 'pierde') return e.rendidas.includes(b); if (q === 'final' || q === 'fin') return !!e.hechas['final.' + b]; if (q === 'modo') return b === 'duelo' ? e.rendidas.length > 0 : Object.keys(e.hechas).some(k => PRUEBAS[k]?.modo === b);
+  const [q, b] = k.split(':'); if (q === 'prologo') return true; if (['vuelta', 'caldera', 'calima', 'epilogo'].includes(q)) return false; if (q === 'zona') return e.mias.includes(b); if (q === 'tirar') return e.caras.includes(b); if (q === 'pierde') return e.rendidas.includes(b); if (q === 'final' || q === 'fin') return !!e.hechas['final.' + b]; if (q === 'modo') return b === 'duelo' ? e.rendidas.length > 0 : Object.keys(e.hechas).some(k => PRUEBAS[k]?.modo === b);
   if (q === 'banda') return e.rendidas.includes(b) || zonasDe(b).some(z => ganadas(e, z) > 0); if (q === 'reto' || q === 'hilo') return e.rendidas.includes(b); if (q === 'victoria') return e.victorias > 0; if (q === 'derrota') return e.pruebas > e.victorias; return ESCENAS[k].cuando === 'menu' && !!ESCENAS[k].si(e, vaPor(e));
 }
 const vaPor = e => ({ terminada: terminada(e), polvo: polvoListo(e) && !campeon(e), campeon: campeon(e) });

@@ -44,6 +44,17 @@ export function crearPosproceso(renderer) {
   const mFinal = mat(`varying vec2 vU; uniform sampler2D tEsc, tBlo, tTinta; uniform float uMov, uTiempo, uVel, uRafaga, uNitro, uExp, uFundido, uGolpe, uAspecto, uContraste; uniform vec3 uTono; uniform vec2 uPx, uRegC; uniform sampler2D tPupila; ${PROF} ${VELOCIDAD}
     float az(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056,.00583715)))); }
     vec3 esc(vec2 u){ return min(texture2D(tEsc, clamp(u, uPx * .25, 1. - uPx * .25) * uRegC).rgb, vec3(60.)); }
+    #ifdef SUAVE
+    // Bordes suaves sin dibujar varias muestras por píxel: busca la dirección del borde y mezcla a lo largo de él
+    vec3 kk(vec2 u){ vec3 c = esc(u); return c / (1. + max(c.r, max(c.g, c.b))); }
+    float lu(vec3 c){ return dot(c, vec3(.299, .587, .114)); }
+    vec3 lisa(vec2 u){ vec2 p = uPx * .5; vec3 M = kk(u); float a = lu(kk(u + p * vec2(-1., -1.))), b = lu(kk(u + p * vec2(1., -1.))), c = lu(kk(u + p * vec2(-1., 1.))), d = lu(kk(u + p * vec2(1., 1.))), m = lu(M), mi = min(m, min(min(a, b), min(c, d))), ma = max(m, max(max(a, b), max(c, d)));
+      if (ma - mi > max(.018, ma * .08)) { vec2 v = vec2(-((a + b) - (c + d)), (a + c) - (b + d)); float k = 1. / (min(abs(v.x), abs(v.y)) + max((a + b + c + d) * .03, .004)); v = clamp(v * k, -6., 6.) * p;
+        vec3 q = .5 * (kk(u - v * .1667) + kk(u + v * .1667)), w = q * .5 + .25 * (kk(u - v * .5) + kk(u + v * .5)); float l = lu(w); M = l < mi || l > ma ? q : w; }
+      return M / max(1. - max(M.r, max(M.g, M.b)), .016); }
+    #else
+    #define lisa esc
+    #endif
     vec3 aces(vec3 v){
       v = mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777) * v;
       vec3 a = v * (v + .0245786) - .000090537, b = v * (.983729 * v + .4329510) + .238081; v = a / b;
@@ -51,7 +62,7 @@ export function crearPosproceso(renderer) {
     }
     void main(){
       vec2 u = vU, c = u - .5; float r2 = dot(c * vec2(uAspecto / 1.6, 1.), c * vec2(uAspecto / 1.6, 1.));
-      vec3 col = esc(u); float ab = (.0030 * uNitro + .010 * uGolpe) * r2 * 2.2; // solo con turbo o golpe: siempre puesta tiñe de rosa las hojas
+      vec3 col = lisa(u); float ab = (.0030 * uNitro + .010 * uGolpe) * r2 * 2.2; // solo con turbo o golpe: siempre puesta tiñe de rosa las hojas
       if (uNitro + uGolpe > .01) col = vec3(esc(u + c * ab).r, col.g, esc(u - c * ab).b);
       #ifdef MOVIMIENTO
       if (uMov > 0.) {
@@ -108,7 +119,7 @@ export function crearPosproceso(renderer) {
     const pr = nivel.ligero ? 4 : 2; let a = Math.ceil(w / pr), b = Math.ceil(h / pr);
     for (let i = 0; i < nivel.bloom && a > 4 && b > 4; i++) { niveles.push(new WebGLRenderTarget(a, b, { ...op, ...ligero })); a = Math.ceil(a / 2); b = Math.ceil(b / 2); }
     comun.tProf.value = rt.depthTexture;
-    const def = { ...(nivel.movimiento ? { MOVIMIENTO: nivel.movimiento } : {}), BLO: (1 / Math.max(1, niveles.length)).toFixed(4) };
+    const def = { ...(nivel.muestras ? {} : { SUAVE: 1 }), ...(nivel.movimiento ? { MOVIMIENTO: nivel.movimiento } : {}), BLO: (1 / Math.max(1, niveles.length)).toFixed(4) };
     if (JSON.stringify(mFinal.defines) !== JSON.stringify(def)) { mFinal.defines = def; mFinal.needsUpdate = true; }
   }
 

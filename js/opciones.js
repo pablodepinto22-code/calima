@@ -1,0 +1,61 @@
+// Lo que se puede hacer en cada sitio de la calle: apartados y opciones para el mostrador. Aquí no se dibuja nada: se dice qué hay, qué cuesta y qué pasa al aceptarlo.
+import { ALIADOS, aliadosDe, ROLES } from './conquista.js';
+import { MODOS } from './carrera.js';
+import { comprarCoche, comprarMejora, comprarPieza, INICIAL, MEJORAS, mejorar, nivel, NIVELES, nota, PRECIOS, precioMejora, precioPieza, RESTAURAR, restaurar } from './economia.js';
+import { COCHES } from './fisica.js';
+import { ACABADOS, ALAS, ALTURAS, BAJOS, CAIDAS, CAPOS, COLORES, CON_ALA, limpiarPlaca, LLANTAS, LUNAS, MANDOS, NEONES, PINZAS, PLACA, TALLAS, TINTES, TOPE, VINILOS } from './garaje.js';
+import { miles } from './marcador.js';
+
+// Desde dónde se mira el coche en cada apartado. a: ángulo desde el morro; h: altura; d: distancia
+export const VISTAS = { tres: { a: .62, h: 1.15, d: 6.6 }, lado: { a: 1.3, h: 1.0, d: 7.0 }, rueda: { a: .95, h: .75, d: 6 }, cola: { a: 2.45, h: 1.25, d: 6.4 }, capo: { a: .42, h: 2.0, d: 5.8 }, ala: { a: 2.6, h: 1.75, d: 6 }, bajo: { a: .95, h: .62, d: 6 }, placa: { a: 2.95, h: .95, d: 5.2 } };
+const LUZ = { no: 'Sin luz', fuego: 'Fuego', ascua: 'Ascua', sol: 'Sol', ambar: 'Ámbar', lima: 'Lima', menta: 'Menta', agua: 'Agua', cielo: 'Cielo', indigo: 'Índigo', violeta: 'Violeta', rosa: 'Rosa', luna: 'Luna' };
+const CIFRAS = { Empuje: m => (m.potencia - 165) / 170, Punta: m => (m.punta - 60) / 34, Agarre: m => (m.agarre - 14.4) / 5.2, Giro: m => (m.giro - 1.3) / .75, Frenos: m => (m.frenada - 13) / 6.6 };
+const mayus = k => k[0].toUpperCase() + k.slice(1), el = (et, clase, txt) => { const n = document.createElement(et); if (clase) n.className = clase; if (txt !== undefined) n.textContent = txt; return n; };
+/** Las cinco cifras del coche en barras. En claro, lo que se ganaría */
+export function barras(M, Q = M) { const f = el('div', 'cifras'); for (const [n, h] of Object.entries(CIFRAS)) { const l = el('div', 'cifra'), i = el('i'), a = el('u', 'mas'), u = el('u'), pc = v => Math.max(3, Math.min(100, h(v) * 100)) + '%'; a.style.width = pc(Q); u.style.width = pc(M); i.append(a, u); l.append(el('span', '', n), i); f.append(l); } return f; }
+
+/**
+ * J: lo que la tienda necesita de la partida.
+ * op, bolsa, e (la conquista), id() coche actual, estilo(), probar(estilo) lo enseña sin quedárselo, quedar(estilo), mirar(vista, luces), traer(id) pone otro coche en el foso, cambiar(id) se queda con él, guardar(), aplicar(clave), dibujo(circuito)
+ */
+export function crearTiendas(J) {
+  const { op, bolsa, e } = J, tengo = n => bolsa.dinero >= n, viejo = () => J.id() === INICIAL && !bolsa.restaurado;
+  const falta = n => tengo(n) ? '' : `Te faltan ${miles(n - bolsa.dinero)}.`;
+  const lijar = () => ({ nombre: 'Chapa', opciones: [{ id: 'lijar', nombre: 'Quitar el óxido', precio: miles(RESTAURAR), no: !tengo(RESTAURAR), verbo: 'Pagar', nota: falta(RESTAURAR) || 'Fuera el óxido. Después podrás pintarlo y ponerle piezas.' }], alMirar: () => J.mirar(VISTAS.tres), alAceptar: () => { if (!restaurar(bolsa)) return false; J.guardar(); J.probar(J.estilo()); } });
+  // Un apartado de aspecto: pasar de una a otra la enseña puesta; aceptar la compra y se queda
+  function pieza(nombre, clave, datos, vista, { color = false, titulo } = {}) {
+    const E = J.estilo(), id = J.id(); return {
+      nombre, actual: E[clave], opciones: Object.entries(datos).filter(([k]) => !(clave === 'ala' && k === 'sin' && !CON_ALA.includes(id))).map(([k, d]) => { const p = precioPieza(bolsa, id, clave, k), pu = E[clave] === k; return { id: k, nombre: d?.nombre || (datos === NEONES ? LUZ[k] : mayus(k)), ...(color ? { color: typeof d === 'string' || d === null ? d : d.base || d.color } : {}), precio: pu ? 'Puesto' : p ? miles(p) : 'Gratis', no: !pu && p > 0 && !tengo(p), hecho: pu, verbo: p ? 'Comprar' : 'Poner', nota: p && !pu ? falta(p) || titulo : titulo }; }),
+      alMirar: o => { J.mirar(VISTAS[vista], clave === 'neon'); J.probar({ ...J.estilo(), [clave]: o.id }); }, alDejar: () => J.probar(J.estilo()),
+      alAceptar: o => { if (!comprarPieza(bolsa, J.id(), clave, o.id)) return false; J.quedar({ ...J.estilo(), [clave]: o.id }); },
+    };
+  }
+  const mando = k => { const D = MANDOS[k], v = J.estilo().puesta?.[k] || 0; return { nombre: D.nombre, actual: String(v), opciones: Array.from({ length: TOPE * 2 + 1 }, (_, i) => i - TOPE).map(n => ({ id: String(n), nombre: n ? `${n < 0 ? D.menos : D.mas}${Math.abs(n) > 1 ? ' aún' : ''}` : 'Equilibrado', hecho: n === v, precio: n === v ? 'Puesto' : 'Gratis' })), nota: `De «${D.menos.toLowerCase()}» a «${D.mas.toLowerCase()}».`, alMirar: () => J.mirar(VISTAS.rueda), alAceptar: o => { const E = J.estilo(); J.quedar({ ...E, puesta: { ...E.puesta, [k]: +o.id } }); } }; };
+  const eleccion = (nombre, clave, datos, nota) => ({ nombre, nota, actual: String(op[clave]), opciones: Object.entries(datos).map(([k, d]) => ({ id: k, nombre: d.nombre || mayus(k), hecho: String(op[clave]) === k, precio: String(op[clave]) === k ? 'Puesto' : '', nota: d.texto || nota })), alAceptar: o => { op[clave] = o.id; J.aplicar(clave); J.guardar(); } });
+
+  const T = {
+    taller() {
+      const id = J.id(), q = bolsa.mejoras[id], M = mejorar(COCHES[id], q), L = [{
+        nombre: 'Mejoras', opciones: Object.entries(MEJORAS).map(([k, D]) => { const n = nivel(bolsa, id, k), p = precioMejora(bolsa, id, k); return { id: k, nombre: D.nombre, precio: p === null ? 'Al máximo' : miles(p), no: p === null || !tengo(p), verbo: 'Montar', nota: `${D.texto}. Nivel ${n} de ${NIVELES}. ${p === null ? '' : falta(p)}`, get extra() { return barras(M, p === null ? M : mejorar(COCHES[id], { ...q, [k]: n + 1 })); } }; }),
+        alMirar: () => J.mirar(VISTAS.tres), alAceptar: o => comprarMejora(bolsa, id, o.id) ? void J.guardar() : false,
+      }];
+      if (viejo()) L.push(lijar()); else L.push(pieza('Altura', 'altura', ALTURAS, 'rueda'), pieza('Caída', 'caida', CAIDAS, 'rueda')); return [...L, ...Object.keys(MANDOS).map(mando)];
+    },
+    pintura: () => viejo() ? [lijar()] : [pieza('Color', 'color', COLORES, 'tres', { color: true }), pieza('Acabado', 'acabado', ACABADOS, 'tres'), pieza('Dibujo', 'vinilo', VINILOS, 'lado', { titulo: 'Un vinilo comprado sirve para todos tus coches.' }), ...(J.estilo().vinilo === 'liso' ? [] : [pieza('Tono 1', 'va', COLORES, 'lado', { color: true }), pieza('Tono 2', 'vb', COLORES, 'lado', { color: true })])],
+    ruedas: () => viejo() ? [lijar()] : [pieza('Llanta', 'llanta', LLANTAS, 'rueda', { titulo: 'Una llanta comprada sirve para todos tus coches.' }), pieza('Color', 'tinte', TINTES, 'rueda', { color: true }), pieza('Tamaño', 'talla', TALLAS, 'rueda'), pieza('Pinza', 'pinza', PINZAS, 'rueda', { color: true })],
+    luces: () => viejo() ? [lijar()] : [pieza('Luz del suelo', 'neon', NEONES, 'cola', { color: true }), pieza('Lunas', 'lunas', LUNAS, 'lado')],
+    piezas: () => viejo() ? [lijar()] : [pieza('Alerón', 'ala', ALAS, 'ala'), pieza('Capó', 'capo', CAPOS, 'capo'), pieza('Bajos', 'bajos', BAJOS, 'bajo'), {
+      nombre: 'Matrícula', opciones: [{ id: 'placa', nombre: J.estilo().placa || 'De serie', verbo: 'Grabar', nota: `Escribe hasta ${PLACA} letras o números y acepta.` }], alMirar: () => J.mirar(VISTAS.placa), alAceptar: () => { J.quedar({ ...J.estilo(), placa: limpiarPlaca(placa.value) }); },
+      get extra() { if (document.activeElement !== placa) placa.value = J.estilo().placa || ''; return placa; },
+    }],
+    coches: () => [{
+      nombre: 'Coches', actual: J.id(), opciones: Object.keys(PRECIOS).map(k => { const mio = bolsa.coches.includes(k), p = PRECIOS[k], C = COCHES[k], M = mejorar(C, bolsa.mejoras[k]); return { id: k, nombre: C.nombre, precio: k === e.coche ? 'Lo llevas' : mio ? 'Es tuyo' : miles(p), no: !mio && !tengo(p), hecho: k === e.coche, verbo: mio ? 'Llevármelo' : 'Comprar', nota: `${C.tipo}. Nota ${nota(M)}. ${mio ? '' : falta(p)}`, get extra() { return barras(mejorar(COCHES[e.coche], bolsa.mejoras[e.coche]), M); } }; }),
+      alMirar: o => { J.mirar(VISTAS.tres); J.traer(o.id); }, alDejar: () => J.traer(e.coche), alAceptar: o => { if (!bolsa.coches.includes(o.id) && !comprarCoche(bolsa, o.id)) return false; J.cambiar(o.id); },
+    }],
+    equipo: () => [{ nombre: 'Tu pareja de carrera', actual: e.aliado, opciones: aliadosDe(e).map(k => { const A = ALIADOS[k], R = ROLES[A.rol]; return { id: k, nombre: A.nombre, precio: k === e.aliado ? 'Corre contigo' : '', hecho: k === e.aliado, verbo: 'Que venga', nota: `${R.nombre}. ${R.texto}.`, dibujo: J.cara(k) }; }), alAceptar: o => { e.aliado = o.id; J.guardar(); } }],
+    ferri: () => { const grupo = (nombre, cual) => { const L = J.circuitos().filter(cual); return { nombre, actual: op.circuito, opciones: L.map(q => ({ id: q.id, nombre: q.nombre, dibujo: J.dibujo(q.id), verbo: 'Zarpar', nota: `${MODOS[op.modo].nombre}. ${q.texto}` })), alMirar: o => { op.circuito = o.id; }, alAceptar: () => { J.zarpar(); return 'fuera'; } }; }; return [grupo('Otras costas', q => q.donde === 'fuera'), grupo('Ciudad', q => q.donde === 'ciudad'), grupo('Isla', q => q.donde === 'isla'), eleccion('Tipo de prueba', 'modo', MODOS), eleccion('Hora', 'hora', J.horas)]; },
+    emisora: () => [...J.ajustes(eleccion), ...J.escenas()],
+  };
+  const placa = el('input', 'placa'); Object.assign(placa, { type: 'text', maxLength: PLACA, autocomplete: 'off', spellcheck: false, enterKeyHint: 'done' }); placa.setAttribute('aria-label', 'Matrícula'); placa.addEventListener('input', () => { const v = limpiarPlaca(placa.value); if (v !== placa.value) placa.value = v; J.probar({ ...J.estilo(), placa: v }); }); placa.addEventListener('keydown', q => { q.stopPropagation(); if (q.key === 'Enter') { J.quedar({ ...J.estilo(), placa: limpiarPlaca(placa.value) }); placa.blur(); } });
+  return T;
+}

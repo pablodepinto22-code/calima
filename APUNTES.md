@@ -8,6 +8,17 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.21: sin menús, la primera noche y jefes con carácter
+
+- **No hay menús.** Tras la portada se conduce siempre. Cada opción es un sitio de la calle (`js/lugares.js`) y se entra con una maniobra: ponerse en la parrilla, arrancar en un semáforo, pasar deprisa por un radar, cruzar el coche, quemar rueda, subir la rampa del ferri… Dentro se elige con el volante (`js/mostrador.js`): girar cambia, mantener el gas acepta, el freno sale. Ajustes está en Radio Rebufo y en la pausa.
+- **La historia se cuenta desde los coches** (`js/charla.js`): quien habla está en la calle con el suyo, te espera en su sitio o rueda a tu lado.
+- **Primera noche** (`prologo` y `caida` en `js/principal.js`): carrera con un Alisio al máximo contra los seis jefes, con cinco lecciones sobre la marcha; una escena en la que Polvo te saca de la carretera; y vuelta a empezar con el Cernícalo de Candelaria. Nira tiene el Alisio y lo devuelve al rendirse. Las partidas empezadas no la ven, y se puede repetir.
+- **Jefes** (`FIRMAS` en `js/piloto.js`, `js/jefes.js`): Yaiza vuela cuesta arriba, Doramas pesa y cierra la puerta, Tino frena tarde y empuja, Nira no falla y vive del rebufo, Ubay coge los atajos, Arminda manda en las rectas y Polvo levanta calima. Cada uno lleva su coche decorado y avisa por radio de lo que hace; Guaci cuenta por dónde ganarles.
+- **Rivales:** buscan el rebufo, defienden, aprietan si te escapas (`garra` en `DUREZAS`) y gastan el turbo donde les sirve. `temple` y `brio` en `js/conquista.js` afinan a los jefes. Las cinco primeras pruebas ganadas perdonan más (`verde`), porque el coche inicial no da para otra cosa.
+- **De noche:** la ciudad y casi todos los circuitos. En el ferri se puede elegir la hora. Neones en las fachadas, arcos de luz y focos en el cielo.
+- **Calor:** se piden 60 Hz a la pantalla, aunque sea de 120 o 144; Android avisa de la temperatura (`calimaCalor`) y el juego baja la resolución y luego a 40 o 30 imágenes. En Baja y Media el suavizado de bordes es más barato. En Media, un 8–18 % menos por imagen que la 0.20 y un 14–32 % menos de triángulos, medido sin tarjeta gráfica.
+- **Carga** (móvil simulado, 4G): portada en 1,4 s; se puede conducir a los 9 s, porque ya no hay menú que entretenga. CLS 0.
+
 ### 0.20: girar mucho más, y más con cada mejora
 
 - **`giro` en cada coche** (`COCHES` en `js/fisica.js`): cuánto más que el agarre puede girar en manos del jugador, de 1,50 a 1,68. Pasado el agarre se pierde algo de velocidad (`ROCE_GIRO`), para que frenar siga saliendo a cuenta. Frenando se gira casi lo mismo.
@@ -269,6 +280,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 
 ## Qué está comprobado y qué no
 
+- **Comprobado en la 0.21:** 148 pruebas automáticas (nueve nuevas, en `tests/calle.test.mjs`). En un móvil simulado: la primera noche de principio a fin (adelantando la carrera), entrar en una prueba con la maniobra, su final y la vuelta a la calle, casi todas las tiendas, la pausa, el mapa de rumbo y el botón atrás. La dificultad, con una persona simulada y casi sin fallos: en Difícil, los jefes quedan entre 37 m por delante y 60 m por detrás.
 - **Comprobado en la 0.17:** 129 pruebas automáticas (diez nuevas, en `tests/roturas.test.mjs`). En un móvil simulado: una prueba entera de cada modo de carrera rápida y el golpe a cada objeto nuevo, sin errores. Los tiempos de los rivales, con el mismo piloto, cambian menos de un segundo donde acabaron la carrera.
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).

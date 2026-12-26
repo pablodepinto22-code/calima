@@ -29,7 +29,7 @@ test('los nueve capítulos van en orden y ninguno se salta', () => {
 });
 // Juega la historia siguiendo siempre lo que propone, y apunta las escenas en el orden en que salen
 function jugar(semilla, falla = 0) {
-  const e = nueva(semilla), h = nuevaHistoria(), L = [], ver = l => { for (const k of l) { L.push(k); vista(h, k); } }; let n = 0; ver(pendientes(h, e, 'menu'));
+  const e = nueva(semilla), h = nuevaHistoria(), L = [], ver = l => { for (const k of l) { L.push(k); vista(h, k); } }; let n = 0; ver(['prologo', 'prologo:cae', 'prologo:taller']); ver(pendientes(h, e, 'menu'));
   while (!campeon(e) && n++ < 260) { const Q = siguiente(h, e), P = prueba(e, Q.id), gana = !falla || n % falla !== 0; ver(pendientes(h, e, 'antes', P)); const q = { puesto: gana ? 1 : 4, gana }; if (P.id === 'vuelta' && gana) h.vueltas++; resolver(e, P, q); ver(pendientes(h, e, 'despues', P, q)); ver(pendientes(h, e, 'menu')); }
   return { e, h, L, n };
 }
@@ -45,7 +45,7 @@ test('lo próximo que propone se puede correr siempre', () => {
 });
 test('una partida de antes no repite lo vivido, y lo guardado se recupera aunque llegue roto', () => {
   const { e, h } = jugar(7); const orden = q => ({ ...q, vistas: [...q.vistas].sort() }); assert.deepEqual(orden(revisarHistoria(JSON.parse(JSON.stringify(h)), e)), orden(h));
-  const vieja = nueva(); for (const z of ['flores', 'flores', 'cono']) resolver(vieja, prueba(vieja, z), { puesto: 1 }); const g = revisarHistoria(undefined, vieja); assert.deepEqual(pendientes(g, vieja, 'menu').filter(k => k !== 'pulso'), ['prologo']); assert.ok(g.vistas.includes('banda:risco') && !g.vistas.includes('banda:brezo'));
+  const vieja = nueva(); for (const z of ['flores', 'flores', 'cono']) resolver(vieja, prueba(vieja, z), { puesto: 1 }); const g = revisarHistoria(undefined, vieja); assert.deepEqual(pendientes(g, vieja, 'menu').filter(k => k !== 'pulso'), []); assert.ok(g.vistas.includes('banda:risco') && !g.vistas.includes('banda:brezo'));
   for (const mala of [null, 5, {}, { v: 1, vistas: 'x', vueltas: -4 }, { v: 1, vistas: ['nada', 'prologo'], escuela: 'si' }]) { const q = revisarHistoria(mala, nueva()); assert.equal(q.escuela, false); assert.equal(q.vueltas, 0); assert.ok(q.vistas.every(k => ESCENAS[k])); }
 });
 test('la escuela se aprueba conduciendo, lección a lección', () => {
