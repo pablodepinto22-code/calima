@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BANDAS, CALDERA, campeon, dueloListo, nueva, polvoListo, prueba, resolver, retoDe, terminada, ZONAS_MAPA } from '../js/conquista.js';
 import { capitulo, ESCENAS, GENTE, nuevaHistoria, pendientes, revisarHistoria, siguiente, vista } from '../js/historia.js';
-import { crearPersona, GESTOS3, PERSONAS, POSES } from '../js/personas.js';
+import { crearPersona, GESTOS3, PERSONAS, POSES, triangulos } from '../js/personas.js';
 import { crearNoche, ELENCO0, RUTA0, SALE0, VOCES0 } from '../js/noche.js';
 import { iguales } from '../js/economia.js';
 import { NOCHE, vineta, VINETAS } from '../js/vinetas.js';
@@ -20,7 +20,7 @@ test('cada escena tiene quien la diga, con retrato, gesto y un texto que cabe', 
   for (const z of Object.keys(ZONAS_MAPA)) assert.ok(ESCENAS['zona:' + z], z); for (const q of [...Object.values(ZONAS_MAPA).flatMap(Z => Z.pruebas), ...CALDERA.pruebas]) assert.ok(q.modo === 'circuito' || ESCENAS['modo:' + q.modo], q.modo);
 });
 test('cada personaje es una malla sana, con sus huesos en cualquier gesto y postura', () => {
-  for (const q of PERSONAS) { const a = crearPersona(q), g = a.raiz.children[0].geometry, P = g.attributes.position.array, n = P.length / 3; assert.ok(g.index.count / 3 < 14000, `${q}: ${g.index.count / 3}`); assert.ok(P.every(Number.isFinite) && g.attributes.normal.array.every(Number.isFinite), q); assert.ok(g.index.array.every(i => i < n));
+  for (const q of PERSONAS) { const a = crearPersona(q), g = a.raiz.children[0].geometry, P = g.attributes.position.array, n = P.length / 3; assert.ok(triangulos(q) < 36000 && triangulos(q, true) < 18000, `${q}: ${triangulos(q)} y ${triangulos(q, true)}`); assert.ok(P.every(Number.isFinite) && g.attributes.normal.array.every(Number.isFinite), q); assert.ok(g.index.array.every(i => i < n));
     for (const k of Object.keys(GESTOS3)) for (const p of [null, ...Object.keys(POSES)]) { a.actua(k, p); a.habla = true; for (let i = 0; i < 3; i++) a.paso(.2); assert.ok(a.u.uH.value.every(m => m.elements.every(Number.isFinite)), q + k + p); } }
 });
 test('la primera noche no está hecha para ganarse', () => {

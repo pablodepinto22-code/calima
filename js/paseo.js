@@ -90,6 +90,10 @@ export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = n
   }
   function derrapar(dt) { const c = jugador, D = e.derrape; if (c.derrapando && Math.abs(c.angulo) > .14 && c.vel > 14) { rellenar(c, dt * Math.min(.06, Math.abs(c.angulo) * c.vel * .0024)); D.activo = true; } else D.activo = false; }
 
+  // Encajado entre casas: si aprieta un pedal tres segundos y no se mueve ni metro y medio, vuelve a la calle
+  const clavo = { x: 0, z: 0, t: 0 };
+  function desencajar(m, dt) { const c = jugador; if (Math.hypot(c.x - clavo.x, c.z - clavo.z) > 1.5 || c.dano.roto || e.trato.sitio || !(m.gas > .5 || m.freno > .5)) { clavo.x = c.x; clavo.z = c.z; clavo.t = 0; return; } if ((clavo.t += dt) > 3) { clavo.t = 0; enCarril(c, c.x, c.z, c.rumbo); suceso('repuesto', { coche: c }); } }
+
   function paso(mandos) {
     const dt = PASO; e.tiempo += dt; guiar(dt);
     for (const c of coches) {
@@ -99,7 +103,7 @@ export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = n
       if (c.golpe > 1.2) suceso('muro', { coche: c, fuerza: c.golpe, lado: c.golpeLado }); if (c.aterriza > 2) suceso('aterriza', { coche: c, fuerza: c.aterriza });
     }
     for (let a = 0; a < coches.length; a++) for (let b = a + 1; b < coches.length; b++) { if (Math.abs(coches[a].x - coches[b].x) > 8 || Math.abs(coches[a].z - coches[b].z) > 8) continue; if (coches[a] === jugador && jugador.vel < 5 && gente.some(g => g.c === coches[b] && g.papel === 'escolta')) continue; const f = chocar(coches[a], coches[b]); if (f > 1) suceso('choque', { a: coches[a], b: coches[b], fuerza: f }); }
-    e.destrozos.paso(coches, dt, suceso); derrapar(dt);
+    e.destrozos.paso(coches, dt, suceso); derrapar(dt); desencajar(mandos, dt);
     const s = e.trato.sitio, h = e.trato.paso(dt, jugador, sitios, e.destino, mandos, s && deSitio(s), e.abierto && !jugador.dano.roto); if (h) suceso('entra', { sitio: h });
   }
   e.avanzar = (dt, mandos) => { e.resto += Math.min(dt, .1); while (e.resto >= PASO) { coches.forEach(fijar); paso(mandos); e.resto -= PASO; } e.alfa = e.resto / PASO; };

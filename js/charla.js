@@ -7,11 +7,11 @@ export const leer = txt => Math.max(2.3, Math.min(8, 1.1 + txt.length * .058));
 /** Las frases de una escena: primero lo que se cuenta con dibujo y después lo que dice cada cual */
 export const frasesDe = S => [...(S.vinetas || []).map(([dibujo, txt]) => ({ dibujo, txt })), ...S.lineas.map(([quien, gesto, txt]) => ({ quien, gesto, txt }))];
 
-export function crearCharla(caja, { alHablar = () => {}, alAcabar = () => {}, retratar = () => {} } = {}) {
+export function crearCharla(caja, { alHablar = () => {}, alAcabar = () => {}, retratar = () => {}, decirlo = q => q } = {}) {
   let cola = [], dura = 0, ahora = null; const cara = caja.querySelector('i'), nombre = caja.querySelector('b'), texto = caja.querySelector('span');
   function sacar() {
     const q = ahora; ahora = cola.shift() || null; if (!ahora) retratar(cara, null); if (q?.fin && !(ahora && ahora.de === q.de)) q.fin(true); if (!ahora) { caja.classList.remove('ver'); alHablar(null); alAcabar(); return; }
-    const Q = GENTE[ahora.quien]; caja.style.setProperty('--c', Q ? Q.color : '#ffc92e'); caja.classList.toggle('foto', !Q); cara.innerHTML = Q ? '' : vineta(ahora.dibujo); retratar(cara, Q ? ahora.quien : null, ahora.gesto || 'normal', Q?.color); nombre.textContent = Q ? Q.nombre : 'Hace veinticinco años'; texto.textContent = ahora.txt; caja.classList.add('ver'); dura = ahora.dura || leer(ahora.txt); alHablar(ahora);
+    const Q = GENTE[ahora.quien]; caja.style.setProperty('--c', Q ? Q.color : '#ffc92e'); caja.classList.toggle('foto', !Q); cara.innerHTML = Q ? '' : vineta(ahora.dibujo); retratar(cara, Q ? ahora.quien : null, ahora.gesto || 'normal', Q?.color); nombre.textContent = Q ? Q.nombre : 'Hace veinticinco años'; texto.textContent = decirlo(ahora.txt); caja.classList.add('ver'); dura = ahora.dura || leer(ahora.txt); alHablar(ahora);
   }
   caja.addEventListener('click', () => { if (ahora) sacar(); });
   const e = {

@@ -76,3 +76,10 @@ test('la página tiene todo lo que buscan los programas', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), js = ['principal', 'marcador'].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
   for (const [, id] of js.matchAll(/\$\('#([a-zA-Z]+)[^']*'\)/g)) assert.ok(html.includes(`id="${id}"`), id);
 });
+test('si el coche se encaja entre dos casas, vuelve solo a la calle', () => {
+  const t = trazadoPaseo('noche'), e = crearPaseo(t, { modelo: 'alisio', trafico: 0, sitio: { x: -1794, z: 328.8, rumbo: -1.96, exacto: true } }), c = e.jugador; let vuelve = false;
+  for (let T = 0; T < 14 && !vuelve; T += 1 / 30) { e.avanzar(1 / 30, { gas: 1, freno: 0, giro: 0, mano: false, nitro: false }); vuelve = e.sucesos.splice(0).some(s => s.tipo === 'repuesto') || Math.hypot(c.x + 1794, c.z - 328.8) > 12; }
+  assert.ok(vuelve); const q = t.plano.calleEn(c.x, c.z, t.plano.vuelta || t.plano); assert.ok(!q || q.dist < 16);
+  // y parado a propósito, sin tocar los pedales, no se mueve de donde está
+  const x = c.x, z = c.z; for (let T = 0; T < 3; T += 1 / 30) e.avanzar(1 / 30, { gas: 0, freno: 0, giro: 0, mano: true, nitro: false }); for (let T = 0; T < 5; T += 1 / 30) e.avanzar(1 / 30, { gas: 0, freno: 0, giro: 0, mano: true, nitro: false }); assert.ok(!e.sucesos.some(s => s.tipo === 'repuesto'));
+});

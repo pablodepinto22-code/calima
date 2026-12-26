@@ -22,7 +22,7 @@ export function crearCareo(escena, { suelo, charla, calma = false, alCortar = ()
     quitar() { R.echar(); dicho = ultimo = null; },
     paso(dt) {
       if (!R.lista.length) return; t += dt; const h = charla(); if (h !== dicho) { dicho = h; if (h?.quien) { if (h.quien !== ultimo || n % 3 === 0) { n++; t = 0; alCortar(); } if (h.quien === 'bentor' && R.de('polvo')) { /* se quita el casco */ const a = R.de('polvo').raiz; R.traer('bentor', { ...a.position, rumbo: a.rotation.y }, { filo: '#e0b07a' }); R.echar('polvo'); } ultimo = h.quien; const a = R.de(h.quien); a?.actua(h.gesto || 'normal'); } }
-      const q = R.de(dicho?.quien); for (const a of R.lista) { a.habla = a === q; let m = 0; if (q && a !== q) { const p = a.raiz.position, o = q.raiz.position; m = acotar(env(Math.atan2(o.x - p.x, o.z - p.z) - a.raiz.rotation.y), -1, 1); if (a.gesto !== 'normal' && t > .6 && !a.fijo) { a.actua('normal'); a.pose = null; } } a.mira += (m - a.mira) * (1 - Math.exp(-dt * 5)); } R.paso(dt);
+      const q = R.de(dicho?.quien); for (const a of R.lista) { a.habla = a === q; a.ligera = R.lista.length > 3 && a.quien !== ultimo; let m = 0; if (q && a !== q) { const p = a.raiz.position, o = q.raiz.position; m = acotar(env(Math.atan2(o.x - p.x, o.z - p.z) - a.raiz.rotation.y), -1, 1); if (a.gesto !== 'normal' && t > .6 && !a.fijo) { a.actua('normal'); a.pose = null; } } a.mira += (m - a.mira) * (1 - Math.exp(-dt * 5)); } R.paso(dt);
     },
     /** La cámara mira a quien habla. Cambia de plano con cada persona y se acerca un poco mientras dura la frase */
     camara(cam) {

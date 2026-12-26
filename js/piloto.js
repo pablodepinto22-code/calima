@@ -92,7 +92,7 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
   const goma = p.presa ? acotar(1.005 - ventaja / 1800, .955, 1.01) : p.elastico ? acotar(1 - ventaja / 520, .90, 1.10) : acotar(1 - ventaja / 1500, p.dura?.espera ?? .93, p.dura?.vuela ?? 1.07); // en un duelo nadie se escapa del todo; en una caza, quien huye mira atrás
   // En mojado anticipa la frenada y deja un margen para girar sin bloquear ruedas.
   const precaucion = 1 - .11 * mojado;
-  const techo = t.plano || abierta || p.firma ? Infinity : 1.005 * precaucion; // en una curva entre muros, por mucha prisa que lleve, no pasa de lo que agarra
+  const techo = t.plano || abierta || p.firma ? Infinity : .998 * precaucion; // en una curva entre muros, por mucha prisa que lleve, no pasa de lo que agarra
   const subida = t.pend?.[i] > .025, ritmo = Math.min(techo, (subida && F.cuesta || 1) * (abierta && F.recta || 1) * (p.fallo > 0 ? 1 + .045 * suelto : 1) * p.destreza * (t.plano ? 1 : .988) * (p.dura?.k ?? 1) * goma * (p.extra ?? 1) * (t.plano || abierta ? p.garra ?? 1 : 1 + ((p.garra ?? 1) - 1) * .4) * /* entre muros, el apretón se guarda para las rectas */ (p.brega ?? 1) * precaucion);
   const adelante = Math.round((vel * (.21 + .12 * mojado)) / t.paso);
   let vMeta = Math.min((A && falta < 0 ? 90 : linea.v[(i + adelante) % n]), vAtajo) * ritmo;

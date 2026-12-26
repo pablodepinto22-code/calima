@@ -11,8 +11,8 @@ export const ELENCO0 = [
 ];
 // Por la radio, según lo que llevas corrido
 export const VOCES0 = [
-  [.03, 'yaiza', '¡Quita de ahí, turista!'], [.13, 'tino', '¡Te voy a dejar el coche como un acordeón!'], [.23, 'nira', 'Mira bien el Alisio. Es la última vez que lo conduces.'], [.34, 'guaci', '¡Polvo está ahí mismo! ¡Se le puede coger!'],
-  [.45, 'polvo', '¿Me ves? Es porque te dejo.'], [.56, 'arminda', 'Aquí no se viene a participar.'], [.66, 'polvo', 'Se acabó el juego.'], [.76, 'guaci', 'Pero… ¿cómo puede correr tanto?'], [.88, 'doramas', 'Ve sacando las llaves.'],
+  [.03, 'yaiza', '¡Quita de ahí, turista!'], [.13, 'tino', '¡Te voy a dejar el coche como un acordeón!'], [.23, 'nira', 'Mira bien el Alisio. Es la última vez que lo conduces.'], [.34, 'guaci', '¡{n}, Polvo está ahí mismo! ¡Se le puede coger!'],
+  [.45, 'polvo', '¿Me ves? Es porque te dejo.'], [.56, 'arminda', 'Levanta el pie. Nadie te va a llamar cobarde. Bueno, yo sí.'], [.66, 'polvo', 'Hasta aquí. No eres quien esperaba.'], [.76, 'guaci', 'Pero… ¿cómo puede correr tanto?'], [.88, 'doramas', 'Ve sacando las llaves.'],
 ];
 /** Lleva a Polvo: al principio se deja ver unos metros por delante y en el último tercio se va. No hace trampas: solo corre más */
 export function crearNoche(carrera) {
@@ -21,8 +21,10 @@ export function crearNoche(carrera) {
   const e = {
     polvo, get avance() { return acotar((yo.recorrido - sale) / (carrera.meta - sale), 0, 1); }, get delante() { return polvo.recorrido - yo.recorrido; }, get suelto() { return e.avance > .62; },
     paso(dt) {
-      if (carrera.estado !== 'carrera') return; const va = e.delante, f = e.avance, quiere = 14 + 26 * f;
-      p.extra = e.suelto ? 1.10 : acotar(1 + (quiere - va) / 110, .80, va < -12 ? 1.20 : 1.12); const b = e.suelto ? .22 : acotar((quiere - 6 - va) / 40, 0, va < 0 ? .60 : .30); brio += acotar(b - brio, -.4 * dt, .5 * dt);
+      if (carrera.estado !== 'carrera') return; const va = e.delante, f = e.avance, quiere = e.suelto ? 45 + 330 * (f - .62) : 14 + 26 * f, falta = quiere - va; // metros que le faltan para ir donde quiere
+      // Cuanto más atrás lo dejas, más corre. No basta con pasarlo: hay que aguantarlo
+      const b = va < 0 ? acotar(.55 - va / 70, .55, 1.7) : e.suelto ? acotar(falta / 60, .22, .9) : acotar((falta - 6) / 40, 0, .34); brio += acotar(b - brio, -.4 * dt, 1.1 * dt);
+      p.extra = va < 0 ? acotar(1.14 + brio * .20, 1.14, 1.46) : e.suelto ? acotar(1.10 + falta / 600, 1.08, 1.24) : acotar(1 + falta / 110, .80, 1.12);
       polvo.modelo = brio > .004 ? { ...base, potencia: base.potencia * (1 + brio), punta: base.punta * (1 + brio * .6), agarre: base.agarre * (1 + brio * .8), frenada: base.frenada * (1 + brio * .8) } : base; if (e.suelto || va < 0) polvo.nitro = Math.max(polvo.nitro, .3);
     },
     /** Ha terminado: true si has ganado, false si no, null si aún se corre. Si Polvo llega y tú no apareces, también se acaba */

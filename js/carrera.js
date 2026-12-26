@@ -29,9 +29,9 @@ export const MODOS = {
 
 // Lo duros que son los rivales. k: ritmo. espera y vuela: cuánto aflojan si van por delante y cuánto aprietan si van por detrás. pago: premios
 export const DUREZAS = {
-  normal: { nombre: 'Normal', texto: 'Perdonan algún fallo', k: .965, espera: .955, vuela: 1.05, pago: .8, nervios: 1.5, puerta: .5, garra: .08 },
-  dificil: { nombre: 'Difícil', texto: 'Aprietan y apenas esperan', k: 1.012, espera: .985, vuela: 1.08, pago: 1, garra: .30 },
-  leyenda: { nombre: 'Leyenda', texto: 'No esperan a nadie', k: 1.045, espera: 1, vuela: 1.09, pago: 1.3, nervios: .3, puerta: 1.15, garra: .40 },
+  normal: { nombre: 'Normal', texto: 'Perdonan algún fallo', k: .992, espera: .975, vuela: 1.065, pago: .8, nervios: 1.3, puerta: .6, garra: .14 },
+  dificil: { nombre: 'Difícil', texto: 'Aprietan y apenas esperan', k: 1.032, espera: .997, vuela: 1.09, pago: 1, nervios: .8, garra: .36 },
+  leyenda: { nombre: 'Leyenda', texto: 'No esperan a nadie', k: 1.055, espera: 1, vuela: 1.10, pago: 1.3, nervios: .2, puerta: 1.2, garra: .60 },
 };
 
 export const RIVALES = [

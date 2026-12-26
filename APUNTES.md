@@ -8,6 +8,16 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.23: tu personaje, mapa de la isla y otra historia
+
+- **Editor de personaje** (`js/editor.js`, `js/aspecto.js`): antes de la primera noche se rellena una hoja con nombre, apellidos, cuerpo, cara, pelo, ropa y accesorios, con el personaje girando al lado. Se vuelve a abrir desde la pausa. Quien ya tenía partida la ve una vez al entrar. El nombre solo se guarda en el dispositivo (`op.yo`) y entra en los diálogos con `{n}` y `{a}`.
+- **Personajes rehechos** (`js/persona-malla.js`): cara de una sola superficie esculpida, 13 peinados, manos, ropa por capas. Unos 35.000 triángulos, y 17.000 cuando hay más de tres en escena y no hablan. La tinta sale de la profundidad y no de una segunda malla, que dejaba rayas negras cruzando las caras.
+- **Mapa** (`js/mapa-isla.js`): se abre con el minimapa, que ahora lleva rótulo, desde la pausa o con la M (el sonido pasa a la O). Empieza con la isla entera: tu posición, el destino, las tiendas y cuántos territorios tiene cada banda. Los rótulos buscan sitio alrededor antes de encogerse a un punto.
+- **Historia**: una carta sin firma, «Se busca a alguien que corra y que sepa parar», une la primera noche con el final. La escribe Bentor cada año. Quien juega ya habla en las escenas (`'tu'`), con frases sin género.
+- **Dificultad**, con la misma persona simulada en las 74 pruebas con rivales: gana 52 en Normal (antes 69), 30 en Difícil (antes 36) y 18 en Leyenda (antes 24). Ganar varias seguidas aprieta casi el doble (`apuro`). Los radares siguen siendo lo más duro: 2 de 12 en Difícil.
+- **Polvo, la primera noche:** aprieta más cuanto más atrás se queda. 0 de 20 personas simuladas le ganan.
+- **Fallos corregidos:** el coche podía quedar encajado entre dos casas sin salida ni marcha atrás (`desencajar` en `js/paseo.js`); en Leyenda los rivales iban tan pasados que en la ciudad tardaban más que en Difícil; con el móvil tumbado, el botón Firmar quedaba fuera de la pantalla.
+
 ### 0.22: una carrera para perder, personajes en 3D y rivales más duros
 
 - **Apertura nueva** (`prologo`, `caida` y `acabarNoche` en `js/principal.js`, `js/noche.js`): cinemática con los seis jefes de pie en la carretera, llega Polvo, se hace la apuesta y se corre contra él con el Alisio. No está hecha para ganarse: 0 de 20 personas simuladas. Al perder, cada jefe te quita algo (`SE_QUEDA` en `js/conquista.js`) y empiezas de cero con el Cernícalo de Candelaria. Si alguien gana, Polvo no lo acepta y acaba igual, con 2.000 monedas de Guaci (`prologo:milagro`).
@@ -290,6 +300,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 
 ## Qué está comprobado y qué no
 
+- **Comprobado en la 0.23:** 157 pruebas automáticas y 184 recorridos con conductores erráticos sin atascos. En un móvil simulado: hoja de inscripción en cuatro tamaños de pantalla, primera noche, mapa y conversación en la calle. Llegar al menú tarda lo mismo que en la 0.22 (1,6 s y 1,5 s) y dibujar la primera noche cuesta un 4 % más (287 ms y 277, sin tarjeta gráfica). Falta un móvil real.
 - **Comprobado en la 0.22:** 152 pruebas automáticas. Sin gráficos: 184 recorridos con conductores erráticos en todas las pruebas y por la calle, buscando atascos, saltos y salidas del mapa. En un móvil simulado, tumbado y de pie: la apertura entera, perdiendo y ganando (adelantando la carrera), escenas de antes y después de una prueba y de rendir a Yaiza, tiendas, GPS y pausa. Cada imagen cuesta un 1 % más con un retrato en vivo. Sin probar en un móvil real.
 - **Comprobado en la 0.21:** 148 pruebas automáticas (nueve nuevas, en `tests/calle.test.mjs`). En un móvil simulado: la primera noche de principio a fin (adelantando la carrera), entrar en una prueba con la maniobra, su final y la vuelta a la calle, casi todas las tiendas, la pausa, el mapa de rumbo y el botón atrás. La dificultad, con una persona simulada y casi sin fallos: en Difícil, los jefes quedan entre 37 m por delante y 60 m por detrás.
 - **Comprobado en la 0.17:** 129 pruebas automáticas (diez nuevas, en `tests/roturas.test.mjs`). En un móvil simulado: una prueba entera de cada modo de carrera rápida y el golpe a cada objeto nuevo, sin errores. Los tiempos de los rivales, con el mismo piloto, cambian menos de un segundo donde acabaron la carrera.

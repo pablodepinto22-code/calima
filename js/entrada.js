@@ -3,7 +3,7 @@ const TECLAS = {
   gas: ['ArrowUp', 'KeyW'], freno: ['ArrowDown', 'KeyS'], izq: ['ArrowLeft', 'KeyA'], der: ['ArrowRight', 'KeyD'],
   mano: ['Space'], nitro: ['ShiftLeft', 'ShiftRight', 'KeyN'], atras: ['KeyB'], equipo: ['KeyF', 'KeyE'],
 };
-const ACCIONES = { KeyC: 'camara', KeyR: 'reponer', KeyP: 'pausa', Escape: 'pausa', KeyM: 'sonido' };
+const ACCIONES = { KeyC: 'camara', KeyR: 'reponer', KeyP: 'pausa', Escape: 'pausa', KeyM: 'mapa', KeyO: 'sonido' };
 
 // Eje analógico: zona muerta en el centro y respuesta casi recta: medio recorrido gira cerca de la mitad.
 export function ejeAnalogico(x, zona = .06, curva = 1.2) {
