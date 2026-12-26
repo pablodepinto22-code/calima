@@ -12,8 +12,8 @@ export const crearPiloto = (destreza, carril = 0, arrojo = .5) =>
 // defiende: cuánto cierra la puerta. empuja: se echa encima de quien va a su lado. frena: deceleración con la que apura (8,5 es lo normal). fino: cuánto se aparta de la trazada. rebufo: cuánto busca la estela
 // cuesta: turbo al subir. atajos: los coge todos. recta: lo que aprieta en las rectas. temple: no falla aunque le aprietes
 export const FIRMAS = {
-  yaiza: { cuesta: 1.05, defiende: .5, rebufo: .6 }, doramas: { defiende: 1, empuja: .8, temple: true }, tino: { frena: 11.5, empuja: 1, defiende: .3 }, nira: { fino: .35, rebufo: 1, defiende: .7, temple: true },
-  ubay: { atajos: true, rebufo: .5, defiende: .4, temple: true }, arminda: { recta: 1.045, defiende: .6, rebufo: .8, temple: true }, polvo: { fino: .5, recta: 1.02, defiende: .8, rebufo: 1, cuesta: 1.03, atajos: true, frena: 9.5, temple: true },
+  yaiza: { cuesta: 1.05, defiende: .8, empuja: .5, rebufo: .6 }, doramas: { defiende: 1, empuja: .8, temple: true }, tino: { frena: 11.5, empuja: 1, defiende: .5 }, nira: { fino: .35, rebufo: 1, defiende: 1, temple: true },
+  ubay: { atajos: true, rebufo: .5, defiende: .6, empuja: .4, temple: true }, arminda: { recta: 1.045, defiende: .9, empuja: .6, rebufo: .8, temple: true }, polvo: { fino: .5, recta: 1.02, defiende: 1, empuja: .8, rebufo: 1, cuesta: 1.03, atajos: true, frena: 9.5, temple: true },
 };
 const NADIE = {};
 // ¿Coge el próximo atajo? Lo decide una vez por vuelta, unos metros antes; los más lanzados lo hacen más a menudo.
@@ -60,7 +60,8 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
   const larga = abierta && linea.v[(i + Math.round(vel * 2.6 / t.paso)) % n] > vel * .94; if (!sale && estela && larga && dEstela > 9 && vel > 24) { const q = (F.rebufo ?? .25 + p.arrojo * .5) * .8 * suelto; meta += acotar(estela.d - linea.d[i], -lim, lim) * q; }
   // Puerta: cierra el lado por el que le vienen, una vez en cada recta. No zigzaguea
   if (!sale && acoso && !lado && vel > 16) { const q = (F.defiende ?? p.arrojo * .45) * (p.puerta ?? 1) * suelto; if (p.cierra === undefined || c.recorrido > p.hasta) { p.cierra = Math.sign(acoso.d - c.d) || 1; p.hasta = c.recorrido + 140; if (q > .45 && Math.abs(acoso.d - c.d) > .8) p.hace = 'cierra'; } if (!meta && abierta) meta += p.cierra * /* en plena curva manda la trazada */ Math.min(1.9, Math.abs(acoso.d - c.d)) * q; }
-  if (!sale && lado && F.empuja && vel > 14) { meta += Math.sign(lado.d - c.d) * 1.7 * F.empuja; if (lado.d > c.d) max = Infinity; else min = -Infinity; if (Math.abs(lado.d - c.d) < 2.6) p.hace = 'empuja'; }
+  const empuja = F.empuja ?? (t.plano && lado?.esJugador && p.arrojo > .5 ? (p.arrojo - .3) * (p.puerta ?? 1) : 0); /* los más lanzados de cada banda también meten el codo, pero solo a ti */
+  if (!sale && lado && empuja > .1 && vel > 14) { meta += Math.sign(lado.d - c.d) * 1.7 * empuja; if (lado.d > c.d) max = Infinity; else min = -Infinity; if (Math.abs(lado.d - c.d) < 2.6) p.hace = 'empuja'; }
   // Fallos: quien no tiene temple apura de más cuando le aprietan, y se abre
   if (!F.temple && acoso && dAcoso < 9 && !(p.fallo > 0) && c.recorrido > (p.siguiente ?? 0)) { p.siguiente = c.recorrido + 260; const az = Math.sin((c.recorrido + p.destreza * 971) * 12.9898) * 43758.5453; if (az - Math.floor(az) < (1.02 - p.destreza) * 1.7 * (p.nervios ?? 1)) p.fallo = 1.5; } if (p.fallo > 0) p.fallo -= dt;
   elegirAtajo(p, c, t); const A = p.atajo || c.via, falta = A ? -lejos(t, c.s, A.de) : 0;
@@ -91,7 +92,8 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
   const goma = p.presa ? acotar(1.005 - ventaja / 1800, .955, 1.01) : p.elastico ? acotar(1 - ventaja / 520, .90, 1.10) : acotar(1 - ventaja / 1500, p.dura?.espera ?? .93, p.dura?.vuela ?? 1.07); // en un duelo nadie se escapa del todo; en una caza, quien huye mira atrás
   // En mojado anticipa la frenada y deja un margen para girar sin bloquear ruedas.
   const precaucion = 1 - .11 * mojado;
-  const subida = t.pend?.[i] > .025, ritmo = (subida && F.cuesta || 1) * (abierta && F.recta || 1) * (p.fallo > 0 ? 1 + .045 * suelto : 1) * p.destreza * (t.plano ? 1 : .988) * (p.dura?.k ?? 1) * goma * (p.extra ?? 1) * (t.plano || abierta ? p.garra ?? 1 : 1 + ((p.garra ?? 1) - 1) * .4) * /* entre muros, el apretón se guarda para las rectas */ (p.brega ?? 1) * precaucion;
+  const techo = t.plano || abierta || p.firma ? Infinity : 1.005 * precaucion; // en una curva entre muros, por mucha prisa que lleve, no pasa de lo que agarra
+  const subida = t.pend?.[i] > .025, ritmo = Math.min(techo, (subida && F.cuesta || 1) * (abierta && F.recta || 1) * (p.fallo > 0 ? 1 + .045 * suelto : 1) * p.destreza * (t.plano ? 1 : .988) * (p.dura?.k ?? 1) * goma * (p.extra ?? 1) * (t.plano || abierta ? p.garra ?? 1 : 1 + ((p.garra ?? 1) - 1) * .4) * /* entre muros, el apretón se guarda para las rectas */ (p.brega ?? 1) * precaucion);
   const adelante = Math.round((vel * (.21 + .12 * mojado)) / t.paso);
   let vMeta = Math.min((A && falta < 0 ? 90 : linea.v[(i + adelante) % n]), vAtajo) * ritmo;
   if (!A) {

@@ -14,12 +14,14 @@ const lente = (cam, fov) => { const n = fov + (cam.aspect < 1 ? 16 : 0); if (Mat
 export function crearCine(poner) { // poner(f): da la cámara a la toma, o null para devolverla
   let L = [], i = -1, t = 0, fin = null, f = 1;
   const camara = cam => L[i]?.camara(cam, Math.min(1, t / L[i].dura), f);
-  const pasar = () => { L[i]?.alAcabar?.(); i++; t = 0; if (i >= L.length) { const q = fin; L = []; i = -1; fin = null; poner(null); q?.(); return; } L[i].alEmpezar?.(); };
+  const pasar = () => { L[i]?.paso?.(1, 0); /* aunque se salte, acaba donde debía */ L[i]?.alAcabar?.(); i++; t = 0; if (i >= L.length) { const q = fin; L = []; i = -1; fin = null; poner(null); q?.(); return; } L[i].alEmpezar?.(); };
   return {
     get activo() { return i >= 0; }, get toma() { return i; },
     /** tomas: [{ dura, camara, alEmpezar, alAcabar, paso(k, dt) }]. Se cumple cuando acaba la última */
     rodar(tomas) { return new Promise(q => { L = tomas; i = -1; fin = q; pasar(); poner(camara); }); },
     paso(dt, alfa = 1) { if (i < 0) return; f = alfa; t += dt; L[i].paso?.(Math.min(1, t / L[i].dura), dt); if (t >= L[i].dura) pasar(); },
+    /** Pasa a la siguiente toma, si no es de las que esperan a que alguien acabe de hablar */
+    saltar() { if (i >= 0 && L[i].dura < 1e3) pasar(); },
     cortar() { while (i >= 0) pasar(); },
   };
 }

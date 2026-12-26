@@ -29,9 +29,9 @@ export const MODOS = {
 
 // Lo duros que son los rivales. k: ritmo. espera y vuela: cuánto aflojan si van por delante y cuánto aprietan si van por detrás. pago: premios
 export const DUREZAS = {
-  normal: { nombre: 'Normal', texto: 'Perdonan algún fallo', k: .955, espera: .955, vuela: 1.05, pago: .8, nervios: 1.6, puerta: .5, garra: .05 },
-  dificil: { nombre: 'Difícil', texto: 'Aprietan y apenas esperan', k: 1.012, espera: .99, vuela: 1.08, pago: 1, garra: .13 },
-  leyenda: { nombre: 'Leyenda', texto: 'No esperan a nadie', k: 1.04, espera: 1, vuela: 1.09, pago: 1.3, nervios: .3, puerta: 1.15, garra: .19 },
+  normal: { nombre: 'Normal', texto: 'Perdonan algún fallo', k: .965, espera: .955, vuela: 1.05, pago: .8, nervios: 1.5, puerta: .5, garra: .08 },
+  dificil: { nombre: 'Difícil', texto: 'Aprietan y apenas esperan', k: 1.012, espera: .985, vuela: 1.08, pago: 1, garra: .30 },
+  leyenda: { nombre: 'Leyenda', texto: 'No esperan a nadie', k: 1.045, espera: 1, vuela: 1.09, pago: 1.3, nervios: .3, puerta: 1.15, garra: .40 },
 };
 
 export const RIVALES = [
@@ -51,7 +51,7 @@ export const cochesDe = (modo, modelo) => MODOS[modo].rivales ? RIVALES.slice(0,
 // Con piloto automático en el puesto del jugador, como en las pruebas, nadie lleva esa ventaja
 export const BREGA = { agarre: 1.20, frenada: 1.08, ritmo: 1.065 };
 const bregar = m => ({ ...m, agarre: m.agarre * BREGA.agarre, frenada: m.frenada * BREGA.frenada });
-const brioso = (m, k) => k ? { ...m, potencia: m.potencia * k, punta: m.punta * (1 + (k - 1) * .5), agarre: m.agarre * (1 + (k - 1) * .6) } : m;
+const brioso = (m, k) => k ? { ...m, potencia: m.potencia * k, punta: m.punta * (1 + (k - 1) * .7), agarre: m.agarre * (1 + (k - 1) * .6) } : m;
 // Posición del paso anterior: el dibujo interpola entre las dos
 const fijar = c => { c.xa = c.x; c.ya = c.y; c.za = c.z; c.ra = c.rumbo; };
 
@@ -97,10 +97,10 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
   for (const p of pilotos) if (p) p.grandes = e.destrozos.grandes;
   const suceso = (tipo, datos) => e.sucesos.push({ tipo, ...datos });
 
-  // Garra: quien se queda atrás aprieta los dientes. Con jefes, entera; con su gente, la mitad. Nadie la tiene si va por delante
+  // Garra: quien se queda atrás aprieta los dientes. Con jefes, entera; con su gente, algo menos, y entre muros la mitad. Nadie la tiene si va por delante
   const conGarra = piloto || M.ventaja ? [] : coches.filter(c => !c.esJugador && !c.equipo).map(c => ({ c, base: c.modelo, p: pilotos[coches.indexOf(c)], k: 0 })); let tGarra = 0;
   function apretar(dt) {
-    if ((tGarra -= dt) > 0) return; tGarra = .4; for (const g of conGarra) { const d = jugador.recorrido - g.c.recorrido, q = Math.max(0, Math.min(1, (d + 6) / 70)) * dura.garra * (g.p.firma ? 1 : .5) * g.p.calma; g.k += Math.max(-.02, Math.min(.02, q - g.k)); g.p.garra = 1 + g.k * .75; g.c.modelo = g.k > .002 ? { ...brioso(g.base, 1 + g.k), agarre: g.base.agarre * (1 + g.k), frenada: g.base.frenada * (1 + g.k) } : g.base; }
+    if ((tGarra -= dt) > 0) return; tGarra = .4; for (const g of conGarra) { const d = jugador.recorrido - g.c.recorrido, q = Math.max(0, Math.min(1, (d + 6) / 70)) * dura.garra * (g.p.firma ? 1 : t.plano ? .8 : .45) * g.p.calma; g.k += Math.max(-.02, Math.min(.02, q - g.k)); g.p.garra = 1 + g.k * .75; g.c.modelo = g.k > .002 ? { ...brioso(g.base, 1 + g.k), agarre: g.base.agarre * (1 + g.k), frenada: g.base.frenada * (1 + g.k) } : g.base; }
   }
 
   // Devuelve un coche a la pista, en la trazada o en el hueco libre más cercano a ella

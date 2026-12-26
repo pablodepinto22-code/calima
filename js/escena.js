@@ -260,7 +260,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   }
   const cajas = [], arcos = crearArcos(escena), sitios = crearSitios(escena);
   const api = {
-    ponerSitios: l => sitios.poner(l, t.plano), romperSitio: id => sitios.romper(id), sumar, restar, renderer, camara, escena, camaraJuego, pos, uniformes, tamano, ponerCalidad, ponerCoches, vestir, luzTaller: 0, traerCoches, montar, efectos,
+    ponerSitios: l => sitios.poner(l, t.plano), romperSitio: id => sitios.romper(id), sumar, restar, renderer, camara, escena, despeja: 4.1, camaraJuego, pos, uniformes, tamano, ponerCalidad, ponerCoches, vestir, luzTaller: 0, traerCoches, montar, efectos,
     get circuito() { return t; }, get urbe() { return urbe; }, get ambiente() { return A; },
     get calidad() { return calidad; }, get escala() { return escala; }, get coches() { return coches; },
     reescalar(e) { escala = e; pos.region(escala); }, ahorrar(n) { if (n !== ahorro) { ahorro = n; tamano(); } }, get medidas() { return pos.medidas; },
@@ -285,7 +285,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       if (api.camaraLibre) api.camaraLibre(camara, p); else if (presentacion) { const k = foco && coches.find(o => o.c === foco) || yo; camaraJuego.presentar(k.pos, dt, hueco, k.m.spec.largo); } else if (dt > 0 || !camaraJuego.y) camaraJuego.seguir(p, c, t, dt);
       const capo = !presentacion && camaraJuego.vista === 2; camara.layers.disable(CAPA_SOMBRA);
       camara.updateMatrixWorld();
-      for (const k of coches) { const q = k.pos; k.m.raiz.visible = !(k.c.fuera && carrera.tiempo - k.c.fuera > 3 && k !== yo) && !(api.camaraLibre && Math.hypot(camara.position.x - q.x, camara.position.z - q.z) < 4.1); /* en las tomas de cine, nadie tapa la cámara */ k.m.detalle(Math.hypot(camara.position.x - q.x, camara.position.y - q.y, camara.position.z - q.z) + (Q.ligero && !presentacion && !api.camaraLibre && camaraJuego.vista < 2 ? 24 : 0), !(capo && k === yo) && ve(q.x, q.y + .6, q.z, 3.4)); }
+      for (const k of coches) { const q = k.pos; k.m.raiz.visible = !(k.c.fuera && carrera.tiempo - k.c.fuera > 3 && k !== yo) && !(api.camaraLibre && Math.hypot(camara.position.x - q.x, camara.position.z - q.z) < api.despeja); /* en las tomas de cine, nadie tapa la cámara */ k.m.detalle(Math.hypot(camara.position.x - q.x, camara.position.y - q.y, camara.position.z - q.z) + (Q.ligero && !presentacion && !api.camaraLibre && camaraJuego.vista < 2 ? 24 : 0), !(capo && k === yo) && ve(q.x, q.y + .6, q.z, 3.4)); }
       if (urbe && base) airear(); arcos.actualizar(carrera, dt); sitios.actualizar(carrera, camara, dt);
       const s = Math.sin(p.rumbo), q = Math.cos(p.rumbo);
       uniformes.uCuenta.value = presentacion ? -4 : carrera.reloj;

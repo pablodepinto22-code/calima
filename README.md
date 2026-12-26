@@ -40,13 +40,14 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/temas.js`: las canciones, nota a nota, y cuál suena en cada carrera.
   - `js/lugares.js`: qué hay en cada esquina y con qué maniobra se entra. `js/mostrador.js`, `js/opciones.js`: elegir con el volante, y lo que ofrece cada tienda. `js/jefes.js`: coche y estilo de cada personaje.
   - `js/historia.js`: escenas, personajes, cuándo sale cada diálogo y qué conviene correr después.
+  - `js/noche.js`: la primera noche, la carrera que se pierde.
   - `js/escuela.js`: lecciones de conducir y cómo se mide que están superadas.
   - `js/garaje.js`: colores, acabados, vinilos, llantas, luces, piezas y puesta a punto que se pueden elegir, cómo sale cada coche de serie (`SERIE`) y revisión de lo guardado. La puesta a punto da por un lado lo que quita por el otro.
   - `js/ritmo.js`: fluidez. Baja la resolución lo justo para llegar a las imágenes por segundo elegidas, la recupera cuando sobra y solo cambia el nivel de calidad si el jugador no lo ha fijado.
   - `js/ayudas.js`: ayuda para frenar (no, suave, completa).
 - **Dibujo** (lee la partida, nunca la modifica):
   - `js/dibujo.js`: suelos, fachadas, cielos y palmas pintados al arrancar.
-  - `js/retratos.js`, `js/vinetas.js`: retratos y viñetas en vectores. `js/charla.js`: quien habla, desde su coche. `js/cine.js`: tomas de cámara. `js/sitios-malla.js`: cómo se ve cada sitio de la calle.
+  - `js/personas.js`: los personajes en 3D, sus gestos y sus retratos en vivo. `js/careo.js`: los pone de pie en la calle y lleva la cámara. `js/vinetas.js`: viñetas en vectores. `js/charla.js`: quien habla, desde su coche. `js/cine.js`: tomas de cámara. `js/sitios-malla.js`: cómo se ve cada sitio de la calle.
   - `js/postes.js`: farolas, con su luz, que caen al golpearlas. `js/arcos.js`: arcos de radares y puertas. `js/arbolado.js`: árboles y matas pintados.
   - `js/escena.js`: monta y desmonta cada circuito (`montar`), coches, sol, sombras y calidades (baja, media, alta y máxima).
   - `js/ambientes.js`: hora y tiempo (`AMBIENTES`): tarde, ocaso, bruma, noche, lluvia y calima.

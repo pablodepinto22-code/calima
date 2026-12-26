@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BANDAS, CALDERA, campeon, dueloListo, nueva, polvoListo, prueba, resolver, retoDe, terminada, ZONAS_MAPA } from '../js/conquista.js';
 import { capitulo, ESCENAS, GENTE, nuevaHistoria, pendientes, revisarHistoria, siguiente, vista } from '../js/historia.js';
-import { GESTOS, RETRATADOS, retrato } from '../js/retratos.js';
+import { crearPersona, GESTOS3, PERSONAS, POSES } from '../js/personas.js';
+import { crearNoche, ELENCO0, RUTA0, SALE0, VOCES0 } from '../js/noche.js';
+import { iguales } from '../js/economia.js';
 import { NOCHE, vineta, VINETAS } from '../js/vinetas.js';
 import { crearEscuela, LECCIONES } from '../js/escuela.js';
 import { crearCarrera } from '../js/carrera.js';
@@ -13,10 +15,20 @@ import { crearPiloto, decidir } from '../js/piloto.js';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
 
 test('cada escena tiene quien la diga, con retrato, gesto y un texto que cabe', () => {
-  for (const [k, S] of Object.entries(ESCENAS)) { assert.ok(S.titulo && S.lineas.length, k); for (const [p, g, txt] of S.lineas) { assert.ok(GENTE[p] && RETRATADOS.includes(p), `${k}: ${p}`); assert.ok(GESTOS.includes(g), `${k}: ${g}`); assert.ok(txt.length > 3 && txt.length <= 160, `${k}: ${txt.length} letras`); } }
+  for (const [k, S] of Object.entries(ESCENAS)) { assert.ok(S.titulo && S.lineas.length, k); for (const [p, g, txt] of S.lineas) { assert.ok(GENTE[p] && PERSONAS.includes(p), `${k}: ${p}`); assert.ok(GESTOS3[g], `${k}: ${g}`); assert.ok(txt.length > 3 && txt.length <= 160, `${k}: ${txt.length} letras`); } }
   for (const b of Object.keys(BANDAS)) for (const q of ['banda', 'reto', 'tirar', 'pierde', 'hilo', 'final', 'fin']) assert.ok(ESCENAS[`${q}:${b}`], q + b);
   for (const z of Object.keys(ZONAS_MAPA)) assert.ok(ESCENAS['zona:' + z], z); for (const q of [...Object.values(ZONAS_MAPA).flatMap(Z => Z.pruebas), ...CALDERA.pruebas]) assert.ok(q.modo === 'circuito' || ESCENAS['modo:' + q.modo], q.modo);
-  for (const p of RETRATADOS) for (const g of GESTOS) assert.ok(!/undefined|NaN/.test(retrato(p, g)), p + g);
+});
+test('cada personaje es una malla sana, con sus huesos en cualquier gesto y postura', () => {
+  for (const q of PERSONAS) { const a = crearPersona(q), g = a.raiz.children[0].geometry, P = g.attributes.position.array, n = P.length / 3; assert.ok(g.index.count / 3 < 14000, `${q}: ${g.index.count / 3}`); assert.ok(P.every(Number.isFinite) && g.attributes.normal.array.every(Number.isFinite), q); assert.ok(g.index.array.every(i => i < n));
+    for (const k of Object.keys(GESTOS3)) for (const p of [null, ...Object.keys(POSES)]) { a.actua(k, p); a.habla = true; for (let i = 0; i < 3; i++) a.paso(.2); assert.ok(a.u.uH.value.every(m => m.elements.every(Number.isFinite)), q + k + p); } }
+});
+test('la primera noche no está hecha para ganarse', () => {
+  const t = crearTrazado(RUTA0), linea = crearTrazada(t); for (const mano of [1, 1.1]) { const e = crearCarrera(t, { modo: 'travesia', modelo: 'alisio', linea, elenco: ELENCO0, desde: SALE0, mejoras: iguales(3) }), N = crearNoche(e), p = crearPiloto(mano, 0, 1); let T = 0, cerca = 0; while (N.resultado === null && T < 260) { e.avanzar(1 / 30, e.estado === 'cuenta' ? {} : { ...decidir(p, e.jugador, e.coches, t, linea, 0, 1 / 30) }); N.paso(1 / 30); e.sucesos.length = 0; T += 1 / 30; if (N.avance < .6 && N.delante < 70) cerca++; } assert.equal(N.resultado, false, `mano ${mano}`); assert.ok(cerca > 600, 'Polvo se deja ver'); }
+  assert.ok(VOCES0.every(([f, q, x], i) => GENTE[q] && x.length <= 70 && f < 1 && (!i || f > VOCES0[i - 1][0])));
+});
+test('lo que te quitan la primera noche vuelve al rendir a cada banda', () => {
+  const e = nueva(4), n0 = e.bolsa.dinero; for (const b of Object.keys(BANDAS)) { const q = resolver(e, prueba(e, 'duelo:' + b), { puesto: 1, gana: true }).find(x => x.tipo === 'rendida'); assert.ok(q.devuelve.que && (q.devuelve.txt || q.devuelve.dinero), b); } assert.ok(e.bolsa.dinero > n0 + 4000); assert.ok(e.bolsa.coches.includes('alisio')); assert.equal(e.bolsa.mejoras.alisio.motor, 3); assert.ok(e.bolsa.mejoras.cernicalo.gomas >= 1 && e.bolsa.mejoras.cernicalo.direccion >= 1);
 });
 test('las viñetas existen, su texto cabe y cada banda cuenta un recuerdo', () => {
   for (const [k, S] of Object.entries(ESCENAS)) for (const [v, txt] of S.vinetas || []) { assert.ok(VINETAS.includes(v), `${k}: ${v}`); assert.ok(txt.length > 3 && txt.length <= 90, `${k}: ${txt}`); }
@@ -29,7 +41,7 @@ test('los nueve capítulos van en orden y ninguno se salta', () => {
 });
 // Juega la historia siguiendo siempre lo que propone, y apunta las escenas en el orden en que salen
 function jugar(semilla, falla = 0) {
-  const e = nueva(semilla), h = nuevaHistoria(), L = [], ver = l => { for (const k of l) { L.push(k); vista(h, k); } }; let n = 0; ver(['prologo', 'prologo:cae', 'prologo:taller']); ver(pendientes(h, e, 'menu'));
+  const e = nueva(semilla), h = nuevaHistoria(), L = [], ver = l => { for (const k of l) { L.push(k); vista(h, k); } }; let n = 0; ver(['prologo', 'prologo:apuesta', 'prologo:cae', 'prologo:taller']); ver(pendientes(h, e, 'menu'));
   while (!campeon(e) && n++ < 260) { const Q = siguiente(h, e), P = prueba(e, Q.id), gana = !falla || n % falla !== 0; ver(pendientes(h, e, 'antes', P)); const q = { puesto: gana ? 1 : 4, gana }; if (P.id === 'vuelta' && gana) h.vueltas++; resolver(e, P, q); ver(pendientes(h, e, 'despues', P, q)); ver(pendientes(h, e, 'menu')); }
   return { e, h, L, n };
 }

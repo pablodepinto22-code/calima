@@ -8,6 +8,16 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.22: una carrera para perder, personajes en 3D y rivales más duros
+
+- **Apertura nueva** (`prologo`, `caida` y `acabarNoche` en `js/principal.js`, `js/noche.js`): cinemática con los seis jefes de pie en la carretera, llega Polvo, se hace la apuesta y se corre contra él con el Alisio. No está hecha para ganarse: 0 de 20 personas simuladas. Al perder, cada jefe te quita algo (`SE_QUEDA` en `js/conquista.js`) y empiezas de cero con el Cernícalo de Candelaria. Si alguien gana, Polvo no lo acepta y acaba igual, con 2.000 monedas de Guaci (`prologo:milagro`).
+- **Toda la historia cuelga de esa noche:** al rendirse, cada jefe devuelve lo suyo (`devolver`): ruedas, dinero, motor, turbo, el Alisio y dirección.
+- **Personajes en 3D** (`js/personas.js`): once, hechos por código, cada uno una sola malla con sus huesos, de 7.000 a 12.000 triángulos. Siete gestos y varias posturas. `js/careo.js` los pone de pie delante de los coches y mueve la cámara de cara en cara. En las tarjetas salen en vivo: se pintan en el lienzo, bajo un hueco transparente de la tarjeta. Los retratos planos se han retirado.
+- **Tono:** diálogos y voces de radio más agresivos.
+- **Dificultad:** se midió con una persona simulada que usa el turbo, en las 74 pruebas con rivales. Gana 36 en Difícil (antes 55), 69 en Normal y 24 en Leyenda. Cada banda tiene su nivel puesto a mano (`mano`), ganar varias seguidas aprieta y perder afloja (`apuro`). Los jefes y los más lanzados de cada banda cierran la puerta y meten el codo.
+- **Partidas empezadas:** al abrir, se elige entre empezar de cero o seguir. La anterior queda en `calima-anterior` del almacenamiento local.
+- **Fallos corregidos:** el botón atrás cerraba la app en una cinemática; la tarjeta final decía un puesto y la tabla otro, y con el móvil tumbado se cortaba; la voz del taller tapaba el dinero; la racha guardada no coincidía con la de la partida; en una curva entre muros los rivales apuraban más de lo que agarraban.
+
 ### 0.21: sin menús, la primera noche y jefes con carácter
 
 - **No hay menús.** Tras la portada se conduce siempre. Cada opción es un sitio de la calle (`js/lugares.js`) y se entra con una maniobra: ponerse en la parrilla, arrancar en un semáforo, pasar deprisa por un radar, cruzar el coche, quemar rueda, subir la rampa del ferri… Dentro se elige con el volante (`js/mostrador.js`): girar cambia, mantener el gas acepta, el freno sale. Ajustes está en Radio Rebufo y en la pausa.
@@ -280,6 +290,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 
 ## Qué está comprobado y qué no
 
+- **Comprobado en la 0.22:** 152 pruebas automáticas. Sin gráficos: 184 recorridos con conductores erráticos en todas las pruebas y por la calle, buscando atascos, saltos y salidas del mapa. En un móvil simulado, tumbado y de pie: la apertura entera, perdiendo y ganando (adelantando la carrera), escenas de antes y después de una prueba y de rendir a Yaiza, tiendas, GPS y pausa. Cada imagen cuesta un 1 % más con un retrato en vivo. Sin probar en un móvil real.
 - **Comprobado en la 0.21:** 148 pruebas automáticas (nueve nuevas, en `tests/calle.test.mjs`). En un móvil simulado: la primera noche de principio a fin (adelantando la carrera), entrar en una prueba con la maniobra, su final y la vuelta a la calle, casi todas las tiendas, la pausa, el mapa de rumbo y el botón atrás. La dificultad, con una persona simulada y casi sin fallos: en Difícil, los jefes quedan entre 37 m por delante y 60 m por detrás.
 - **Comprobado en la 0.17:** 129 pruebas automáticas (diez nuevas, en `tests/roturas.test.mjs`). En un móvil simulado: una prueba entera de cada modo de carrera rápida y el golpe a cada objeto nuevo, sin errores. Los tiempos de los rivales, con el mismo piloto, cambian menos de un segundo donde acabaron la carrera.
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
