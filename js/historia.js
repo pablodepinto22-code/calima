@@ -48,15 +48,16 @@ export const ESCENAS = {
     [A, 'furia', 'Y el volante, a mi pared. ¿{n}, era? Pues aquí ya no eres nadie. ¡Fuera de mi carretera!'],
     [X, 'furia', 'Volveré a por todo.'],
     [PO, 'normal', 'No vuelvas. Te lo digo por tu bien.'] ] },
-  'prologo:milagro': { titulo: 'Lo que no pudo ser', cuando: 'cine', lineas: [
-    [G, 'sorpresa', '¡{n}! ¡Le has ganado! ¡A Polvo! ¡Lo he visto con estos ojos!'],
-    [PO, 'furia', 'Entre el polvo no se ve la meta. Aquí no ha ganado nadie.'],
-    [A, 'serio', 'Yo no he visto nada. ¿Alguien ha visto algo?'],
+  'prologo:embiste': { titulo: 'A doscientos metros', cuando: 'cine', lineas: [
+    [G, 'furia', '¡Te ha echado de la carretera! ¡Ibas delante, {n}! ¡Lo he visto!'],
+    [PO, 'serio', 'Doscientos metros. Quien no llega a la meta, no gana.'],
+    [A, 'serio', 'Yo no he visto ningún golpe. ¿Alguien ha visto un golpe?'],
     [Y, 'burla', 'Se me ha metido arena en un ojo. En los dos. Una lástima.'],
-    [N, 'burla', 'El Alisio, para mí.'],
+    [N, 'burla', 'El Alisio, para mí. Ya le quitaré las abolladuras.'],
     [T, 'furia', '¡El motor, mío! ¡Y si protestas, los asientos también!'],
     [D, 'serio', 'El dinero. Las ruedas. El turbo. Hasta el volante. Todo.'],
-    [G, 'furia', 'Saben que has ganado. Por eso te lo quitan. He podido esconder una parte del dinero. Vámonos.'] ] },
+    [X, 'furia', 'Volveré a por todo.'],
+    [PO, 'normal', 'No vuelvas. Te lo digo por tu bien.'] ] },
   'prologo:taller': { titulo: 'El coche de la lona', cuando: 'cine', vinetas: [
     ['salida', 'La última Vuelta de Calima. La isla entera en una noche.'], ['primero', 'Candelaria iba en cabeza, con este mismo coche.'], ['calima', 'Entonces se levantó la calima.'],
     ['roto', 'Nadie vio la llegada. El hilo de la meta acabó en seis trozos, uno por banda.'], ['lona', 'Y el coche, bajo una lona. Hasta hoy.']], lineas: [
@@ -218,7 +219,7 @@ export function revisarHistoria(g, e) {
   if (e.pruebas) h.vistas = Object.keys(ESCENAS).filter(k => k !== 'isla' && vivida(e, k)); return h;
 }
 function vivida(e, k) {
-  const [q, b] = k.split(':'); if (q === 'prologo') return b !== 'milagro'; if (['vuelta', 'caldera', 'calima', 'epilogo'].includes(q)) return false; if (q === 'zona') return e.mias.includes(b); if (q === 'tirar') return e.caras.includes(b); if (q === 'pierde') return e.rendidas.includes(b); if (q === 'final' || q === 'fin') return !!e.hechas['final.' + b]; if (q === 'modo') return b === 'duelo' ? e.rendidas.length > 0 : Object.keys(e.hechas).some(k => PRUEBAS[k]?.modo === b);
+  const [q, b] = k.split(':'); if (q === 'prologo') return b !== 'embiste'; if (['vuelta', 'caldera', 'calima', 'epilogo'].includes(q)) return false; if (q === 'zona') return e.mias.includes(b); if (q === 'tirar') return e.caras.includes(b); if (q === 'pierde') return e.rendidas.includes(b); if (q === 'final' || q === 'fin') return !!e.hechas['final.' + b]; if (q === 'modo') return b === 'duelo' ? e.rendidas.length > 0 : Object.keys(e.hechas).some(k => PRUEBAS[k]?.modo === b);
   if (q === 'banda') return e.rendidas.includes(b) || zonasDe(b).some(z => ganadas(e, z) > 0); if (q === 'reto' || q === 'hilo') return e.rendidas.includes(b); if (q === 'victoria') return e.victorias > 0; if (q === 'derrota') return e.pruebas > e.victorias; return ESCENAS[k].cuando === 'menu' && !!ESCENAS[k].si(e, vaPor(e));
 }
 const vaPor = e => ({ terminada: terminada(e), polvo: polvoListo(e) && !campeon(e), campeon: campeon(e) });

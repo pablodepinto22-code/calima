@@ -8,6 +8,13 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.24: la primera noche no se puede ganar
+
+- **Tres capas** (`js/noche.js`): Polvo quiere sacarte cada vez más metros y tiene coche para hacerlo; no se le rompe, no se le empuja y, si se queda clavado o muy atrás, vuelve a salir por detrás de ti; y si a 430 metros de la meta vas por delante, te echa de la carretera (`EMBISTE`). `resultado` solo puede ser `pierde` o `embiste`: ganar ya no está entre los finales.
+- **Los seis jefes** también se escapan (`SACA`): sus metros de ventaja crecen hasta la meta.
+- **Escena nueva** `prologo:embiste`, en lugar de `prologo:milagro`: te quedas a unos doscientos metros, igual que Candelaria. Ya no hay premio de 2.000 monedas.
+- La dificultad elegida en Ajustes no cambia esta carrera.
+
 ### 0.23: tu personaje, mapa de la isla y otra historia
 
 - **Editor de personaje** (`js/editor.js`, `js/aspecto.js`): antes de la primera noche se rellena una hoja con nombre, apellidos, cuerpo, cara, pelo, ropa y accesorios, con el personaje girando al lado. Se vuelve a abrir desde la pausa. Quien ya tenía partida la ve una vez al entrar. El nombre solo se guarda en el dispositivo (`op.yo`) y entra en los diálogos con `{n}` y `{a}`.
@@ -300,6 +307,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 
 ## Qué está comprobado y qué no
 
+- **Comprobado en la 0.24:** 159 pruebas automáticas. 20 carreras simuladas de la primera noche, tres de ellas con un coche entre 1,3 y 2,2 veces mejor: nadie va por delante de Polvo en ninguna de las diez medidas de cada una. La embestida se ha visto en un móvil simulado, forzándola.
 - **Comprobado en la 0.23:** 157 pruebas automáticas y 184 recorridos con conductores erráticos sin atascos. En un móvil simulado: hoja de inscripción en cuatro tamaños de pantalla, primera noche, mapa y conversación en la calle. Llegar al menú tarda lo mismo que en la 0.22 (1,6 s y 1,5 s) y dibujar la primera noche cuesta un 4 % más (287 ms y 277, sin tarjeta gráfica). Falta un móvil real.
 - **Comprobado en la 0.22:** 152 pruebas automáticas. Sin gráficos: 184 recorridos con conductores erráticos en todas las pruebas y por la calle, buscando atascos, saltos y salidas del mapa. En un móvil simulado, tumbado y de pie: la apertura entera, perdiendo y ganando (adelantando la carrera), escenas de antes y después de una prueba y de rendir a Yaiza, tiendas, GPS y pausa. Cada imagen cuesta un 1 % más con un retrato en vivo. Sin probar en un móvil real.
 - **Comprobado en la 0.21:** 148 pruebas automáticas (nueve nuevas, en `tests/calle.test.mjs`). En un móvil simulado: la primera noche de principio a fin (adelantando la carrera), entrar en una prueba con la maniobra, su final y la vuelta a la calle, casi todas las tiendas, la pausa, el mapa de rumbo y el botón atrás. La dificultad, con una persona simulada y casi sin fallos: en Difícil, los jefes quedan entre 37 m por delante y 60 m por detrás.

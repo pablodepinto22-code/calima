@@ -40,7 +40,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/temas.js`: las canciones, nota a nota, y cuál suena en cada carrera.
   - `js/lugares.js`: qué hay en cada esquina y con qué maniobra se entra. `js/mostrador.js`, `js/opciones.js`: elegir con el volante, y lo que ofrece cada tienda. `js/jefes.js`: coche y estilo de cada personaje.
   - `js/historia.js`: escenas, personajes, cuándo sale cada diálogo y qué conviene correr después.
-  - `js/noche.js`: la primera noche, la carrera que se pierde.
+  - `js/noche.js`: la primera noche, la carrera que no se puede ganar.
   - `js/escuela.js`: lecciones de conducir y cómo se mide que están superadas.
   - `js/garaje.js`: colores, acabados, vinilos, llantas, luces, piezas y puesta a punto que se pueden elegir, cómo sale cada coche de serie (`SERIE`) y revisión de lo guardado. La puesta a punto da por un lado lo que quita por el otro.
   - `js/ritmo.js`: fluidez. Baja la resolución lo justo para llegar a las imágenes por segundo elegidas, la recupera cuando sobra y solo cambia el nivel de calidad si el jugador no lo ha fijado.

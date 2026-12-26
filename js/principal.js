@@ -154,12 +154,12 @@ $('#leccion .pasar').onclick = () => { if (estado === 'juego' && escuela?.saltar
 // --- La primera noche: una cinemática, una carrera imposible y todo lo que se pierde -----
 const REGALO = { coche: 'alisio', mejoras: iguales(3), estilo: revisarEstilo('alisio', { color: 'noche', acabado: 'perla', vinilo: 'plumas', va: 'alisio', vb: 'salitre', llanta: 'estrella', tinte: 'plata', talla: 'grande', pinza: 'azul', neon: 'agua', ala: 'alta', capo: 'toma', bajos: 'filo', altura: 'baja' }) }, CLASES = ['gas', 'giro', 'turbo', 'freno'];
 const JEFES0 = Object.values(BANDAS).map(B => B.jefe.toLowerCase()), PRIMERAS = ['prologo', 'prologo:apuesta', 'prologo:cae'];
-let primera = null; // { repetida, voz, noche, prisa, gana, llevar }
+let primera = null; // { repetida, voz, noche, prisa, llevar }
 async function prologo(repetida = false) {
   if (estado === 'carga') return; P = null; libre = null; if (repetida) guardarSitio(); let N = null;
   const ok = await tras('La noche del hilo', 'Seis jefes, seis trozos y tú', async () => {
     await prepararCircuito(RUTA0, 'noche'); await escena.traerCoches([REGALO.coche, ...ELENCO0.map(q => q.coche)]); for (const q of [...JEFES0, 'polvo', 'guaci', 'tu']) { triangulos(q); await respiro(); }
-    escuela = true; empezar('travesia', { ...REGALO, desde: SALE0, elenco: ELENCO0, dureza: 'dificil' }); escuela = null; primera = N = { voz: 0, repetida, noche: crearNoche(carrera) }; carrera.jugador.nitro = 1; aCine(); corro(false);
+    escuela = true; empezar('travesia', { ...REGALO, desde: SALE0, elenco: ELENCO0, dureza: 'dificil' }); escuela = null; primera = N = { voz: 0, repetida, noche: crearNoche(carrera, t) }; carrera.jugador.nitro = 1; aCine(); corro(false);
   }); if (!ok || primera !== N) return; const yo = carrera.jugador, polvo = N.noche.polvo;
   if (!await rodar([
     { dura: 4.4, camara: careo.toma([19, 7, 8.5], [12.6, 3.2, 3.0], [3, 0, .8], [4, 0, 1.2], 48) },
@@ -193,8 +193,8 @@ function corro(conPolvo) {
   aparcar(N.noche.polvo, conPolvo ? .8 : -78, 4.4); if (conPolvo) careo.poner('polvo', 5.6, -2.5, { mira: [3.4, 0], pose: 'cruza' }); careo.poner('tu', 3.4, 0, { mira: [9, 0], gesto: conPolvo ? 'pena' : 'normal', pose: conPolvo ? 'pena' : 'caderas' }).fijo = true; careo.poner('guaci', 3.1, 1.7, { mira: [9, .6] });
 }
 async function caida() {
-  const N = primera, yo = carrera.jugador, gana = N.gana = N.noche.resultado; escuela = null; document.body.classList.remove('clase'); aCine();
-  if (gana && !N.prisa) { // Has ganado. A Polvo le da igual
+  const N = primera, yo = carrera.jugador, echado = N.noche.resultado === 'embiste'; escuela = null; document.body.classList.remove('clase'); aCine();
+  if (echado && !N.prisa) { // Ibas por delante. Polvo no deja que llegues
     const pil = crearPiloto(.9, 0, .2), q = crearCoche(POLVO.coche, t, yo.s - 34, yo.d); q.nombre = 'Polvo'; escena.restar(N.noche.polvo); escena.sumar(q, vestirJefe('polvo', POLVO.coche)); let va = -34, lado = 3.7, dado = false, huye = 0, d = yo.d;
     N.llevar = dt => { // la carrera sigue sola; Polvo va por raíles
       carrera.avanzar(dt, dado ? { freno: .25, mano: true, giro: 1 } : { ...decidir(pil, yo, carrera.coches, t, linea, 0, dt), nitro: false }); if (dado) { huye = Math.min(46, huye + dt * 24); va += huye * dt; } else d = yo.d; const v = dado ? huye + 12 : yo.vel + 6; const antes = q.rueda; recolocar(q, t, yo.s + va, Math.max(-t.ancho[yo.i] / 2 + 1.6, Math.min(t.ancho[yo.i] / 2 - 1.6, d + lado))); Object.assign(q, { xa: q.x, ya: q.y, za: q.z, ra: q.rumbo, vel: v, vF: v, rueda: antes + v * dt * 3, vx: Math.sin(q.rumbo) * v, vz: Math.cos(q.rumbo) * v });
@@ -208,7 +208,7 @@ async function caida() {
   } else { N.llevar = dt => carrera.avanzar(dt, { gas: 0, freno: .7, giro: 0, mano: false }); if (!await rodar([{ dura: 2.6, camara: giro(() => yo, { a: 2.75, h: 1.4, d: 7, fov: 48 }, { a: 2.2, h: 1.0, d: 6, fov: 44 }), paso: k => empolvar(.12 + k * .85) }])) return; N.llevar = null; }
   // Al irse la calima están todos ahí
   corro(true); const claro = (de, a) => k => empolvar(de + (a - de) * k); if (!await rodar([{ dura: 3.4, alEmpezar: () => { sonido.derrumbe(.25); }, camara: careo.toma([-1.5, 3.6, 2.6], [.6, 2.4, 1.9], [8, -1, 1.2], [8, -1, 1.3], 46), paso: claro(.95, .16) }])) return;
-  if (!await hablar(gana ? 'prologo:milagro' : 'prologo:cae')) return;
+  if (!await hablar(echado ? 'prologo:embiste' : 'prologo:cae')) return;
   // Y te quedas a pie, mirando cómo se llevan tu coche
   careo.quitar(); careo.poner('tu', 3.4, 0, { mira: [9, 0], gesto: 'pena', pose: 'pena' }).fijo = true; for (const q of [...JEFES0.map(cocheDe), N.noche.polvo]) aparcar(q, -90 - Math.random() * 60, 0);
   if (!await rodar([
@@ -217,8 +217,8 @@ async function caida() {
   await acabarNoche(N);
 }
 async function acabarNoche(N) {
-  const era = N.repetida; for (const k of PRIMERAS) vista(op.historia, k); if (N.gana && !era) { vista(op.historia, 'prologo:milagro'); ganar(bolsa, 2000); } horaCalle = 'noche'; op.noche = 1; guardar(); careo.quitar(); deCine(); primera = null; if (era) return pasear(posado);
-  await pasear(null, 'flores.1', ['Sin nada', 'Ni coche, ni dinero, ni nombre. Solo una dirección: el taller de Candelaria']); if (enCalle()) { await contarParados('prologo:taller'); if (N.gana && enCalle()) marcador.avisar('+2.000 que escondió Guaci', 'bien', 3200); }
+  const era = N.repetida; for (const k of PRIMERAS) vista(op.historia, k); horaCalle = 'noche'; op.noche = 1; guardar(); careo.quitar(); deCine(); primera = null; if (era) return pasear(posado);
+  await pasear(null, 'flores.1', ['Sin nada', 'Ni coche, ni dinero, ni nombre. Solo una dirección: el taller de Candelaria']); if (enCalle()) { await contarParados('prologo:taller'); }
 }
 const saltarPrologo = () => acabarNoche(primera || { repetida: false });
 // Saltar: se acaba la cinemática en marcha, no la carrera
@@ -305,7 +305,7 @@ const J = {
   circuitos: () => Object.entries(CIRCUITOS).map(([id, C]) => ({ id, nombre: C.nombre, texto: `${(bosquejo(id).largo / 1000).toFixed(1).replace('.', ',')} km. ${C.texto}`, donde: !RUTAS[id] ? 'fuera' : RUTAS[id].isla ? 'isla' : 'ciudad' })),
   zarpar() { guardar(); mostrador.cerrar(); guardarSitio(); libre = null; correr(); },
   ajustes: f => [f('Rivales', 'dureza', DUREZAS), f('Joystick', 'direccion', DIRECCION, 'Cuánto hay que mover el pulgar para girar a fondo.'), f('Música', 'musica', VOLUMENES), f('Voces', 'voces', SINO, 'Lo que os decís por la radio durante las carreras.'), f('Ayuda en curvas', 'ayuda', SINO, 'El juego empieza sin ayudas. Pon aquí las que quieras.'), f('Ayuda al frenar', 'frenada', FRENADAS), f('Guía en el suelo', 'guia', SINO, 'Flechas que marcan la trazada y dónde frenar.'), f('Gráficos', 'calidad', CALIDADES), f('Imágenes por segundo', 'fluidez', FLUIDEZ), f('Golpes', 'danos', DANOS), f('Contador de FPS', 'contador', SINO)],
-  escenas: () => { const L = Object.keys(ESCENAS).filter(k => op.historia.vistas.includes(k) && !/^(modo:|prologo:(cae|apuesta|milagro))/.test(k)); return L.length ? [{ nombre: 'Lo que pasó', opciones: L.map(k => ({ id: k, nombre: ESCENAS[k].titulo, dibujo: `<img src="${bustos.foto(ESCENAS[k].lineas[0][0])}" alt="">`, verbo: k === 'prologo' ? 'Revivirla' : 'Escuchar', nota: k === 'prologo' ? 'La primera noche, otra vez. No pierdes nada.' : 'Vuelve a oírlo por la radio.' })), alAceptar: o => { if (o.id === 'prologo') { mostrador.cerrar(); prologo(true); return 'fuera'; } charla.callar(); charla.contar(frasesDe(ESCENAS[o.id])); } }] : []; },
+  escenas: () => { const L = Object.keys(ESCENAS).filter(k => op.historia.vistas.includes(k) && !/^(modo:|prologo:(cae|apuesta|embiste))/.test(k)); return L.length ? [{ nombre: 'Lo que pasó', opciones: L.map(k => ({ id: k, nombre: ESCENAS[k].titulo, dibujo: `<img src="${bustos.foto(ESCENAS[k].lineas[0][0])}" alt="">`, verbo: k === 'prologo' ? 'Revivirla' : 'Escuchar', nota: k === 'prologo' ? 'La primera noche, otra vez. No pierdes nada.' : 'Vuelve a oírlo por la radio.' })), alAceptar: o => { if (o.id === 'prologo') { mostrador.cerrar(); prologo(true); return 'fuera'; } charla.callar(); charla.contar(frasesDe(ESCENAS[o.id])); } }] : []; },
   aplicar(k) {
     if (k === 'direccion' || k === 'ayuda') ajustar(); if (k === 'fluidez') nuevoRitmo(); if (k === 'musica') musica.volumen = VOLUMENES[op.musica].v; if (k === 'voces') charla.callar(); if (k === 'contador') $('#fps').hidden = op.contador !== 'si'; if (k === 'danos' && carrera) for (const c of carrera.coches) if (!c.firma) c.soloChapa = op.danos === 'chapa';
     if (k === 'calidad') { op.fijada = true; op.ritmo = {}; escena.reescalar(1); escena.ahorrar(0); escena.ponerCalidad(op.calidad); nuevoRitmo(); }

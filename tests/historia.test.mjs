@@ -23,8 +23,22 @@ test('cada personaje es una malla sana, con sus huesos en cualquier gesto y post
   for (const q of PERSONAS) { const a = crearPersona(q), g = a.raiz.children[0].geometry, P = g.attributes.position.array, n = P.length / 3; assert.ok(triangulos(q) < 36000 && triangulos(q, true) < 18000, `${q}: ${triangulos(q)} y ${triangulos(q, true)}`); assert.ok(P.every(Number.isFinite) && g.attributes.normal.array.every(Number.isFinite), q); assert.ok(g.index.array.every(i => i < n));
     for (const k of Object.keys(GESTOS3)) for (const p of [null, ...Object.keys(POSES)]) { a.actua(k, p); a.habla = true; for (let i = 0; i < 3; i++) a.paso(.2); assert.ok(a.u.uH.value.every(m => m.elements.every(Number.isFinite)), q + k + p); } }
 });
-test('la primera noche no está hecha para ganarse', () => {
-  const t = crearTrazado(RUTA0), linea = crearTrazada(t); for (const mano of [1, 1.1]) { const e = crearCarrera(t, { modo: 'travesia', modelo: 'alisio', linea, elenco: ELENCO0, desde: SALE0, mejoras: iguales(3) }), N = crearNoche(e), p = crearPiloto(mano, 0, 1); let T = 0, cerca = 0; while (N.resultado === null && T < 260) { e.avanzar(1 / 30, e.estado === 'cuenta' ? {} : { ...decidir(p, e.jugador, e.coches, t, linea, 0, 1 / 30) }); N.paso(1 / 30); e.sucesos.length = 0; T += 1 / 30; if (N.avance < .6 && N.delante < 70) cerca++; } assert.equal(N.resultado, false, `mano ${mano}`); assert.ok(cerca > 600, 'Polvo se deja ver'); }
+// tu: lo que corre de más el coche de quien juega, para probar con alguien imposible de bueno
+const primeraNoche = (mano, tu = 1, trampa = null) => {
+  const t = primeraNoche.t ||= crearTrazado(RUTA0), linea = primeraNoche.l ||= crearTrazada(t), e = crearCarrera(t, { modo: 'travesia', modelo: 'alisio', linea, elenco: ELENCO0, desde: SALE0, mejoras: iguales(3) }), N = crearNoche(e, t), p = crearPiloto(mano, 0, 1), yo = e.jugador, L = []; let T = 0, cerca = 0;
+  if (tu !== 1) { const m = yo.modelo; yo.modelo = { ...m, potencia: m.potencia * tu, punta: m.punta * tu, agarre: m.agarre * tu, frenada: m.frenada * tu }; }
+  while (N.resultado === null && T < 260) { e.avanzar(1 / 30, e.estado === 'cuenta' ? {} : { ...decidir(p, yo, e.coches, t, linea, 0, 1 / 30) }); N.paso(1 / 30); trampa?.(N, e, t); e.sucesos.length = 0; T += 1 / 30; if (N.avance < .45 && N.delante < 90) cerca++; }
+  return { N, e, cerca, yo };
+};
+test('la primera noche se pierde siempre, y Polvo se deja ver al principio', () => {
+  for (const mano of [.9, 1, 1.1]) { const { N, e, cerca } = primeraNoche(mano); assert.equal(N.resultado, 'pierde', `mano ${mano}`); assert.ok(e.puestoEquipo() > 1); assert.ok(cerca > 350, `se ve ${cerca}`); }
+});
+test('ni con un coche imposible ni bloqueando a Polvo se cruza la meta por delante', () => {
+  for (const tu of [1.5, 2.2]) { const { N, e, yo } = primeraNoche(1.2, tu); assert.ok(['pierde', 'embiste'].includes(N.resultado), `${tu}: ${N.resultado}`); if (N.resultado === 'embiste') assert.ok(yo.recorrido < e.meta, 'lo echan antes de la meta'); }
+  // Polvo clavado contra una pared en cada ocasión: vuelve, o te echa
+  const { N, e, yo } = primeraNoche(1, 1.2, (N, e) => { if (e.tiempo % 9 < 4) { N.polvo.vx = N.polvo.vz = 0; N.polvo.dano.total = 1; } }); assert.notEqual(N.resultado, null); assert.ok(yo.recorrido < e.meta || N.polvo.tiempoFin < yo.tiempoFin);
+});
+test('por la radio, la primera noche va en orden y cabe', () => {
   assert.ok(VOCES0.every(([f, q, x], i) => GENTE[q] && x.length <= 70 && f < 1 && (!i || f > VOCES0[i - 1][0])));
 });
 test('lo que te quitan la primera noche vuelve al rendir a cada banda', () => {
