@@ -8,7 +8,7 @@ const datos = ruta => readFileSync('recursos/' + ruta).toString('base64');
 const css = texto('css/juego.css').replace(/\.\.\/recursos\/(letra\/[\w-]+\.woff2)/g, (_, ruta) => 'data:font/woff2;base64,' + datos(ruta));
 const [inicio, fin] = texto('index.html')
   .replace(/<link rel="(?:manifest|apple-touch-icon)"[^>]*>\s*/g, '')
-  .replace('recursos/icono-192.png', 'data:image/png;base64,' + datos('icono-192.png'))
+  .replace('recursos/icono-192.png', 'data:image/png;base64,' + datos('icono-192.png')).replace('recursos/portada.webp', 'data:image/webp;base64,' + datos('portada.webp'))
   .replace('<link rel="stylesheet" href="css/juego.css">', () => '<style>' + css + '</style>')
   .split('<script type="module" src="js/principal.js"></script>');
 if (!fin) throw new Error('No se encuentra el módulo principal');
@@ -22,14 +22,14 @@ for (const ruta of ['CREDITOS.md', 'js/three-LICENSE.txt', 'js/meshopt-LICENSE.t
   appendFileSync(destino, '<script type="text/plain" id="' + ruta + '">\n' + texto(ruta) + '</script>\n');
 }
 for (const ruta of ['sonidos.json', 'sonidos.bin', 'musica.json', 'musica.bin', 'mapa.webp']) appendFileSync(destino, '<script type="application/octet-stream" id="' + ruta + '">' + datos(ruta) + '</script>\n');
-for (const dir of ['coches', 'plantas']) {
+for (const dir of ['coches', 'detalle', 'gente', 'plantas', 'tex']) {
   for (const archivo of readdirSync('recursos/' + dir)) {
     const ruta = dir + '/' + archivo;
     appendFileSync(destino, '<script type="application/octet-stream" id="' + ruta + '">' + datos(ruta) + '</script>\n');
   }
 }
 
-// Se decodifican únicamente las mallas que vaya pidiendo la escena.
+// Se decodifican únicamente las imágenes y mallas que vaya pidiendo la escena.
 // El blob comprimido sustituye al texto base64 y se reutiliza al volver al circuito.
 function iniciar(modulos) {
   const archivos = new Map(), tipos = { jpg: 'image/jpeg', webp: 'image/webp', bin: 'application/octet-stream', json: 'application/json' };

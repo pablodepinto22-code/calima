@@ -2,6 +2,8 @@
 // Ejes de cada obra: z hacia donde va la calle, x a la izquierda. El pie derecho siempre cae en la acera, y sobre el carril contrario no hay nada en las tiendas.
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial } from './three.min.js';
 import { crearFaro } from './urbe.js';
+import { DIBUJO } from './estilo.js';
+import { material } from './materiales.js';
 import { lienzo, textura } from './texturas.js';
 
 const NEGRO = [.045, .04, .07], HIERRO = [.16, .15, .22], BLANCO = [.95, .92, .84], ROJO = [1, .16, .2], AMBAR = [1, .62, .1], VERDE = [.12, .9, .7], MADERA = [.42, .25, .13], GOMA = [.07, .07, .09];
@@ -59,11 +61,14 @@ function rotulo(n, w, x, y, z) {
   for (const l of [-1, 1]) { const b = p.length / 3; for (const [a, c] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { p.push(x + a * l * w / 2, y + c * h, z + l * .06); uv.push(a < 0 ? u0 : u1, c ? v1 : v0); } ix.push(b, b + 1, b + 2, b, b + 2, b + 3); }
   g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2)); g.setIndex(ix); return g;
 }
-const cerrar = o => { const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(o.p), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(o.c), 3)); g.setIndex(o.i); g.computeBoundingSphere(); return g; };
+const cerrar = o => { const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(o.p), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(o.c), 3)); g.setIndex(o.i); if (!DIBUJO) g.computeVertexNormals(); g.computeBoundingSphere(); return g; };
 const VISTA = 260; // metros a los que se levantan
 
 export function crearSitios(escena) {
-  const pinta = new MeshBasicMaterial({ vertexColors: true }); let letra = null, grupo = null, L = [], faro = null, meta = null;
+  const pinta = DIBUJO ? new MeshBasicMaterial({ vertexColors: true }) : material({ vertexColors: true, roughness: .55, metalness: .15 }, { sol: false, clave: 'sitios', parches: { // chapa pintada con roña abajo; lo que pasa de blanco es luz
+    vPars: 'varying vec3 vP, vO;', vFin: 'vP = (modelMatrix * vec4(position, 1.)).xyz; vO = position;', fPars: 'varying vec3 vP, vO; uniform sampler2D uRuido; float gLuz = 0., gRo;',
+    albedo: 'float mx = max(vColor.r, max(vColor.g, vColor.b)); gLuz = step(1.12, mx); vec3 r1 = texture2D(uRuido, vec2(vP.x + vP.z, vP.y) * .23).rgb, r2 = texture2D(uRuido, vec2(vP.x + vP.z, vP.y * .35) * .9).rgb; gRo = smoothstep(.50, .74, r1.r * .6 + r2.g * .5 + .14 * smoothstep(1.2, 0., vO.y)); vec3 pin = mix(vec3(dot(vColor.rgb, vec3(.333))), vColor.rgb, .82) * .60 * (.80 + .4 * r2.r); diffuseColor.rgb = mix(mix(pin, vec3(.060, .040, .028), gRo * .72), vec3(.02), gLuz);',
+    rugosidad: 'roughnessFactor = mix(.46, .92, gRo);', metal: 'metalnessFactor = .18 * (1. - gRo);', emision: 'totalEmissiveRadiance += vColor.rgb * gLuz * 1.5 + diffuseColor.rgb * uFarolas * .16 * smoothstep(-.5, 4., vO.y);' } }); let letra = null, grupo = null, L = [], faro = null, meta = null;
   // La obra se levanta la primera vez que te acercas: casi todas quedan lejos
   function levantar(q) {
     const s = q.s, o = obra(), c = rgb(s.color), tienda = s.clase === 'tienda', a = tienda ? 3.2 : s.ancho / 2 + .8, g = q.g; if (tienda) { if (s.tienda !== 'escuela') toldo(o, c); TIENDA[s.tienda](o, c); } else PRUEBAS[s.gesto](o, a, c);

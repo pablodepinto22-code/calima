@@ -8,7 +8,7 @@ const PASO_X = 116, PASO_Z = 102, AV_X = [3, 6, 9], AV_Z = [2, 5, 8];
 // Calles que no existen: ahí se juntan dos manzanas en una plaza, un parque o un solar grande. h: a lo largo de x
 const SIN = { h: ['5,4', '2,7', '10,3', '1,2'], v: ['9,6', '7,7', '11,5'] };
 // Manzanas partidas por un pasaje. v: de norte a sur; h: de oeste a este; ne, no, se, so: corta esa esquina en diagonal. Con «!» queda despejado porque hay carreras que saltan en él
-const CALLEJONES = { '0,1': 'v!', '0,2': 'v!', '0,3': 'v!', '0,4': 'v', '0,6': 'h', '1,4': 'v', '2,0': 'h', '3,4': 'v', '3,5': 'v', '3,6': 'h!', '3,7': 'so', '4,1': 'h', '4,2': 'v', '4,3': 'v!', '4,4': 'v!', '4,5': 'v', '4,6': 'h!', '4,7': 'v!', '5,5': 'se', '5,8': 'v', '6,1': 'h!', '6,2': 'se', '6,6': 'h', '7,0': 'v', '7,2': 'v!', '7,3': 'v!', '7,5': 'so', '7,8': 'v', '8,1': 'h', '8,5': 'h', '8,7': 'v!', '9,0': 'h!', '9,8': 'v', '10,0': 'h!', '10,1': 'v', '10,6': 'v!', '10,7': 'v!', '11,2': 'se', '11,4': 'v!', '11,8': 'se' };
+const CALLEJONES = { '0,0': 'v!', '0,1': 'v!', '0,2': 'v!', '0,3': 'v!', '0,4': 'v', '0,5': 'v!', '0,6': 'h', '0,7': 'v!', '1,4': 'v', '1,5': 'h!', '1,7': 'v!', '2,0': 'h', '2,3': 'h!', '2,4': 'h!', '3,0': 'h!', '3,4': 'v', '3,5': 'v', '3,6': 'h!', '3,7': 'so', '4,1': 'h', '4,2': 'v', '4,3': 'v!', '4,4': 'v!', '4,5': 'v', '4,6': 'h!', '4,7': 'v!', '4,8': 'h!', '5,2': 'h!', '5,5': 'se', '5,7': 'h!', '5,8': 'v', '6,1': 'h!', '6,2': 'se', '6,6': 'h', '7,0': 'v', '7,2': 'v!', '7,3': 'v!', '7,4': 'v!', '7,5': 'so', '7,8': 'v', '8,1': 'h', '8,5': 'h', '8,7': 'v!', '9,0': 'h!', '9,2': 'v!', '9,4': 'h!', '9,7': 'v!', '9,8': 'v', '10,0': 'h!', '10,1': 'v', '10,4': 'v!', '10,6': 'v!', '10,7': 'v!', '11,0': 'h!', '11,2': 'se', '11,3': 'h!', '11,4': 'v!', '11,7': 'v!', '11,8': 'se' };
 const ACERA_PASAJE = 1.6; // en los pasajes las casas se arriman: 12 metros de pared a pared
 const ABIERTAS = { '5,3': 'plaza', '5,4': 'plaza', '2,6': 'parque', '2,7': 'parque', '9,5': 'parque', '8,6': 'nave', '7,1': 'plaza', '0,8': 'plaza' };
 
@@ -22,7 +22,13 @@ export function alturaCiudad(x, z) {
 // Avenidas que siguen fuera de la ciudad: hacia dónde salen (u, v de la cuadrícula) y cuánto miden de ancho
 const SALIDAS = { '3,0': [0, -1], '9,0': [0, -1], '0,5': [-1, 0], '12,5': [1, 0], '12,8': [1, 0] }, ANCHO_SALIDA = { '12,8': 15 };
 
-const base = (u, v) => { const x = (u - NX / 2) * PASO_X, z = (v - NZ / 2) * PASO_Z; return [x + 24 * Math.sin(z / 88 + 1.1) + 11 * Math.sin(x / 140 + z / 210), z + 25 * Math.sin(x / 101 + .5) + 9 * Math.sin(z / 130 + x / 230)]; };
+// Cada barrio tiene su trazado: Las Torres, a cordel; Los Riscos, retorcido; El Picón gira alrededor de su cono. En sus bordes todos casan
+const zona = (u, v, u0, u1, v0, v1) => suave(u0, u0 + 1, u) * suave(u1, u1 - 1, u) * suave(v0, v0 + 1, v) * suave(v1, v1 - 1, v);
+const base = (u, v) => {
+  const k = Math.max(0, 1 - ((u - 10) ** 2 + (v - 2) ** 2) / 4) ** 2 * .50, c = Math.cos(k), s = Math.sin(k), du = (u - 10) * PASO_X, dv = (v - 2) * PASO_Z, x = (10 - NX / 2) * PASO_X + du * c - dv * s, z = (2 - NZ / 2) * PASO_Z + du * s + dv * c;
+  const r = zona(u, v, .2, 4.4, .5, 4.6), q = 1 - .8 * zona(u, v, 3.6, 8.4, .6, 7.4), T = Math.PI;
+  return [x + q * (24 * Math.sin(z / 88 + 1.1) + 11 * Math.sin(x / 140 + z / 210)) + r * 21 * Math.sin(T * (v * .92 + u * .34) + .4), z + q * (25 * Math.sin(x / 101 + .5) + 9 * Math.sin(z / 130 + x / 230)) + r * 19 * Math.sin(T * (u * .86 - v * .3) + 1.1)];
+};
 const clave = (i, j) => i + ',' + j;
 const largoDe = P => { let l = 0; for (let i = 1; i < P.length; i++) l += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return l; };
 
@@ -65,11 +71,12 @@ export function crearCallejero() {
   if (hecho) return hecho;
   const r = azar(2026), calles = new Map(), nodos = new Map(), K = 20;
   const nodo = (id, p) => { if (!nodos.has(id)) nodos.set(id, { id, x: p[0], z: p[1], vecinos: [] }); return nodos.get(id); };
-  const ancho = (tipo, q) => (tipo === 'v' ? AV_X : AV_Z).includes(q) ? 18 : tipo === 'h' && q === NZ ? 17 : 13.4;
+  const HECHURA = { torres: [15.2, 20, .25], darsena: [15.4, 18, .6], riscos: [12.4, 18, 1.35], picon: [13.4, 18, 1], ensanche: [13.4, 18, 1] }, hechura = (tipo, i, j) => HECHURA[barrioDe(Math.min(i, NX - 1), Math.min(j, NZ - 1))]; // calle, avenida y cuánto se comba
+  const ancho = (tipo, i, j) => (tipo === 'v' ? AV_X.includes(i) : AV_Z.includes(j)) ? hechura(tipo, i, j)[1] : tipo === 'h' && j === NZ ? 17 : hechura(tipo, i, j)[0];
   // Calles: cada tramo se comba un poco hacia un lado
   for (const tipo of ['h', 'v']) for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) {
     if (tipo === 'h' ? i === NX : j === NZ) continue; const comba = (r() < .5 ? -1 : 1) * (3 + r() * 5), id = tipo + clave(i, j); if (SIN[tipo].includes(clave(i, j))) continue;
-    const w = ancho(tipo, tipo === 'h' ? j : i), k0 = w > 15 ? .45 : 1, P = []; for (let k = 0; k <= K; k++) { const f = k / K, p = tipo === 'h' ? base(i + f, j) : base(i, j + f), b = comba * k0 * Math.sin(Math.PI * f) ** 2; P.push(tipo === 'h' ? [p[0], p[1] + b] : [p[0] + b, p[1]]); }
+    const w = ancho(tipo, i, j), k0 = w > 16 ? .45 : hechura(tipo, i, j)[2], P = []; for (let k = 0; k <= K; k++) { const f = k / K, p = tipo === 'h' ? base(i + f, j) : base(i, j + f), b = comba * k0 * Math.sin(Math.PI * f) ** 2; P.push(tipo === 'h' ? [p[0], p[1] + b] : [p[0] + b, p[1]]); }
     calles.set(id, { id, tipo, i, j, w, P, a: clave(i, j), b: tipo === 'h' ? clave(i + 1, j) : clave(i, j + 1), largo: largoDe(P), medio: null });
   }
   const C = (tipo, i, j) => calles.get(tipo + clave(i, j));

@@ -10,8 +10,8 @@ export function plano(t, margen = 90) {
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, d = '';
   for (let i = 0; i < t.n; i++) { x0 = Math.min(x0, t.x[i]); x1 = Math.max(x1, t.x[i]); z0 = Math.min(z0, t.z[i]); z1 = Math.max(z1, t.z[i]); }
   for (let i = 0; i < t.n; i += 8) d += `${i ? 'L' : 'M'}${t.x[i].toFixed(0)} ${t.z[i].toFixed(0)}`;
-  const atajos = t.atajos.map(a => { let v = ''; for (let i = 0; i < a.n; i += 6) v += `${i ? 'L' : 'M'}${a.x[i].toFixed(0)} ${a.z[i].toFixed(0)}`; return v; }).join('');
-  return { atajos, caja: `${x0 - margen} ${z0 - margen} ${x1 - x0 + 2 * margen} ${z1 - z0 + 2 * margen}`, d: d + 'Z' };
+
+  return { caja: `${x0 - margen} ${z0 - margen} ${x1 - x0 + 2 * margen} ${z1 - z0 + 2 * margen}`, d: d + 'Z' };
 }
 
 export function crearMarcador() {

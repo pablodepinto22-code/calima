@@ -12,7 +12,7 @@ La historia del proyecto, versión a versión, está en [`APUNTES.md`](./APUNTES
 
 ## Gráficos y conducción
 
-El HTML portátil funciona en navegadores modernos con WebGL 2, aceleración gráfica y soporte de mapas de importación. El juego tiene un solo aspecto, de tebeo: colores planos, luz en dos escalones y contorno de tinta. Las calidades (**Baja**, **Media**, **Alta** y **Máxima**) cambian la resolución, las sombras, la distancia y el resplandor, no el estilo.
+El HTML portátil funciona en navegadores modernos con WebGL 2, aceleración gráfica y soporte de mapas de importación. Esta rama (`realista`) usa materiales físicos, cielos fotografiados y personas realistas; en `main` el juego tiene aspecto de tebeo. Las calidades (**Baja**, **Media**, **Alta** y **Máxima**) cambian la resolución, las sombras, la distancia y el resplandor, no el estilo.
 
 La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla, centro de gravedad y reparto de par. Frenar en plena curva deja menos agarre para girar. Con lluvia, las rodadas acumulan agua y el coche pierde adherencia a alta velocidad. En tierra, la tracción integral ayuda a salir de las curvas. Al saltar se conserva el impulso y el nitro queda suspendido hasta tocar el suelo.
 
@@ -49,6 +49,8 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
 - **Dibujo** (lee la partida, nunca la modifica):
   - `js/dibujo.js`: suelos, fachadas, cielos y palmas pintados al arrancar.
   - `js/personas.js`: los personajes en 3D, sus gestos y sus retratos en vivo. `js/persona-malla.js`: su malla, pieza a pieza. `js/aspecto.js`: lo que se puede elegir de quien juega y cómo entra su nombre en los diálogos. `js/editor.js`: la hoja de inscripción. `js/careo.js`: los pone de pie en la calle y lleva la cámara. `js/vinetas.js`: viñetas en vectores. `js/charla.js`: quien habla, desde su coche. `js/cine.js`: tomas de cámara. `js/sitios-malla.js`: cómo se ve cada sitio de la calle.
+  - `js/gente.js`: cuerpo, pelo y ropa realistas de cada persona, y la lámina con sus texturas.
+  - `js/senas.js`: las marcas que delatan un atajo.
   - `js/quieto.js`: lo que no se mueve no se recalcula.
   - `js/postes.js`: farolas, con su luz, que caen al golpearlas. `js/arcos.js`: arcos de radares y puertas. `js/arbolado.js`: árboles y matas pintados.
   - `js/escena.js`: monta y desmonta cada circuito (`montar`), coches, sol, sombras y calidades (baja, media, alta y máxima).
@@ -103,7 +105,7 @@ Lo que hay en `recursos/` ya está preparado; `scripts/recursos/` guarda cómo s
 
 `recursos/sonidos.bin` y `sonidos.json` son el banco de sonidos. Se generan con `scripts/recursos/sonidos.py` a partir de las grabaciones de `CREDITOS.md`. `recursos/musica.bin` y `musica.json` son los instrumentos de la música y se sintetizan con `python3 scripts/recursos/musica.py`. El icono sale de `scripts/recursos/icono.cjs`, que fotografía el Guirre GT del juego.
 
-No hay fotografías: suelos, fachadas, cielos y plantas se pintan por código al arrancar.
+Los materiales, cielos y plantas parten de fotografías y escaneos libres. Las personas se preparan con `scripts/recursos/gente.py` (cuerpo, ropa y texturas) y `gente.mjs` (compresión). La procedencia de todo está en `CREDITOS.md`.
 
 ## Estado
 

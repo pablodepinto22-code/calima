@@ -1,34 +1,33 @@
-// Partículas y marcas: bolitas de humo, gotas, chispas, estallidos, motas de polvo, huellas, llama del turbo y estelas de los pilotos.
+// Partículas y marcas: humo de goma, chispas, motas de polvo, huellas y llama del nitro.
 import {
   AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, SrcAlphaFactor, Vector3, ZeroFactor,
 } from './three.min.js';
 import { GLSL_CIELO, uniformes } from './materiales.js';
+import { texturaHumo } from './texturas.js';
+import { DIBUJO } from './estilo.js';
 
 const mezclaAlfa = { transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };
 const suma = { ...mezclaAlfa, blendDst: OneFactor };
 
-export function crearEfectos(escena, { humo = 150, chispas = 160, motas = 200, huellas = 900 } = {}) {
-  // --- Bolitas: humo, polvo y agua. Opacas, de dos tonos y con filo de tinta. No se funden: nacen de golpe, crecen un poco y encogen hasta desaparecer ---
+export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, huellas = 900 } = {}) {
+  // --- Humo ---
   const H = Array.from({ length: humo }, () => ({ v: 0 })); let hi = 0, vivas = 0;
   const gh = new InstancedBufferGeometry(), pl = new PlaneGeometry(1, 1);
   gh.index = pl.index; gh.setAttribute('position', pl.attributes.position); gh.setAttribute('uv', pl.attributes.uv);
   const hp = new InstancedBufferAttribute(new Float32Array(humo * 4), 4).setUsage(DynamicDrawUsage), hc = new InstancedBufferAttribute(new Float32Array(humo * 4), 4).setUsage(DynamicDrawUsage);
-  gh.setAttribute('aP', hp); gh.setAttribute('aC', hc); gh.instanceCount = 0;
+  gh.setAttribute('aP', hp); gh.setAttribute('aC', hc);
   const mh = new Mesh(gh, new ShaderMaterial({
-    uniforms: uniformes,
-    vertexShader: `attribute vec4 aP; attribute vec4 aC; varying vec2 vU; varying vec4 vC; varying float vL; varying vec2 vG;
-      void main(){ vec4 p = viewMatrix * vec4(aP.xyz, 1.); p.xy += position.xy * aP.w * (aC.z < 0. ? vec2(.82, 1.35) : vec2(1.)); vG = vec2(sin(aC.w * 40.), cos(aC.w * 40.)); vU = position.xy * 2.; vC = aC; vL = -p.z; gl_Position = projectionMatrix * p; if (aP.w < .01) gl_Position = vec4(2.,2.,2.,1.); }`,
-    fragmentShader: `uniform float uTunel, uTiempo; varying vec2 vU; varying vec4 vC; varying float vL; varying vec2 vG; ${GLSL_CIELO}
-      // Nube de tebeo: tres bolas juntas. Pegada a la cámara se quita, para no tapar la carretera
-      float nube(vec2 q){ return min(length(q) - .62, min(length(q - vG * .46) - .44, length(q + vec2(vG.y, -vG.x) * .44) - .40)); }
-      // Lengua de fuego: gota con la punta que baila; amarilla por dentro, roja por fuera y con filo de tinta
-      vec4 llama(){ float s = vC.w, y = vU.y * .5 + .5; vec2 q = vec2(vU.x + sin(y * 5. + uTiempo * 17. + s * 40.) * .22 * y, y);
-        float a = .56 * sqrt(max(0., 1. - pow(abs(q.y - .30) / (q.y < .30 ? .30 : .70), 1.7))) * mix(1., .55, smoothstep(.3, 1., q.y)), d = abs(q.x) / max(a, .001); if (d > 1. || vL < 2.2) discard;
-        float k = d + q.y * .62 + (1. - vC.r) * .55; return vec4(d > .86 ? vec3(.30,.02,.01) : k < .62 ? vec3(2.6,2.3,1.1) : k < .98 ? vec3(2.5,1.25,.10) : vec3(1.9,.36,.05), 1.); }
-      void main(){ if (vC.b < 0.) { gl_FragColor = llama(); return; } float d = nube(vU); if (d > 0. || vL < 3.2) discard; vec3 b = vC.rgb * (cieloDifuso(vec3(0.,1.,0.)) + vec3(1.05,.95,.78) * .8) * (1. - .85 * uTunel);
-        b *= nube(vU * 1.04 + vec2(.10, -.16)) < -.05 ? 1.10 : .78; gl_FragColor = vec4(d > -.085 ? b * vec3(.34,.31,.42) : b, 1.); }`,
+    ...mezclaAlfa, uniforms: { ...uniformes, t: { value: texturaHumo() } },
+    vertexShader: `attribute vec4 aP; attribute vec4 aC; varying vec2 vU, vG; varying vec4 vC; varying float vL, vA;
+      void main(){ vec4 p = viewMatrix * vec4(aP.xyz, 1.); vA = floor(aC.w) / 100.; float g = fract(aC.w) * 40.; bool fu = aC.z < 0.; vec2 q = position.xy * aP.w * (fu ? vec2(1.15, 1.7) : vec2(1.7)); if (!fu) q = mat2(cos(g), -sin(g), sin(g), cos(g)) * q; p.xy += q; vG = vec2(g, aC.x); vU = uv; vC = aC; vL = -p.z; gl_Position = projectionMatrix * p; if (aP.w < .01) gl_Position = vec4(2.,2.,2.,1.); }`,
+    fragmentShader: `uniform sampler2D t, uRuido; uniform float uTunel, uTiempo; varying vec2 vU, vG; varying vec4 vC; varying float vL, vA; ${GLSL_CIELO}
+      // Llama: lengua que se deshace hacia arriba, con el centro casi blanco
+      vec4 llama(){ vec2 q = vU * 2. - 1.; float y = vU.y, r = texture2D(uRuido, vec2(vU.x * .35 + vG.x, y * .30 - uTiempo * .9 + vG.x)).r - .5, r2 = texture2D(uRuido, vec2(vU.x * 1.1 + vG.x * 3., y * .8 - uTiempo * 1.7)).g; q.x += r * 1.7 * y + (r2 - .5) * .5; float a = max(0., 1. - abs(q.x) / max(.02, .75 * (1. - y) * sqrt(max(y, 0.) * 3.2))); a = smoothstep(0., .62, a - .25 * y - (1. - r2) * .55 * y) * (1. - vC.r); if (a < .01) discard;
+        return vec4(mix(vec3(1.6,.22,.03), vec3(4.6,2.7,.95), a * (1.10 - y)), a * mix(.80, .35, y)); }
+      void main(){ float cerca = smoothstep(.8, 3.2, vL); if (vC.b < 0.) { gl_FragColor = llama() * vec4(1.,1.,1.,cerca); return; }
+        float a = texture2D(t, vU).a * vA * cerca; if (a < .004) discard; gl_FragColor = vec4(vC.rgb * (cieloDifuso(vec3(0.,1.,0.)) + vec3(1.05,.95,.78) * (.45 + .5 * vU.y) * .6) * (1. - .85 * uTunel), a); }`,
   }));
-  mh.frustumCulled = false; mh.renderOrder = 3; escena.add(mh);
+  mh.frustumCulled = false; mh.renderOrder = 8; escena.add(mh);
   // tam: diámetro en metros. suelo: altura que no debe atravesar
   const bolita = (x, y, z, vx, vy, vz, tam, vida, c, { peso = -.5, suelo = -1e4 } = {}) => { const p = H[hi = (hi + 1) % humo]; if (p.v <= 0) vivas++; Object.assign(p, { x, y, z, vx, vy, vz, tam, vida, peso, suelo, v: vida, g: Math.random(), r: c[0], v2: c[1], b: c[2] }); };
   // Una lengua de fuego: sube, tiembla y se apaga del amarillo al rojo. Va en la misma tanda que las bolitas (azul negativo)
@@ -48,7 +47,7 @@ export function crearEfectos(escena, { humo = 150, chispas = 160, motas = 200, h
 
   // --- Estallidos de tebeo: una estrella que se abre de golpe y desaparece ---
   const E = Array.from({ length: 10 }, () => ({ v: 0 })); let ei = 0, me = null, ep = null;
-  {
+  if (DIBUJO) {
     const g = new InstancedBufferGeometry(); g.index = pl.index; g.setAttribute('position', pl.attributes.position); g.setAttribute('uv', pl.attributes.uv); ep = new InstancedBufferAttribute(new Float32Array(40), 4).setUsage(DynamicDrawUsage); g.setAttribute('aP', ep); const ev = new InstancedBufferAttribute(new Float32Array(10).map((_, i) => i * 1.7), 1); g.setAttribute('aG', ev);
     me = new Mesh(g, new ShaderMaterial({ ...mezclaAlfa, depthTest: false, vertexShader: 'attribute vec4 aP; attribute float aG; varying vec2 vU; varying float vG; void main(){ vec4 p = viewMatrix * vec4(aP.xyz, 1.); p.xy += position.xy * aP.w; vU = uv * 2. - 1.; vG = aG; gl_Position = projectionMatrix * p; if (aP.w < .01) gl_Position = vec4(2.,2.,2.,1.); }',
       fragmentShader: 'varying vec2 vU; varying float vG; void main(){ float a = atan(vU.y, vU.x) + vG, k = abs(fract(a * 1.7507) - .5) * 2., r = .46 + .50 * k * (.72 + .28 * sin(a * 3. + vG)), d = length(vU) / r; if (d > 1.) discard; vec3 c = d < .42 ? vec3(1.6,1.55,1.3) : d < .70 ? vec3(1.6,1.05,.12) : d < .90 ? vec3(1.5,.34,.05) : vec3(.02,.015,.04); gl_FragColor = vec4(c, 1.); }' }));
@@ -117,7 +116,7 @@ export function crearEfectos(escena, { humo = 150, chispas = 160, motas = 200, h
       let n = 0; vivas = 0; const fr = Math.exp(-2.4 * dt);
       for (const p of H) {
         if (p.v <= 0) continue; p.v -= dt; if (p.v <= 0) continue; vivas++; const f = 1 - p.v / p.vida; p.vx *= fr; p.vz *= fr; p.vy -= p.peso * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-        const t = p.tam * (f < .22 ? .45 + f * 2.5 : f > .5 ? Math.sqrt(Math.max(0, (1 - f) * 2)) : 1); hp.setXYZW(n, p.x, Math.max(p.y, p.suelo + t * .42), p.z, t); hc.setXYZW(n, p.b < 0 ? 1 - f : p.r, p.v2, p.b, p.g); n++;
+        const fu = p.b < 0, t = p.tam * (fu ? .7 + .5 * f : .7 + 1.7 * Math.sqrt(f)); hp.setXYZW(n, p.x, Math.max(p.y, p.suelo + t * .42), p.z, t); hc.setXYZW(n, fu ? f * f : p.r, p.v2, p.b, p.g * .98 + Math.floor(100 * .34 * Math.min(1, f * 8) * (1 - f) ** 1.3)); n++;
       }
       gh.instanceCount = n; mh.visible = n > 0; if (n) for (const a of [hp, hc]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; }
     }
@@ -131,23 +130,22 @@ export function crearEfectos(escena, { humo = 150, chispas = 160, motas = 200, h
       for (let q = 0; q < 4; q++) ca.setX(i * 4 + q, Math.max(0, p.v));
     }
     cp.needsUpdate = ca.needsUpdate = true; }
-    me.visible = estrellas > 0; if (estrellas) { estrellas--; E.forEach((p, i) => { if (p.v <= 0) return ep.setW(i, 0); estrellas = 2; p.v -= dt; const f = 1 - Math.max(0, p.v) / .3; ep.setXYZW(i, p.x, p.y + f * .5, p.z, p.v <= 0 ? 0 : p.tam * (f < .3 ? .5 + f * 2.2 : f > .72 ? (1 - f) * 4 : 1.12)); }); ep.needsUpdate = true; }
+    if (me) me.visible = estrellas > 0; if (me && estrellas) { estrellas--; E.forEach((p, i) => { if (p.v <= 0) return ep.setW(i, 0); estrellas = 2; p.v -= dt; const f = 1 - Math.max(0, p.v) / .3; ep.setXYZW(i, p.x, p.y + f * .5, p.z, p.v <= 0 ? 0 : p.tam * (f < .3 ? .5 + f * 2.2 : f > .72 ? (1 - f) * 4 : 1.12)); }); ep.needsUpdate = true; }
   }
   function limpiar() { borrar(); for (const p of E) p.v = 0; for (const p of H) p.v = 0; vivas = gh.instanceCount = 0; for (const p of C) p.v = 0; brasas = estrellas = 2; sa.array.fill(0); sa.needsUpdate = true; }
   return { bolita, llama, echarChispa, estallar, marcar, borrar, huella, actualizar, limpiar };
 }
 
-// Llama del turbo: lengua de color liso con el corazón claro y la punta que baila
 export function crearLlama() {
-  const g = new BufferGeometry(), p = [], uv = [], k = [], N = 10, A = 6;
-  for (let j = 0; j <= A; j++) for (let i = 0; i <= N; i++) { const a = i / N * 6.28319; p.push(Math.cos(a) * .06, Math.sin(a) * .06, -j / A); uv.push(i / N, j / A); if (i && j) { const q = j * (N + 1) + i; k.push(q - N - 2, q - 1, q, q - N - 2, q, q - N - 1); } }
+  const g = new BufferGeometry(), p = [], uv = [], k = [], N = 10;
+  for (let i = 0; i <= N; i++) { const a = i / N * 6.28319; p.push(Math.cos(a) * .05, Math.sin(a) * .05, 0, Math.cos(a) * .012, Math.sin(a) * .012, -1); uv.push(i / N, 0, i / N, 1); if (i) k.push(i * 2 - 2, i * 2 - 1, i * 2 + 1, i * 2 - 2, i * 2 + 1, i * 2); }
   g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2)); g.setIndex(k);
   const m = new Mesh(g, new ShaderMaterial({
-    side: DoubleSide, uniforms: { ...uniformes, uF: { value: 0 } },
-    vertexShader: 'uniform float uTiempo, uF; varying float v; varying vec3 vN, vV; void main(){ v = uv.y; vec3 q = position; float n = sin(uTiempo * 61.) * .5 + sin(uTiempo * 37. + 1.) * .5; q.xy *= sqrt(max(0., 1. - v)) * (1. + sin(v * 3.14159) * 1.5); q.xy += vec2(sin(uTiempo * 43. + v * 5.), cos(uTiempo * 51. + v * 4.)) * .030 * v; q.z *= (.72 + .22 * n) * uF; vec4 p = modelViewMatrix * vec4(q, 1.); vV = p.xyz; vN = normalMatrix * vec3(cos(uv.x * 6.28319), sin(uv.x * 6.28319), -.2); gl_Position = projectionMatrix * p; }',
-    fragmentShader: 'varying float v; varying vec3 vN, vV; void main(){ float d = abs(dot(normalize(vN), normalize(vV))), e = d - v * .75; gl_FragColor = vec4(e > .38 ? vec3(2.6,3.,3.4) : e > .02 ? vec3(.25,1.5,3.4) : vec3(2.6,.62,.10), 1.); }',
+    ...suma, side: DoubleSide, uniforms: { ...uniformes, uF: { value: 0 } },
+    vertexShader: 'uniform float uTiempo, uF; varying float v; void main(){ v = uv.y; vec3 q = position; float n = sin(uTiempo * 91. + uv.x * 12.) * .5 + sin(uTiempo * 57.) * .5; q.xy *= 1. + sin(v * 3.14159) * 1.1; q.z *= (.55 + .20 * n) * uF; gl_Position = projectionMatrix * modelViewMatrix * vec4(q,1.); }',
+    fragmentShader: 'uniform float uF; varying float v; void main(){ vec3 c = mix(vec3(5.,9.,14.), vec3(12.,3.2,.5), smoothstep(.05,.55,v)); gl_FragColor = vec4(c, pow(1. - v, 1.5) * uF); }',
   }));
-  m.visible = false;
+  m.renderOrder = 6; m.visible = false;
   return m;
 }
 

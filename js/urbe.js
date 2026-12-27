@@ -1,6 +1,7 @@
 // Dibuja la ciudad abierta entera: calles, cruces, aceras, edificios, parques, muelles y lo que se ve a lo lejos.
 // Se monta una vez; cada carrera solo añade encima su salida y las flechas de luz de su ruta.
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, AdditiveBlending, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, ShaderMaterial, Vector3 } from './three.min.js';
+import { calcasDeAtajos, senasDeAtajo } from './senas.js';
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, AdditiveBlending, Float32BufferAttribute, Group, Mesh, ShaderMaterial, Vector3 } from './three.min.js';
 import { material, uniformes } from './materiales.js';
 import { Malla } from './malla.js';
 import { Luces } from './luces.js';
@@ -161,11 +162,11 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   avance(.45); await respiro();
 
   // --- Mallas -------------------------------------------------------------------------
-  const M = materialesEntorno(T, true), monteM = material({  }, { clave: 'laderas', luz: false, uniforms: { tA: { value: T.bosque.c } }, parches: { vPars: 'varying vec2 vU2;', vFin: 'vU2 = uv;', fPars: 'varying vec2 vU2; uniform sampler2D tA;', albedo: 'diffuseColor.rgb = texture2D(tA, vU2 / 3.).rgb * .5;' } });
-  const verde = material({  }, { clave: 'cesped', luz: true, uniforms: { tA: { value: T.hierba.c } }, parches: { vPars: 'varying vec2 vU2;', vFin: 'vU2 = uv;', fPars: 'varying vec2 vU2; uniform sampler2D tA, uRuido;', albedo: 'diffuseColor.rgb = texture2D(tA, vU2 / 4.2).rgb * vec3(.85,1.,.7) * mix(.86, 1.12, smoothstep(.485, .505, texture2D(uRuido, vU2 * .031).r));' } });
-  const campoA = await crearMonte({ plano, P, luces, halos, trozo, luzDe, halo, lamparas, M }); grupo.add(...campoA.mallas); avance(.55); await respiro();
+  const M = materialesEntorno(T, true), monteM = material({ roughness: 1 }, { clave: 'laderas', luz: false, uniforms: { tA: { value: T.bosque.c } }, parches: { vPars: 'varying vec2 vU2;', vFin: 'vU2 = uv;', fPars: 'varying vec2 vU2; uniform sampler2D tA;', albedo: 'diffuseColor.rgb = texture2D(tA, vU2 / 3.).rgb * .5;' } });
+  const verde = material({ roughness: 1 }, { clave: 'cesped', luz: true, uniforms: { tA: { value: T.hierba.c }, tAn: { value: T.hierba.n } }, parches: { vPars: 'varying vec2 vU2;', vFin: 'vU2 = uv;', fPars: 'varying vec2 vU2; uniform sampler2D tA, tAn, uRuido;', albedo: 'diffuseColor.rgb = texture2D(tA, vU2 / 2.4).rgb * vec3(.85,1.,.7) * (.7 + .6 * texture2D(uRuido, vU2 * .031).r);', rugosidad: 'roughnessFactor = .95 - .3 * uMojado;', normal: 'vec2 da = texture2D(tAn, vU2 / 2.4).xy - .5; normal = normalize(normal + mat3(viewMatrix) * vec3(da.x,0.,da.y));' } });
+  const campoA = await crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo, lamparas, M }); grupo.add(...campoA.mallas); avance(.55); await respiro();
   const poner = (geo, mat, capa, orden) => { const m = new Mesh(geo, mat); m.matrixAutoUpdate = false; m.receiveShadow = true; if (orden) m.renderOrder = orden; grupo.add(m); const e = geo.boundingSphere; partes.push({ m, x: e.center.x, z: e.center.z, r: e.radius, capa, lejos: LEJOS[capa] }); return m; };
-  const calzada = materialCalzada(T, { ficha: FICHA_CIUDAD, paso: 1 }); let n = 0; const vias = [];
+  let calzada = materialCalzada(T, Q, { ficha: FICHA_CIUDAD, paso: 1 }), n = 0; const vias = [];
   for (const S of trozos.values()) {
     if (S.via.k.length) { const g = new BufferGeometry(), p = new Float32Array(S.via.p), no = new Float32Array(S.via.n); g.setAttribute('position', new BufferAttribute(p, 3)); g.setAttribute('normal', new BufferAttribute(no, 3)); g.setAttribute('aRuta', new Float32BufferAttribute(S.via.ruta, 4)); g.setAttribute('aDir', new Float32BufferAttribute(S.via.dir, 3)); g.setAttribute('aSol', new BufferAttribute(solNoche.hornear(p, no), 4, true)); g.setAttribute('aLuz', new BufferAttribute(luces.hornear(p, no), 3, true)); g.setIndex(S.via.k); g.computeBoundingSphere(); vias.push(poner(g, calzada, 'via')); S.via = null; }
     for (const [k, mat] of [['edi', M.edi], ['gen', M.gen], ['neo', M.neo], ['ace', M.ace], ['verde', verde]]) if (!S[k].vacia) poner(S[k].geometria(solNoche, { luces: k === 'neo' ? null : luces, emi: k === 'gen' }), mat, k, k === 'edi' ? -1 : 0);
@@ -178,7 +179,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     const mar = lamparas.map(([x, y, z], k) => [x, y, z, 2.2, ...(k % 7 ? sod : [.8, .9, 1]).map(v => v * 1.15), 0]); for (let k = 0; k < 420; k++) { const x = (r() - .5) * 3600, z = 1045 + r() ** 1.6 * 420; mar.push([x, hOrilla(x, z) + 4 + r() ** 3 * 60, z, 2.4, ...(r() < .75 ? sod : [.7, .85, 1]).map(v => v * 1.2), 0]); } const M2 = crearResplandores(mar, 5200, 300); grupo.add(M2, crearResplandores(campoA.lejanas, 6000)); apagaHalo = (k, si) => { h.poner(halos.length + k * 2, si); h.poner(halos.length + k * 2 + 1, si); M2.poner(k, si); }; }
   const mar = { altura: (x, z) => x > X0 && x < X1 && z > Z1 - 45 && plano.en(x, z) === 0 ? -14 : campoA.dibujada(x, z), caja: { X0: plano.mundo.X0 + 70, X1: plano.mundo.X1 - 70, Z0: plano.mundo.Z0 + 70, Z1: plano.mundo.Z1 - 70 } }; grupo.add(crearMar(mar));
   const hilo = hiloDeAfueras(plano), suelo = { altura: plano.altura, caja: mar.caja }, cabe = (x, z, r) => plano.en(x, z) === 4 && plano.afueras.borde(x, z) > r + 1.6 && !(plano.cerca(x, z) || []).some(b => Math.hypot(b.x - x, b.z - z) < Math.hypot(b.hx, b.hz) + r);
-  const veg = crearVegetacion(hilo, suelo, solNoche, arboles, { luces, NS: 22 + zonasA.size, NSH: 170, alcance: 1500 }); grupo.add(...veg.mallas); await respiro();
+  const veg = crearVegetacion(hilo, suelo, solNoche, P, arboles, { luces, NS: 22 + zonasA.size, NSH: 170, alcance: 1500 }); grupo.add(...veg.mallas); await respiro();
   for (const m of crearRocas(hilo, suelo, solNoche, luces, P, cabe, Q.ligero, 110)) { m.castShadow = false; grupo.add(m); const e = m.geometry.boundingSphere; partes.push({ m, x: e.center.x, z: e.center.z, r: e.radius, capa: 'roca', lejos: 420 }); }
 
   // --- Postes de farola: se dibujan por zonas; los tumbados se mueven con su pieza ------------
@@ -202,14 +203,14 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     for (let i = 0; i < t.n; i++) { let a = 0; for (let q = 0; q < 20; q++) a += t.curva[(i + q) % t.n] * t.paso; if (Math.abs(a) < 1.05) continue; const lado = -Math.sign(a), j = i + 10, c = Math.max(6, Math.round(15 / t.paso)); // lado de fuera
       let ant = null; const N = 10; for (let k = 0; k <= N; k++) { const e = (k / N - .5) * 2, q = j + Math.round(e * c), d = lado * ((t.ancho[((q % t.n) + t.n) % t.n]) / 2 + 3.5), p = at(q, d), fila = [[p[0], p[1] + .9, p[2]], [p[0], p[1] + 2.5, p[2]], k / N]; if (ant) f.cara(ant[0], fila[0], fila[1], ant[1], [1, 1, 1], { uv: [ant[2], 0, fila[2], 1] }); ant = fila; } i += 24; }
     cierreDeRuta(t, g, Y);
-    ruta.add(new Mesh(g.geometria(solNoche, { luces, emi: true }), M.gen), new Mesh(s.geometria(solNoche), materialSalida()), new Mesh(lona.geometria(solNoche), material({ map: texturaMeta(t.ficha.nombre) }, { clave: 'meta', parches: { emision: 'totalEmissiveRadiance += diffuseColor.rgb * (.23 + 1.6 * uNoche);' } })), new Mesh(f.geometria(solNoche), flecha)); ruta.children[3].renderOrder = 6; grupo.add(ruta); return ruta;
+    ruta.add(new Mesh(g.geometria(solNoche, { luces, emi: true }), M.gen), new Mesh(s.geometria(solNoche), materialSalida()), new Mesh(lona.geometria(solNoche), material({ map: texturaMeta(t.ficha.nombre), roughness: .68 }, { clave: 'meta', parches: { emision: 'totalEmissiveRadiance += diffuseColor.rgb * (.23 + 1.6 * uNoche);' } })), new Mesh(f.geometria(solNoche), flecha)); ruta.children[3].renderOrder = 6; if (t.atajos.length) ruta.add(calcasDeAtajos(t, enVia(Y))); grupo.add(ruta); return ruta;
   }
 
   return {
     grupo, lamparas, luces, plano, ponerRuta, mover(t) { campoA.mover(t); for (const f of focos) f.rotation.set(.42 + Math.sin(t * f.userData.v + f.userData.k) * .22, t * f.userData.v * .8 + f.userData.k, 0); }, aparcados: plano.aparcados.map((a, k) => ({ ...a, y: plano.altura(a.x, a.z) + BORDILLO, k })),
     // De día lo que hay alrededor echa sombra
     solear(si) { for (const f of focos) f.visible = !si; for (const p of partes) if (['edi', 'gen', 'verde', 'lamp'].includes(p.capa) && !p.silueta) p.m.castShadow = si; for (const m of veg.mallas) if (m.userData.echa ??= m.castShadow) m.castShadow = si; },
-    calidad(Q2) { veg.calidad(Q2.hierba); },
+    calidad(Q2, regen) { veg.calidad(Q2.hierba); if (regen) { const v = calzada; calzada = materialCalzada(T, Q2, { ficha: FICHA_CIUDAD, paso: 1 }); for (const m of vias) m.material = calzada; v.dispose(); campoA.ajustar(Q2); } },
     actualizar(camara, E, Q2) {
       const { x, z } = camara.position; if ((x - ult[0]) ** 2 + (z - ult[1]) ** 2 > 100) { ult = [x, z]; for (const p of partes) if (p.silueta) p.m.visible = Math.hypot(p.x - x, p.z - z) + p.r > LEJOS.edi - 60; else p.m.visible = Math.hypot(p.x - x, p.z - z) - p.r < p.lejos * (p.capa === 'edi' ? 1 : Q2.lejos); campoA.ver(x, z, Q2.lejos); }
       postes.actualizar(E);
@@ -218,8 +219,9 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   };
 }
 
-// Bloques bajos con una línea de luz donde el circuito se cierra, arcos en la boca de los atajos y rampas de chapa. Coincide con las cajas de cierre.js
+// Bloques bajos con una línea de luz donde el circuito se cierra, marcas discretas en la boca de los atajos y rampas de chapa. Coincide con las cajas de cierre.js
 const BLOQUE = [[.46, .44, .41], [.05, .20, .24]], AMBAR = [9, 4.6, .8], TURQUESA = [.5, 4.6, 5], CHAPA = [.33, .34, .36, .55];
+const enVia = Y => (v, i, d, h) => Y(v.x[i] - v.tz[i] * d, v.z[i] + v.tx[i] * d, h);
 function cierreDeRuta(t, g, Y) {
   // En el campo el circuito se cierra con un murete de piedra seca
   const muro = (b, k) => { const m = b.largo / 2 + .1, P = (v, u, h) => Y(b.x + b.s * v + b.nx * u, b.z + b.c * v + b.nz * u, h), q = j => .62 + .26 * ruido((b.x + b.s * j * m) / 2.7, (b.z + b.c * j * m) / 2.7), a = q(-1), c = q(1), t = .13 + .07 * ((k * 7) % 5) / 5, col = [t * 1.08, t, t * .92], cara = (u0, h0, h1, u1, w0, w1, n, cc) => hacia(n, P(-m, u0, h0), P(m, u0, h1), P(m, u1, w1), P(-m, u1, w0), cc); cara(.42, -.4, -.4, .27, a, c, [b.nx, .3, b.nz], col); cara(-.42, -.4, -.4, -.27, a, c, [-b.nx, .3, -b.nz], col); cara(.27, a, c, -.27, a, c, [0, 1, 0], [t * 1.25, t * 1.18, t * 1.08]); };
@@ -231,14 +233,7 @@ function cierreDeRuta(t, g, Y) {
     const banda = (u0, h0, u1, h1, c, o) => hacia([b.nx, .5, b.nz], P(-m, u0, h0), P(m, u0, h0), P(m, u1, h1), P(-m, u1, h1), c, o);
     banda(.34, -.3, .30, .22, [.10, .10, .10]); banda(.30, .22, .15, .62, col); banda(.15, .62, .15, .74, [0, 0, 0], { emi: TURQUESA }); banda(.15, .74, .13, .96, col); banda(.13, .96, -.13, .96, col); // la cara de la pista, inclinada para que las ruedas resbalen
   });
-  for (const a of t.atajos) {
-    const i = a.entra + 3, w = a.ancho[i] / 2 + 1, tx = a.tx[i], tz = a.tz[i], g0 = Math.atan2(tx, tz), en = (d, v, h) => { const x = a.x[i] - tz * d + tx * v, z = a.z[i] + tx * d + tz * v; return Y(x, z, h); };
-    const lo = Math.min(en(-w, 0, 0)[1], en(w, 0, 0)[1]), alto = lo + 5.6;
-    for (const l of [-1, 1]) { const p = en(l * w, 0, -.2); g.caja(...p, .34, alto - p[1], .34, g0, NEGRO); const q = en(l * (w - .19), -.05, .5); g.caja(...q, .05, alto - q[1] - .3, .16, g0, [0, 0, 0], { emi: AMBAR }); }
-    const c = en(0, 0, 0); g.caja(c[0], alto - .1, c[2], w * 2 + .34, .5, .4, g0, NEGRO, { base: true }); const f = en(0, -.23, 0); g.caja(f[0], alto + .08, f[2], w * 2 - .8, .12, .04, g0, [0, 0, 0], { emi: AMBAR, base: true });
-    // Puntas de flecha en el dintel: dos si dentro hay rampa
-    for (const d of a.salto ? [-1.5, 0, 1.5] : [0]) for (const l of [-1, 1]) { const p = en(d + l * .32, -.26, 0), q = en(d, -.26, 0); g.tubo([p[0], alto - .85, p[2]], [q[0], alto - .4, q[2]], .07, .07, 4, [0, 0, 0], a.salto ? [9, 1.2, .5] : AMBAR); }
-  }
+  for (const a of t.atajos) senasDeAtajo(g, a, enVia(Y));
   for (const R of t.rampas) {
     const P = (u, v, h) => { const k = u - R.L, x = R.x + R.tx * k - R.tz * v, z = R.z + R.tz * k + R.tx * v; return Y(x, z, h); }, alto = u => { const q = u / R.L; return R.h * (.55 * q + .45 * q * q) + .02; }, N = 8;
     for (let k = 0; k < N; k++) { const a = R.L * k / N, b = R.L * (k + 1) / N, ha = alto(a), hb = alto(b);
@@ -254,7 +249,9 @@ function cierreDeRuta(t, g, Y) {
 // Cañones de luz que barren el cielo desde las azoteas del centro
 function crearFocos(plano) {
   const L = plano.edificios.filter(b => b.barrio === 'torres' && !b.frente).filter((b, k) => k % 9 === 3).slice(0, 5), n = 14, po = [], co = [], ix = []; for (let i = 0; i <= n; i++) for (const h of [0, 1]) { const a = i / n * Math.PI * 2, R = 2 + h * 19; po.push(Math.cos(a) * R, h * 330, Math.sin(a) * R); const v = h ? 0 : .13; co.push(v * .75, v * .9, v); if (i && h) ix.push(i * 2 - 2, i * 2, i * 2 + 1, i * 2 - 2, i * 2 + 1, i * 2 - 1); }
-  const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(po, 3)); g.setAttribute('color', new Float32BufferAttribute(co, 3)); g.setIndex(ix); const m = new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, fog: false });
+  const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(po, 3)); g.setAttribute('color', new Float32BufferAttribute(co, 3)); g.setIndex(ix); const m = new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, // haz difuso: se apaga hacia los bordes y hacia arriba
+    vertexShader: 'varying float vH; varying vec3 vN, vV; void main(){ vH = position.y / 330.; vN = normalMatrix * normalize(vec3(position.x, 0., position.z)); vec4 q = modelViewMatrix * vec4(position, 1.); vV = -q.xyz; gl_Position = projectionMatrix * q; }',
+    fragmentShader: 'varying float vH; varying vec3 vN, vV; void main(){ float c = abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(vec3(.75, .9, 1.) * .055 * c * c * c * pow(1. - vH, 1.6), 1.); }' });
   return L.map((b, k) => { const f = new Mesh(g, m); f.position.set(b.x, plano.altura(b.x, b.z) + 34, b.z); f.userData = { v: .11 + k * .017, k: k * 1.7 }; f.renderOrder = 5; return f; });
 }
 

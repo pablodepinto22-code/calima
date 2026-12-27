@@ -1,17 +1,17 @@
-// Minimapa redondo: gira con el coche, enseña la calle, los atajos y a los demás, y su aro se llena con la vuelta.
+// Minimapa redondo: gira con el coche, enseña la calle y a los demás, y su aro se llena con la vuelta.
 import { ficha, iconoDe } from './iconos.js';
-const COLOR = { via: '#fff4e2', borde: 'rgba(8, 13, 16, .9)', atajo: '#f2a11f', yo: '#fff4e2', rival: '#ff4a5f', amigo: '#3fe6d2', aro: '#ff6a2b', guia: '#3fe6d2', garaje: '#ffc21a', calle: 'rgba(255, 244, 226, .30)' };
+const COLOR = { via: '#fff4e2', borde: 'rgba(8, 13, 16, .9)', yo: '#fff4e2', rival: '#ff4a5f', amigo: '#3fe6d2', aro: '#ff6a2b', guia: '#3fe6d2', garaje: '#ffc21a', calle: 'rgba(255, 244, 226, .30)' };
 
 // Mapa entero dibujado una vez, a `K` píxeles por metro
 function dibujarPlano(t, K) {
   const M = 260; // en carrera basta con lo que rodea al circuito
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const v of [t, ...t.atajos]) for (let i = 0; i < v.n; i++) { x0 = Math.min(x0, v.x[i]); x1 = Math.max(x1, v.x[i]); z0 = Math.min(z0, v.z[i]); z1 = Math.max(z1, v.z[i]); }
-  const red = (t.plano?.calles || []).filter(c => t.paseo || c.P.some(([x, z]) => x > x0 - M && x < x1 + M && z > z0 - M && z < z1 + M)); if (t.paseo) for (const c of red) for (const [x, z] of c.P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  const red = (t.plano?.calles || []).filter(c => !c.callejon && !c.tierra /* los atajos no salen: hay que descubrirlos */ && (t.paseo || c.P.some(([x, z]) => x > x0 - M && x < x1 + M && z > z0 - M && z < z1 + M))); if (t.paseo) for (const c of red) for (const [x, z] of c.P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
   const m = t.paseo ? 60 : t.plano ? M : 40, c = document.createElement('canvas'); c.width = Math.ceil((x1 - x0 + 2 * m) * K); c.height = Math.ceil((z1 - z0 + 2 * m) * K); const g = c.getContext('2d'); g.scale(K, K); g.translate(m - x0, m - z0); g.lineJoin = g.lineCap = 'round';
   const traza = (v, color, w) => { g.beginPath(); for (let i = 0; i < v.n; i += 3) g.lineTo(v.x[i], v.z[i]); if (!v.abierta) g.closePath(); g.strokeStyle = color; g.lineWidth = w; g.stroke(); };
   // En la ciudad se ven todas las calles; la de la carrera va encima y bien clara
-  for (const c of red) { g.beginPath(); for (const [x, z] of c.P) g.lineTo(x, z); g.strokeStyle = c.tierra ? 'rgba(242, 161, 31, .42)' : t.paseo ? 'rgba(255, 244, 226, .62)' : COLOR.calle; g.lineWidth = c.w * .8; g.stroke(); } if (t.paseo) return { c, x0: x0 - m, z0: z0 - m };
-  for (const v of [...t.atajos, t]) traza(v, COLOR.borde, 32); for (const a of t.atajos) { g.setLineDash([12, 14]); traza(a, COLOR.atajo, 11); g.setLineDash([]); } traza(t, COLOR.via, 17);
+  for (const c of red) { g.beginPath(); for (const [x, z] of c.P) g.lineTo(x, z); g.strokeStyle = t.paseo ? 'rgba(255, 244, 226, .62)' : COLOR.calle; g.lineWidth = c.w * .8; g.stroke(); } if (t.paseo) return { c, x0: x0 - m, z0: z0 - m };
+  traza(t, COLOR.borde, 32); traza(t, COLOR.via, 17);
   const i = Math.round(60 / t.paso), w = 17; g.save(); g.translate(t.x[i], t.z[i]); g.rotate(Math.atan2(t.tz[i], t.tx[i])); for (let a = 0; a < 2; a++) for (let b = 0; b < 4; b++) { g.fillStyle = (a + b) % 2 ? '#10191d' : '#fff'; g.fillRect(a * 5 - 5, b * w / 2 - w, 5, w / 2); } g.restore();
   return { c, x0: x0 - m, z0: z0 - m };
 }

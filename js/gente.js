@@ -1,0 +1,142 @@
+// Personas realistas: un cuerpo humano de verdad con su piel, su pelo y su ropa puestos encima. Los recursos los prepara scripts/recursos/gente.py.
+// Cada pieza (pelo, chaqueta, botas, cejas) guarda a qué puntos del cuerpo va cogida, así que se ajusta sola a cualquier figura y a cualquier gesto.
+import { BufferAttribute, BufferGeometry, CanvasTexture, DataTexture, FloatType, LinearMipmapLinearFilter, NearestFilter, RGBAFormat, SRGBColorSpace } from './three.min.js';
+import { adornos, H, HUESOS, lin, pieza } from './persona-malla.js';
+
+let D = null; export const hayGente = () => !!D;
+/** El color de una tela de verdad: el de la ficha, menos vivo */
+const tejido = c => { const q = lin(c), l = q[0] * .3 + q[1] * .59 + q[2] * .11; return q.map(v => (l + (v - l) * .80) * .64); };
+const acotar = (v, a, b) => Math.min(b, Math.max(a, v)), sua = (a, b, x) => { const t = acotar((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+export async function leerGente(crudo) {
+  const b = await new Response(new Blob([crudo]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), T = { Int16: Int16Array, Uint16: Uint16Array, Uint8: Uint8Array, Float32: Float32Array };
+  const de = k => { const q = J.dir[k]; return q && new T[q[1]](b, 4 + n + q[0], q[2]); };
+  // De los 53 huesos con que se posa el cuerpo a los que mueve el juego
+  const A = J.huesos.map(k => { const l = k.endsWith('_l'), s = k.replace(/_[lr]$/, ''); if (k === 'head') return H.CABEZA; if (s === 'upperarm') return l ? H.BRAZO_I : H.BRAZO_D; if (k === 'index_01_r') return H.DEDO; if (/^index_0[23]_r$/.test(k)) return H.YEMA; if (/^(lowerarm|hand|index|middle|ring|pinky|thumb)/.test(s)) return l ? H.ANTE_I : H.ANTE_D; return /^(neck|spine_0[23]|clavicle)/.test(s) ? H.PECHO : H.CADERA; });
+  D = { ...J, de, hueso: de('hueso'), peso: de('peso'), a: A }; return D;
+}
+/** Los dedos, para los guantes que los dejan al aire */
+const esDedo = k => /^(index|middle|ring|pinky)_0[123]|^thumb_0[23]/.test(D.huesos[k]);
+
+// --- Un cuerpo ------------------------------------------------------------------------
+const cuerpos = new Map();
+function cuerpo(R) {
+  const id = R.cuerpo + '|' + (R.sumas || []).join(); let c = cuerpos.get(id); if (c) return c; const q = D.de('c:' + R.cuerpo), P = new Float32Array(q.length); for (let i = 0; i < P.length; i++) P[i] = q[i] * D.paso;
+  for (const s of R.sumas || []) { const i = D.de(`s:${s}:i`), d = D.de(`s:${s}:d`); for (let k = 0; k < i.length; k++) for (let j = 0; j < 3; j++) P[i[k] * 3 + j] += d[k * 3 + j] * D.paso; }
+  if (cuerpos.size > 6) cuerpos.delete(cuerpos.keys().next().value); cuerpos.set(id, c = { P, M: D.de('m:' + R.cuerpo), i: D.cuerpos[R.cuerpo] }); return c;
+}
+let gestos = null; // lo que mueve cada gesto, por punto del cuerpo
+const deGestos = () => gestos ||= D.gestos.map(g => { const i = D.de(`g:${g}:i`), d = D.de(`g:${g}:d`), T = new Float32Array(D.n * 3); for (let k = 0; k < i.length; k++) for (let j = 0; j < 3; j++) T[i[k] * 3 + j] = d[k * 3 + j] * D.paso; return T; });
+
+// --- Montar a alguien --------------------------------------------------------------------
+/** tipo: 0 piel, 1 tela, 2 pelo, 3 ojo, 4 color liso, 5 diente */
+const TIPO = { PIEL: 0, TELA: 1, PELO: 2, OJO: 3, LISO: 4, DIENTE: 5 }, ANCHO = 1024;
+/** La ficha tal como la lleva el cuerpo de verdad: puede cambiar de prenda, y su estatura ya viene dada */
+const ficha = G => G.real.prenda ? { ...G, ropa: [G.real.prenda, G.pantalon, G.ropa[2]], camiseta: G.real.prenda === 'peto' && G.ropa[0] === 'camiseta' ? G.ropa[1] : G.camiseta } : G;
+export function hacerGente(ori, lejos = false) {
+  const G = ficha(ori), R = G.real, C = cuerpo(R), { P, M, i: I } = C, S = { p: [], c: [], h: [], q: [], uv: [], g: [], i: [], n: [] }, caras = []; // caras: puntos que se mueven con los gestos
+  const NB = D.huesos.length, wb = new Float32Array(NB), wj = new Float32Array(HUESOS.length), GE = deGestos();
+  function pon(q, { tipo = TIPO.TELA, brillo = .2, color = () => [1, 1, 1], gesto = false, hueso = null, zonas = null, uv: mapa = null, mueve = null, infla = 0 } = {}) {
+    const r = D.de(`p:${q}:r`); if (!r) throw new Error('Falta la pieza ' + q); const w = D.de(`p:${q}:w`), d = D.de(`p:${q}:d`), uv = D.de(`p:${q}:uv`), z = D.de(`p:${q}:z`), ix = D.de(`p:${q}:${lejos ? 'l' : 'i'}`), info = D.partes[q], b0 = S.p.length / 3, nv = r.length / 3, usa = new Int32Array(nv).fill(-1);
+    const e = [0, 1, 2].map(j => { const s = info.esc?.[j]; return s && s[2] ? Math.abs(P[s[0] * 3 + j] - P[s[1] * 3 + j]) / s[2] : .1045; }); let n = b0;
+    for (let t = 0; t < ix.length; t += 3) { if (zonas && !zonas.includes(z[ix[t]])) continue; for (let k = 0; k < 3; k++) { const v = ix[t + k]; if (usa[v] < 0) usa[v] = n++; S.i.push(usa[v]); } }
+    const ord = new Int32Array(n - b0); for (let v = 0; v < nv; v++) if (usa[v] >= 0) ord[usa[v] - b0] = v;
+    for (const v of ord) {
+      let x = d ? d[v * 3] * e[0] : 0, y = d ? d[v * 3 + 1] * e[1] : 0, l = d ? d[v * 3 + 2] * e[2] : 0; wb.fill(0); let dedo = 0;
+      for (let k = 0; k < 3; k++) { const a = r[v * 3 + k], g = w[v * 3 + k]; if (!g) continue; x += P[a * 3] * g; y += P[a * 3 + 1] * g; l += P[a * 3 + 2] * g; for (let j = 0; j < 4; j++) { const p = D.peso[a * 4 + j] / 255 * Math.max(0, g); wb[D.hueso[a * 4 + j]] += p; if (p && esDedo(D.hueso[a * 4 + j])) dedo += p; } }
+      let s = 0; for (let k = 0; k < NB; k++) s += wb[k]; let X = 0, Y = 0, Z = 0; wj.fill(0);
+      for (let k = 0; k < NB; k++) if (wb[k] > 1e-4) { const g = wb[k] / s, m = k * 12; X += g * (M[m] * x + M[m + 1] * y + M[m + 2] * l + M[m + 3]); Y += g * (M[m + 4] * x + M[m + 5] * y + M[m + 6] * l + M[m + 7]); Z += g * (M[m + 8] * x + M[m + 9] * y + M[m + 10] * l + M[m + 11]); wj[D.a[k]] += g; }
+      if (mueve) [X, Y, Z] = mueve(X, Y, Z);
+      let a = 0, b = 0; for (let k = 1; k < wj.length; k++) if (wj[k] > wj[a]) a = k; b = a ? 0 : 1; for (let k = 0; k < wj.length; k++) if (k !== a && wj[k] > wj[b]) b = k; const h = hueso === null ? null : typeof hueso === 'function' ? hueso(X) : hueso;
+      S.p.push(X, Y, Z); if (h === null) S.h.push(a, b, wj[b] / Math.max(1e-6, wj[a] + wj[b])); else S.h.push(h, h, 0); const c = color(z[v], X, Y, Z, dedo); S.c.push(c[0], c[1], c[2]); S.q.push(c[3] ?? tipo, c[4] ?? brillo); let u0 = uv[v * 2] / 65535, v0 = uv[v * 2 + 1] / 65535; if (mapa) [u0, v0] = mapa(u0, v0); S.uv.push(u0, v0); S.n.push(infla);
+      if (gesto) { S.g.push(caras.length); caras.push(GE.map(T => { const o = [0, 0, 0]; for (let k = 0; k < 3; k++) { const a = r[v * 3 + k] * 3, g = w[v * 3 + k]; o[0] += T[a] * g; o[1] += T[a + 1] * g; o[2] += T[a + 2] * g; } return o; })); } else S.g.push(-1);
+    }
+    return [b0, n];
+  }
+  const tinta = (q, T) => { const m = D.partes[q].media || {}, C = {}; return z => C[z] ||= (T[z] ? tejido(T[z]).map((v, k) => Math.min(6, v / Math.max(.004, m[z]?.[k] ?? .5))) : [1, 1, 1]); };
+  const [tipoR, r1, r2 = '#17131f'] = G.ropa, casco = G.gorro?.[0] === 'casco', capucha = G.gorro?.[0] === 'capucha', corta = ['camiseta', 'chaleco', 'peto'].includes(tipoR), ojoY = (I.ojos[0][1] + I.ojos[1][1]) / 2, ojoZ = (I.ojos[0][2] + I.ojos[1][2]) / 2, cz = ojoZ - .085, cy = ojoY - .008;
+  // Piel. Bajo la barbilla y dentro del cuello hay menos luz
+  const barbilla = I.boca[1] - .052, sombra = (z, x, y, l) => { const k = 1 - .55 * sua(barbilla + .004, barbilla - .040, y) * sua(-.02, .05, l) * (1 - .5 * sua(barbilla - .05, barbilla - .13, y)); return [k, k * (.96 + .04 * k), k]; };
+  if (!casco) { pon('piel:cara', { tipo: 0, brillo: .34, gesto: true, color: sombra }); pon('piel:dentro', { tipo: 0, brillo: .5, gesto: true, color: () => [.45, .34, .34] }); pon('piel:oreja', { tipo: 0, brillo: .3, gesto: true }); }
+  pon('piel:cuello', { tipo: 0, brillo: .3, color: sombra, gesto: !casco }); pon('piel:escote', { tipo: 0, brillo: .3, color: sombra });
+  const gu = G.guante && lin(G.guante); pon('piel:manos', { tipo: 0, brillo: .32, color: (z, x, y, l, dedo) => gu && !(G.medioGuante && dedo > .55) ? [...gu, 4, .34] : [1, 1, 1] });
+  if (corta) { const ti = G.tatuaje && lin(G.tatuaje); pon('piel:brazo', { tipo: 0, brillo: .3 }); pon('piel:antebrazo', { tipo: 0, brillo: .3, color: (z, x, y) => ti && Math.sin(y * 165) > .1 ? ti.map((v, k) => .25 + v * [.4, .8, 1.2][k]) : [1, 1, 1] }); }
+  if (!casco) {
+    pon('ojo', { tipo: 3, brillo: 1, color: (z, x) => [1, 1, 1], hueso: x => x > 0 ? H.CEJA_I : H.CEJA_D }); pon('dientes', { tipo: 5, brillo: .8, gesto: true, color: () => [.92, .88, .82] }); pon('pestana:' + (G.pestanas ? 'larga' : 'corta'), { tipo: 2, brillo: 0, gesto: true, color: () => [.008, .006, .006] });
+    pon('ceja:' + ((G.gordaCeja || 1) > 1.2 ? 'gruesa' : (G.gordaCeja || 1) < .9 ? 'fina' : 'media'), { tipo: 2, brillo: .05, gesto: true, color: (c => () => c)(lin(G.cejas || '#2a1a14')) });
+    // Pelo: bajo un gorro se recoge
+    const p = R.pelo ?? G.pelo?.[0], tapa = G.gorro && !['cinta', 'cascos'].includes(G.gorro[0]), q = PEINADO[p]; if (q && !(tapa && !/coleta|melena|bob|corto|rastas|lado|flequillo|trenzas/.test(q)) && !capucha) { const claro = c => { const m = Math.max(...c); return m > .44 ? c.map(v => v * .44 / m) : c; } /* de noche, el pelo claro no puede brillar más que las farolas */, A = claro(lin(G.pelo[1])), B = claro(lin(G.pelo[2] || G.pelo[1])), mechas = G.pelo[2] && G.pelo[2] !== G.pelo[1] && R.mechas !== 0, linea = ojoY + .030, infla = p === 'afro' ? 1.16 : 1; /* las mechas, de media melena a las puntas */ let k = 0;
+      pon('pelo:' + q, { tipo: 2, brillo: .30, color: (z, x, y, l) => { const m = mechas ? Math.max(sua(cy + .03, cy - .08, y), sua(.105, .150, Math.hypot(x, (y - cy) * .8, l - cz))) * .92 : 0; return A.map((v, k) => v + (B[k] - v) * m); }, mueve: tapa ? (x, y, l) => { const f = sua(linea - .01, linea + .02, y); if (!f) return [x, y, l]; if (y > linea + .012) return [0, cy, cz]; const r = Math.hypot(x / .079, (y - cy) / .118, (l - cz) / .099), g = 1 + (.98 / Math.max(.98, r) - 1) * f; return [x * g, cy + (y - cy) * g, cz + (l - cz) * g]; } : infla !== 1 ? (x, y, l) => [x * infla, cy + (y - cy) * (y > cy ? infla : 1), cz + (l - cz) * infla] : null }); }
+    const ba = G.barba?.[0]; if (ba === 'larga') pon('barba:larga', { tipo: 2, brillo: .18, gesto: true, color: (c => () => c)(lin(G.barba[1])) }); if (['larga', 'mostacho', 'bigote'].includes(ba)) pon('barba:bigote', { tipo: 2, brillo: .18, gesto: true, color: (c => () => c)(lin(G.barba[1])) });
+  } else pon('casco', { tipo: 4, brillo: .75, hueso: H.CABEZA, color: (c => z => c[z] || c[0])([lin(G.gorro[1]), [.012, .010, .012, 4, 1]]) });
+  // Ropa. Con dos prendas, cada una usa media lámina
+  const izq = (u, v) => [.375 + (u - .375) * .5, v], der = (u, v) => [.6875 + (u - .375) * .5, v], F = G.camiseta || '#e8e4da', T = G.pantalon || '#262433', dos = LAMINA[tipoR]?.[1];
+  if (['cazadora', 'chaleco', 'abrigo'].includes(tipoR)) { const c = tinta(tipoR, [r1, F, T]); pon(tipoR, { brillo: .15, color: z => z ? [...c(z), 1, .05] : c(z) }); }
+  else if (tipoR === 'mono') { const q = R.mujer ? 'monoF' : 'mono'; pon(q, { brillo: .11, color: tinta(q, [r1, r2]) }); }
+  else if (tipoR === 'peto') pon('peto', { brillo: .06, color: tinta('peto', [r1, F, null, '#22242a']) });
+  else { if (tipoR !== 'camiseta') pon(tipoR, { brillo: .05, color: tinta(tipoR, [r1]), uv: izq, infla: .004 }); pon('camiseta', { brillo: .05, color: tinta('camiseta', [tipoR === 'camiseta' ? r1 : F, tipoR === 'camiseta' ? r2 : F, T]), zonas: tipoR === 'sudadera' ? [2] : null, uv: dos ? der : null }); }
+  const za = R.bota ? 'bota' : 'zapatilla'; pon(za, { brillo: R.bota ? .45 : .22, color: tinta(za, [G.zapato]) });
+  // --- Lo que no es de tela ni de piel: gorros, gafas y adornos, hechos a mano en la cabeza de siempre y llevados a esta
+  const o = adornos.nuevo(); o.borde = .0075; o.fino = lejos ? .58 : 1; const K = adornos.craneo({ cara: 1 }), CY = .205, cab = .53, desde = () => o.p.length, lleva = (a, f) => { for (let k = a; k < o.p.length; k += 3) { const q = f(o.p[k], o.p[k + 1], o.p[k + 2]); o.p[k] = q[0]; o.p[k + 1] = q[1]; o.p[k + 2] = q[2]; } }, aqui = { cab: (x, y, z) => [x * cab, cy + (y - CY) * .62, cz + z * .60] };
+  const frente = (x, y) => [x, y, .162 * 1.04 - 2.4 * x * x]; // la cara de siempre, sin relieve
+  if (!casco) { pieza.con(o, H.CABEZA, [0, 0, 0]); o.brillo = .08; const g = G.gorro, ceja = q => { if (['beanie', 'gorra', 'marinero', 'atras'].includes(g[0]) && q[2] > cz - .045) q[1] = Math.max(q[1], ojoY + .030); return q; }; if (g && adornos.GORROS[g[0]]) { const a = desde(); adornos.GORROS[g[0]](o, K, tejido(g[1]), tejido(g[2] || '#17131f')); lleva(a, (x, y, z) => ceja(aqui.cab(x * 1.05, CY + (y - CY) * 1.07 + (g[0] === 'marinero' ? .012 : 0), z * 1.07))); }
+    o.brillo = .9; if (G.gafas) { const a = desde(); adornos.GAFAS[G.gafas[0]]?.(o, (x, h, s = 0) => frente(x, h + CY).map((v, k) => k === 2 ? v + s : v), lin(G.gafas[1] || '#17131f'), G); lleva(a, (x, y, z) => { const q = aqui.cab(x, y, z); q[2] = cz + z * .60 + (z > .13 ? .010 : .010 * z / .13); q[1] -= .003; return q; }); }
+    if (G.pendiente) { const a = desde(); adornos.PENDIENTES[G.pendiente]?.(o, K); lleva(a, (x, y, z) => [Math.sign(x) * (.078 + (Math.abs(x) - .150) * .5), cy + (y - CY) * .62 - .010, cz - .008 + z * .6]); } }
+  const hy = I.brazo[0][1], hx = I.brazo[0][0], pecho = (x, y) => { let z = -9; for (let k = 0; k < S.p.length; k += 3) if (Math.abs(S.p[k] - x) < .022 && Math.abs(S.p[k + 1] - y) < .022 && S.p[k + 2] > z && S.p[k + 2] < .4) z = S.p[k + 2]; return [x, y, z > -9 ? z : .13]; }, pierna = (x, y, lado) => { let q = null, m = -9; for (let k = 0; k < S.p.length; k += 3) if (S.p[k] * x > 0 && Math.abs(S.p[k + 1] - y) < .03 && Math.abs(S.p[k]) < .30) { const v = lado ? Math.abs(S.p[k]) : S.p[k + 2]; if (v > m) { m = v; q = [S.p[k], S.p[k + 1], S.p[k + 2]]; } } return q || [x, y, .08]; };
+  o.brillo = .25; pieza.con(o, H.PECHO, [0, 0, 0]); if (G.parche) { const q = pecho(.085, hy - .135); pieza.bola(o, q, [.021, .021, .004], pieza.NEGRO, { gy: .35, nu: 18, nv: 6 }); pieza.bola(o, [q[0] + .001, q[1], q[2] + .002], [.016, .016, .004], lin(G.parche), { gy: .35, nu: 16, nv: 6 }); }
+  if (G.charretera) for (const l of [-1, 1]) pieza.tubo(o, pieza.curva([[l * (hx - .085), hy + .072, -.012, .004, .020], [l * (hx - .035), hy + .064, -.012, .004, .021], [l * (hx + .010), hy + .042, -.012, .004, .020]], 3), lin(G.charretera), { nu: 10, eje: [0, 1, 0] });
+  if (G.botones) for (let k = 0; k < 3; k++) for (const l of G.botones === 2 ? [-1, 1] : [1]) pieza.bola(o, pecho(l * .062, hy - .20 - k * .075), [.0085, .0085, .004], G.boton ? lin(G.boton) : pieza.ORO, { nu: 10, nv: 6 });
+  pieza.con(o, H.CADERA, [0, 0, 0]); for (const l of [-1, 1]) { if (G.rodillera && tipoR !== 'abrigo') { const q = pierna(l * .1, .50, false); pieza.bola(o, [q[0], q[1], q[2] - .004], [.036, .050, .009], tejido(G.rodillera), { e: .6, nu: 16, nv: 10 }); } if (G.cargo && tipoR !== 'abrigo') { const q = pierna(l * .1, .66, true); pieza.bola(o, [q[0] - l * .003, q[1], q[2]], [.011, .058, .044], tejido(T).map(v => v * .85), { e: .45, nu: 14, nv: 8 }); } }
+  if (R.trae === 'llave' || R.trae === 'martillo') { const m = I.mano[1], y = m[1] - .088, z = m[2] + .012, x = m[0]; o.brillo = .75; pieza.con(o, H.ANTE_D, [x, y, z]); if (R.trae === 'llave') { pieza.tubo(o, [[0, 0, -.11, .0085], [0, 0, .11, .0085]], pieza.METAL, { nu: 10 }); pieza.aro(o, [0, 0, .132], .021, .0085, pieza.METAL, { gy: 1.57, arco: 4.8, desde: 2.2 }); } else { pieza.tubo(o, [[0, 0, -.12, .013], [0, 0, .15, .013]], lin('#7a4e2c'), { nu: 10 }); pieza.bola(o, [0, 0, .18], [.032, .058, .030], pieza.METAL, { e: .45, nu: 18, nv: 12 }); } }
+  if (R.trae === 'cuello') { // un pañuelo de tela enrollado al cuello, con las puntas sobre el pecho
+    const A = tejido('#e2c690'), B = tejido('#b08a50'), [, y0, z0] = I.cuello, gira = (r, dy, gr, f, c) => { const L = []; for (let k = 0; k <= 40; k++) { const a = k / 40 * Math.PI * 2, w = 1 + .05 * Math.sin(a * 5 + f) + .03 * Math.sin(a * 11 + f * 2); L.push([Math.sin(a) * r * w, y0 + dy + .010 * Math.cos(a * 2 + f) - .030 * Math.max(0, Math.cos(a)) , z0 - .006 + Math.cos(a) * r * .98 * w, gr * (1 + .16 * Math.sin(a * 7 + f)), gr * .72]); } pieza.tubo(o, L, c, { nu: 12, eje: [0, 1, 0] }); }; o.brillo = .10; pieza.con(o, H.PECHO, [0, 0, 0]); gira(.082, -.052, .026, 0, A); gira(.088, -.026, .024, 1.7, A); gira(.078, -.004, .021, 3.1, B);
+    for (const [x, c, l] of [[-.020, A, .19], [.026, B, .15]]) { const P = [0, .33, .66, 1].map(t => { const q = pecho(x * (1 + t), y0 - .075 - l * t); return [q[0], q[1], Math.min(q[2] + .012, z0 + .16), .026 + .012 * t, .007]; }); pieza.tubo(o, pieza.curva(P, 3), c, { nu: 10, eje: [1, 0, 0] }); } }
+  { const b0 = S.p.length / 3; for (let k = 0; k < o.p.length; k++) S.p.push(o.p[k]); for (let k = 0; k < o.h.length; k++) S.h.push(o.h[k]); for (let k = 0; k < o.p.length / 3; k++) { S.c.push(o.c[k * 3], o.c[k * 3 + 1], o.c[k * 3 + 2]); S.q.push(4, o.q[k * 2 + 1]); S.uv.push(.34, .96); S.g.push(-1); S.n.push(0); } for (const i of o.i) S.i.push(b0 + i); }
+  // Normales: los puntos partidos por la textura comparten la suya
+  const n = S.p.length / 3, N = new Float32Array(n * 3), W = new Map(), mismo = new Int32Array(n); for (let k = 0; k < n; k++) { const id = `${Math.round(S.p[k * 3] * 9e3)},${Math.round(S.p[k * 3 + 1] * 9e3)},${Math.round(S.p[k * 3 + 2] * 9e3)},${S.q[k * 2]}`; const v = W.get(id); if (v === undefined) W.set(id, mismo[k] = k); else mismo[k] = v; }
+  for (let t = 0; t < S.i.length; t += 3) { const [a, b, c] = [S.i[t] * 3, S.i[t + 1] * 3, S.i[t + 2] * 3], p = S.p, ax = p[b] - p[a], ay = p[b + 1] - p[a + 1], az = p[b + 2] - p[a + 2], bx = p[c] - p[a], by = p[c + 1] - p[a + 1], bz = p[c + 2] - p[a + 2], q = [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx]; for (const v of [a, b, c]) { const m = mismo[v / 3] * 3; N[m] += q[0]; N[m + 1] += q[1]; N[m + 2] += q[2]; } }
+  for (let k = 0; k < n; k++) { const m = mismo[k] * 3; if (m === k * 3) { const l = Math.hypot(N[m], N[m + 1], N[m + 2]) || 1; N[m] /= l; N[m + 1] /= l; N[m + 2] /= l; } else for (let j = 0; j < 3; j++) N[k * 3 + j] = N[m + j]; if (S.n[k]) for (let j = 0; j < 3; j++) S.p[k * 3 + j] += N[k * 3 + j] * S.n[k]; }
+  const g = new BufferGeometry(); for (const [k, v, c] of [['position', S.p, 3], ['normal', N, 3], ['color', S.c, 3], ['aH', S.h, 3], ['aQ', S.q, 2], ['uv', S.uv, 2], ['aG', S.g, 1]]) g.setAttribute(k, new BufferAttribute(v instanceof Float32Array ? v : new Float32Array(v), c)); g.setIndex(new BufferAttribute(n > 65535 ? new Uint32Array(S.i) : new Uint16Array(S.i), 1)); g.computeBoundingSphere();
+  // Lo que mueve cada gesto, en una textura: un bloque de filas por gesto
+  const filas = Math.ceil(Math.max(1, caras.length) / ANCHO), t = new Float32Array(ANCHO * filas * GE.length * 4); caras.forEach((L, k) => L.forEach((d, j) => { const q = ((j * filas + Math.floor(k / ANCHO)) * ANCHO + k % ANCHO) * 4; t[q] = d[0]; t[q + 1] = d[1]; t[q + 2] = d[2]; }));
+  const tg = new DataTexture(t, ANCHO, filas * GE.length, RGBAFormat, FloatType); tg.minFilter = tg.magFilter = NearestFilter; tg.needsUpdate = true; g.addEventListener('dispose', () => tg.dispose());
+  const s = Array.from({ length: HUESOS.length }, () => [0, 0, 0]), po = (k, v) => { s[H[k]] = v; }; po('PECHO', I.cintura); po('CABEZA', [0, I.cabeza[1] - .012, I.cabeza[2]]); po('BRAZO_I', I.brazo[0]); po('BRAZO_D', I.brazo[1]); po('ANTE_I', I.ante[0]); po('ANTE_D', I.ante[1]); po('OJOS', [0, ojoY, ojoZ]); po('PARPADO', [0, ojoY, ojoZ]); po('CEJA_I', I.ojos[0]); po('CEJA_D', I.ojos[1]); for (const k of ['BOCA', 'LABIO_S', 'LABIO_I']) po(k, I.boca); po('DEDO', I.dedo); po('YEMA', I.yema); po('TELA', [0, I.cuello[1] - .01, I.cuello[2] - .10]);
+  return { g, G, real: true, gestos: tg, filas, ojosY: ojoY, nx: hx, boca: I.boca, cejas: [I.ojos[0], I.ojos[1]], ojos: [0, ojoY, ojoZ], sitios: s };
+}
+/** Qué pieza de pelo lleva cada peinado del editor */
+const PEINADO = { corto: 'corto', rizado: 'afro', afro: 'afro', trenzas: 'trenzas', rastas: 'rastas', cresta: 'cresta', flequillo: 'flequillo', lado: 'lado', coleta: 'coleta', mono: 'mono', bob: 'bob2', bob2: 'bob', melena: 'melena' };
+const LAMINA = { cazadora: ['cazadora'], chaleco: ['cazadora'], camiseta: ['camiseta'], peto: ['peto'], sudadera: ['sudadera', 'camiseta'], abrigo: ['cazadora'] };
+
+// --- La lámina: piel, ojos, pelo y telas de alguien, juntos en una sola textura -------------------------
+const imagenes = new Map(), laminas = new Map(); let traer = null, lado = 1024, uso = 0, masc = null;
+/** bajar: de recursos.js. grande: láminas de 2048 */
+export function prepararGente(bajar, grande) { traer = bajar; lado = grande ? 2048 : 1024; }
+const imagen = f => { let q = imagenes.get(f); if (!q) { q = traer('gente/' + f).then(r => r.blob()).then(b => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); imagenes.set(f, q); q.catch(() => imagenes.delete(f)); if (imagenes.size > 26) for (const [k, v] of imagenes) { if (k === f) break; imagenes.delete(k); v.then(i => setTimeout(() => i.close?.(), 4000)); break; } } return q; };
+const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+async function mascaras() { // de una hoja en gris a manchas con transparencia
+  return masc ||= imagen('mascaras.png').then(im => { const w = im.width / 5, h = im.height / 2, M = {}; D.mascaras.forEach((n, k) => { const c = lienzo(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, -(k % 5) * w, -Math.floor(k / 5) * h); const d = x.getImageData(0, 0, w, h); for (let i = 0; i < d.data.length; i += 4) { d.data[i + 3] = d.data[i]; d.data[i] = d.data[i + 1] = d.data[i + 2] = 255; } x.putImageData(d, 0, 0); M[n] = c; }); return M; });
+}
+const hex = c => '#' + c.map(v => Math.round(acotar(v, 0, 1) ** (1 / 2.2) * 255).toString(16).padStart(2, '0')).join('');
+async function pintar(ori, x, k) {
+  const G = ficha(ori);
+  const R = G.real, S = D.sitio, pon = async (f, s, r = null) => { const im = await imagen(f), [a, b, w, h] = S[s]; if (r) x.drawImage(im, ...r, a * k, b * k, w * k, h * k); else x.drawImage(im, a * k, b * k, w * k, h * k); }, tr = G.ropa[0], casco = G.gorro?.[0] === 'casco';
+  const piel = await imagen(`piel_${R.piel}.webp`), M = await mascaras(); x.drawImage(piel, 0, 0, 768 * k, 1880 * k);
+  x.globalCompositeOperation = 'multiply'; x.fillStyle = hex(lin(G.piel).map((v, j) => Math.min(1, v * [.84, .92, 1.30][j] / D.pieles[R.piel][j]))); x.fillRect(0, 0, 768 * k, 1880 * k); x.globalCompositeOperation = 'source-over';
+  const [cx, cy, cw, ch] = S.cara, mancha = (n, color, alfa, modo = 'source-over') => { const c = lienzo(M[n].width, M[n].height), y = c.getContext('2d'); y.drawImage(M[n], 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = color; y.fillRect(0, 0, c.width, c.height); x.globalAlpha = alfa; x.globalCompositeOperation = modo; x.drawImage(c, cx * k, cy * k, cw * k, ch * k); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; };
+  if (!casco) {
+    const p = R.pelo ?? G.pelo?.[0], osc = c => hex(lin(c).map(v => v * .55)); if (p && p !== 'calvo') mancha('cuero', osc(G.pelo[1]), p === 'rapado' ? .86 : p === 'trenzas' ? .55 : .80);
+    if (G.rubor) mancha('rubor', '#c8503c', .22 * G.rubor); if (G.labio && G.labio !== '#8a4a3a') mancha('labios', G.labio, G.labios ? .62 : .30, 'multiply'); if (G.labios) mancha('labios', G.labio, .35); if (G.sombraOjos) mancha('parpado', G.sombraOjos, .72); else if (G.pestanas) mancha('parpado', '#2a1a1a', .30);
+    const b = G.barba; if (b) mancha('barba', osc(b[1]), { sombra: .50, perilla: .30, bigote: .22, mostacho: .30, barba: .92, larga: .72 }[b[0]] ?? .4) * (lin(b[1])[0] > .3 ? .45 : 1); for (const m of G.marcas || []) if (M[m]) mancha(m, { pecas: '#6a3420', cicatriz: '#e2a696', tizne: '#1c1a1e', tirita: '#d9b48c' }[m], { pecas: .34, cicatriz: .75, tizne: .75, tirita: 1 }[m]); if (G.pintura) mancha('pintura', G.pintura, .88);
+    const o = OJO[R.ojo] ?? 0; await pon('ojos.webp', 'ojo', [168 * o, 0, 168, 168]); if (R.ojo === 'violeta') { const [a, b, w, h] = S.ojo; x.globalCompositeOperation = 'color'; x.globalAlpha = .55; x.fillStyle = '#7a4cff'; x.beginPath(); x.arc((a + w / 2) * k, (b + h / 2) * k, w * .24 * k, 0, 7); x.fill(); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; }
+    await pon('dientes.webp', 'dientes'); await pon(`pestana_${G.pestanas ? 'larga' : 'corta'}.webp`, 'pestana'); await pon(`ceja_${(G.gordaCeja || 1) > 1.2 ? 'gruesa' : (G.gordaCeja || 1) < .9 ? 'fina' : 'media'}.webp`, 'ceja'); if (PEINADO[p]) await pon(`pelo_${PEINADO[p]}.webp`, 'pelo');
+    if (b?.[0] === 'larga') await pon('barba_larga.webp', 'barba'); else if (['mostacho', 'bigote'].includes(b?.[0])) await pon('barba_bigote.webp', 'barba');
+  }
+  x.fillStyle = '#fff'; { const [a, b, w, h] = S.liso; x.fillRect(a * k, b * k, w * k, h * k); }
+  const L = LAMINA[tr] || [tr === 'mono' && R.mujer ? 'monoF' : tr], [a, b, w, h] = S.ropa; for (let j = 0; j < L.length; j++) x.drawImage(await imagen(`ropa_${L[j]}.webp`), (a + w / L.length * j) * k, b * k, w / L.length * k, h * k); await pon(`zapato_${R.bota ? 'bota' : 'zapatilla'}.webp`, 'zapato');
+}
+const OJO = { cafe: 0, miel: 1, verde: 2, azul: 3, gris: 4, violeta: 3 };
+/** La lámina de una ficha. listo(textura) se llama cuando está pintada; suelta() cuando ya no hace falta */
+export function pedirLamina(id, G, listo) {
+  let q = laminas.get(id); if (!q) { const c = lienzo(lado, lado); q = { usan: 0, t: null, hecha: pintar(G, c.getContext('2d'), lado / 2048).then(() => { const t = new CanvasTexture(c); t.flipY = false; t.colorSpace = SRGBColorSpace; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = 4; t.onUpdate = () => { c.width = c.height = 1; t.onUpdate = null; }; q.t = t; }) }; laminas.set(id, q); q.hecha.catch(() => { if (laminas.get(id) === q) laminas.delete(id); }); }
+  q.usan++; q.uso = ++uso; let viva = true; q.hecha.then(() => { if (viva) listo(q.t); }, () => {});
+  return () => { if (!viva) return; viva = false; q.usan--; q.uso = ++uso; const libres = [...laminas].filter(([, v]) => !v.usan && v.t).sort((a, b) => a[1].uso - b[1].uso); while (libres.length > 2) { const [k, v] = libres.shift(); v.t.dispose(); laminas.delete(k); } };
+}
