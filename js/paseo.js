@@ -75,15 +75,24 @@ export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = n
     }
   }
   for (let k = 0; k < trafico; k++) { const c = poner(TRAFICO[k % 5], false), m = { c, T: null, quieto: 0, crucero: 10.5 + r() * 3.5, mandos: { gas: 0, freno: 0, giro: 0, mano: false, nitro: false, firme: true } }; modos.push(m); c.pintura = ['plata', 'salitre', 'noche', 'basalto', 'tierra'][k]; nacer(m, 70); }
+  // Si vas derecho hacia un coche, se arrima al lado por el que no pasas; si no le da tiempo, además frena
+  function apartar(m, dt) {
+    const c = m.c, J = jugador, dx = J.x - c.x, dz = J.z - c.z; let meta = 0; m.susto = 0; m.quiebro = 0;
+    if (dx * dx + dz * dz < 80 * 80) {
+      const vx = J.vx - c.vx, vz = J.vz - c.vz, v2 = vx * vx + vz * vz, T = v2 > 49 ? -(dx * vx + dz * vz) / v2 : -1;
+      if (T > 0 && T < 2.3) { const px = dx + vx * T, pz = dz + vz * T, sn = Math.sin(c.rumbo), co = Math.cos(c.rumbo), lado = -px * co + pz * sn; /* por qué costado pasaría: + derecha */ if (Math.hypot(px, pz) < 3) { const l = lado > .25 ? -1 : lado < -.25 ? 1 : 1; meta = l * (l > 0 ? 1.9 : 2.3); m.quiebro = l * (T < 1.7 ? .42 : .2); m.susto = dx * sn + dz * co > 0 ? 1 : 0; } }
+    }
+    m.arrima = (m.arrima || 0) + (meta - (m.arrima || 0)) * Math.min(1, dt * (meta ? 6 : 1.2)); return m.arrima;
+  }
   function conducir(m, dt) {
     const c = m.c, M = m.mandos; if (!m.T) { nacer(m, 130); if (!m.T) return M; } if (Math.hypot(c.x - jugador.x, c.z - jugador.z) > 330 || m.quieto > 6) { m.T = null; nacer(m, 140); if (!m.T) return M; }
-    const mira = 6 + c.vel * .55; let T = m.T, tope = m.crucero * (T.v.calle.zona === 'autopista' ? 1.9 : T.v.calle.fuera ? 1.25 : 1);
+    const arrima = apartar(m, dt), mira = 6 + c.vel * .55; let T = m.T, tope = m.crucero * (T.v.calle.zona === 'autopista' ? 1.9 : T.v.calle.fuera ? 1.25 : 1);
     for (let v = 0; v < 60; v++) { // avanza por la línea hasta dejar atrás lo que ya ha pasado
       if (T.k >= T.P.length - 2) { const n = T.v.a, op = n.vecinos.filter(q => q.a !== T.de && !q.calle.callejon && !q.calle.tierra), sig = op.length ? op[Math.floor(r() * op.length)] : n.vecinos[0]; T = m.T = tramo(n, sig); continue; }
       const a = T.P[T.k + 1], b = T.P[Math.min(T.P.length - 1, T.k + 2)]; if ((a[0] - c.x) * (b[0] - a[0]) + (a[1] - c.z) * (b[1] - a[1]) < mira * Math.hypot(b[0] - a[0], b[1] - a[1])) T.k++; else break;
     }
-    const a = T.P[Math.min(T.P.length - 1, T.k + 1)], b = T.P[Math.min(T.P.length - 1, T.k + 2)], p = T.P[T.k], ux = b === a ? a[0] - p[0] : b[0] - a[0], uz = b === a ? a[1] - p[1] : b[1] - a[1], l = Math.hypot(ux, uz) || 1, w = T.v.calle.w * .23, x = a[0] - uz / l * w, z = a[1] + ux / l * w;
-    const error = -envolver(Math.atan2(x - c.x, z - c.z) - c.rumbo), sn = Math.sin(c.rumbo), co = Math.cos(c.rumbo); if (Math.abs(error) > .22) tope = 6.5; if (T.k > T.P.length - (T.v.calle.fuera ? 9 : 6) || T.k < 3) tope = Math.min(tope, 8.5);
+    const a = T.P[Math.min(T.P.length - 1, T.k + 1)], b = T.P[Math.min(T.P.length - 1, T.k + 2)], p = T.P[T.k], ux = b === a ? a[0] - p[0] : b[0] - a[0], uz = b === a ? a[1] - p[1] : b[1] - a[1], l = Math.hypot(ux, uz) || 1, w = T.v.calle.w * .23 + arrima, x = a[0] - uz / l * w, z = a[1] + ux / l * w;
+    const error = -envolver(Math.atan2(x - c.x, z - c.z) - c.rumbo) + acotar(m.quiebro, -.42, .42), sn = Math.sin(c.rumbo), co = Math.cos(c.rumbo); if (Math.abs(error) > .22 && !m.quiebro) tope = 6.5; if (T.k > T.P.length - (T.v.calle.fuera ? 9 : 6) || T.k < 3) tope = Math.min(tope, 8.5); if (m.susto) tope = Math.min(tope, 9);
     for (const o of coches) if (o !== c) { const dx = o.x - c.x, dz = o.z - c.z, av = dx * sn + dz * co, la = Math.abs(-dx * co + dz * sn); if (av > 0 && av < 7 + c.vel * 1.1 && la < 2.2) tope = Math.min(tope, Math.max(0, (o.vx * sn + o.vz * co)) * (av < 8 ? .5 : .95)); }
     const ex = c.vel - tope; M.giro = acotar(error * 2.4, -1, 1); M.gas = ex < 0 ? acotar(-ex * .3, .08, .55) : 0; M.freno = ex > 1 ? acotar(ex / 6, .1, .8) : tope < .5 && c.vel < 2 ? .3 : 0; m.quieto = c.vel < 1 ? m.quieto + dt : 0; return M;
   }

@@ -230,10 +230,10 @@ export function crearCocheMalla(R, id, estilo, { calidad = 2, yo = false } = {})
   const M = new Matrix4(), M2 = new Matrix4(), eu = new Euler(), giros = [0, 0, 0, 0]; let apoya = true;
   // Cada rueda gira a su ritmo: la de fuera de la curva recorre más y la que patina se adelanta. Las de delante, con dirección Ackermann
   function rodar(c, angulo, dt) {
-    const tg = Math.tan(angulo), mo = c.modelo;
+    const tg = Math.tan(angulo), mo = c.modelo, sube = c.ruedas?.sube; // cada rueda sigue su suelo, aunque la carrocería vaya a lo suyo
     LADOS.forEach(([q, s], i) => {
       const x = s * (G.via[q] + abre), par = q ? 1 - mo.parDel : mo.parDel; if (!q || !c.mano) giros[i] = (giros[i] + (c.vF + c.giroVel * x + 7 * c.gas * c.patina * par) * dt / I.radio) % (Math.PI * 2);
-      M.makeRotationFromEuler(eu.set(0, q ? 0 : -Math.atan2(tg, 1 + x * tg / mo.batalla), s * (q ? .030 : .018) * caida)).setPosition(x, I.radio, I.ejes[q]);
+      M.makeRotationFromEuler(eu.set(0, q ? 0 : -Math.atan2(tg, 1 + x * tg / mo.batalla), s * (q ? .030 : .018) * caida)).setPosition(x, I.radio + (sube ? sube[i] : 0), I.ejes[q]);
       if (pinzas.visible) pinzas.setMatrixAt(i, M2.multiplyMatrices(M, K[i])); M.multiply(M2.makeRotationX(giros[i])); gomas.setMatrixAt(i, M2.multiplyMatrices(M, K[i]));
     });
     gomas.instanceMatrix.needsUpdate = pinzas.instanceMatrix.needsUpdate = true; if (apoya !== c.enSuelo) { apoya = c.enSuelo; poner(); }

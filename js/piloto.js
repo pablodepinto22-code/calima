@@ -20,6 +20,8 @@ const NADIE = {};
 const PROBAR = {};
 function elegirAtajo(p, c, t, ventaja) {
   if (p.atajo && !c.via) { const r = lejos(t, c.s, p.atajo.sm[p.atajo.n - 1]); if (r > -4) { p.salida = { d: p.atajo.d1, desde: c.recorrido - 35 }; p.atajo = null; } else if (t.plano && lejos(t, c.s, p.atajo.de) > p.atajo.entra * p.atajo.paso + 16) p.atajo = null; } // se le ha pasado la entrada
+  // Si llega pasado de velocidad o ya se ha dado contra la esquina, renuncia y sigue por la pista: insistir era embestir la pared una y otra vez
+  if (p.atajo && !c.via) { const A = p.atajo, f = -lejos(t, c.s, A.de); if (f < 14 && f > 0 && c.vel > Math.sqrt((A.v[0] * 1.3) ** 2 + 24 * f) || f < 6 && (c.golpe > 2.5 || c.roce > .8)) p.atajo = null; }
   for (const a of t.atajos) {
     const falta = -lejos(t, c.s, a.de); if (falta < 70 || falta > 190) continue;
     const clave = a.indice + ':' + Math.floor((c.recorrido + falta) / t.largo); if (p.visto === clave) continue;
@@ -28,6 +30,38 @@ function elegirAtajo(p, c, t, ventaja) {
   }
 }
 const lejos = (t, s, s0) => { let q = (s - s0) % t.largo; if (q < -t.largo / 2) q += t.largo; else if (q > t.largo / 2) q -= t.largo; return q; }; // metros pasados desde s0
+
+// --- Ver venir el golpe. Con quien va delante se calcula cuánto falta para tocarse y si, al llegar, seguirán en la misma línea.
+// Si es así, se busca hueco por el lado que esté libre de verdad (pista, otros coches y trazada) y, si no lo hay, se frena a tiempo.
+const ANCHO = 2.5, LARGO = 4.7, PREVE = 1.9; // metros entre centros para no tocarse, de lado y a lo largo, y segundos que se mira por delante
+const deLado = (t, o) => -o.vx * t.tz[o.i] + o.vz * t.tx[o.i];
+// Con alguien al costado: cuánto volante hace falta para no cerrarse sobre él, contando con lo deprisa que se acercan
+function apartarse(p, c, coches, t) {
+  let g = 0; const vd = deLado(t, c);
+  for (const o of coches) {
+    if (o === c || o.fuera || o.via !== c.via || c.via) continue; let ds = o.s - c.s; if (ds < -t.largo / 2) ds += t.largo; else if (ds > t.largo / 2) ds -= t.largo; if (Math.abs(ds) > 5.4) continue;
+    const dd = o.d - c.d, l = Math.sign(dd) || 1; if (p.hace === 'empuja' && o.esJugador) continue;
+    const queda = Math.abs(dd) - (c.modelo.semi + o.modelo.semi) - Math.max(0, (vd - deLado(t, o)) * l) * .55; if (queda < .7) g -= l * acotar((.7 - queda) * .34, 0, .38);
+  }
+  return acotar(g, -.42, .42);
+}
+const esquiva = { d: 0, prisa: 0 };
+function preverGolpe(c, coches, t, linea, i) {
+  let peor = null, falta = PREVE; const vd = deLado(t, c);
+  for (const o of coches) {
+    if (o === c || o.fuera || o.via) continue; let ds = o.s - c.s; if (ds < -t.largo / 2) ds += t.largo; else if (ds > t.largo / 2) ds -= t.largo; if (ds < 1.5 || ds > 70) continue;
+    const cierra = c.vF - (o.vx * t.tx[o.i] + o.vz * t.tz[o.i]); if (cierra < 1.5) continue; const T = Math.max(0, ds - LARGO) / cierra; if (T > falta) continue;
+    const q = Math.min(T, .7); if (Math.abs(o.d - c.d + (deLado(t, o) - vd) * q) < ANCHO - .2 || Math.abs(o.d - c.d) < 1.7 && T < .8) { falta = T; peor = o; }
+  }
+  if (!peor) return null;
+  const lim = t.ancho[i] / 2 - 1.7, od = peor.d + deLado(t, peor) * Math.min(falta, .8); let mejor = null, coste = Infinity;
+  for (const l of [-1, 1]) {
+    const d = od + l * (ANCHO + .35); let k = Math.abs(d - c.d) + Math.abs(d - linea.d[i]) * .25; if (Math.abs(d) > lim) k += 6 + (Math.abs(d) - lim) * 8;
+    for (const o of coches) if (o !== c && o !== peor && !o.fuera && !o.via) { let ds = o.s - c.s; if (ds < -t.largo / 2) ds += t.largo; else if (ds > t.largo / 2) ds -= t.largo; if (ds > -6 && ds < 16 && Math.abs(o.d - d) < ANCHO) k += 9; }
+    if (k < coste) { coste = k; mejor = d; }
+  }
+  esquiva.d = acotar(mejor, -lim, lim); esquiva.prisa = 1 - falta / PREVE; esquiva.libre = coste < 6; esquiva.falta = falta; esquiva.o = peor; return esquiva;
+}
 
 // ventaja: metros que lleva sobre el jugador (negativo si va por detrás)
 export function decidir(p, c, coches, t, linea, ventaja, dt) {
@@ -64,8 +98,9 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
   if (!sale && lado && empuja > .1 && vel > 14) { meta += Math.sign(lado.d - c.d) * 1.7 * empuja; if (lado.d > c.d) max = Infinity; else min = -Infinity; if (Math.abs(lado.d - c.d) < 2.6) p.hace = 'empuja'; }
   // Fallos: quien no tiene temple apura de más cuando le aprietan, y se abre
   if (!F.temple && acoso && dAcoso < 9 && !(p.fallo > 0) && c.recorrido > (p.siguiente ?? 0)) { p.siguiente = c.recorrido + 260; const az = Math.sin((c.recorrido + p.destreza * 971) * 12.9898) * 43758.5453; if (az - Math.floor(az) < (1.02 - p.destreza) * 1.7 * (p.nervios ?? 1)) p.fallo = 1.5; } if (p.fallo > 0) p.fallo -= dt;
+  const E = !c.via && !sale ? preverGolpe(c, coches, t, linea, i) : null; if (E) meta = E.d - linea.d[i];
   elegirAtajo(p, c, t, ventaja); const A = p.atajo || c.via, falta = A ? -lejos(t, c.s, A.de) : 0;
-  p.desvio += (meta + p.carril * .5 * (F.fino ?? 1) - p.desvio) * Math.min(1, 2.6 * dt);
+  p.desvio += (meta + p.carril * .5 * (F.fino ?? 1) - p.desvio) * Math.min(1, (E ? 3.2 + 4.5 * E.prisa : 2.6) * dt);
 
   // Punto de persecución sobre la trazada
   // En la salida guarda su carril de parrilla y se acerca a la trazada poco a poco
@@ -92,7 +127,8 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
   const goma = p.presa ? acotar(1.005 - ventaja / 1800, .955, 1.01) : p.elastico ? acotar(1 - ventaja / 520, .90, 1.10) : acotar(1 - ventaja / 1500, p.dura?.espera ?? .93, p.dura?.vuela ?? 1.07); // en un duelo nadie se escapa del todo; en una caza, quien huye mira atrás
   // En mojado anticipa la frenada y deja un margen para girar sin bloquear ruedas.
   const precaucion = 1 - .11 * mojado;
-  const techo = t.plano || abierta || p.firma ? Infinity : .998 * precaucion * (1 + (p.acoso ?? 0) * .24); // en una curva entre muros, por mucha prisa que lleve, no pasa de lo que agarra
+  const enlazada = !t.plano && Math.max(Math.abs(t.curva[i]), Math.abs(t.curva[(i + Math.round(vel * .5 / t.paso)) % n])) > .0045; // curva rápida: parece recta por la velocidad, pero ya va al límite
+  const techo = t.plano || abierta && !enlazada || p.firma ? Infinity : (enlazada ? 1.004 : .998) * precaucion * (1 + (p.acoso ?? 0) * .24); // en una curva entre muros, por mucha prisa que lleve, no pasa de lo que agarra
   const subida = t.pend?.[i] > .025, ritmo = Math.min(techo, (subida && F.cuesta || 1) * (abierta && F.recta || 1) * (p.fallo > 0 ? 1 + .045 * suelto : 1) * p.destreza * (t.plano ? 1 : .988) * (p.dura?.k ?? 1) * goma * (p.extra ?? 1) * (1 + (p.acoso ?? 0) * .28) * (p.brega ?? 1) * precaucion);
   const adelante = Math.round((vel * (.21 + .12 * mojado)) / t.paso);
   let vMeta = Math.min((A && falta < 0 ? 90 : linea.v[(i + adelante) % n]), vAtajo) * ritmo;
@@ -104,11 +140,16 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
   }
   if (!A && Math.abs(c.d - linea.d[i]) > 3.5) vMeta *= .97;
   // Si se está abriendo hacia el borde, levanta antes de tocarlo
-  if (!A && !t.plano) { const abre = -c.vx * t.tz[i] + c.vz * t.tx[i], sitio = t.ancho[i] / 2 - 1.1 - c.d * Math.sign(abre); if (abre * Math.sign(abre) * .45 > sitio) vMeta *= .93; }
+  if (!A && !t.plano) { const abre = -c.vx * t.tz[i] + c.vz * t.tx[i], sitio = t.ancho[i] / 2 - 1.1 - c.d * Math.sign(abre); if (abre * Math.sign(abre) * .7 > sitio) vMeta *= abre * Math.sign(abre) * .45 > sitio ? .86 : .93; }
+  // Tras un golpe, primero enderezar: a fondo y cruzado se acaba contra la pared
+  const torcido = Math.abs(error); if (torcido > .3 && vel > 9 && (c.derrapando || Math.abs(c.angulo) > .17)) vMeta = Math.min(vMeta, Math.max(9, vel * (1.12 - torcido * .55)));
+  if (E) { const dd = Math.abs(E.o.d - c.d), hueco = dd > ANCHO - .3; if (!hueco && (!E.libre || E.falta < .75)) tope = Math.min(tope, Math.sqrt(Math.max(3, E.o.vF) ** 2 + 2 * 9 * Math.max(0, E.falta * (c.vel - E.o.vel) - .4))); }
+  // En la ciudad la acera no para a nadie, pero la fachada sí: si va camino de ella, levanta
+  if (t.plano && !A) { const abre = deLado(t, c), va = Math.sign(abre), sitio = t.ancho[i] / 2 + .4 - c.d * va; if (Math.abs(abre) * .75 > sitio && Math.abs(abre) > 1.5) vMeta = Math.min(vMeta, vel * .82); }
   vMeta = Math.min(vMeta, tope);
   const exceso = c.vel - vMeta;
   const m = p.mandos;
-  m.giro = giro; m.gas = acotar((1 - exceso) * .55, 0, 1) * (1 - .45 * giro ** 4); m.freno = exceso > 1.5 ? acotar(exceso / 5, .15, 1 - .42 * giro ** 4) : 0; m.mano = false;
+  m.giro = acotar(giro + (vel > 8 ? apartarse(p, c, coches, t) : 0), -1, 1); m.gas = acotar((1 - exceso) * .55, 0, 1) * (1 - .45 * giro ** 4); m.freno = exceso > 1.5 ? acotar(exceso / 5, .15, 1 - .42 * giro ** 4) : 0; m.mano = false;
 
   // Nitro solo en zonas rápidas y con el coche recto
   const recta = !A && linea.v[(i + Math.round(vel * 2.2 / t.paso)) % n] > vel * 1.05;
@@ -117,6 +158,8 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
   if (p.nitro && (c.nitro < .06 || !recta && !(subida && F.cuesta))) p.nitro = false;
   m.nitro = p.nitro;
 
-  p.atasco = c.vel < 3 ? p.atasco + dt : 0;
+  // Atascado: parado, o moviéndose sin avanzar
+  if (Math.abs(c.recorrido - (p.marca ?? -99)) > 9) { p.marca = c.recorrido; p.quieto = 0; } else p.quieto += dt;
+  p.atasco = c.vel < 3 ? p.atasco + dt : 0; if (p.quieto > 4) { p.quieto = 0; p.atasco = 9; }
   return m;
 }

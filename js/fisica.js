@@ -5,6 +5,7 @@ import { leerCalle, leerFirme } from './firme.js';
 import { suave } from './ruido.js';
 import { alturaEn, indiceDe, localizar, valor } from './trazado.js';
 import { rampaEn } from './cierre.js';
+import { crearRuedas, pasarRuedas } from './ruedas.js';
 
 // `giro`: cuánto más que el agarre puede girar el coche en manos del jugador. Los rivales no lo usan.
 // kg, metros y fracción del par en el eje delantero. Batallas y anchos según las mallas.
@@ -31,7 +32,7 @@ export function crearCoche(idModelo, t, s, d) {
     derrapando: false, enSuelo: true, nitro: .5, usandoNitro: false, nitroEspera: 0, nitroSeco: false, nitroSuelto: false, dano: crearDano(), marcha: 1, rpm: 1000, corte: 0,
     aLong: 0, aLat: 0, volante: 0, gas: 0, freno: 0, pisaba: true, reversa: false, mano: false, rebufo: 0, golpe: 0, golpeLado: 0, roce: 0, aterriza: 0,
     agua: 0, adherencia: 1, patina: 0, cargaDel: .5, apoyo: 1,
-    mezcla: 0, directo: false, tFreno: 0, tClavado: 0, tSale: 0, nSale: 0, balanceo: 0, cabeceo: 0, hunde: 0, vb: 0, vc: 0, vh: 0,
+    mezcla: 0, directo: false, tFreno: 0, tClavado: 0, tSale: 0, nSale: 0, balanceo: 0, cabeceo: 0, hunde: 0, vb: 0, vc: 0, vh: 0, ruedas: crearRuedas(),
     via: null, sv: 0, dv: 0, iv: 0, // atajo por el que va, y su posición dentro de él
     rueda: 0, alto: 0, campo: 0, gx: 0, gz: 0, perdido: false, caido: false, // en la ciudad: subido a la acera, cuesta, si está fuera del circuito y si ha caído al agua
   };
@@ -122,32 +123,24 @@ function seguirRuta(c, t) {
   if (salto < 40 && cabe(t, loc, 9)) { c.i = loc.i; c.s = loc.s; c.d = loc.d; c.perdido = false; } else c.perdido = true;
 }
 
-// Se integra a la misma frecuencia que los neumáticos. Los baches se fijan
-// a la distancia recorrida y el golpe de aterrizaje entra una sola vez.
-function suspension(c, dt, via, s) {
-  const m = c.modelo, rigidez = .5 / m.cdg;
-  const balanceo = acotar(-c.aLat * .0035 / rigidez, -.085, .085);
-  const cabeceo = acotar(-c.aLong * .003 / rigidez, -.062, .055);
-  const ondula = (Math.sin(s * .9) * Math.sin(s * .41) + .3 * Math.sin(s * 2.1)) * (1 - .8 * suave(18, 50, c.vel)); // deprisa se notaría como un temblor
-  const bache = c.enSuelo ? (via.tierra ? .033 : .005 + .034 * c.campo) * ondula : .04;
-  const altura = bache - (c.apoyo - 1) * .046;
-  c.vb += ((balanceo - c.balanceo) * 157 * rigidez - c.vb * 15) * dt;
-  c.vc += ((cabeceo - c.cabeceo) * 144 * rigidez - c.vc * 14) * dt;
-  c.vh -= Math.min(1.6, c.aterriza * .22);
-  c.vh += ((altura - c.hunde) * 220 * rigidez - c.vh * 16) * dt;
-  c.balanceo += c.vb * dt; c.cabeceo += c.vc * dt;
-  c.hunde = acotar(c.hunde + c.vh * dt, -.075, .055);
+// Qué pisa cada rueda: el terreno en su sitio, el bordillo si está subida a él y el grano de la calzada, que va con la distancia recorrida
+let quien = null, viaR = null, pista = null; const RIZO = [0, .37, 0, .37];
+function pisoRueda(x, z) {
+  const c = quien, sn = Math.sin(c.rumbo), co = Math.cos(c.rumbo), ox = sn * z + co * x, oz = co * z - sn * x; let alza;
+  if (pista.plano) { const P = pista.plano, q = P.en(c.x + ox, c.z + oz); alza = pisoEn(pista, c.x + ox, c.z + oz) + (q === 2 || q === 3 ? .15 : 0) - c.y - c.gx * ox - c.gz * oz; }
+  else { const s = c.via ? c.sv : c.s, d = c.via ? c.dv : c.d, tx = valor(viaR, 'tx', s), tz = valor(viaR, 'tz', s), pe = valor(viaR, 'pend', s), ba = Math.tan(valor(viaR, 'peralte', s)), ds = ox * tx + oz * tz, dd = oz * tx - ox * tz; alza = alturaEn(viaR, s + ds, d + dd) - c.y - pe * ds - ba * dd; }
+  const r = c.rueda + z + RIZO[x > 0 ? 0 : 1] * 9, rizo = (Math.sin(r * .9) * Math.sin(r * .41) + .3 * Math.sin(r * 2.1)) * (1 - .8 * suave(18, 50, c.vel)); // deprisa se notaría como un temblor
+  return alza + (viaR.tierra ? .033 : .004 + .034 * c.campo) * rizo;
 }
+function suspension(c, dt, via, t, firme) { quien = c; viaR = via; pista = t; pasarRuedas(c, dt, pisoRueda, !firme); }
 
 // Elipse de adherencia por eje. Al pedir aceleración o frenada queda menos
 // fuerza lateral. El reparto de carga cambia al frenar y al acelerar.
-function neumaticos(c, demanda, vel, dt) {
+function neumaticos(c, demanda, vel, firme) {
   const m = c.modelo;
   if (!c.enSuelo) { c.patina = 0; return { avance: 0, lateral: 0 }; }
   const apoyo = c.adherencia * Math.sqrt(c.apoyo);
   const acelera = demanda >= 0, reparto = acelera ? m.parDel : .67;
-  const del = acotar(.51 - c.aLong * m.cdg / (G * m.batalla), .25, .79);
-  c.cargaDel += (del - c.cargaDel) * Math.min(1, dt * 13);
   const eje = c.cargaDel, uso = Math.abs(demanda);
   const max = apoyo * (acelera ? 21 : m.frenada * 1.06);
   const fd = Math.min(uso * reparto, max * eje), ft = Math.min(uso * (1 - reparto), max * (1 - eje));
@@ -156,7 +149,7 @@ function neumaticos(c, demanda, vel, dt) {
   const reserva = x => Math.sqrt(Math.max(0, 1 - .78 * x * x));
   const libre = eje * reserva(fd / (max * eje)) + (1 - eje) * reserva(ft / (max * (1 - eje)));
   const aero = Math.min(5, vel * vel * .0011);
-  return { avance: Math.sign(demanda) * (fd + ft), lateral: (m.agarre + aero) * apoyo * libre };
+  return { avance: Math.sign(demanda) * (fd + ft), lateral: (m.agarre + aero) * apoyo * libre * (firme ? c.ruedas.agarre : Math.max(1, c.ruedas.agarre)) }; // a quien juega, el reparto de peso nunca le quita giro
 }
 
 // mandos: gas 0..1, freno 0..1, giro -1..1 (derecha positivo), mano, nitro
@@ -214,7 +207,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
     if (mano && vF > 1) a -= 4.2;
     if (!gas && !freno && Math.abs(vF) > .1) a -= Math.sign(vF) * 1.5;
   }
-  const fuerzas = neumaticos(c, a, vel, dt), viveza = mandos.firme ? 1 : m.giro || 1;
+  const fuerzas = neumaticos(c, a, vel, mandos.firme), viveza = mandos.firme ? 1 : m.giro || 1;
   a = fuerzas.avance - resist * vF * Math.abs(vF);
   // Girar más de lo que da el agarre se puede siempre, pero cuesta velocidad: frenar antes de la curva sigue saliendo a cuenta
   if (viveza > 1 && c.enSuelo && vF > 8) a -= Math.max(0, Math.abs(c.aLat) - fuerzas.lateral) * ROCE_GIRO;
@@ -246,7 +239,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   // Entre agarrar y derrapar se pasa poco a poco, tanto al entrar como al salir
   c.mezcla = acotar(c.mezcla + (c.derrapando ? dt * (mano || mandos.firme ? 6 : 3) : -dt * (mandos.firme ? 20 : 3)), 0, 1); const mz = c.mezcla * c.mezcla * (3 - 2 * c.mezcla);
   // Agarre lateral: el neumático trabaja con algo de deslizamiento, que crece con la fuerza, hasta su límite.
-  const total = fuerzas.lateral * viveza * (viveza > 1 ? 1 + .22 * freno : 1); // y frenando se gira casi igual: es cuando más falta hace
+  const total = fuerzas.lateral * viveza * (viveza > 1 ? 1 + .24 * freno : 1); // y frenando se gira casi igual: es cuando más falta hace
   const agarre = total * 1.12 * (1 - mz) + mz * total / Math.sqrt(viveza) * (.74 + .52 * Math.min(Math.abs(ang), .8)) * m.derrape * (mano ? .82 : 1);
   // Cada fotograma el giro del morro convierte parte del avance en velocidad lateral; esto la corrige.
   const quita = acotar(mandos.firme ? -vL : -vL * (1 - Math.exp(-dt * (36 + 50 * c.mezcla))), -agarre * dt, agarre * dt);
@@ -268,7 +261,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
       const beta = lado * (mandos.firme ? meta > 0 ? .3 + .44 * meta * (gas > .2 ? 1 : .8) : Math.max(0, .2 + .7 * meta) : meta > 0 ? .64 * meta ** 1.2 * (gas > .2 ? 1 : .84) : 0) * (mano ? 1.12 : 1) * corre;
       cruza = acotar(dPsi + (beta - ang) * (mandos.firme ? 3.6 : Math.abs(beta) < Math.abs(ang) ? 4.6 : 3.4), -2.1, 2.1);
     }
-    const apoyoGiro = Math.max(0, total * .98 + G * caida * Math.sign(c.volante * vF));
+    const apoyoGiro = Math.max(0, total / (mandos.firme ? c.ruedas.agarre : Math.max(1, c.ruedas.agarre)) * .98 + G * caida * Math.sign(c.volante * vF));
     const limite = Math.min(Math.abs(vF) * .40 / m.batalla, apoyoGiro / Math.max(Math.abs(vF), 1), 1.9);
     objetivo = c.volante * limite * Math.sign(vF || 1);
     // Si aún hay deslizamiento, el coche tiende a alinearse con su trayectoria.
@@ -340,7 +333,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   c.vel = Math.hypot(c.vx, c.vz);
   c.angulo = c.vel > 3 && c.vF > 0 ? envolver(Math.atan2(c.vx, c.vz) - c.rumbo) : 0;
   c.aLong += ((c.vF - vF0) / dt - c.aLong) * Math.min(1, 8 * dt);
-  suspension(c, dt, T, plano ? (c.rueda += vel1 * dt) : loc.s);
+  c.rueda += vel1 * dt; suspension(c, dt, T, t, mandos.firme);
   const base = MARCHAS[c.marcha - 1] * .62, frac = acotar((Math.abs(c.vF) - base) / (MARCHAS[c.marcha] - base), 0, 1.04);
   const rpm = bloqueado ? 1100 + c.gas * 5200 : 1000 + frac * (RPM_MAX - 1000) + (c.derrapando ? 500 : 0);
   c.rpm += (Math.min(RPM_MAX, rpm) - c.rpm) * Math.min(1, 13 * dt);
