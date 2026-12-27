@@ -208,7 +208,7 @@ export function crearPosproceso(renderer) {
     tamano, region, u: mFinal.uniforms, get objetivo() { return rt; }, get medidas() { return [rw, rh]; }, olvidar() { hayPrev = false; },
     dibujar(escena, camara, tiempo, dt, moviles = []) {
       const U = uniformes, moja = copia && (nivel.reflejo >= 16 || U.uMojado.value > .01), E = camara.projectionMatrix.elements, tem = historia.length > 0, f = mFinal.uniforms, [jx, jy] = tem ? TEMBLOR[cuadro % FASES] : [0, 0];
-      U.uPrevC.value = copia?.texture || null; U.uPrevVP.value.copy(vpPrev); U.uPrevV.value.copy(regPrev); U.uPrevI.value.set(camara.near, camara.far, moja && hayPrev ? nivel.reflejo : 0, nivel.reflejo > 16 ? .26 : .42);
+      U.uPrevC.value = copia?.texture || null; U.uPrevVP.value.copy(vpPrev); U.uPrevV.value.copy(regPrev); U.uPrevI.value.set(camara.near, camara.far, moja && hayPrev ? nivel.reflejo : 0, nivel.reflejo > 16 ? .26 : nivel.reflejo > 12 ? .42 : .92);
       U.uFase.value = tem ? 5.588238 * (cuadro % 64) : 0; cuadro++;
       E[8] -= jx * 2 / rw; E[9] -= jy * 2 / rh; renderer.setRenderTarget(rt); renderer.render(escena, camara); E[8] += jx * 2 / rw; E[9] += jy * 2 / rh;
       comun.uCerca.value.set(camara.near, camara.far); comun.uTan.value.set(1 / E[0], 1 / E[5]);

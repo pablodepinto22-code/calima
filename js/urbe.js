@@ -4,6 +4,7 @@ import { calcasDeAtajos, senasDeAtajo } from './senas.js';
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, AdditiveBlending, Float32BufferAttribute, Group, Mesh, ShaderMaterial, Vector3 } from './three.min.js';
 import { material, uniformes } from './materiales.js';
 import { Malla } from './malla.js';
+import { crearTapados } from './tapados.js';
 import { Luces } from './luces.js';
 import { FACHADA as F, crearResplandores } from './fachadas.js';
 import { crearObra, ESTILOS } from './ciudad.js';
@@ -27,6 +28,7 @@ export const FICHA_CIUDAD = { nombre: 'ciudad', ciudad: true, estilo: 'torres', 
 import { apurado, respiro } from './ceder.js';
 
 // Sol y cielo de noche: entre casas la luna apenas llega. Sirve al acumulador de geometría
+const MIRA = new Vector3();
 let campo = null; // límites de la ciudad: fuera, la luna da de lleno
 const solNoche = {
   edificio() {}, arbol() {}, visible: () => .3, cielo: () => .8,
@@ -71,7 +73,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   }
   avance(.12); await respiro();
   // Silueta de la ciudad para verla desde el monte: un bloque por edificio, por barrios de cuatro trozos
-  const siluetas = new Map(), silueta = (x, z) => { const k = Math.floor(x / 390) + ',' + Math.floor(z / 390); if (!siluetas.has(k)) siluetas.set(k, new Malla()); return siluetas.get(k); }, aparte = { luzDe() {}, halo() {} };
+  const siluetas = new Map(), silueta = (x, z) => { const k = Math.floor(x / 390) + ',' + Math.floor(z / 390); if (!siluetas.has(k)) siluetas.set(k, new Malla()); return siluetas.get(k); }, aparte = { luzDe() {}, halo() {}, tapa: null }, macizos = [], tapa = b => macizos.push(b);
 
   // --- Edificios ------------------------------------------------------------------
   // Lo que da vida a una fachada: toldos sobre los escaparates, aparatos de aire, macetas en los balcones y bajantes
@@ -98,13 +100,13 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     if (q > .22 && plantas > 4) for (let k = 1; k < 4; k++) caja(0, h0 + k * Math.min(alto - 6, 26) / 4, W * 2, .12); // a cada tantas plantas
   }
 
-  const obra = { E: ESTILOS.torres, r, sol: solNoche, luzDe, halo, noche: 1 }, { edificio, rotular } = crearObra(obra); let hechos = 0;
+  const obra = { E: ESTILOS.torres, r, sol: solNoche, luzDe, halo, tapa, noche: 1 }, { edificio, rotular } = crearObra(obra); let hechos = 0;
   for (const b of plano.edificios) {
     const E = obra.E = ESTILOS[b.barrio], S = trozo(b.x, b.z); let lo = Infinity, hi = -Infinity; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const y = plano.altura(b.x + u * b.hx * b.c + v * b.hz * b.s, b.z - u * b.hx * b.s + v * b.hz * b.c); lo = Math.min(lo, y); hi = Math.max(hi, y); }
     const y0 = hi + BORDILLO, bajo = hi - lo + .8;
     let ultimo; if (b.frente) { const tipo = elige(E.frente, r()), n = E.plantas[0] + Math.floor(r() ** 1.4 * (E.plantas[1] - E.plantas[0] + 1)), pl = tipo === F.nave ? 1 + Math.floor(r() * 1.6) : tipo === F.garaje ? Math.min(5, n) : n, D = edificio(S, b, y0, pl, tipo, { tienda: tipo !== F.nave && tipo !== F.garaje && r() < E.tienda, bajo, ligero: true }); D.y0 = y0; ultimo = [pl, tipo]; rotular(S, b, D, pl, tipo); vestir(S.gen, b, D, tipo, pl); perfilar(S.gen, b, D, pl); }
     else { const centro = Math.max(0, 1 - Math.hypot(b.x + 20, b.z + 20) / 420), n = E.detras[0] + Math.floor(r() ** (b.barrio === 'torres' ? 1.1 : 2) * (E.detras[1] - E.detras[0]) * (b.barrio === 'torres' ? .45 + .75 * centro : 1)); ultimo = [n, elige(E.fondo, r())]; edificio(S, b, y0, n, ultimo[1], { cerca: 1, bajo }); }
-    { const [pl2, ti2] = ultimo; Object.assign(obra, aparte); edificio({ edi: silueta(b.x, b.z) }, b, y0, pl2, ti2, { cerca: 0, bajo: 0 }); Object.assign(obra, { luzDe, halo }); }
+    { const [pl2, ti2] = ultimo; Object.assign(obra, aparte); edificio({ edi: silueta(b.x, b.z) }, b, y0, pl2, ti2, { cerca: 0, bajo: 0 }); Object.assign(obra, { luzDe, halo, tapa }); }
     hechos++; if (apurado()) { avance(.12 + .3 * hechos / plano.edificios.length); await respiro(); }
   }
 
@@ -186,6 +188,13 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   const postes = crearPostes(repartirCiudad(plano).piezas.filter(p => p.tipo === 'farola'), lamparas, M.gen, solNoche, { halo: apagaHalo });
   for (const I of postes.mallas) { grupo.add(I); partes.push({ m: I, capa: 'lamp', x: I.boundingSphere.center.x, z: I.boundingSphere.center.z, r: I.boundingSphere.radius, lejos: LEJOS.lamp }); } let ult = [1e9, 0];
 
+  // --- Lo que queda detrás de los edificios no se dibuja. De día, lo cercano que echa sombra se queda: la sombra sí puede verse
+  const vio = [0, 0, 0, 9, 0, 0, 0], tapados = crearTapados(macizos); {
+    const hay = new Set(), anotar = m => { if (hay.has(m) || !m.geometry) return; hay.add(m); const g = m.geometry, copias = m.isInstancedMesh || g.isInstancedBufferGeometry, e = copias && (m.boundingSphere || g.boundingSphere); if (copias && !e) return;
+      tapados.sumar({ ...(copias ? { esfera: [e.center.x, e.center.y, e.center.z, e.radius] } : { pos: g.attributes.position.array, indice: g.index?.array }), activa: () => m.visible, desdeQue: () => m.castShadow ? 180 : 0, poner: si => { m.layers.mask = si ? 1 : 0; } }); };
+    for (const p of partes) { anotar(p.m); if (apurado()) await respiro(); } for (const m of [...campoA.mallas, ...veg.laminas2]) { anotar(m); if (apurado()) await respiro(); }
+  }
+
   // --- Lo propio de cada carrera: salida, meta y flechas de luz en las esquinas --------------
   let ruta = null; const flecha = new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, uniforms: { uTiempo: uniformes.uTiempo }, vertexShader: 'varying vec2 vU; varying float vD; void main(){ vU = uv; vec4 p = modelViewMatrix * vec4(position, 1.); vD = -p.z; gl_Position = projectionMatrix * p; }',
     fragmentShader: 'uniform float uTiempo; varying vec2 vU; varying float vD; void main(){ vec2 u = vec2(vU.x * 11. - uTiempo * 1.6, vU.y); float v = abs(u.y - .5), x = fract(u.x + v * .9), a = smoothstep(.0,.05,x) * smoothstep(.46,.40,x), b = smoothstep(.0,.08,vU.y) * smoothstep(1.,.92,vU.y) * smoothstep(0.,.03,vU.x) * smoothstep(1.,.97,vU.x), l = .10 + .05 * step(.5, fract(gl_FragCoord.y * .25)); gl_FragColor = vec4(mix(vec3(1.,.22,.04), vec3(1.,.62,.12), vU.y) * (a * 2.6 + l) * b, 1.) * smoothstep(3., 12., vD); }' });
@@ -207,7 +216,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   }
 
   return {
-    grupo, lamparas, luces, plano, ponerRuta, mover(t) { campoA.mover(t); for (const f of focos) f.rotation.set(.42 + Math.sin(t * f.userData.v + f.userData.k) * .22, t * f.userData.v * .8 + f.userData.k, 0); }, aparcados: plano.aparcados.map((a, k) => ({ ...a, y: plano.altura(a.x, a.z) + BORDILLO, k })),
+    grupo, lamparas, luces, plano, ponerRuta, tapados, mover(t) { campoA.mover(t); for (const f of focos) f.rotation.set(.42 + Math.sin(t * f.userData.v + f.userData.k) * .22, t * f.userData.v * .8 + f.userData.k, 0); }, aparcados: plano.aparcados.map((a, k) => ({ ...a, y: plano.altura(a.x, a.z) + BORDILLO, k })),
     // De día lo que hay alrededor echa sombra
     solear(si) { for (const f of focos) f.visible = !si; for (const p of partes) if (['edi', 'gen', 'verde', 'lamp'].includes(p.capa) && !p.silueta) p.m.castShadow = si; for (const m of veg.mallas) if (m.userData.echa ??= m.castShadow) m.castShadow = si; },
     calidad(Q2, regen) { veg.calidad(Q2.hierba); if (regen) { const v = calzada; calzada = materialCalzada(T, Q2, { ficha: FICHA_CIUDAD, paso: 1 }); for (const m of vias) m.material = calzada; v.dispose(); campoA.ajustar(Q2); } },
@@ -215,6 +224,12 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
       const { x, z } = camara.position; if ((x - ult[0]) ** 2 + (z - ult[1]) ** 2 > 100) { ult = [x, z]; for (const p of partes) if (p.silueta) p.m.visible = Math.hypot(p.x - x, p.z - z) + p.r > LEJOS.edi - 60; else p.m.visible = Math.hypot(p.x - x, p.z - z) - p.r < p.lejos * (p.capa === 'edi' ? 1 : Q2.lejos); campoA.ver(x, z, Q2.lejos); }
       postes.actualizar(E);
       veg.tumbar(E, plano.arrancados); veg.actualizar(camara, Q2.cerca); veg.visibles(camara);
+      camara.getWorldDirection(MIRA); const l = Math.hypot(MIRA.x, MIRA.z); if (l < .5) { tapados.olvidar(); vio[3] = 9; return; }
+      // Si la cámara apenas se ha movido desde la última cuenta, vale la misma una imagen más
+      const fx = MIRA.x / l, fz = MIRA.z / l, y = camara.position.y; if (!vio[5] && Math.hypot(x - vio[0], y - vio[1], z - vio[2]) < 1.3 && fx * vio[3] + fz * vio[4] > .9998 && camara.fov === vio[6]) { vio[5] = 1; return; }
+      vio[0] = x; vio[1] = y; vio[2] = z; vio[3] = fx; vio[4] = fz; vio[5] = 0; vio[6] = camara.fov;
+      // Mirando hacia arriba o hacia abajo, el encuadre abarca más en planta
+      const alto = Math.tan(camara.fov * .00873), abre = l - alto * Math.abs(MIRA.y); tapados.mirar(x, y, z, fx, fz, abre > .3 ? alto * camara.aspect / abre * 1.06 : 0);
     },
   };
 }

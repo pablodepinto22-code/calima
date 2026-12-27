@@ -53,6 +53,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/gente.js`: cuerpo, pelo y ropa realistas de cada persona, y la lámina con sus texturas.
   - `js/senas.js`: las marcas que delatan un atajo.
   - `js/quieto.js`: lo que no se mueve no se recalcula.
+  - `js/tapados.js`: lo que tapan los edificios no se dibuja.
   - `js/postes.js`: farolas, con su luz, que caen al golpearlas. `js/arcos.js`: arcos de radares y puertas. `js/arbolado.js`: árboles y matas pintados.
   - `js/escena.js`: monta y desmonta cada circuito (`montar`), coches, sol, sombras y calidades (baja, media, alta y máxima).
   - `js/ambientes.js`: hora y tiempo (`AMBIENTES`): tarde, ocaso, bruma, noche, lluvia y calima.

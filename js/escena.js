@@ -119,7 +119,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   // Lo que no se ha visto nunca se sube a la gráfica al aparecer, y eso da un tirón. Se dibuja todo una vez, por tandas y en una esquina de cuatro píxeles
   const rincon = new WebGLRenderTarget(4, 4);
   async function calentar(raices, avance) {
-    const cosas = [], recorre = f => { for (const r of raices) r.traverse(f); }; recorre(o => { if (o.isMesh || o.isPoints || o.isLine) cosas.push(o); }); const tandas = avance ? 14 : 1, antes = [], capas = camara.layers.mask; camara.layers.enable(CAPA_SOMBRA);
+    urbe?.tapados.olvidar(); const cosas = [], recorre = f => { for (const r of raices) r.traverse(f); }; recorre(o => { if (o.isMesh || o.isPoints || o.isLine) cosas.push(o); }); const tandas = avance ? 14 : 1, antes = [], capas = camara.layers.mask; camara.layers.enable(CAPA_SOMBRA);
     const hojas = new Set(cosas); recorre(o => { antes.push([o, o.visible, o.frustumCulled]); o.frustumCulled = false; if (!hojas.has(o)) o.visible = true; }); const sombra = renderer.shadowMap.autoUpdate, previo = renderer.getRenderTarget(), corta = renderer.autoClear;
     try {
       for (let k = 0; k < tandas; k++) {

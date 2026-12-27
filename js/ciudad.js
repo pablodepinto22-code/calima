@@ -50,7 +50,7 @@ export function crearObra(obra) {
     let h = y0; const PB = tienda ? 5 : 0; if (tienda) { cara(b.hx, b.hz, y0, y0 + 5, T.tienda, y0, [.10, .10, .11]); h += 5; if (S.gen && cerca === 2) S.gen.caja(...P(0, 0, .5).map((v, k) => k === 1 ? h - .16 : v), b.hx * 2 + .3, .34, b.hz * 2 + 1.3, b.giro, NEGRO, { base: true }); }
     const n = Math.max(1, plantas), cuerpos = tipo !== T.nave && tipo !== T.casa && n > 9 ? (n > 20 ? 3 : 2) : 1; let hx = b.hx, hz = b.hz, q = n;
     for (let k = 0; k < cuerpos; k++) {
-      const pl = k === cuerpos - 1 ? q : Math.max(3, Math.round(q * (.45 + r() * .2))), h1 = h + pl * alto1; cara(hx, hz, h, h1, tipo, h); techo(hx, hz, h1); q -= pl;
+      const pl = k === cuerpos - 1 ? q : Math.max(3, Math.round(q * (.45 + r() * .2))), h1 = h + pl * alto1; cara(hx, hz, h, h1, tipo, h); techo(hx, hz, h1); q -= pl; obra.tapa?.({ x: b.x, z: b.z, c: b.c, s: b.s, hx, hz, alto: h1 });
       if (S.gen) { // peto y remate
         const o = tipo === T.casa ? .18 : .12, al = tipo === T.nave ? .5 : .9, cp = por(tono, tipo === T.casa ? .85 : .7); for (const [u, v, w, d] of [[0, hz, hx * 2 + o * 2, .3], [0, -hz, hx * 2 + o * 2, .3], [hx, 0, .3, hz * 2 + o * 2], [-hx, 0, .3, hz * 2 + o * 2]]) { const p = P(u, 0, v); S.gen.caja(p[0], h1 - .25, p[2], w, al, d, b.giro, cp, { base: true }); }
         if (noche && cerca && tipo !== T.casa && tipo !== T.nave && k === cuerpos - 1 && r() < .5) { const lc = lin(obra.E.linea); for (const [u, v, w, d] of [[0, hz + .16, hx * 2 + .4, .08], [hx + .16, 0, .08, hz * 2 + .4], [-hx - .16, 0, .08, hz * 2 + .4]]) { const p = P(u, 0, v); S.gen.caja(p[0], h1 + .3, p[2], w, .16, d, b.giro, [0, 0, 0], { emi: por(lc, 5), base: true }); } }

@@ -8,6 +8,15 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.31 realista: calles mojadas y nada que dibujar detrás de los edificios
+
+En la rama `fluidez`, que sale de `realista`.
+
+- **Lo tapado no se dibuja** (`js/tapados.js`): en cada imagen se levanta el perfil de los edificios visto desde la cámara y se salta toda malla que quede entera por debajo. Son cuentas del lado seguro: ante la duda, se dibuja. Esconde poniendo a cero `layers.mask`, sin tocar `visible`. De día, lo que echa sombra a menos de 180 m se queda.
+- **Reflejos en Media:** el rayo solo llegaba a unos 9 m y los rótulos no salían nunca en el suelo. Con los mismos ocho pasos, más largos, llega a unos 90 m.
+- **Calzada y acera mojadas:** la película de agua es continua entre charcos, la acera se oscurece, tiene sus charquitos y refleja igual que la calzada. De día y en seco no cambia nada.
+- **Probado y descartado:** no calcular la habitación de las ventanas apagadas o lejanas. No ahorraba nada medible.
+
 ### 0.30 realista: cuatro ruedas, rivales que esquivan y choques con peso
 
 En la rama `fisicas`, que sale de `realista`.
@@ -331,6 +340,8 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 
 ## Rendimiento
 
+La 0.31 realista frente a la 0.30, en Media, sin tarjeta gráfica y con imágenes alternas: entre un 9 y un 15 % menos por imagen en carrera por la ciudad (Paseo de Cristal, Cuesta de las Flores y Muelle Viejo), un 3 % menos en la calle abierta y lo mismo en el monte. En Paseo de Cristal, las llamadas de dibujo de lo opaco pasan de 341 a 133 y los triángulos de 392.000 a 226.000. Calcular qué está tapado cuesta de 0,4 a 0,7 ms de procesador cada vez que se mira, y ahorra algo más en llamadas.
+
 La 0.30 realista frente a la 0.29, en Media y sin tarjeta gráfica, dos tandas en dos puntos: entre un 1 % menos y un 6 % más, sin repetirse; dentro del ruido. El paso de física cuesta lo mismo de media (0,33 ms por 0,32) y el peor medido fue de 0,7 ms.
 
 La 0.29 realista frente a la 0.28, sin tarjeta gráfica y con imágenes alternas en dos puntos, en Media y en Baja: entre un 5 y un 16 % menos en esa tanda. Lo prudente es decir que no cuesta más.
@@ -390,6 +401,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.31 realista:** 191 pruebas automáticas, cuatro de ellas de lo tapado. En el navegador, 679 vistas al azar de la ciudad con 77.000 mallas escondidas: asomaban 13, con dos píxeles como mucho, en rendijas entre paredes.
 - **Comprobado en la 0.13:** 110 pruebas automáticas, entre ellas la historia entera con tres partidas distintas y la escuela aprobada por un piloto automático. En el navegador, en un móvil simulado: primera escena, escuela, saludo y final de un duelo, escena de la isla entera y salida de la Vuelta, además del cambio de aspecto.
 - **Comprobado en la 0.12:** 103 pruebas automáticas, carreras completas sin gráficos en los diez circuitos nuevos, búsqueda de escapes en todos ellos, partidas completas en el navegador en Subida a La Cumbre y El Aeródromo, y tirones en tres rutas.
 - **Comprobado en la 0.11:** 84 pruebas automáticas, carreras completas sin gráficos en ocho rutas de la ciudad, partidas completas en el navegador en Paseo de Cristal y Vuelta a la isla, búsqueda de escapes en cuatro circuitos y los mandos táctiles en un móvil simulado. El sonido se grabó y se revisó en espectrogramas: no satura ni da chasquidos, pero nadie lo ha escuchado todavía. La aplicación de Android compila y contiene los mismos archivos que el repositorio.

@@ -1,0 +1,81 @@
+// Lo que tapan los edificios no se dibuja. En cada imagen se levanta el perfil de la ciudad visto desde la cámara, de cerca a lejos,
+// y se salta toda malla que quede entera por debajo. Son cuentas exactas y siempre del lado seguro: ante la duda, se dibuja.
+const N = 2048, VUELTA = N / (Math.PI * 2), TAU = Math.PI * 2;
+const ANILLOS = [16, 26, 38, 52, 68, 86, 106, 128, 152, 178, 206, 238, 274, 316, 364, 420, 490, 580, 700];
+const LEJOS = 340;       // m: más allá, un edificio tapa tan poco que no compensa contarlo
+const PARTES = 4;        // cada malla se mira en PARTES x PARTES cuadros, cada uno con su altura
+
+/** Cuadros de una malla: [x, z, radio, altura] por cada uno que tenga algo. Cada triángulo cuenta entero en el cuadro de su centro */
+export function cuadros(pos, indice, partes = PARTES) {
+  let X0 = Infinity, X1 = -Infinity, Z0 = Infinity, Z1 = -Infinity; for (let i = 0; i < pos.length; i += 3) { X0 = Math.min(X0, pos[i]); X1 = Math.max(X1, pos[i]); Z0 = Math.min(Z0, pos[i + 2]); Z1 = Math.max(Z1, pos[i + 2]); }
+  const C = new Map(), n = indice ? indice.length : pos.length / 3, kx = partes / (X1 - X0 + 1e-3), kz = partes / (Z1 - Z0 + 1e-3);
+  for (let i = 0; i < n; i += 3) {
+    const a = (indice ? indice[i] : i) * 3, b = (indice ? indice[i + 1] : i + 1) * 3, c = (indice ? indice[i + 2] : i + 2) * 3;
+    const k = Math.floor(((pos[a] + pos[b] + pos[c]) / 3 - X0) * kx) * partes + Math.floor(((pos[a + 2] + pos[b + 2] + pos[c + 2]) / 3 - Z0) * kz);
+    let q = C.get(k); if (!q) C.set(k, q = [Infinity, -Infinity, Infinity, -Infinity, -Infinity]);
+    for (const v of [a, b, c]) { const x = pos[v], y = pos[v + 1], z = pos[v + 2]; if (x < q[0]) q[0] = x; if (x > q[1]) q[1] = x; if (z < q[2]) q[2] = z; if (z > q[3]) q[3] = z; if (y > q[4]) q[4] = y; }
+  }
+  return [...C.values()].map(q => [(q[0] + q[1]) / 2, (q[2] + q[3]) / 2, Math.hypot(q[1] - q[0], q[3] - q[2]) / 2, q[4]]);
+}
+
+/** cajas: edificios macizos { x, z, c, s, hx, hz, alto }, apoyados en el suelo; `alto` es la cota de arriba */
+export function crearTapados(cajas) {
+  const perfil = new Float32Array(N), mallas = [], nb = cajas.length, B = new Float32Array(nb * 4), cerca = new Int32Array(nb), fila = new Int32Array(ANILLOS.length + 1), sigue = new Int32Array(nb);
+  let Q = new Float32Array(0), de = new Int32Array(0), prox = new Int32Array(0), ang = new Float32Array(0), medio = new Float32Array(0), pend = new Float32Array(0), nq = 0, lista = [], cubo = new Int32Array(ANILLOS.length), sucia = false;
+  cajas.forEach((b, i) => { B[i * 4] = b.x; B[i * 4 + 1] = b.z; B[i * 4 + 2] = Math.hypot(b.hx, b.hz); B[i * 4 + 3] = b.alto; });
+  const anillo = d => { let k = -1; while (k + 1 < ANILLOS.length && ANILLOS[k + 1] <= d) k++; return k; };
+
+  function montar() {
+    sucia = false; lista = mallas; nq = 0; for (const m of mallas) nq += m.q.length;
+    Q = new Float32Array(nq * 4); de = new Int32Array(nq); prox = new Int32Array(nq); ang = new Float32Array(nq); medio = new Float32Array(nq); pend = new Float32Array(nq);
+    let k = 0; mallas.forEach((m, i) => { m.desde = k; for (const q of m.q) { Q.set(q, k * 4); de[k++] = i; } m.hasta = k; });
+  }
+  /** Añade el perfil de un edificio: solo las columnas que cubre de lado a lado, y a la distancia de su esquina más lejana */
+  function levantar(i, cx, cy, cz) {
+    const b = cajas[i], dx = b.x - cx, dz = b.z - cz, a0 = Math.atan2(dz, dx); let mi = 0, ma = 0, dmi = 0, dma = 0;
+    for (let k = 0; k < 4; k++) {
+      const u = k & 1 ? b.hx : -b.hx, v = k & 2 ? b.hz : -b.hz, x = dx + u * b.c + v * b.s, z = dz - u * b.s + v * b.c; let a = Math.atan2(z, x) - a0; if (a > Math.PI) a -= TAU; else if (a < -Math.PI) a += TAU;
+      const d = Math.sqrt(x * x + z * z); if (a < mi) { mi = a; dmi = d; } if (a > ma) { ma = a; dma = d; }
+    }
+    const p = (b.alto - cy) / Math.max(dmi, dma), x = Math.ceil((a0 + mi + TAU) * VUELTA), y = Math.floor((a0 + ma + TAU) * VUELTA);
+    for (let k = x; k < y; k++) { const j = k & (N - 1); if (p > perfil[j]) perfil[j] = p; }
+  }
+  const api = {
+    /** m: objeto con `pos` e `indice` de su geometría ya en el mundo, o `esfera` [x, y, z, r]. desdeQue(): metros por debajo de los cuales se dibuja siempre. poner(si): lo enseña o lo esconde */
+    sumar({ pos, indice, esfera, activa = () => true, desdeQue = () => 0, poner }) { const q = esfera ? [[esfera[0], esfera[2], esfera[3], esfera[1] + esfera[3]]] : cuadros(pos, indice); if (!q.length) return; let x = 0, z = 0, r = 0; for (const c of q) { x += c[0] / q.length; z += c[1] / q.length; } for (const c of q) r = Math.max(r, Math.hypot(c[0] - x, c[1] - z) + c[2]); mallas.push({ q, x, z, r, activa, desdeQue, poner, tapada: false, vista: false, desde: 0, hasta: 0 }); sucia = true; },
+    get mallas() { return mallas; }, tapadas: 0,
+    olvidar() { for (const m of mallas) if (m.tapada) { m.tapada = false; m.poner(true); } api.tapadas = 0; },
+    /** (cx, cy, cz): cámara. (fx, fz): hacia dónde mira, en planta. ancho: tangente de medio encuadre; sin él se mira alrededor */
+    mirar(cx, cy, cz, fx = 0, fz = 0, ancho = 0) {
+      if (sucia) montar();
+      // Fuera del encuadre: por detrás, o más allá de uno de los dos costados
+      const largo = Math.sqrt(1 + ancho * ancho), fuera = (dx, dz, r) => { const f = dx * fx + dz * fz; return f < -r || ancho > 0 && Math.abs(dx * fz - dz * fx) - f * ancho > r * largo; };
+      perfil.fill(-1e9); fila.fill(-1); cubo.fill(-1);
+      // Edificios, al anillo en el que ya han quedado enteros por delante
+      for (let i = 0; i < nb; i++) {
+        const dx = B[i * 4] - cx, dz = B[i * 4 + 1] - cz, r = B[i * 4 + 2], d2 = dx * dx + dz * dz; if (d2 > LEJOS * LEJOS || B[i * 4 + 3] <= cy || fuera(dx, dz, r)) continue;
+        const d = Math.sqrt(d2); if (d < r + 1.5) { const b = cajas[i], u = Math.abs(dx * b.c - dz * b.s) - b.hx, v = Math.abs(dx * b.s + dz * b.c) - b.hz; if (u < 1.2 && v < 1.2) continue; } // pegados a la pared, puede quedar cortada
+        let k = 0; while (k < ANILLOS.length && ANILLOS[k] < d + r) k++; sigue[i] = fila[k]; fila[k] = i;
+      }
+      // Cuadros, al último anillo que no llega a tocarlos
+      for (const m of lista) {
+        m.vista = !m.activa(); if (m.vista) continue; if (fuera(m.x - cx, m.z - cz, m.r)) { m.vista = true; continue; } let alguno = false; const minimo = m.desdeQue();
+        for (let k = m.desde; k < m.hasta; k++) {
+          const dx = Q[k * 4] - cx, dz = Q[k * 4 + 1] - cz, r = Q[k * 4 + 2]; if (fuera(dx, dz, r)) continue; alguno = true;
+          const d = Math.sqrt(dx * dx + dz * dz), a = d - r > minimo ? anillo(d - r) : -1; if (a < 0) { m.vista = true; break; }
+          const h = Q[k * 4 + 3] - cy; ang[k] = Math.atan2(dz, dx) + TAU; medio[k] = Math.atan(r / Math.sqrt(d * d - r * r)); pend[k] = h > 0 ? h / (d - r) : h / (d + r); prox[k] = cubo[a]; cubo[a] = k;
+        }
+        if (!alguno) m.vista = true; // de lo que no entra en el encuadre se encarga three.js
+      }
+      for (let a = 0; a < ANILLOS.length; a++) {
+        for (let i = fila[a]; i >= 0; i = sigue[i]) levantar(i, cx, cy, cz);
+        for (let k = cubo[a]; k >= 0; k = prox[k]) {
+          const m = lista[de[k]]; if (m.vista) continue; const x = Math.floor((ang[k] - medio[k]) * VUELTA), y = Math.floor((ang[k] + medio[k]) * VUELTA), p = pend[k];
+          for (let j = x; j <= y; j++) if (perfil[j & (N - 1)] < p) { m.vista = true; break; }
+        }
+      }
+      let n = 0; for (const m of lista) { const t = !m.vista; if (t) n++; if (t !== m.tapada) { m.tapada = t; m.poner(!t); } } api.tapadas = n; return n;
+    },
+  };
+  return api;
+}

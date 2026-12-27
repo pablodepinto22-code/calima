@@ -19,7 +19,7 @@ export { punto };
 
 
 // Suelo mojado: lo que se ve en pantalla sustituye al cielo reflejado
-const REFLEJO_SUELO = 'if (uPrevI.z > .5 && uMojado > .01 && roughness < .42) { vec4 rp = reflejoPantalla(cameraPosition + vCalima, normalize(vec3(R.x, abs(R.y) + .002, R.z)), roughness); C = mix(C, rp.rgb, rp.a * smoothstep(.42, .22, roughness)); }';
+export const REFLEJO_SUELO = 'if (uPrevI.z > .5 && uMojado > .01 && roughness < .42) { vec4 rp = reflejoPantalla(cameraPosition + vCalima, normalize(vec3(R.x, abs(R.y) + .002, R.z)), roughness); C = mix(C, rp.rgb, rp.a * smoothstep(.42, .22, roughness)); }';
 // Desplazamiento de la normal al romper una gota sobre el charco. Los dos
 // patrones desfasados permanecen pegados al suelo al mover la cámara.
 const AGUA = /* glsl */`
@@ -139,7 +139,7 @@ export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0 
         if (mojado > .01) {
           gAgua = (1. - rejilla) * mojado * smoothstep(.06, .94, charco(q, vRuta.z) + (r2.g - .5) * .42 + (r1.g - .5) * .3 - gPint * .09);
           alb *= 1. - mojado * (.34 + .24 * gAgua);
-          gRug = mix(gRug, .24 + (r2.g - .5) * .27, mojado * .87);
+          gRug = mix(gRug, .22 + (r2.g - .5) * .30 + (r1.r - .5) * .16, min(.96, mojado * 1.2)); // la película de agua cubre casi todo; las manchas la rompen
           gRug = mix(gRug, .065, gAgua);
           gNor *= (1. - .63 * mojado) * (1. - .95 * gAgua);
           ${detalle ? 'gNor += ondas(q, gAgua);' : ''}
