@@ -27,6 +27,7 @@ import { arbolesDeOrilla } from './orilla.js';
 import { crearPostes } from './postes.js';
 import { respiro } from './ceder.js';
 import { crearUrbe } from './urbe.js';
+import { aquietar } from './quieto.js';
 import { crearSitios } from './sitios-malla.js';
 import { crearAparcados, MODELOS as APARCADOS } from './aparcados.js';
 import { crearLluvia } from './lluvia.js';
@@ -82,7 +83,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     vegetacion = crearVegetacion(t, suelo, sol, arboles, { luces: A.farolas ? luces : null }); g.add(...vegetacion.mallas, crearCielo(), crearMar(suelo)); if (F.volcan) g.add(...crearVolcan(T, F.volcan));
     const reparto = repartir(t, linea); trastos = crearDestrozosMalla(t, reparto, A.farolas ? luces : null); g.add(...trastos.mallas); postes = crearPostes(reparto.piezas.filter(p => p.tipo === 'farola'), lamparas, entorno.matPoste, sol, { luz: A.farolas, brazo: 2, halo: entorno.halo }); g.add(...postes.mallas);
     aparcados = null; if (entorno.ciudad) { await traerCoches(APARCADOS); aparcados = crearAparcados(R, entorno.ciudad.aparcados); if (aparcados) g.add(...aparcados.mallas); }
-    vegetacion.calidad(Q.hierba); mundo = g; escena.add(g); await rematar(avance);
+    vegetacion.calidad(Q.hierba); mundo = aquietar(g); escena.add(g); await rematar(avance);
   }
   async function rematar(avance) {
     pos.u.uTono.value.set(...A.tono); pos.u.uContraste.value = A.contraste; pos.u.uExp.value = A.expo; efectos.limpiar(); for (const k of coches) k.estela.olvidar(); pos.olvidar(); uniformes.uTunel.value = 0;
@@ -122,7 +123,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     const u = await crearUrbe(t.plano, P, Q, f => avance(.58 + f * .32, 'Levantando la ciudad')); avance(.92, 'Últimos retoques'); await respiro();
     vegetacion = null; entorno = null; postes = null; lamparas = u.lamparas; mats = {}; trastos = crearDestrozosMalla(t, repartirCiudad(t.plano), u.luces); u.grupo.add(...trastos.mallas, crearCielo());
     await traerCoches(APARCADOS); aparcados = crearAparcados(R, u.aparcados); if (aparcados) u.grupo.add(...aparcados.mallas);
-    u.ponerRuta(t); u.calidad(Q); mundo = u.grupo; escena.add(mundo); urbe = u; u.solear(A.noche < 1); await rematar(avance);
+    u.ponerRuta(t); u.calidad(Q); mundo = aquietar(u.grupo); escena.add(mundo); urbe = u; u.solear(A.noche < 1); await rematar(avance);
   }
 
   const pos = crearPosproceso(renderer), lluvia = crearLluvia(calidad === 'baja' ? 500 : 1500), efectos = crearEfectos(escena, calidad === 'baja' ? { humo: 70, motas: 90, huellas: 400 } : {});
@@ -297,7 +298,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       m3.lookAt(luzSol.position, luzSol.target.position, luzSol.up).invert(); v3.copy(luzSol.target.position).applyMatrix4(m3); const ax = Math.round(v3.x / paso) * paso - v3.x, ay = Math.round(v3.y / paso) * paso - v3.y; m3.invert(); v3.set(ax, ay, 0).applyMatrix4(m3); luzSol.position.add(v3); luzSol.target.position.add(v3); luzSol.updateMatrixWorld(); luzSol.target.updateMatrixWorld();
       uniformes.uSombra.value.set(cx, p.y, cz, S * .98);
       const dentro = t.zona[c.i] === 4 ? 1 : 0, tu = uniformes.uTunel, bo = uniformes.uBosque, f = Math.min(1, dt * 4); tu.value += (dentro - tu.value) * f; uniformes.uFaros.value = Math.max(tu.value, A.faros); bo.value += (MONTE[t.zona[c.i]] * (t.ficha.paisaje === 'malpais' ? .15 : 1) - bo.value) * f * .5;
-      alumbrarCon(p); uniformes.uCoches.value.forEach((v, i) => { const k = cajas[i]?.raiz; if (k) v.set(k.position.x, k.position.y, k.position.z, k.rotation.y); else v.set(0, -1e4, 0, 0); });
+      alumbrarCon(p);
       regar(carrera.destrozos, movimiento ? dt : 0); arder(movimiento ? dt : 0); trastos.actualizar(carrera.destrozos, camara, Q.trastos); postes?.actualizar(carrera.destrozos); aparcados?.actualizar(camara, Q.trastos * .68, ve, carrera.destrozos); entorno?.actualizar(tiempo); lluvia.actualizar(tiempo, v3.set(c.vx, 0, c.vz).multiplyScalar(presentacion ? 0 : 1), p, (A.polvo || A.lluvia || 0) * (1 - tu.value), A.polvo || 0); if (urbe) { urbe.actualizar(camara, carrera.destrozos, Q); urbe.mover(tiempo); } else { vegetacion.tumbar(carrera.destrozos, carrera.destrozos?.arrancados); vegetacion.actualizar(camara, Q.cerca); vegetacion.visibles(camara); } efectos.actualizar(dt, [c.vx, c.vy, c.vz]);
       guia.actualizar(c, p, t, api.sinGuia ? null : trazada, carrera.alfa || 0, A.noche ? .8 : 1.5, dt);
       const u = pos.u; u.uExp.value += (A.expo * (1 + (A.noche ? .1 : .55) * tu.value) - u.uExp.value) * Math.min(1, dt * 1.6 + (dt ? 0 : 1)); u.uVel.value = Math.min(1, c.vel / 80) * (presentacion ? 0 : 1); u.uRafaga.value += ((presentacion || api.camaraLibre ? 0 : Math.min(1, Math.max(0, (c.vel - 52) / 26) * .7 + (c.usandoNitro ? .55 : 0))) - u.uRafaga.value) * Math.min(1, dt * 5); u.uNitro.value += ((c.usandoNitro && !presentacion ? 1 : 0) - u.uNitro.value) * Math.min(1, dt * 6); u.uGolpe.value = Math.max(0, u.uGolpe.value - dt * 2.5);

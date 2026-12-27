@@ -126,15 +126,16 @@ const CIELOS = {
   cielo_ocaso: { alto: [66, 58, 150], medio: [204, 96, 150], bajo: [255, 178, 104], nube: [[255, 214, 170], [246, 142, 128], [176, 84, 142]], nubes: 24 },
   cielo_bruma: { alto: [148, 176, 190], medio: [176, 198, 204], bajo: [206, 218, 218], nube: [[222, 232, 232], [196, 212, 216], [172, 192, 200]], nubes: 30 },
   cielo_calima: { alto: [206, 134, 78], medio: [224, 156, 92], bajo: [240, 182, 112], nube: [[236, 178, 116], [214, 146, 88], [190, 122, 74]], nubes: 34 },
-  cielo_noche: { alto: [66, 76, 168], medio: [104, 100, 196], bajo: [170, 128, 200], nube: [[150, 140, 214], [118, 112, 192], [92, 90, 172]], nubes: 14, estrellas: 420 },
+  cielo_noche: { alto: [44, 58, 138], medio: [92, 96, 186], bajo: [204, 132, 196], nube: [[172, 164, 226], [116, 116, 190], [84, 88, 160]], nubes: 15, estrellas: 460, luna: [204, 210, 246] },
 };
 export function pintarCielo(nombre) {
   const C = CIELOS[nombre], W = 2048, H = 512, [im, g] = lienzo(W, H), r = azar(nombre.length * 977 + nombre.charCodeAt(7)), gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, tono(C.alto, 1)); gr.addColorStop(.62, tono(C.medio, 1)); gr.addColorStop(1, tono(C.bajo, 1)); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   if (C.estrellas) for (let k = 0; k < C.estrellas; k++) { const y = r() ** .8 * H * .9, x = r() * W, s = .7 + r() ** 5 * 2.2, e = 1 / Math.max(.2, Math.cos((1 - y / H) * 1.45)); g.fillStyle = k % 5 ? '#fff6de' : '#bfe4ff'; g.beginPath(); g.ellipse(x, y, s * e, s, 0, 0, 7); g.fill(); }
-  if (C.estrellas) { const x = .558 * W, y = H * (1 - 40 / 90), e = 1 / Math.cos(.7); g.fillStyle = '#fffbe6'; g.beginPath(); g.ellipse(x, y, 21 * e, 21, 0, 0, 7); g.fill(); g.fillStyle = '#e4dcc0'; for (const [a, b, s] of [[-7, -5, 5], [8, 4, 6], [-3, 9, 3.5], [6, -9, 3]]) { g.beginPath(); g.ellipse(x + a * e, y + b, s * e, s, 0, 0, 7); g.fill(); } }
+  if (C.estrellas) { const x = .558 * W, y = H * (1 - 40 / 90), e = 1 / Math.cos(.7); // luna con dos halos de borde limpio, como en un cartel
+    for (const [R, a] of [[118, .10], [74, .13], [42, .18]]) { g.fillStyle = `rgba(${C.luna.join()},${a})`; g.beginPath(); g.ellipse(x, y, R * e, R, 0, 0, 7); g.fill(); } g.fillStyle = '#fffbe6'; g.beginPath(); g.ellipse(x, y, 21 * e, 21, 0, 0, 7); g.fill(); g.fillStyle = '#e4dcc0'; for (const [a, b, s] of [[-7, -5, 5], [8, 4, 6], [-3, 9, 3.5], [6, -9, 3]]) { g.beginPath(); g.ellipse(x + a * e, y + b, s * e, s, 0, 0, 7); g.fill(); } }
   for (let k = 0; k < C.nubes; k++) { // cada nube, tres capas de bolas con la base plana
     const t = r(), y = H * (.94 - t ** 1.5 * .55), x = r() * W, s = 10 + (1 - t) * 6 + r() * 16, n = 4 + Math.floor(r() * 5), B = Array.from({ length: n }, (_, i) => [(i - (n - 1) / 2) * s * 1.25, -(Math.sin((i + .5) / n * Math.PI) * s * (.6 + r() * .8)), s * (.7 + r() * .6)]);
-    for (const dx of [-W, 0, W]) for (const [cap, dy, kk] of [[2, 4, 1.04], [1, 0, 1], [0, -s * .26, .84]]) { g.save(); g.beginPath(); g.rect(x + dx - 400, y - 300, 800, 300 + (cap === 2 ? 4 : 0)); g.clip(); g.fillStyle = tono(C.nube[cap], 1); for (const [bx, by, br] of B) { g.beginPath(); g.ellipse(x + dx + bx, y + by * .8 + dy, br * 1.25 * kk, br * kk, 0, 0, 7); g.fill(); } g.restore(); }
+    for (const dx of [-W, 0, W]) for (const [cap, dy, kk] of C.luna ? [[0, -2.5, 1], [1, 1.5, .97], [2, s * .55, .80]] /* de noche, el filo iluminado por la luna y la panza en sombra */ : [[2, 4, 1.04], [1, 0, 1], [0, -s * .26, .84]]) { g.save(); g.beginPath(); g.rect(x + dx - 400, y - 300, 800, 300 + (cap === 2 ? 4 : 0)); g.clip(); g.fillStyle = tono(C.nube[cap], 1); for (const [bx, by, br] of B) { g.beginPath(); g.ellipse(x + dx + bx, y + by * .8 + dy, br * 1.25 * kk, br * kk, 0, 0, 7); g.fill(); } g.restore(); }
   }
   return aTextura(im, { repetir: 'x' });
 }

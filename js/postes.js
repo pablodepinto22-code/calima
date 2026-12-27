@@ -3,6 +3,7 @@ import { BufferAttribute, DynamicDrawUsage, InstancedMesh, Matrix4, Quaternion, 
 import { uniformes } from './materiales.js';
 import { Malla } from './malla.js';
 import { SUELTA } from './destruccion.js';
+import { gemelo } from './quieto.js';
 
 const G = [.30, .32, .33, .7], ZONA = 260;
 // Poste centrado en su eje; el brazo sale hacia +x, sobre la calzada
@@ -16,7 +17,7 @@ function forma(m, { luz, brazo }) {
  * halo(k, encendida): apaga el resplandor de la farola k
  */
 export function crearPostes(piezas, focos, mat, sol, { luz = 1, brazo = 3, halo = () => {} } = {}) {
-  const lotes = new Map(), mallas = [], m = new Malla(); forma(m, { luz, brazo }); const nv = m.p.length, g = m.geometria(sol, { emi: true }); g.setAttribute('aLuz', new BufferAttribute(new Uint8Array(nv).fill(luz ? 3 : 0), 3, true));
+  mat = gemelo(mat); const lotes = new Map(), mallas = [], m = new Malla(); forma(m, { luz, brazo }); const nv = m.p.length, g = m.geometria(sol, { emi: true }); g.setAttribute('aLuz', new BufferAttribute(new Uint8Array(nv).fill(luz ? 3 : 0), 3, true));
   piezas.forEach((p, k) => { const c = Math.floor(p.x0 / ZONA) + ',' + Math.floor(p.z0 / ZONA); if (!lotes.has(c)) lotes.set(c, []); lotes.get(c).push([p, k]); });
   const M = new Matrix4(), V = new Vector3(), Q = new Quaternion(), UNO = new Vector3(1, 1, 1), sitio = new Map(), pon = (x, y, z, q) => M.compose(V.set(x, y, z), Q.set(q[0], q[1], q[2], q[3]), UNO);
   for (const l of lotes.values()) {

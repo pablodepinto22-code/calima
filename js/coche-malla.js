@@ -2,6 +2,7 @@
 // Cada coche se dibuja con muy pocas mallas: chapa, resto de piezas (unidas), cristales y ruedas.
 import { AddEquation, BufferAttribute, CanvasTexture, Color, CustomBlending, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, SrcAlphaFactor, SRGBColorSpace, Vector3, Vector4, ZeroFactor } from './three.min.js';
 import { material } from './materiales.js';
+import { gemelo } from './quieto.js';
 import { aGeometria, pieza } from './recursos.js';
 import { lienzo, texturaContacto, texturaFlanco, texturaNeon } from './texturas.js';
 import { llanta } from './llantas.js';
@@ -159,8 +160,8 @@ export function crearCocheMalla(R, id, estilo, { yo = false } = {}) {
   let placa = null; if (G.placa) { const q = serie++ % 12, rotulo = e.placa ? matricula(e.placa, false) : matricula(`${1200 + (q * 737) % 8000} ${['CLM', 'JBL', 'TGS'][q % 3]}`), mt = material({ map: rotulo }, { ...faros, clave: 'placa', uniforms: golpes, parches: { vPars: ABOLLA, vFin: HUNDE, fPars: LAMP, emision: LUZ, albedo: 'gSol *= 1. - uTunel;' } }); propios.push(mt); if (e.placa) propios.push(rotulo); placa = malla(G.placa, mt, chasis); }
   const sombra = new Mesh(G.sombra[yo ? 0 : 1], resto); sombra.castShadow = true; sombra.layers.set(CAPA_SOMBRA); chasis.add(sombra); raiz.add(chasis);
   // Las cuatro ruedas son copias de una malla; la pinza va aparte porque no gira
-  const deRueda = [0, 1].map(l => ruedaDe(R, e.llanta, e.talla, l)), gomas = new InstancedMesh(deRueda[0], resto, 4), pinzas = new InstancedMesh(pinzaDe(R), mPinza, 4), K = LADOS.map(([q, s]) => encaje(I, q, s)), abre = e.caida === 'abierta' ? .012 : 0, caida = CAIDAS[e.caida].k;
-  for (const o of [gomas, pinzas]) { o.frustumCulled = false; raiz.add(o); }
+  const deRueda = [0, 1].map(l => ruedaDe(R, e.llanta, e.talla, l)), mGoma = gemelo(resto), gomas = new InstancedMesh(deRueda[0], mGoma, 4), pinzas = new InstancedMesh(pinzaDe(R), mPinza, 4), K = LADOS.map(([q, s]) => encaje(I, q, s)), abre = e.caida === 'abierta' ? .012 : 0, caida = CAIDAS[e.caida].k;
+  propios.push(mGoma); for (const o of [gomas, pinzas]) { o.frustumCulled = false; raiz.add(o); }
   const M = new Matrix4(), M2 = new Matrix4(), eu = new Euler(), giros = [0, 0, 0, 0]; let apoya = true;
   // Cada rueda gira a su ritmo: la de fuera de la curva recorre más y la que patina se adelanta. Las de delante, con dirección Ackermann
   function rodar(c, angulo, dt) {

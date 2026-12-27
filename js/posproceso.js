@@ -48,7 +48,10 @@ export function crearPosproceso(renderer) {
     // Bordes suaves sin dibujar varias muestras por píxel: busca la dirección del borde y mezcla a lo largo de él
     vec3 kk(vec2 u){ vec3 c = esc(u); return c / (1. + max(c.r, max(c.g, c.b))); }
     float lu(vec3 c){ return dot(c, vec3(.299, .587, .114)); }
-    vec3 lisa(vec2 u){ vec2 p = uPx * .5; vec3 M = kk(u); float a = lu(kk(u + p * vec2(-1., -1.))), b = lu(kk(u + p * vec2(1., -1.))), c = lu(kk(u + p * vec2(-1., 1.))), d = lu(kk(u + p * vec2(1., 1.))), m = lu(M), mi = min(m, min(min(a, b), min(c, d))), ma = max(m, max(max(a, b), max(c, d)));
+    vec3 lisa(vec2 u){ vec2 p = uPx * .5; vec3 M = kk(u), A = kk(u - p), D = kk(u + p); float a = lu(A), d = lu(D), m = lu(M);
+      // Dos esquinas dicen si hay borde. Donde no lo hay, que es casi toda la imagen, basta con dar nitidez
+      if (max(max(a, d), m) - min(min(a, d), m) < .02) { M = clamp(M + (M - (A + D) * .5) * .6, 0., .99); return M / max(1. - max(M.r, max(M.g, M.b)), .016); }
+      float b = lu(kk(u + p * vec2(1., -1.))), c = lu(kk(u + p * vec2(-1., 1.))), mi = min(m, min(min(a, b), min(c, d))), ma = max(m, max(max(a, b), max(c, d)));
       if (ma - mi > max(.018, ma * .08)) { vec2 v = vec2(-((a + b) - (c + d)), (a + c) - (b + d)); float k = 1. / (min(abs(v.x), abs(v.y)) + max((a + b + c + d) * .03, .004)); v = clamp(v * k, -6., 6.) * p;
         vec3 q = .5 * (kk(u - v * .1667) + kk(u + v * .1667)), w = q * .5 + .25 * (kk(u - v * .5) + kk(u + v * .5)); float l = lu(w); M = l < mi || l > ma ? q : w; }
       return M / max(1. - max(M.r, max(M.g, M.b)), .016); }
@@ -82,7 +85,8 @@ export function crearPosproceso(renderer) {
         }
       }
       #endif
-      { vec2 o = uPx * .22; float t = (texture2D(tTinta, (u + vec2(o.x, o.y * .4)) * uRegC).r + texture2D(tTinta, (u + vec2(-o.x * .4, o.y)) * uRegC).r + texture2D(tTinta, (u - vec2(o.x, o.y * .4)) * uRegC).r + texture2D(tTinta, (u - vec2(-o.x * .4, o.y)) * uRegC).r) * .25; col = mix(col, min(col * .06, vec3(.020, .016, .036)), smoothstep(.08, .70, t)); }
+      { float t = texture2D(tTinta, (u + uPx * .25) * uRegC).r; // entre cuatro puntos: una lectura los promedia
+        col = mix(col, min(col * .06, vec3(.020, .016, .036)), smoothstep(.08, .70, t)); }
       col = mix(col, texture2D(tBlo, u).rgb * BLO, .055 + .03 * uNitro); // la luz que esparce la lente sale de la propia imagen: no añade energía
       vec2 pp = texelFetch(tPupila, ivec2(0), 0).rg; col = aces(col * uExp * .86 * clamp(exp((pp.y - pp.x) * .42), .74, 1.42));
       // Líneas de velocidad, sombras frescas, luces de miel y el tono de cada ambiente
@@ -102,8 +106,9 @@ export function crearPosproceso(renderer) {
   const mTinta = mat(`varying vec2 vU; uniform vec2 px; uniform float uGrosor; ${PROF}
     void main(){ float z = hondo(vU); if (z > .99995) z = 1.; vec2 e = px * uGrosor * mix(1.7, 1., smoothstep(5., 26., lineal(min(z, .99995)))); // de cerca, trazo más grueso
       vec4 a = vec4(hondo(vU + vec2(e.x, 0.)), hondo(vU - vec2(e.x, 0.)), hondo(vU + vec2(0., e.y)), hondo(vU - vec2(0., e.y))), b = vec4(hondo(vU + e * .7), hondo(vU - e * .7), hondo(vU + vec2(e.x, -e.y) * .7), hondo(vU - vec2(e.x, -e.y) * .7));
-      vec4 s = abs(vec4(a.x + a.y, a.z + a.w, b.x + b.y, b.z + b.w) - 2. * z); float mi = min(z, min(min(a.x, a.y), min(a.z, a.w))), d = lineal(min(mi, .99995)), k = max(max(s.x, s.y), max(s.z, s.w)) / max(1. - mi, 1e-6);
-      gl_FragColor = vec4(smoothstep(.05, .13, k / (1. + d * .014)) * (1. - smoothstep(110., 380., d)) * .9); }`, { px: { value: new Vector2() }, uGrosor: { value: 1 }, ...comun });
+      // Lo más fino que el trazo (briznas, cables) conserva su color: si los dos lados quedan más lejos, no hay borde que repasar
+      vec4 p = vec4(a.x, a.z, b.x, b.z) - z, q = vec4(a.y, a.w, b.y, b.w) - z, s = abs(p + q) * (1. - .82 * step(0., p * q) * min(abs(p), abs(q)) / max(max(abs(p), abs(q)), 1e-9)); float mi = min(z, min(min(a.x, a.y), min(a.z, a.w))), d = lineal(min(mi, .99995)), k = max(max(s.x, s.y), max(s.z, s.w)) / max(1. - mi, 1e-6);
+      gl_FragColor = vec4(smoothstep(.05, .13, k / (1. + d * .014)) * (1. - .5 * smoothstep(24., 130., d)) * (1. - smoothstep(130., 380., d)) * .9); }`, { px: { value: new Vector2() }, uGrosor: { value: 1 }, ...comun });
   const UNO = new Vector2(1, 1), pinta = (m, destino) => { quad.material = m; renderer.setRenderTarget(destino); renderer.render(esc, cam); };
   const vp = new Matrix4(), vpPrev = new Matrix4(), inv = new Matrix4(); let hayPrev = false, W = 0, H = 0, rw = 0, rh = 0;
   function liberar() { rt?.depthTexture?.dispose(); for (const q of [rt, tTinta, ...niveles]) q?.dispose(); rt = tTinta = null; niveles = []; }

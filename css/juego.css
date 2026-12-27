@@ -39,6 +39,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; -webkit-tap-
 .barra { height: 6px; margin-top: 10px; background: rgba(255, 244, 226, .2); overflow: hidden; }
 .barra i { display: block; height: 100%; transform-origin: left; background: var(--arena); }
 .barra i.corte { background: var(--brasa); }
+.barra i { will-change: transform; }
 .barra.nitro { height: 13px; margin-top: 6px; }
 .barra.nitro i { background: var(--marea); }
 .barra.nitro i.seco { background: var(--polvo); }

@@ -118,17 +118,20 @@ export function crearDestrozosMalla(t, D, luces) {
   const tonos = {}; for (const k in TINTES) tonos[k] = TINTES[k].map(v => { col.set(v); return [col.r, col.g, col.b]; });
   const datos = [...D.piezas, ...restos].map(p => { const T = TINTES[p.tipo]; col.set(T ? T[Math.floor(p.tinte * .999 * T.length)] : '#ffffff'); return { c: [col.r, col.g, col.b], x: NaN, lu: 0 }; });
   const iluminar = (p, d) => { d.x = p.x + p.z; d.lu = luces ? luces.hornear([p.x, p.y + .3, p.z], [0, 1, 0])[0] / 255 * 8 : 0; };
-  const dir = new Vector3();
+  const dir = new Vector3(), ant = { E: null, x: 0, z: 0, dx: 0, dz: 0, radio: 0, cuenta: -1, movia: false }, subir = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; };
   return {
     mallas,
     actualizar(E, camara, radio) {
-      for (const k in lotes) lotes[k].n = 0; camara.getWorldDirection(dir); const cx = camara.position.x, cz = camara.position.z, R2 = radio * radio;
+      camara.getWorldDirection(dir);
+      // Con todo quieto, la selección vale mientras la cámara no se mueva un par de metros ni gire: no se rehace ni se sube nada
+      { const mueve = E.activas.size > 0, p = camara.position, cuenta = E.cuenta + E.caidas; if (ant.E === E && !mueve && !ant.movia && ant.radio === radio && ant.cuenta === cuenta && (p.x - ant.x) ** 2 + (p.z - ant.z) ** 2 < 6 && dir.x * ant.dx + dir.z * ant.dz > .996 * Math.hypot(dir.x, dir.z) * Math.hypot(ant.dx, ant.dz)) return; Object.assign(ant, { E, x: p.x, z: p.z, dx: dir.x, dz: dir.z, radio, cuenta, movia: mueve }); }
+      for (const k in lotes) lotes[k].n = 0; const cx = camara.position.x, cz = camara.position.z, R2 = radio * radio;
       for (const lista of [E.piezas, E.restos]) for (const p of lista) {
         if (p.estado === 2) continue; const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz; if (d2 > R2 || APARTE.has(p.tipo) || dx * dir.x + dz * dir.z < -14 || (d2 > 2500 && (p.resto || p.tipo === 'fruta'))) continue;
         const L = lotes[p.tipo]; if (L.n >= L.tope) continue; const d = datos[p.k], i = L.n++; if (d.x !== p.x + p.z && (p.estado !== SUELTA || Number.isNaN(d.x) || i % 3 === 0)) iluminar(p, d);
         M.compose(P.set(p.x, p.y, p.z), Q.set(p.q[0], p.q[1], p.q[2], p.q[3]), p.resto ? UNO.set(1.3, 1.3, 1.3) : UNO.set(1, p.largo || 1, 1)); /* los restos, algo más grandes y claros: de lejos el contorno se los comería */ M.toArray(L.I.instanceMatrix.array, i * 16); L.lu.array[i] = p.resto ? Math.max(d.lu, 1.1) : d.lu; L.ti.array.set(p.resto && tonos[p.tipo]?.[p.tono] || d.c, i * 3);
       }
-      for (const k in lotes) { const L = lotes[k]; L.I.count = L.n; L.I.visible = L.n > 0; if (L.n) L.I.instanceMatrix.needsUpdate = L.lu.needsUpdate = L.ti.needsUpdate = true; }
+      for (const k in lotes) { const L = lotes[k]; L.I.count = L.n; L.I.visible = L.n > 0; if (L.n) { subir(L.I.instanceMatrix, L.n); subir(L.lu, L.n); subir(L.ti, L.n); } }
     },
   };
 }

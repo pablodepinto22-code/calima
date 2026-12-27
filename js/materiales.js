@@ -11,7 +11,6 @@ export const uniformes = {
   uAz: { value: new Vector2(1, 0) }, uGiro: { value: 0 }, uLejos: v3(), uCerca2: v3(), uSuelo: v3(), uCenit: v3(), uFoto: v3(1, 1, 1), uSat: { value: 1 }, uSolCol: v3(), uDisco: { value: 1 }, uMojado: { value: 0 }, uFarolas: { value: 0 }, uFaros: { value: 0 }, uNoche: { value: 0 }, uUrbe: { value: 0 },
   uDia: { value: 0 }, uLamparas: { value: 1 }, // mundo abierto: 1 de día (el sol llega a todas partes) y cuánto alumbran las farolas
   uFundidas: { value: Array.from({ length: 6 }, () => new Vector4()) }, // farolas tumbadas: su charco de luz se apaga
-  uCoches: { value: Array.from({ length: 6 }, () => new Vector4()) }, // coches cercanos: x, y, z y rumbo : cada uno lleva su mancha de sombra
   uLamp: { value: [new Vector4(0, 1e4, 0, 0), new Vector4(0, 1e4, 0, 0), new Vector4(0, 1e4, 0, 0)] }, // farolas más cercanas al jugador: posición e intensidad
 };
 export function ponerAmbiente(a, cielo) {
@@ -58,8 +57,8 @@ ShaderChunk.fog_pars_fragment = `
   }
   // Perspectiva aérea: el azul se dispersa antes que el rojo, y mirando al sol el aire se enciende
   vec3 enElAire(vec3 c, vec3 v){
-    vec2 h = normalize(v.xz + 1e-5); float e = factorCalima(v), a = max(dot(h, uAz), 0.);
-    vec3 f = 1. - exp(-e * vec3(.84, 1., 1.24)); return mix(c, horizonte(h) * fogColor * (1. + .30 * pow(a, 24.) * (1. - f)), f);
+    vec2 h = normalize(v.xz + 1e-5); float e = factorCalima(v), a = max(dot(h, uAz), 0.); a *= a; a *= a; a *= a; a *= a * a;
+    vec3 f = 1. - exp(-e * vec3(.84, 1., 1.24)); return mix(c, horizonte(h) * fogColor * (1. + .30 * a * (1. - f)), f);
   }
 #endif`;
 ShaderChunk.fog_fragment = `
@@ -98,14 +97,13 @@ export function material(opciones, { sol = true, luz = false, emi = false, faros
     tras('vertexShader', 'begin_vertex', `${sol ? 'vSol = aSol;' : ''} ${luz ? 'vLuz = aLuz * 11.; { vec3 pm = (modelMatrix * vec4(position, 1.)).xyz; for (int i = 0; i < 6; i++) if (uFundidas[i].w > 0.) vLuz *= 1. - .82 * smoothstep(19., 5., distance(pm.xz, uFundidas[i].xz)); }' : ''} ${emi ? 'vEmi = aEmi;' : ''}\n${p.vFin || ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <fog_pars_fragment>', '').replace('#include <common>', `#include <common>
       #include <fog_pars_fragment>
-      uniform float uDia, uLamparas, uLluvia, uFreno, uTiempo, uTunel, uBosque, uMojado, uFarolas, uFaros, uNoche, uUrbe; uniform vec4 uSombra; uniform vec3 uFaroPos, uFaroDir, uSol, uYo; float gSol = 1., gAO = 1.; uniform vec3 uSolCol; uniform float uDisco; uniform vec4 uCoches[6]; ${GLSL_BRILLO}
+      uniform float uDia, uLamparas, uLluvia, uFreno, uTiempo, uTunel, uBosque, uMojado, uFarolas, uFaros, uNoche, uUrbe; uniform vec4 uSombra; uniform vec3 uFaroPos, uFaroDir, uSol, uYo; float gSol = 1., gAO = 1.; uniform vec3 uSolCol; uniform float uDisco; ${GLSL_BRILLO}
       ${sol ? 'varying vec4 vSol;' : ''} ${luz ? 'varying vec3 vLuz;' : ''} ${emi ? 'varying vec3 vEmi;' : ''}
       ${p.fPars || ''}`);
     tras('fragmentShader', 'map_fragment', p.albedo);
     tras('fragmentShader', 'normal_fragment_maps', p.normal);
     tras('fragmentShader', 'emissivemap_fragment', `${luz ? 'totalEmissiveRadiance += vLuz * diffuseColor.rgb * uLamparas;' : ''} ${emi ? 'totalEmissiveRadiance += vEmi;' : ''}\n${p.emision || ''}
       ${sol ? 'gSol *= mix(1., max(vSol.x, uDia), smoothstep(uSombra.w * .62, uSombra.w, distance(cameraPosition + vCalima, uSombra.xyz))) * vSol.z; gAO *= vSol.y;' : ''}`);
-    if (luz) tras('fragmentShader', 'emissivemap_fragment', `if (length(vCalima) < 70.) { vec3 ps = cameraPosition + vCalima; float so = 0.; for (int i = 0; i < 6; i++) { vec3 e = ps - uCoches[i].xyz; if (abs(e.y) < .7) { float s = sin(uCoches[i].w), c = cos(uCoches[i].w); vec2 l = abs(vec2(e.x * c - e.z * s, e.x * s + e.z * c)) - vec2(.62, 1.85); so = max(so, smoothstep(.42, .18, length(max(l, 0.)))); } } diffuseColor.rgb *= 1. - .72 * so; }`);
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', luces(trasluz));
     s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', `
       reflectedLight.indirectDiffuse += cieloDifuso(transpose(mat3(viewMatrix)) * normal) * diffuseColor.rgb * gAO;

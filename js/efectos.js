@@ -35,7 +35,7 @@ export function crearEfectos(escena, { humo = 150, chispas = 160, motas = 200, h
   const llama = (x, y, z, vx, vy, vz, tam, vida) => bolita(x, y, z, vx, vy, vz, tam, vida, [1, 0, -1], { peso: -2.2 });
 
   // --- Chispas: tiras estiradas en la dirección de su velocidad ---
-  const C = Array.from({ length: chispas }, () => ({ v: 0 })); let ci = 0;
+  const C = Array.from({ length: chispas }, () => ({ v: 0 })); let ci = 0, brasas = 0, estrellas = 0;
   const gc = new BufferGeometry(), cp = new BufferAttribute(new Float32Array(chispas * 12), 3).setUsage(DynamicDrawUsage), ca = new BufferAttribute(new Float32Array(chispas * 4), 1).setUsage(DynamicDrawUsage), ck = [];
   for (let i = 0; i < chispas; i++) ck.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
   gc.setAttribute('position', cp); gc.setAttribute('aV', ca); gc.setIndex(ck);
@@ -44,7 +44,7 @@ export function crearEfectos(escena, { humo = 150, chispas = 160, motas = 200, h
     fragmentShader: 'varying float v; void main(){ gl_FragColor = vec4(mix(vec3(9.,1.6,.2), vec3(22.,13.,6.), v), min(1., v * 2.)); }',
   }));
   mc.frustumCulled = false; mc.renderOrder = 9; escena.add(mc);
-  const echarChispa = (x, y, z, vx, vy, vz) => { const p = C[ci = (ci + 1) % chispas]; Object.assign(p, { x, y, z, vx, vy, vz, v: .35 + Math.random() * .45 }); };
+  const echarChispa = (x, y, z, vx, vy, vz) => { const p = C[ci = (ci + 1) % chispas]; Object.assign(p, { x, y, z, vx, vy, vz, v: .35 + Math.random() * .45 }); brasas = 2; };
 
   // --- Estallidos de tebeo: una estrella que se abre de golpe y desaparece ---
   const E = Array.from({ length: 10 }, () => ({ v: 0 })); let ei = 0, me = null, ep = null;
@@ -54,7 +54,7 @@ export function crearEfectos(escena, { humo = 150, chispas = 160, motas = 200, h
       fragmentShader: 'varying vec2 vU; varying float vG; void main(){ float a = atan(vU.y, vU.x) + vG, k = abs(fract(a * 1.7507) - .5) * 2., r = .46 + .50 * k * (.72 + .28 * sin(a * 3. + vG)), d = length(vU) / r; if (d > 1.) discard; vec3 c = d < .42 ? vec3(1.6,1.55,1.3) : d < .70 ? vec3(1.6,1.05,.12) : d < .90 ? vec3(1.5,.34,.05) : vec3(.02,.015,.04); gl_FragColor = vec4(c, 1.); }' }));
     me.frustumCulled = false; me.renderOrder = 10; escena.add(me);
   }
-  const estallar = (x, y, z, tam) => { Object.assign(E[ei = (ei + 1) % 10], { x, y, z, tam, v: .3 }); };
+  const estallar = (x, y, z, tam) => { Object.assign(E[ei = (ei + 1) % 10], { x, y, z, tam, v: .3 }); estrellas = 2; };
 
   // --- Calcomanías: grietas donde se golpea una pared y tiznajo donde revienta una bombona ---
   const NC = 20, mk = new InstancedMesh(new PlaneGeometry(1, 1), new ShaderMaterial({
@@ -119,20 +119,21 @@ export function crearEfectos(escena, { humo = 150, chispas = 160, motas = 200, h
         if (p.v <= 0) continue; p.v -= dt; if (p.v <= 0) continue; vivas++; const f = 1 - p.v / p.vida; p.vx *= fr; p.vz *= fr; p.vy -= p.peso * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
         const t = p.tam * (f < .22 ? .45 + f * 2.5 : f > .5 ? Math.sqrt(Math.max(0, (1 - f) * 2)) : 1); hp.setXYZW(n, p.x, Math.max(p.y, p.suelo + t * .42), p.z, t); hc.setXYZW(n, p.b < 0 ? 1 - f : p.r, p.v2, p.b, p.g); n++;
       }
-      gh.instanceCount = n; mh.visible = n > 0; hp.needsUpdate = hc.needsUpdate = true;
+      gh.instanceCount = n; mh.visible = n > 0; if (n) for (const a of [hp, hc]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; }
     }
-    for (let i = 0; i < chispas; i++) {
+    // Sin chispas ni estallidos no se dibuja ni se sube nada
+    mc.visible = brasas > 0; if (brasas) { brasas--; for (let i = 0; i < chispas; i++) {
       const p = C[i];
       if (p.v <= 0) { for (let q = 0; q < 4; q++) ca.setX(i * 4 + q, 0); continue; }
-      p.v -= dt * 1.5; p.vy -= 13 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      brasas = 2; p.v -= dt * 1.5; p.vy -= 13 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       const l = .022, a = .013;
       cp.setXYZ(i * 4, p.x - a, p.y, p.z); cp.setXYZ(i * 4 + 1, p.x + a, p.y + a, p.z + a); cp.setXYZ(i * 4 + 2, p.x + p.vx * l + a, p.y + p.vy * l + a, p.z + p.vz * l + a); cp.setXYZ(i * 4 + 3, p.x + p.vx * l - a, p.y + p.vy * l, p.z + p.vz * l);
       for (let q = 0; q < 4; q++) ca.setX(i * 4 + q, Math.max(0, p.v));
     }
-    cp.needsUpdate = ca.needsUpdate = true;
-    { E.forEach((p, i) => { if (p.v <= 0) return ep.setW(i, 0); p.v -= dt; const f = 1 - Math.max(0, p.v) / .3; ep.setXYZW(i, p.x, p.y + f * .5, p.z, p.v <= 0 ? 0 : p.tam * (f < .3 ? .5 + f * 2.2 : f > .72 ? (1 - f) * 4 : 1.12)); }); ep.needsUpdate = true; }
+    cp.needsUpdate = ca.needsUpdate = true; }
+    me.visible = estrellas > 0; if (estrellas) { estrellas--; E.forEach((p, i) => { if (p.v <= 0) return ep.setW(i, 0); estrellas = 2; p.v -= dt; const f = 1 - Math.max(0, p.v) / .3; ep.setXYZW(i, p.x, p.y + f * .5, p.z, p.v <= 0 ? 0 : p.tam * (f < .3 ? .5 + f * 2.2 : f > .72 ? (1 - f) * 4 : 1.12)); }); ep.needsUpdate = true; }
   }
-  function limpiar() { borrar(); for (const p of E) p.v = 0; for (const p of H) p.v = 0; vivas = gh.instanceCount = 0; for (const p of C) p.v = 0; sa.array.fill(0); sa.needsUpdate = true; }
+  function limpiar() { borrar(); for (const p of E) p.v = 0; for (const p of H) p.v = 0; vivas = gh.instanceCount = 0; for (const p of C) p.v = 0; brasas = estrellas = 2; sa.array.fill(0); sa.needsUpdate = true; }
   return { bolita, llama, echarChispa, estallar, marcar, borrar, huella, actualizar, limpiar };
 }
 

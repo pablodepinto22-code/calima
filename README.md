@@ -49,6 +49,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
 - **Dibujo** (lee la partida, nunca la modifica):
   - `js/dibujo.js`: suelos, fachadas, cielos y palmas pintados al arrancar.
   - `js/personas.js`: los personajes en 3D, sus gestos y sus retratos en vivo. `js/persona-malla.js`: su malla, pieza a pieza. `js/aspecto.js`: lo que se puede elegir de quien juega y cómo entra su nombre en los diálogos. `js/editor.js`: la hoja de inscripción. `js/careo.js`: los pone de pie en la calle y lleva la cámara. `js/vinetas.js`: viñetas en vectores. `js/charla.js`: quien habla, desde su coche. `js/cine.js`: tomas de cámara. `js/sitios-malla.js`: cómo se ve cada sitio de la calle.
+  - `js/quieto.js`: lo que no se mueve no se recalcula.
   - `js/postes.js`: farolas, con su luz, que caen al golpearlas. `js/arcos.js`: arcos de radares y puertas. `js/arbolado.js`: árboles y matas pintados.
   - `js/escena.js`: monta y desmonta cada circuito (`montar`), coches, sol, sombras y calidades (baja, media, alta y máxima).
   - `js/ambientes.js`: hora y tiempo (`AMBIENTES`): tarde, ocaso, bruma, noche, lluvia y calima.

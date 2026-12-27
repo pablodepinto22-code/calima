@@ -8,6 +8,18 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.27: cielo nuevo y menos trabajo por imagen
+
+- **Envíos a la gráfica:** de 140 a 4 KB por imagen al conducir. Los objetos rompibles se recolocaban y se subían enteros siempre; ahora solo si algo se mueve o la cámara cambia (`js/destrozos-malla.js`). Chispas y estallidos no se suben si no hay ninguno, y los halos suben solo los que se ven.
+- **Mundo quieto** (`js/quieto.js`): casi dos mil mallas fijas se colocan una vez. Las que se mueven (focos, molinos) deben tener `matrixAutoUpdate` activo, o se quedarían paradas.
+- **Materiales gemelos** (`gemelo`): un material compartido entre mallas sueltas y copias obligaba a three.js a preparar el programa varias veces por imagen.
+- **Marcador:** las cifras se escriben unas quince veces por segundo, no en cada imagen.
+- **Imagen final:** el suavizado de Baja y Media mira dos esquinas y solo sigue donde hay borde. Donde no lo hay, da nitidez con lo ya leído. La tinta se lee una vez, no cuatro.
+- **Sombra doble:** cada coche tenía dos manchas bajo él, una de ellas calculada en todos los materiales. Queda la buena.
+- **Cielo de noche** (`js/dibujo.js`): más hondo arriba y rosado en el horizonte, nubes con el filo iluminado por la luna y halos de borde limpio.
+- **Contorno:** la línea se afina con la distancia, y cables, hojas y matas conservan su color.
+- **Probado y descartado:** ordenar lo opaco por distancia antes que por material. No ahorraba tiempo y subía los cambios de programa de 42 a 55.
+
 ### 0.26: mapa con iconos, personajes rehechos y una historia con motivo
 
 - **Iconos** (`js/iconos.js`): uno distinto para cada tienda, tipo de prueba y banda, en el mapa, el minimapa y las pestañas. Cuadrado para las tiendas, redondo para las pruebas y rombo para los jefes. Las tiendas que no caben se juntan con un «+n»; el taller se ve siempre.
@@ -288,6 +300,8 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 
 ## Rendimiento
 
+La 0.27 frente a la 0.26, en Media, con imágenes alternas en cuatro puntos y dos tandas: dibujar cuesta de media un 7 % menos, pero cada medida va de −21 % a +5 %, así que es orientativo. Lo firme es lo que se cuenta: 140 → 4 KB subidos por imagen y 142 → 120 KB de memoria desechada.
+
 Un fotograma en calidad Alta, medido en el mismo punto con la 0.6 y la 0.7. Las cifras salen de un ordenador sin tarjeta gráfica: sirven para comparar versiones, no para saber los FPS de un móvil.
 
 | Punto | Órdenes de dibujo | Triángulos | Tiempo |
@@ -325,7 +339,8 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 
 ## Qué está comprobado y qué no
 
-- **Comprobado en la 0.26:** 175 pruebas automáticas, con `tests/iconos.test.mjs` nuevo y dos más de historia. En un móvil simulado: el mapa de lejos, de cerca y con pellizcos, el minimapa, el editor, el principio de la primera noche y varias escenas con su retrato. No se ha jugado la historia entera seguida ni se ha probado en un móvil real, así que falta confirmar lo del mapa azul.
+- **Comprobado en la 0.27:** 174 pruebas automáticas, con `tests/quieto.test.mjs` nuevo. En un móvil simulado: calle abierta, farola y conos derribados, una carrera en la ciudad y otra en el monte, la vuelta a la calle, los molinos girando, partida nueva hasta la primera escena y la versión en un solo archivo. Sin probar en un móvil real.
+- **Comprobado en la 0.26:** 172 pruebas automáticas, con `tests/iconos.test.mjs` nuevo y dos más de historia. En un móvil simulado: el mapa de lejos, de cerca y con pellizcos, el minimapa, el editor, el principio de la primera noche y varias escenas con su retrato. No se ha jugado la historia entera seguida ni se ha probado en un móvil real, así que falta confirmar lo del mapa azul.
 - **Comprobado en la 0.25:** 172 pruebas automáticas, con dos archivos nuevos: `tests/primeros.test.mjs` y `tests/reto.test.mjs`. La maniobra de entrada, con su rival esperando, en todos los sitios de la isla. En un móvil simulado: la tarjeta de la guía, el taller, las piezas y vinilos nuevos, y entrar en la travesía de la Cuesta de las Flores. La historia entera seguida no se ha jugado a mano, ni se ha probado en un móvil real.
 - **Comprobado en la 0.24:** 159 pruebas automáticas. 20 carreras simuladas de la primera noche, tres de ellas con un coche entre 1,3 y 2,2 veces mejor: nadie va por delante de Polvo en ninguna de las diez medidas de cada una. La embestida se ha visto en un móvil simulado, forzándola.
 - **Comprobado en la 0.23:** 157 pruebas automáticas y 184 recorridos con conductores erráticos sin atascos. En un móvil simulado: hoja de inscripción en cuatro tamaños de pantalla, primera noche, mapa y conversación en la calle. Llegar al menú tarda lo mismo que en la 0.22 (1,6 s y 1,5 s) y dibujar la primera noche cuesta un 4 % más (287 ms y 277, sin tarjeta gráfica). Falta un móvil real.
