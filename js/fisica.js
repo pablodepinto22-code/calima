@@ -5,7 +5,7 @@ import { leerCalle, leerFirme } from './firme.js';
 import { suave } from './ruido.js';
 import { alturaEn, indiceDe, localizar, valor } from './trazado.js';
 import { rampaEn } from './cierre.js';
-import { crearRuedas, pasarRuedas } from './ruedas.js';
+import { crearRuedas, pasarRuedas, sacudir } from './ruedas.js';
 
 // `giro`: cuánto más que el agarre puede girar el coche en manos del jugador. Los rivales no lo usan.
 // kg, metros y fracción del par en el eje delantero. Batallas y anchos según las mallas.
@@ -96,7 +96,7 @@ function muros(c, P, t) {
       const nx = ux * b.c + uz * b.s, nz = -ux * b.s + uz * b.c, vn = -(c.vx * nx + c.vz * nz), lado = -nx * co + nz * sn > 0 ? -1 : 1; c.x += nx * pen; c.z += nz * pen; c.golpeLado = lado; c.roce = 1; if (vn <= 0) break;
       if ((b.coche ? vn > 2.6 : b.arbol && vn > 9) && P.empujados) { b.suelto = true; P.empujados.push({ b, c, nx, nz, v: vn, x: px - nx * m.semi, z: pz - nz * m.semi }); c.vx += nx * vn * .42; c.vz += nz * vn * .42; c.golpe = Math.max(c.golpe, vn * .6); danar(c, vn * .55, px - nx * m.semi, pz - nz * m.semi, nx, nz); break; } // un aparcado no es un muro, y un árbol tampoco si se va deprisa: se lo lleva por delante
       if (vn > 6 && P.paredes && q < unas.length && !b.arbol && b.top === undefined) P.paredes.push({ c, x: px - nx * m.semi, z: pz - nz * m.semi, nx, nz, v: vn, casa: !!b.frente });
-      const rebote = 1 + .22 / (1 + vn * .06), roza = pierde(vn); c.vx += nx * vn * rebote; c.vz += nz * vn * rebote; if (vn > 1.2) { c.vx *= roza; c.vz *= roza; c.golpe = Math.max(c.golpe, vn); danar(c, vn, px - nx * m.semi, pz - nz * m.semi, nx, nz); }
+      const rebote = 1 + .22 / (1 + vn * .06), roza = pierde(vn); c.vx += nx * vn * rebote; c.vz += nz * vn * rebote; if (vn > 1.2) { c.vx *= roza; c.vz *= roza; c.golpe = Math.max(c.golpe, vn); danar(c, vn, px - nx * m.semi, pz - nz * m.semi, nx, nz, 1, Math.max(b.hx, b.hz) < .7 ? 'poste' : 'muro'); sacudir(c, nx * vn * .7, nz * vn * .7); }
       // El morro resbala por la pared hacia el lado que ya llevaba, para que nadie se quede clavado
       const ta = sn * nz - co * nx >= 0 ? 1 : -1, dif = envolver(Math.atan2(nz * ta, -nx * ta) - c.rumbo); if (Math.abs(dif) < 1.5) c.rumbo += endereza(dif, vn);
       if (vn > 5) { c.derrapando = false; c.giroVel *= .5; } c.vb += lado * Math.min(.95, vn * .045); break;
@@ -296,7 +296,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
       const rebote = 1 + .26 / (1 + vn * .055);
       c.vx -= nx * vn * rebote; c.vz -= nz * vn * rebote;
       const roza = pierde(vn);
-      if (vn > 1.2) { c.vx *= roza; c.vz *= roza; c.golpe = vn; c.golpeLado = lado; const p = (m.largo / 2 - m.semi) * (Math.sin(c.rumbo) * nx + Math.cos(c.rumbo) * nz > 0 ? 1 : -1); danar(c, vn, c.x + Math.sin(c.rumbo) * p + nx * m.semi, c.z + Math.cos(c.rumbo) * p + nz * m.semi, -nx, -nz); }
+      if (vn > 1.2) { c.vx *= roza; c.vz *= roza; c.golpe = vn; c.golpeLado = lado; const p = (m.largo / 2 - m.semi) * (Math.sin(c.rumbo) * nx + Math.cos(c.rumbo) * nz > 0 ? 1 : -1); danar(c, vn, c.x + Math.sin(c.rumbo) * p + nx * m.semi, c.z + Math.cos(c.rumbo) * p + nz * m.semi, -nx, -nz, 1, 'muro'); sacudir(c, -nx * vn * .7, -nz * vn * .7); }
       c.roce = 1; c.golpeLado = lado;
       // Endereza el morro hacia la marcha para que el muro nunca atrape al coche.
       const recto = Math.atan2(T.tx[loc.i], T.tz[loc.i]), dif = envolver(recto - c.rumbo);
@@ -374,13 +374,15 @@ export function chocar(a, b) {
   const iiB = 12 * ib / (B.largo ** 2 + 4 * B.semi ** 2);
   const ra = x * nz - z * nx, rb = y * nz - w * nx;
   const ta = x * nx + z * nz, tb = y * nx + w * nz;
-  const j = vn * 1.18 / (inv + ra * ra * iiA + rb * rb * iiB);
+  const j = vn * (1 + .18 / (1 + Math.max(0, vn - 10) * .12)) / // cuanto más fuerte, más se queda en la chapa y menos rebota
+    (inv + ra * ra * iiA + rb * rb * iiB);
   const rozamiento = .24 - .08 * Math.max(a.agua, b.agua);
   const jt = acotar((vz * nx - vx * nz - j * (ra * ta * iiA + rb * tb * iiB)) /
     (inv + ta * ta * iiA + tb * tb * iiB), -j * rozamiento, j * rozamiento);
   const jx = j * nx - jt * nz, jz = j * nz + jt * nx;
   const masa = 2 * B.masa / (A.masa + B.masa), X = a.x + x, Z = a.z + z; danar(a, vn * masa, X, Z, -nx, -nz, .8); danar(b, vn * (2 - masa), X, Z, nx, nz, .8);
   a.vx -= jx * ia; a.vz -= jz * ia; b.vx += jx * ib; b.vz += jz * ib;
+  if (vn > 2) { sacudir(a, -jx * ia, -jz * ia); sacudir(b, jx * ib, jz * ib); }
   a.giroVel = acotar(a.giroVel - (ra * j + ta * jt) * iiA, -2.6, 2.6);
   b.giroVel = acotar(b.giroVel + (rb * j + tb * jt) * iiB, -2.6, 2.6);
   return vn;

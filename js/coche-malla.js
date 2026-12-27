@@ -257,7 +257,7 @@ export function crearCocheMalla(R, id, estilo, { calidad = 2, yo = false } = {})
     raiz, chasis, spec: I, radio: I.radio, escapes: kit.llamas, altura: ALTURAS[e.altura].y, via: G.via, rodar,
     alumbrar(f, n = 0) { if (haz && n !== noche) { noche = n; haz.material.opacity = n * .34; } luz = conNeon ? f : 0; neon.material.opacity = f; uNeon.value = luz; }, frenar(f) { resto.userData.brillo('piloto', 0xff0a03, f); },
     // Copia los golpes al sombreador
-    abollar(D) { const G = D.golpes; golpes.uGolpes.value = G.length; G.forEach((q, i) => { golpes.uAbo.value[i].set(q.x, q.y, q.z, q.r); golpes.uHon.value[i].set(q.dx, 0, q.dz); }); golpes.uRoto.value = Math.max(0, Math.min(1, (D.total - .3) / .6)); },
+    abollar(D) { const G = D.golpes; golpes.uGolpes.value = G.length; G.forEach((q, i) => { golpes.uAbo.value[i].set(q.x, q.y, q.z, q.r); golpes.uHon.value[i].set(q.dx, q.dy || 0, q.dz); }); golpes.uRoto.value = Math.max(0, Math.min(1, (D.total - .3) / .6)); },
     // d: metros a la cámara; v: si entra en pantalla. La sombra se sigue echando aunque el coche no se vea
     detalle(d, v = true) { const n = d < cortes[0] ? 0 : d < cortes[1] ? 1 : 2; if (n !== nivel) { nivel = n; gomas.geometry = deRueda[n ? 1 : 0]; } visto = v; poner(); },
     liberar() { for (const m of propios) m.dispose(); for (const g of tirar) g.dispose(); gomas.dispose(); pinzas.dispose(); },

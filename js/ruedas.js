@@ -47,4 +47,9 @@ export function pasarRuedas(c, dt, piso, todas) {
   // Agarre del conjunto: con el peso muy repartido de más hacia un lado se pierde algo. 1 es lo que da en una curva a fondo
   R.agarre = aire ? 1 : acotar((suma > .05 ? cede / suma : 1) / .977, .90, 1.03);
 }
+/** Un golpe que cambia la velocidad del coche (dvx, dvz) también sacude la carrocería: cabecea contra lo que ha dado y se va hacia el otro lado */
+export function sacudir(c, dvx, dvz) {
+  const sn = Math.sin(c.rumbo), co = Math.cos(c.rumbo), largo = acotar(dvx * sn + dvz * co, -14, 14), lado = acotar(dvx * co - dvz * sn, -14, 14);
+  c.vc = acotar(c.vc - largo * .085, -1.4, 1.4); c.vb = acotar(c.vb - lado * .095, -1.5, 1.5); c.vh = acotar(c.vh + Math.min(.5, Math.hypot(largo, lado) * .045), -1.6, 1.6);
+}
 const LIMITES = [['hunde', 'vh', -.085, .06], ['cabeceo', 'vc', -.062, .068], ['balanceo', 'vb', -.095, .095]];

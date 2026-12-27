@@ -301,7 +301,7 @@ export function crearDestrozos(t, linea) {
         break;
       }
     } }
-    if (quita) { const q = 1 - Math.min(.45, quita * 1370 / c.modelo.masa); c.vx *= q; c.vz *= q; if (c.esJugador) rellenar(c, .004); if (quita > .25) danar(c, Math.min(16, c.vel * quita * .5), c.x + sn * c.modelo.largo / 2, c.z + co * c.modelo.largo / 2, -sn, -co); }
+    if (quita) { const q = 1 - Math.min(.45, quita * 1370 / c.modelo.masa); c.vx *= q; c.vz *= q; if (c.esJugador) rellenar(c, .004); if (quita > .25) danar(c, Math.min(16, c.vel * quita * .5), c.x + sn * c.modelo.largo / 2, c.z + co * c.modelo.largo / 2, -sn, -co, 1, choca?.T.cil ? 'poste' : ''); }
   }
 
   function mover(p, dt) {
