@@ -44,7 +44,7 @@ function rejilla(F, ref) {
   let s = 0; for (const v of V) s += v[3] * v[0] + v[4] * (v[1] - ref) + v[5] * v[2]; if (s < 0) { for (const v of V) for (let k = 3; k < 6; k++) v[k] *= -1; for (const t of I) t.reverse(); }
   for (const v of V) { if (v[0] < 1e-5) { v[0] = 0; v[3] = 0; } const l = Math.hypot(v[3], v[4], v[5]) || 1; for (let k = 3; k < 6; k++) v[k] /= l; }
   // Metros de contorno medidos a media altura
-  const m = Math.floor(F.length * .35), A = [0]; for (let c = 1; c < C; c++) { const p = F[m].p[c - 1], q = F[m].p[c]; A.push(A[c - 1] + Math.hypot(p[0] - q[0], p[2] - q[2])); }
+  const m = F.findIndex(f => f.v >= .549), A = [0]; for (let c = 1; c < C; c++) { const p = F[m].p[c - 1], q = F[m].p[c]; A.push(A[c - 1] + Math.hypot(p[0] - q[0], p[2] - q[2])); }
   V.forEach((v, i) => { v[6] = A[i % C]; }); return { V, I, largo: A[C - 1], arco: A };
 }
 // Corta la malla por f = 0. Devuelve lo de dentro (f < 0), lo de fuera y las aristas del corte
@@ -120,11 +120,19 @@ export function construir(F) {
   const rueda = F.radio, paso = rueda + (F.hueco || .034);
   const morro = curva(F.morro), zaga = curva(F.zaga), costado = curva(F.costado || [[0, .055], [.14, .018], [.46, 0], [.62, .003], [.70, .018], [1, .040]]), planta = curva(F.planta || [[F.cola, .965], [zE[1], 1], [0, .985], [zE[0], 1], [F.frente, .955]]);
   // --- Cuerpo ---
-  const filas = [], NV = 40, r = F.canto || .055;
-  const fila = (v, vv, dentro, alza) => { const o = contorno(W, F.frente - morro(v), F.cola + zaga(v), F.nf || 4.4, F.nr || 5); return { v: vv, p: o.map(([x, z]) => { const y0 = Bz(z), y1 = S(z) - r, y = y0 + (y1 - y0) * v + alza, k = (x / W) ** 3; let q = x * planta(z) - costado(v) * k; for (const e of zE) { const d = Math.hypot(z - e, Math.max(0, y - rueda)); q += k * (F.aleta || .03) * Math.exp(-(((d - paso) / .17) ** 2)) * sua(paso - .1, paso, d); } q -= k * (F.hueca ?? .03) * Math.exp(-(((y - (F.bajo + .26)) / .13) ** 2)) * sua(zE[1] + .25, zE[1] + 1.1, z) * sua(zE[0] - .25, zE[0] - 1.1, z); const zc = (F.frente + F.cola) / 2; return [Math.max(0, q - dentro * (x / W)), y, z - dentro * Math.sign(z - zc) * aco(Math.abs(z - zc) / ((F.frente - F.cola) / 2), 0, 1) ** 6]; }) }; };
+  // Nervios: aristas de chapa que corren por el costado. Cada una cae siempre en la misma fila de la malla, así sale viva.
+  // v: altura (0 abajo, 1 en la cintura) en la cola y en el morro; a: cuánto sobresale; sube y baja: metros en los que muere a cada lado
+  const filas = [], NV = 48, r = F.canto || .055, nervios = (F.nervios || [{ v: [.74, .66], a: .024, sube: .034, baja: .125 }, { v: [.27, .21], a: .017, sube: .100, baja: .035 }]).map(n => ({ ...n, fila: Math.round((n.v[0] + n.v[1]) / 2 * NV) / NV })).sort((a, b) => a.fila - b.fila);
+  const enV = (v, z) => { const u = aco((z - F.cola) / (F.frente - F.cola), 0, 1); let a0 = 0, b0 = 0; for (const n of [...nervios, { fila: 1, v: [1, 1] }]) { const b = mez(n.v[0], n.v[1], u); if (v <= n.fila) return mez(b0, b, (v - a0) / (n.fila - a0)); a0 = n.fila; b0 = b; } return v; };
+  const nervio = (v, z, alto) => { let q = 0; for (const n of nervios) { const u = aco((z - F.cola) / (F.frente - F.cola), 0, 1), h = (enV(v, z) - mez(n.v[0], n.v[1], u)) * alto; q += n.a * (Math.exp(h > 0 ? -h / n.sube : h / n.baja) - .35) * sua(0, .10, u) * sua(1, .86, u); } return q; };
+  // Las esquinas de los parachoques llegan hasta el ancho de las ruedas y las tapan por delante; el arco devuelve la curva al morro visto desde arriba
+  const arco = (x, z) => z - (F.arco ?? .13) * (x / W) ** 2 * sua(zE[0] + paso * .9, F.frente - .05, z) + (F.arcoZ ?? .06) * (x / W) ** 2 * sua(zE[1] - paso * .9, F.cola + .05, z);
+  const fila = (v, vv, dentro, alza) => { const o = contorno(W, F.frente - morro(v), F.cola + zaga(v), Math.max((F.nf || 4.4) + 3.4, 7), Math.max((F.nr || 5) + 2, 7)); return { v: vv, p: o.map(([x, zz]) => { const z = arco(x, zz); const y0 = Bz(z), y1 = S(z) - r, vz = enV(v, z), y = y0 + (y1 - y0) * vz + alza, k = (x / W) ** 3; let q = x * planta(z) - costado(vz) * k + nervio(v, z, y1 - y0) * k; for (const e of zE) { const d = Math.hypot(z - e, Math.max(0, y - rueda)); q += k * (F.aleta || .03) * Math.exp(-(((d - paso) / .17) ** 2)) * sua(paso - .1, paso, d); } q -= k * (F.hueca ?? .03) * Math.exp(-(((y - (F.bajo + .26)) / .13) ** 2)) * sua(zE[1] + .25, zE[1] + 1.1, z) * sua(zE[0] - .25, zE[0] - 1.1, z); const zc = (F.frente + F.cola) / 2; return [Math.max(0, q - dentro * (x / W)), y, z - dentro * Math.sign(z - zc) * aco(Math.abs(z - zc) / ((F.frente - F.cola) / 2), 0, 1) ** 6]; }) }; };
   for (let i = 0; i <= NV; i++) filas.push(fila(i / NV, i / NV, 0, 0)); remate(filas, S);
+  // Capó: dos aristas que bajan de los montantes a los faros, también sobre una fila de la malla
+  const w0 = 6 / 16, quilla = (w, z) => (F.quilla ?? .013) * Math.exp(w < w0 ? -(w0 - w) * W / .045 : -(w - w0) * W / .17) * sua(F.cabina.frente[0] - .25, F.cabina.frente[0] + .10, z) * sua(F.frente - .06, F.frente - .55, z);
   const borde = filas.at(-1).p, corona = curva(F.corona || [[F.cola, .015], [0, .02], [zE[0], .05], [F.frente, .02]]), bulto = F.bulto || (() => 0);
-  for (let i = 1; i <= 16; i++) { const w = i / 16; filas.push({ v: 2 + w, p: borde.map(([x, y, z]) => { const zz = mez(z, aco(z, F.cola + .5, F.frente - .5), w), xx = x * (1 - w); return [xx, S(zz) + (y - S(z)) * (1 - w) ** 2 + corona(zz) * (1 - (1 - w) ** 2) + bulto(xx, zz) * sua(0, .3, w), zz]; }) }); }
+  for (let i = 1; i <= 16; i++) { const w = i / 16; filas.push({ v: 2 + w, p: borde.map(([x, y, z]) => { const zz = mez(z, aco(z, F.cola + .5, F.frente - .5), w), xx = x * (1 - w); return [xx, S(zz) + (y - S(z)) * (1 - w) ** 2 + corona(zz) * (1 - (1 - w) ** 2) + bulto(xx, zz) * sua(0, .3, w) + quilla(w, zz) * sua(0, .2, w), zz]; }) }); }
   let C = rejilla(filas, .55); const P = C.largo;
   const arco0 = C.arco.slice(), copia = C.V;
   const luzC = v => mez(.45, 1, sua(F.bajo - .02, F.bajo + .32, v[1]));
@@ -135,9 +143,18 @@ export function construir(F) {
   const dR = (v, e) => Math.hypot(v[2] - e, Math.max(0, v[1] - rueda)) - paso;
   const arcos = zE.map(e => { const o = [], pie = s => Array.from({ length: 5 }, (_, i) => { const z = e + s * paso, y = mez(Bz(z) + .004, rueda, i / 5); return [piel(z, y), y, z, s, 0]; }); o.push(...pie(1)); for (let i = 0; i <= 28; i++) { const g = i / 28 * Math.PI, y = rueda + Math.sin(g) * paso, z = e + Math.cos(g) * paso; o.push([piel(z, y), y, z, Math.cos(g), Math.sin(g)]); } o.push(...pie(-1).reverse()); return o; });
   const via = zE.map(e => { let m = 9; for (const g of [.25, .5, .75]) m = Math.min(m, piel(e + Math.cos(g * Math.PI) * (paso + .02), rueda + Math.sin(g * Math.PI) * (paso + .02))); return m - .14 * rueda / .38 - .002 + (F.aletin?.s || 0) * .7; });
+  // Labio del paso de rueda: la chapa se vuelve hacia fuera en un cordón redondeado y se mete. Es lo que da el filo de luz alrededor de la rueda
+  if (!F.aletin && !F.faldon && F.labio !== 0) for (const o of arcos) {
+    const g = F.labio || .011, PL = [[.040, -.003], [.034, .35 * g], [.024, .85 * g], [.012, g], [.004, .8 * g], [-.001, .25 * g], [-.004, -.008], [-.004, -.05]], n = PL.length, M = { V: [], I: [] };
+    const e0 = zE[arcos.indexOf(o)], fuera = arcos.indexOf(o) ? -1 : 1, L = o.filter(([, y, z]) => y > ((z - e0) * fuera > 0 ? Math.max(rueda * .80, Bz(z) + .07) : Bz(z) + .062)); // no cuelga por debajo de la chapa
+    L.forEach(([x, y, z, c, s], i) => { const xf = piel(z + c * .040, Math.max(y + s * .040, Bz(z) + .004)) || x; PL.forEach(([dr, dx]) => M.V.push([mez(x, xf, aco(dr / .040, 0, 1)) + (dx > 0 ? dx * sua(-.5, 3, Math.min(i, L.length - 1 - i)) : dx), y + s * dr, z + c * dr, 0, 0, 0, 0, 0])); if (i) for (let k = 1; k < n; k++) { const b = i * n + k, a = b - n; M.I.push([a - 1, b - 1, b], [a - 1, b, a]); } });
+    for (const t of M.I) { const [a, b, c] = t.map(q => M.V[q]), u = [0, 1, 2].map(k => b[k] - a[k]), w = [0, 1, 2].map(k => c[k] - a[k]), N = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; for (const v of [a, b, c]) for (let k = 0; k < 3; k++) v[3 + k] += N[k]; }
+    { let q = 0; M.V.forEach((v, k) => { if (k % n === 3) q += v[3]; }); if (q < 0) { for (const v of M.V) for (let k = 3; k < 6; k++) v[k] *= -1; for (const t of M.I) t.reverse(); } } for (const v of M.V) { const l = Math.hypot(v[3], v[4], v[5]) || 1; for (let k = 3; k < 6; k++) v[k] /= l; }
+    T.malla('pintura', M, { luz: v => mez(.55, 1, sua(F.bajo, rueda, v[1])) });
+  }
   for (const e of zE) cortar(null, v => lado(v) && v[7] <= 1.01 ? dR(v, e) : 1);
-  const al = F.aletin; for (const o of arcos) { const M = { V: [], I: [] }, N = { V: [], I: [] }; o.forEach(([x, y, z, c, s], i) => { M.V.push([x + (al ? al.s : 0), y, z, 0, -s, -c, 0, 0], [x - .05, y + s * .004, z + c * .004, 0, -s, -c, 0, 0]); N.V.push([x - .05, y + s * .02, z + c * .02, 0, -s, -c, 0, 0], [.42, y + s * .02, z + c * .02, 0, -s, -c, 0, 0]); if (i) { const k = i * 2; for (const Q of [M, N]) Q.I.push([k - 2, k - 1, k + 1], [k - 2, k + 1, k]); } }); T.malla(F.faldon ? 'negro' : al ? al.k : 'pintura', M, { luz: () => .55 }); T.malla('negro', N, { luz: () => .18 }); }
-  if (al) for (const e of zE) cortar(al.k, v => lado(v) && v[7] <= 1.01 ? dR(v, e) - al.g : 1, { mete: -al.s });
+  const al = F.aletin; for (const o of arcos) { const M = { V: [], I: [] }, N = { V: [], I: [] }; o.map(q => al && q[1] < Bz(q[2]) + .062 ? [q[0], Bz(q[2]) + .062, ...q.slice(2)] : q).forEach(([x, y, z, c, s], i) => { M.V.push([x + (al ? al.s : 0), y, z, 0, -s, -c, 0, 0], [x - .05, y + s * .004, z + c * .004, 0, -s, -c, 0, 0]); N.V.push([x - .05, y + s * .02, z + c * .02, 0, -s, -c, 0, 0], [.42, y + s * .02, z + c * .02, 0, -s, -c, 0, 0]); if (i) { const k = i * 2; for (const Q of [M, N]) Q.I.push([k - 2, k - 1, k + 1], [k - 2, k + 1, k]); } }); T.malla(F.faldon ? 'negro' : al ? al.k : 'pintura', M, { luz: () => .55 }); T.malla('negro', N, { luz: () => .18 }); }
+  if (al) for (const e of zE) cortar(al.k, v => lado(v) && v[7] <= 1.01 ? Math.max(dR(v, e) - al.g, Bz(v[2]) + .060 - v[1]) : 1, { mete: -al.s });
   if (F.faldon) { for (const e of zE) cortar('negro', v => lado(v) && v[7] <= 1.01 ? dR(v, e) - .075 : 1, { mete: -.012 }); cortar('negro', v => v[7] <= 1 ? v[1] - F.faldon : 1, { mete: -.010 }); }
   else cortar('negro', v => v[7] <= 1 ? v[1] - Bz(v[2]) - .055 : 1, { mete: .004 });
   // --- Cabina ---
@@ -174,7 +191,7 @@ export function construir(F) {
   };
   // Foco redondo sobre la chapa
   const foco = (a, y, r, { k = 'faro', aro = 'cromo', sale = .002, hunde = .02 } = {}) => { const v = en(a, y), n = v.slice(3, 6), p = d => [0, 1, 2].map(q => v[q] + n[q] * d); T.tubo(aro, [p(-hunde), p(sale)], r, { espejo: true, N: 20 }); T.tapa(k, p(sale - .004), n, r * .88); };
-  const capo = (x, z0, z1, rr = .10) => cortar('pintura', v => v[7] > 1.3 ? caja(v[0], v[2] - (z0 + z1) / 2, x, (z1 - z0) / 2, rr) : 1, { junta: .007, luz: () => 1 });
+  const capo = (x, z0, z1, rr = .10) => cortar('pintura', v => v[7] > 1.3 ? caja(v[0], v[2] - (z0 + z1) / 2, x, (z1 - z0) / 2, rr) : 1, { junta: .0095, luz: () => 1 });
   const ladoEn = (z, y) => { let m = 0, d = 9; for (let c = 0; c <= NCOL; c++) { const p = perfil(c, y), q = Math.abs(p[2] - z); if (q < d) { d = q; m = p[0]; } } return m; };
   const E = { ladoEn, lado, paso, rueda, labio, foco, capo, T, F, cortar, caja, poli, P, S, R, Bz, en, sua, mez, curva, zE, zf: F.frente, zr: F.cola, atras: v => P - v[6] };
   F.detalles(E);
@@ -182,7 +199,7 @@ export function construir(F) {
     const J = F.juntas || {}, dz = J.d ?? .055, yj = J.y ?? [F.bajo + .20, F.bajo + .20];
     cortar('pintura', v => v[7] <= 1.01 ? Math.max(zE[0] + paso + dz - v[2], v[1] - S(v[2]) + .11) : 1, { junta: .0055, fino: .03 });
     cortar('pintura', v => v[7] <= 1.01 ? Math.max(v[2] - zE[1] + paso + dz, v[1] - S(v[2]) + .13) : 1, { junta: .0055, fino: .03 }); void yj;
-    { const z = zE[1] + paso * .72, y = S(z) - .15; cortar('pintura', v => v[7] <= 1.01 && v[0] > W * .6 ? Math.hypot(v[2] - z, v[1] - y) - .072 : 1, { junta: .005, fino: .012 }); }
+    { const z = zE[1] + paso * .72, y = S(z) - .15; cortar('pintura', v => v[7] <= 1.01 && v[0] > W * .6 ? Math.hypot(v[2] - z, v[1] - y) - .072 : 1, { junta: .0095, fino: .012 }); }
   }
   if (!K.abierta && F.limpias !== false) for (const [x0, x1] of [[-.52, .06], [.10, .60]]) { // limpiaparabrisas recostados sobre la luna
     const q = (x, v) => { const zf = mez(K.frente[0], K.frente[1], v) + comba * Math.sin(Math.PI * v), w = mez(K.ancho[0], K.ancho[1], v), n = K.nf || 4, zc = (mez(K.frente[0], K.frente[1], v) + mez(K.cola[0], K.cola[1], v)) / 2, z = zc + (zf - zc) * (1 - Math.min(.98, Math.abs(x) / w) ** n) ** (1 / n); return [x, mez(base(z), R(z) - rg, v) + .012, z + .014]; };
@@ -200,7 +217,18 @@ export function construir(F) {
     T.bloque('carbono', xA, yC, zA - .03, .235, .265, .30, { r: .115, n: 7, luz: 1, ...P }); T.bloque('cromo', xA, yC + .012, zA + .075, .200, .085, .105, { r: .042, n: 5, luz: .35, ...P }); T.bloque('carbono', xA, yC - .075, zA + .075, .15, .07, .10, { r: .034, luz: .9, ...P });
     for (const s of [-1, 1]) { T.tubo('interior', [[xA + s * .19, yA + .49, zA - .02], [xA + s * .265, yA + .33, zA + .24], [xA + s * .165, y0 + .03, zA + .59]], .046, { N: 9, luz: 1 }); T.bloque('negro', xA + s * .165, y0 + .035, zA + .60, .06, .10, .08, { r: .028, luz: 1, ...P }); }
   }
-  if (F.retrovisor !== false) { const z = K.frente[0] - .36, y = S(z) + .085, x = K.ancho[0] + .13; T.tubo('negro', [[K.ancho[0] - .03, S(z) - .02, z + .03], [x - .06, y - .045, z + .01], [x, y - .02, z]], .016, { espejo: true, N: 8 }); T.bloque('pintura', x + .02, y, z, .19, .115, .11, { r: .045 }); T.bloque('cromo', x + .02, y, z - .052, .155, .085, .012, { r: .006 }); }
+  if (F.retrovisor !== false) { // carcasa en gota: nariz redonda, más fina hacia fuera, base oscura y el cristal hundido por detrás
+    const z = K.frente[0] - .36, y = S(z) + .100, x = K.ancho[0] + .165, M = { V: [], I: [] }, N = 28, L = [[.092, .10], [.084, .34], [.066, .60], [.040, .82], [.008, .96], [-.030, 1], [-.050, .985], [-.056, .93], [-.050, .88], [-.036, .86]];
+    const pt = (g, k) => { const c = Math.cos(g), s = Math.sin(g), u = Math.sign(c) * Math.abs(c) ** .72 * .108 * k, t = u / .108; return [x + u, y + Math.sign(s) * Math.abs(s) ** .78 * .060 * k * (1 - .24 * t) - .010 * t * t]; };
+    L.forEach(([dz, k], i) => { for (let j = 0; j <= N; j++) { const [a, b] = pt(j / N * Math.PI * 2, k); M.V.push([a, b, z + dz - (a - x) * .22, 0, 0, 0, 0, 0]); if (i && j) { const q = i * (N + 1) + j, w = q - N - 1; M.I.push([w - 1, q, w], [w - 1, q - 1, q]); } } });
+    { const c = M.V.length; M.V.push([x, y, z + .096, 0, 0, 0, 0, 0]); for (let j = 1; j <= N; j++) M.I.push([c, j - 1, j]); }
+    for (const t of M.I) { const [a, b, c] = t.map(q => M.V[q]), u = [0, 1, 2].map(k => b[k] - a[k]), w = [0, 1, 2].map(k => c[k] - a[k]), m = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; for (const v of [a, b, c]) for (let k = 0; k < 3; k++) v[3 + k] += m[k]; }
+    for (let i = 0; i < L.length; i++) { const a = M.V[i * (N + 1)], b = M.V[i * (N + 1) + N]; for (let k = 3; k < 6; k++) a[k] = b[k] = a[k] + b[k]; } // la costura no se nota
+    { const v = M.V.at(-1); if (v[5] < 0) { for (const q of M.V) for (let k = 3; k < 6; k++) q[k] *= -1; for (const t of M.I) t.reverse(); } } for (const v of M.V) { const l = Math.hypot(v[3], v[4], v[5]) || 1; for (let k = 3; k < 6; k++) v[k] /= l; }
+    const [arriba, bajo] = partir(M, v => y - .026 - v[1]); T.malla('pintura', arriba); T.malla('carbono', bajo, { luz: () => .8 });
+    { const G = { V: [[x, y, z - .038, 0, 0, -1, 0, 0]], I: [] }; for (let j = 0; j <= N; j++) { const [a, b] = pt(j / N * Math.PI * 2, .87); G.V.push([a, b, z - .038 - (a - x) * .22, 0, 0, -1, 0, 0]); if (j) G.I.push([0, j, j + 1], [0, j + 1, j]); } T.malla('cromo', G); }
+    T.tubo('negro', [[K.ancho[0] - .02, S(z) - .02, z + .035], [mez(K.ancho[0], x, .45), y - .058, z + .020], [x - .035, y - .050, z + .004]], .013, { espejo: true, N: 8 });
+  }
   T.malla('pintura', cuerpo, { luz: luzC });
   return { clases: T.c, via, T };
 }

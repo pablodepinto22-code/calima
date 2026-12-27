@@ -7,7 +7,7 @@ const lunas = ({ para = .05, lat = [[.07, .5], [.53, -.07]], luneta = .08, v = [
   return [[-(aF - para), aF - para, v[0], v[1], r], ...lat.map(([a, b]) => [a === .07 ? aF + .07 : q(a), q(b), vl[0], vl[1], r]), ...(luneta === null ? [] : [[aT + luneta, 2 * fin - aT - luneta, vt[0], vt[1], r]])];
 };
 // Puerta como línea fina sobre el costado y manilla
-const puerta = (E, z0, z1, y0, y1, r = .06) => { const f = v => v[7] <= 1.02 && v[0] > E.F.ancho * .6 ? caja(v[2] - (z0 + z1) / 2, v[1] - (y0 + y1) / 2, (z1 - z0) / 2, (y1 - y0) / 2, r) : 1; E.cortar('pintura', f, { junta: .006 }); };
+const puerta = (E, z0, z1, y0, y1, r = .06) => { const f = v => v[7] <= 1.02 && v[0] > E.F.ancho * .6 ? caja(v[2] - (z0 + z1) / 2, v[1] - (y0 + y1) / 2, (z1 - z0) / 2, (y1 - y0) / 2, r) : 1; E.cortar('pintura', f, { junta: .0095 }); };
 const manilla = (E, z, y) => { let x = 0; for (const c of ['pintura']) { const p = E.T.c[c].p; for (let i = 0; i < p.length; i += 3) if (abs(p[i + 2] - z) < .06 && abs(p[i + 1] - y) < .05) x = Math.max(x, p[i]); } E.T.bloque('negro', x + .004, y, z, .022, .026, .17, { r: .010 }); };
 const matricula = (E, y, z, alto = .115) => { const d = E.T.de('placa'); for (const [x, q] of [[.26, -1], [-.26, -1], [-.26, 1], [.26, 1]]) { d.p.push(x, y + q * alto / 2, z); d.n.push(0, 0, -1); d.o.push(1); } d.i.push(0, 1, 2, 0, 2, 3); E.T.bloque('negro', 0, y, z + .012, .55, alto + .02, .018, { r: .005 }); E.zPlaca = z; };
 const escape = (E, x, y, z, r = .042) => { E.T.tubo('cromo', [[x, y, z + .16], [x, y, z]], r, { N: 18 }); E.T.disco('negro', x, y, z + .010, r * .92, -1, { luz: .2, espejo: false }); (E.escapes ||= []).push([+x.toFixed(3), y, +z.toFixed(3)]); };
@@ -16,7 +16,7 @@ const trasera = (E, a, y) => E.en(E.P - a, y);
 // Alerón: plano, derivas y dos pies. Va en su propia clase para poder cambiarlo en el garaje
 const aleron = (E, { y, z, w = 1.6, c = .28, cab = -.12, pie = .45, base, deriva = .16, k = 'ala', gurney = true }) => { const { T } = E; T.bloque(k, 0, y, z, w, .024, c, { r: .011, cabeceo: cab }); if (gurney) T.bloque(k, 0, y + .024 - Math.sin(cab) * c * .5, z - c * .48, w, .035, .010, { r: .004 }); T.bloque(k, w / 2 + .006, y - .01, z, .014, deriva, c * 1.2, { r: .006 }); const h = y - base; T.bloque(k, pie, base + h / 2, z + .05, .022, h + .03, .13, { r: .008, cabeceo: .10 }); };
 const difusor = (E, { ancho = .62, y = .235, alto = .11, fondo = .30, n = 4 } = {}) => { for (let i = 0; i < n; i++) E.T.bloque('carbono', ancho * (i + .5) / n, y, E.zr + fondo * .8, .012, alto, fondo, { r: .004 }); };
-const alerilla = (E, z, y, L = .20, sube = .30) => E.T.bloque('carbono', E.ladoEn(z, y) + .015, y, z, .15, .012, L, { r: .005, cabeceo: sube });
+const alerilla = (E, z, y, L = .20, sube = .30) => E.T.bloque('carbono', E.ladoEn(z, y) - .030, y, z, .15, .012, L, { r: .005, cabeceo: sube });
 
 export const PROPIOS = {
   // Motor central: cuña con dos alas de luz, aletas por encima del capó y gran toma tras la puerta
@@ -133,7 +133,7 @@ export const PROPIOS = {
     ejes: [1.24, -1.20], radio: .312, ancho: .835, bajo: .165, hueco: .046, frente: 2.02, cola: -1.90, nf: 6.5, nr: 7, aleta: .022, hueca: .010, canto: .036,
     cintura: [[-1.90, .875], [-1.2, .885], [-.3, .855], [.6, .825], [1.24, .775], [2.02, .635]], techo: [[-1.75, .97], [-1.1, 1.14], [-.45, 1.245], [.0, 1.262], [.35, 1.235]],
     morro: [[0, .085], [.22, .02], [.42, 0], [.62, .012], [1, .10]], zaga: [[0, .11], [.22, .015], [.45, 0], [.7, .012], [1, .05]], corona: [[-1.9, .008], [0, .014], [1.2, .022], [2.02, .010]],
-    costado: [[0, .045], [.14, .014], [.48, 0], [.66, .010], [.70, .024], [1, .048]], planta: [[-1.90, .945], [-1.2, .99], [0, 1], [1.24, .985], [2.02, .925]],
+    costado: [[0, .045], [.14, .014], [.48, 0], [.66, .010], [.70, .024], [1, .048]], planta: [[-1.90, 1.0], [-1.2, 1.01], [0, 1], [1.24, 1.01], [2.02, 1.0]],
     bulto: (x, z) => z > .95 ? .020 * (1 - Math.min(1, Math.max(0, (abs(x) - .24) / .035))) : 0,
     cabina: { frente: [.96, .24], cola: [-1.74, -.78], ancho: [.735, .560], nf: 5, nr: 5.5, comba: .015, combaCola: -.01, altura: .42, canto: .040, techoNegro: false, lunas: lunas({ para: .035, lat: [[.07, .56], [.595, -.08]], luneta: .07, v: [.10, .94], vl: [.10, .90], vt: [.08, .92] }) },
     asiento: -.05,
@@ -225,7 +225,7 @@ export const PROPIOS = {
       cortar('piloto', v => v[7] <= 1.2 ? Math.max(caja(E.atras(v) - .66, v[1] - .685, .24, .026, .008), abs(((E.atras(v) - .42) % .12 + .12) % .12 - .06) - .048) : 1, { mete: .004 }); cortar('negro', v => v[7] <= 1.2 ? caja(E.atras(v) - .66, v[1] - .685, .262, .044, .03) : 1, { mete: .014 });
       cortar('negro', v => v[7] <= 1 ? poli([[-.86, .22], [.86, .22], [.66, .42], [-.66, .42]])(E.atras(v), v[1]) : 1, { mete: .025 }); E.labio('carbono', E.P - .95, E.P, .215, .018, .010, .14); for (const x of [.12, .30]) T.bloque('carbono', x, .27, E.zr + .27, .012, .10, .24, { r: .004 });
       matricula(E, .54, E.zr - .006); for (const x of [-.56, -.45, .45, .56]) escape(E, x, .325, E.zr + .115, .042);
-      cortar('pintura', v => v[7] > 1.6 || v[7] <= 1 && 0 ? caja(v[0], v[2] + 2.02, .64, .055, .03) : 1, { junta: .005 }); T.bloque('carbono', 0, .835, E.zr + .10, 1.18, .016, .10, { r: .006, cabeceo: -.22 });
+      cortar('pintura', v => v[7] > 1.6 || v[7] <= 1 && 0 ? caja(v[0], v[2] + 2.02, .64, .055, .03) : 1, { junta: .0095 }); T.bloque('carbono', 0, .835, E.zr + .10, 1.18, .016, .10, { r: .006, cabeceo: -.22 });
       T.bloque('carbono', E.F.ancho - .06, .165, .08, .09, .022, 1.95, { r: .010 });
       cortar('negro', v => v[7] > 2 && v[2] > 1 ? caja(v[0] - .40, v[2] - 1.36, .035, .16, .02) : 1, { mete: .012, luz: () => .4 });
     },
