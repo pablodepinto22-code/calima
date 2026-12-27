@@ -8,6 +8,17 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.30 realista: cuatro ruedas, rivales que esquivan y choques con peso
+
+En la rama `fisicas`, que sale de `realista`.
+
+- **Suspensión** (`js/ruedas.js`): cada rueda tiene muelle, amortiguador y su trozo de suelo. De ahí salen el movimiento de la carrocería y el peso que carga cada neumático. En manos del jugador ese reparto nunca quita giro: la respuesta y los grados por segundo son los de la 0.29. A los rivales sí les afecta.
+- **Rivales** (`js/piloto.js`): calculan cuándo van a tocar a otro coche y se apartan o frenan, dejan un atajo si no llegan bien a su boca, se rehacen tras un golpe y levantan el pie en las eses cerradas.
+- **Tráfico** (`apartar`, en `js/paseo.js`): se arrima, frena o da un volantazo si le vas encima.
+- **Choques** (`js/danos.js`, `js/coche-malla.js`): un poste se clava estrecho y hondo, un muro aplasta a lo ancho y el capó se levanta en pliegues. La carrocería se sacude (`sacudir`) y, cuanto más fuerte es el golpe, menos rebota.
+- **Texturas y efectos**, sin archivos nuevos: la foto del asfalto traía una raja que se repetía cada pocos metros y ahora se rellena; cada losa de la acera tiene su tono; los escaparates enseñan su género de día; el humo se deshilacha; las huellas dependen del peso de cada rueda y los bajos sueltan chispas.
+- **Probado y descartado:** Jolt para conducir (tarda de 125 a 725 ms en responder según el ajuste, a veces no se endereza y añade 0,9 MB) y Recast para el tráfico (mueve peatones, no coches con volante). Ninguno está en el proyecto. Material Maker sigue fuera: su licencia no aclara lo que exporta.
+
 ### 0.29 realista: salidas sin marcha atrás, luz nueva y modelos más definidos
 
 Sigue en la rama `realista`; `main` no cambia.
@@ -320,6 +331,8 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 
 ## Rendimiento
 
+La 0.30 realista frente a la 0.29, en Media y sin tarjeta gráfica, dos tandas en dos puntos: entre un 1 % menos y un 6 % más, sin repetirse; dentro del ruido. El paso de física cuesta lo mismo de media (0,33 ms por 0,32) y el peor medido fue de 0,7 ms.
+
 La 0.29 realista frente a la 0.28, sin tarjeta gráfica y con imágenes alternas en dos puntos, en Media y en Baja: entre un 5 y un 16 % menos en esa tanda. Lo prudente es decir que no cuesta más.
 
 La 0.28 realista frente a la 0.27, sin tarjeta gráfica y con imágenes alternas: dibujar cuesta entre un 30 y un 75 % más en Media y entre un 20 y un 50 % más en Baja, según el sitio y la tanda. Los recursos pasan de 17 a unos 110 MB.
@@ -363,6 +376,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 
 ## Qué está comprobado y qué no
 
+- **Comprobado en la 0.30 realista:** 187 pruebas automáticas, ocho de ellas nuevas. En 48 carreras simuladas los rivales tocan el muro 1,6 veces por carrera (antes 4,0) y los contactos fuertes sin culpa del jugador bajan de 2,46 a 1,71 por minuto juntos. El tráfico evita los 120 choques forzados; antes acababan en golpe 68. La persona simulada gana 7 de 36 pruebas, por 6 en la 0.29. Sin probar en un móvil real.
 - **Comprobado en la 0.29 realista:** 179 pruebas automáticas, dos de ellas nuevas para el freno, y 184 recorridos con conductores erráticos. En un móvil simulado: una salida con el freno apretado desde la cuenta atrás (el coche no se mueve), frenar hasta pararse y pedir la marcha atrás; el editor, la primera escena y la versión en un solo archivo. Los ocho coches y todos los personajes, vistos en imágenes. Sin probar en un móvil real.
 - **Comprobado en la 0.28 realista:** 177 pruebas automáticas y 184 recorridos con conductores erráticos sin atascos. Una persona simulada queda primera en 6 de las 36 pruebas con rivales de la ciudad; en la 0.27, en 4. En un móvil simulado: portada, editor, primera noche, tiendas, mapa, marcas y aviso de los atajos, y una bombona que revienta.
 - **Comprobado en la 0.27:** 174 pruebas automáticas, con `tests/quieto.test.mjs` nuevo. En un móvil simulado: calle abierta, farola y conos derribados, una carrera en la ciudad y otra en el monte, la vuelta a la calle, los molinos girando, partida nueva hasta la primera escena y la versión en un solo archivo. Sin probar en un móvil real.

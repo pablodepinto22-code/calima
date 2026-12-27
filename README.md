@@ -31,7 +31,8 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/roturas.js`: en qué se deshace cada cosa, y la reserva de restos.
   - `js/destruccion.js`: objetos que se rompen (`PIEZAS`, `CONJUNTOS`) y estructuras grandes (`DERRUMBES`): reparto, golpes y caída.
   - `js/firme.js` comparte entre física y dibujo la distribución de charcos en coordenadas de la pista.
-  - `js/fisica.js` contiene las fichas de los coches, la adherencia por eje, suspensión, saltos, derrape, nitro y choques.
+  - `js/ruedas.js` lleva la suspensión de las cuatro ruedas y el peso que carga cada una.
+  - `js/fisica.js` contiene las fichas de los coches, la adherencia por eje, saltos, derrape, nitro y choques.
   - `js/piloto.js`: rivales. Conducen con los mismos mandos y la misma física que el jugador.
   - `js/carrera.js`: modos, salida, vueltas, posiciones, eliminación, caza, tropel, duelo del hilo y ayuda del compañero.
   - `js/conquista.js`: bandas, territorios, pulsos, compañeros y premios. Cada territorio tiene cuatro pruebas y es tuyo al ganar tres; con los tres de una banda su jefe acepta el reto, y con las seis rendidas se abre La Caldera. `js/marcas.js` guarda los tiempos de las medallas, y lo escribe `scripts/marcas.mjs`.
