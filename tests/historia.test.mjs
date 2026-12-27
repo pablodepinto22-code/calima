@@ -90,7 +90,17 @@ test('la escuela se aprueba conduciendo, lección a lección', () => {
 test('por radio se habla poco, sin repetir, y la última carrera sigue su guion', () => {
   const { t, linea } = (() => { const t = crearTrazado('escaleras'); return { t, linea: crearTrazada(t) }; })(), e = nueva(), P = prueba(e, 'escaleras.1'), k = crearCarrera(t, { linea, modo: P.modo, modelo: 'cernicalo', elenco: P.elenco, aliado: P.aliado, piloto: crearPiloto(.95) }), R = crearRadio(P, k, () => .3), L = []; let T = 0;
   for (; T < 90 && k.estado !== 'fin'; T += 1 / 60) { k.avanzar(1 / 60, {}); const q = R.paso(1 / 60, k.sucesos); if (q) L.push([T, q]); k.sucesos.length = 0; } assert.ok(L.length >= 1 && L.length <= 10, `${L.length}`); assert.ok(L.every(([a], i) => !i || a - L[i - 1][0] >= 8.9)); assert.equal(new Set(L.map(q => q[1].txt)).size, L.length);
-  const tope = (o, quien) => { for (const v of Object.values(o)) for (const x of v) { assert.ok(GENTE[quien], quien); assert.ok(x.length <= 60, x); } }; for (const g of [FRASES.JEFES, FRASES.MIOS]) for (const [q, o] of Object.entries(g)) tope(o, q); assert.ok(FRASES.FINAL.every(([f, q, x], i) => GENTE[q] && x.length <= 70 && f < 1 && (!i || f > FRASES.FINAL[i - 1][0])));
+  const tope = (o, quien) => { for (const v of Object.values(o)) for (const x of v) { assert.ok(GENTE[quien], quien); assert.ok(x.length <= 60, x); } }; for (const g of [FRASES.JEFES, FRASES.MIOS]) for (const [q, o] of Object.entries(g)) tope(o, q); for (const [q, v] of Object.entries(FRASES.AMIGOS)) tope({ v }, q); assert.ok(FRASES.FINAL.every(([f, q, x], i) => GENTE[q] && x.length <= 70 && f < 1 && (!i || f > FRASES.FINAL[i - 1][0])));
+});
+test('quien ya va contigo te habla una vez por carrera, y nunca el jefe contra el que corres', () => {
+  const t = crearTrazado('escaleras'), linea = crearTrazada(t), e = nueva(), P = prueba(e, 'escaleras.1'), suyo = BANDAS[P.banda].jefe.toLowerCase();
+  for (const [amigos, veces] of [[[suyo], 0], [[suyo, 'ubay'], 1], [Object.keys(FRASES.AMIGOS), 1]]) { const k = crearCarrera(t, { linea, modo: P.modo, modelo: 'cernicalo', elenco: P.elenco, piloto: crearPiloto(.95) }), R = crearRadio(P, k, () => .6, amigos), yo = k.jugador, r0 = yo.recorrido, L = []; k.estado = 'carrera';
+    for (let i = 0; i < 1500; i++) { k.tiempo = i / 15; yo.recorrido = r0 + (k.meta - r0) * i / 1500; const q = R.paso(1 / 15, []); if (q) L.push(q.quien); } const m = L.filter(q => q !== suyo && q !== 'guaci'); assert.equal(m.length, veces, `${amigos}: ${L}`); }
+});
+test('la historia de la carta no se destripa antes de tiempo, y lo que se promete se cumple', () => {
+  const dice = k => ESCENAS[k].lineas.map(l => l[2]).join(' '), { L } = jugar(7), va = k => L.indexOf(k); assert.ok(va('hilos3') < va('arena') && va('visita') < va('arena') && va('arena') < va('caldera'), 'pistas en orden');
+  assert.match(dice('hilos3'), /cuneta/); assert.match(dice('arena'), /arena/); assert.match(dice('vuelta:gana'), /cuneta/); assert.match(dice('calima'), /café/); assert.match(dice('vuelta:antes'), /café/);
+  for (const [k, S] of Object.entries(ESCENAS)) if (k !== 'vuelta:gana' && k !== 'epilogo') assert.ok(S.lineas.every(l => l[0] !== 'bentor'), `${k}: Bentor aún no se ha quitado el casco`);
 });
 test('los temas están completos: compases enteros, acordes para cada parte e instrumentos que existen', () => {
   const D = JSON.parse(readFileSync(new URL('../recursos/musica.json', import.meta.url))).pistas, hay = k => Object.keys(D).some(q => q.replace(/\d+$/, '') === k), usados = new Set([...Object.values(ZONAS_MAPA).flatMap(Z => Z.pruebas), ...CALDERA.pruebas].map(q => temaDe(prueba({ ...nueva(), rendidas: Object.keys(BANDAS) }, q.id))));

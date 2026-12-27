@@ -8,6 +8,16 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.26: mapa con iconos, personajes rehechos y una historia con motivo
+
+- **Iconos** (`js/iconos.js`): uno distinto para cada tienda, tipo de prueba y banda, en el mapa, el minimapa y las pestañas. Cuadrado para las tiendas, redondo para las pruebas y rombo para los jefes. Las tiendas que no caben se juntan con un «+n»; el taller se ve siempre.
+- **Mapa que se quedaba azul al alejarlo:** no se pudo repetir aquí. La causa más probable es que la isla era una capa de 5360 × 3440 ampliada, demasiado grande para la gráfica de un móvil. Ahora es un lienzo del tamaño del hueco que pinta solo lo que se ve (`js/mapa-isla.js`).
+- **Personajes** (`js/persona-malla.js`): mandíbula de verdad, ojos y bocas mayores, hombros que caen, piernas con rodilla y gemelo, índice en dos partes, solapas, botones, parches, hombreras y bolsillos. En el editor hay adornos y corte de pantalón.
+- **Tinta de los retratos** (`js/personas.js`): cada vértice lleva qué pieza es (`aQ`), y la línea sale donde se tocan dos piezas o salta la distancia. Los rayos a trozos eran de medir solo la distancia.
+- **Retratos fuera de su hueco:** el lienzo no mide lo mismo que la página en pantallas densas, y se colocaban en píxeles de la página. Ahora se pasan a los del lienzo (`escala`). Mientras alguien habla se esconden las tarjetas que quedarían detrás del hueco.
+- **Historia:** quien juega ya paró una vez a ayudar a un coche en una cuneta, y perdió la carrera. Era Bentor, que cada año busca así a quien escribir. Las pistas van en orden: `hilos3`, `visita`, `arena`, `caldera`, `calima` y `vuelta:gana`. Hay una charla a solas con cada jefe y tres más entre bandas: 110 escenas y unas 430 frases, antes 100 y 307.
+- **Radio:** quien ya te ha dado su trozo te anima una vez por carrera cuando corres contra otra banda (`AMIGOS`).
+
 ### 0.25: una sola dificultad, guía del primer territorio y coches a tu gusto
 - **Misiones de la calle:** quien te esperaba daba marcha atrás y se iba, porque el freno a fondo con el coche parado mete la marcha atrás. Por eso «Párate a su lado» no se cumplía nunca. Ahora aguanta con el freno de mano y, si lo empujas, vuelve a su sitio.
 - **Dificultad única:** ya no hay Normal, Difícil y Leyenda. Los rivales se miden contigo cada décima (`apretar`): si te quedas cerca, corren pegados; si te escapas, aprietan en curva y en recta. A partir de la tercera derrota seguida aflojan un poco (`rendija`).
@@ -315,6 +325,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 
 ## Qué está comprobado y qué no
 
+- **Comprobado en la 0.26:** 175 pruebas automáticas, con `tests/iconos.test.mjs` nuevo y dos más de historia. En un móvil simulado: el mapa de lejos, de cerca y con pellizcos, el minimapa, el editor, el principio de la primera noche y varias escenas con su retrato. No se ha jugado la historia entera seguida ni se ha probado en un móvil real, así que falta confirmar lo del mapa azul.
 - **Comprobado en la 0.25:** 172 pruebas automáticas, con dos archivos nuevos: `tests/primeros.test.mjs` y `tests/reto.test.mjs`. La maniobra de entrada, con su rival esperando, en todos los sitios de la isla. En un móvil simulado: la tarjeta de la guía, el taller, las piezas y vinilos nuevos, y entrar en la travesía de la Cuesta de las Flores. La historia entera seguida no se ha jugado a mano, ni se ha probado en un móvil real.
 - **Comprobado en la 0.24:** 159 pruebas automáticas. 20 carreras simuladas de la primera noche, tres de ellas con un coche entre 1,3 y 2,2 veces mejor: nadie va por delante de Polvo en ninguna de las diez medidas de cada una. La embestida se ha visto en un móvil simulado, forzándola.
 - **Comprobado en la 0.23:** 157 pruebas automáticas y 184 recorridos con conductores erráticos sin atascos. En un móvil simulado: hoja de inscripción en cuatro tamaños de pantalla, primera noche, mapa y conversación en la calle. Llegar al menú tarda lo mismo que en la 0.22 (1,6 s y 1,5 s) y dibujar la primera noche cuesta un 4 % más (287 ms y 277, sin tarjeta gráfica). Falta un móvil real.

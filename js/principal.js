@@ -14,6 +14,7 @@ import { crearMarcador, miles, plano, tiempo } from './marcador.js';
 import { VISTAS } from './camara.js';
 import { ALIADOS, BANDAS, dueloListo, medalla, nueva, POLVO, prueba, repetida, resolver, revisar, ROLES, superada } from './conquista.js';
 import { contar, crearMapaIsla } from './mapa-isla.js';
+import { svg as icono } from './iconos.js';
 import { COMO, consejo, flecha, guiando, LIBRE, paso } from './primeros.js';
 import { afinar, conOxido, deLona, revisarEstilo, revisarGaraje, SERIE } from './garaje.js';
 import { apuro, asistir, FRENADAS } from './ayudas.js';
@@ -92,7 +93,7 @@ function montarCarrera(modo, { coche = miCoche(), estilo = miEstilo(coche), mejo
 async function prepararCircuito(id, hora = null) { const c = trazado(id, hora); if (c.t === t) return; await espera(20); await escena.montar(c.t, avance, c.linea); t = c.t; linea = c.linea; }
 function empezar(modo, extra = {}) {
   montarCarrera(modo, extra); document.body.classList.remove('cine'); $('#marcador').hidden = false; $('#leccion').hidden = !escuela; document.body.classList.toggle('clase', !!escuela); marcador.preparar(carrera); marcador.guia(null); marcador.dinero(bolsa.dinero);
-  resuelta = null; finEn = 0; charla.callar(); radio = P ? crearRadio(P, carrera) : null; ritmo.olvidar(); empolvar(0); previo = performance.now(); alVolante();
+  resuelta = null; finEn = 0; charla.callar(); radio = P ? crearRadio(P, carrera, Math.random, op.conquista.rendidas.map(b => BANDAS[b].jefe.toLowerCase())) : null; ritmo.olvidar(); empolvar(0); previo = performance.now(); alVolante();
   sonido.iniciar(carrera.coches, carrera.jugador).then(() => { if (carrera.estado === 'cuenta' || enCalle()) sonido.arrancar(); }).catch(() => { /* sin sonido se corre igual */ });
 }
 const alVolante = () => { estado = 'juego'; entrada.activa = true; entrada.medir(); escena.pos.olvidar(); ritmo.olvidar(); };
@@ -133,7 +134,7 @@ async function correr(id = null) {
     empezar(Q.modo, P ? { elenco: P.elenco, aliado: P.aliado, vueltas: P.vueltas, desde: P.desde, holgura: P.holgura } : {});
   }); if (ok && P?.id === 'vuelta') empolvar(.18);
 }
-const caja = $('#radio'), charla = crearCharla(caja, { retratar: (sitio, quien, gesto, color) => { const solo = !!quien && !!careo?.reparto.de(quien === 'bentor' && careo.reparto.de('polvo') ? 'polvo' : quien); caja.classList.toggle('solo', solo); bustos?.poner(sitio, solo ? null : quien, gesto, color); }, decirlo: x => conNombre(x, op.yo || {}), alHablar: q => { if (q) sonido.pitido(q.quien ? 1240 : 480, .05, .04); } });
+const caja = $('#radio'), charla = crearCharla(caja, { retratar: (sitio, quien, gesto, color) => { const solo = !!quien && !!careo?.reparto.de(quien === 'bentor' && careo.reparto.de('polvo') ? 'polvo' : quien); caja.classList.toggle('solo', solo); bustos?.poner(sitio, solo ? null : quien, gesto, color); }, decirlo: x => conNombre(x, op.yo || {}), alHablar: q => { document.body.classList.toggle('hablan', !!q); if (q) sonido.pitido(q.quien ? 1240 : 480, .05, .04); } });
 // La escuela de Candelaria: sin rivales y con Guaci de ayudante
 async function irEscuela() {
   if (estado === 'carga') return; P = null; libre = null; guardarSitio(); const mio = miCoche(), G = ALIADOS.guaci, suyo = mio === G.coche ? G.otro : G.coche;
@@ -338,7 +339,7 @@ function pausar() {
   mostrador.abrir({ titulo: enCalle() ? 'Con el coche parado' : 'Pausa', hacer, salida: 'Seguir', alSalir: alVolante });
 }
 // GPS: el mapa entero de la isla, para mirar los territorios y poner rumbo
-let mapa = null; function abrirGps() { estado = 'gps'; entrada.activa = false; mapa ||= crearMapaIsla($('#gpsMapa'), { alIr: id => { cerrarGps(); ponerRumbo(carrera.sitios.find(s => s.id === id) || null); } }); $('#gps').hidden = false; op.mapa = 1; { const y = carrera.jugador, L = carrera.sitios.filter(s => s.clase === 'tienda'); mapa.mostrar(op.conquista, null, { yo: { x: y.x, z: y.z, rumbo: y.rumbo }, destino: carrera.destino, tiendas: L }); } const L = $('#gpsTiendas'); const cerca = carrera.sitios.filter(s => s.tienda === 'gasolina').sort((a, b) => lejos(a, carrera.jugador) - lejos(b, carrera.jugador))[0]; L.replaceChildren(...carrera.sitios.filter(s => s.clase === 'tienda' && (s.tienda !== 'gasolina' || s === cerca)).map(s => { const b = nodo('button', s.corto); b.type = 'button'; b.style.setProperty('--c', s.color); b.title = s.nombre; b.onclick = () => { cerrarGps(); ponerRumbo(s); }; return b; })); }
+let mapa = null; function abrirGps() { estado = 'gps'; entrada.activa = false; mapa ||= crearMapaIsla($('#gpsMapa'), { alIr: id => { cerrarGps(); ponerRumbo(carrera.sitios.find(s => s.id === id) || null); } }); $('#gps').hidden = false; op.mapa = 1; { const y = carrera.jugador, L = carrera.sitios.filter(s => s.clase === 'tienda'); mapa.mostrar(op.conquista, null, { yo: { x: y.x, z: y.z, rumbo: y.rumbo }, destino: carrera.destino, tiendas: L }); } const L = $('#gpsTiendas'); const cerca = carrera.sitios.filter(s => s.tienda === 'gasolina').sort((a, b) => lejos(a, carrera.jugador) - lejos(b, carrera.jugador))[0]; L.replaceChildren(...carrera.sitios.filter(s => s.clase === 'tienda' && (s.tienda !== 'gasolina' || s === cerca)).map(s => { const b = nodo('button', s.corto); b.type = 'button'; b.insertAdjacentHTML('afterbegin', icono(s.tienda)); b.style.setProperty('--c', s.color); b.title = s.nombre; b.onclick = () => { cerrarGps(); ponerRumbo(s); }; return b; })); }
 function cerrarGps() { $('#gps').hidden = true; alVolante(); }
 $('#gpsCerrar').onclick = cerrarGps; $('#botonGps').onclick = () => { if (estado === 'juego' && enCalle()) { charla.callar(); abrirGps(); } }; $('#botonPausa').onclick = () => { if (estado === 'juego') pausar(); };
 

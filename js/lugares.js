@@ -38,11 +38,11 @@ export const TIENDAS = {
   equipo: { nombre: 'Bar El Rebufo', corto: 'Equipo', x: -90, z: 60, color: '#3fe6d2', gesto: 'corro', quien: 'guaci' },
   emisora: { nombre: 'Radio Rebufo', corto: 'Ajustes', x: 90, z: 90, color: '#b592ff', gesto: 'foso', quien: 'guaci' },
   ferri: { nombre: 'Ferri de Calima', corto: 'Otras islas', x: 380, z: 420, color: '#e9f2ff', gesto: 'rampa', quien: 'doramas', de: 'bajamar' },
-  escuela: { nombre: 'Escuela de Candelaria', corto: 'Escuela', x: -420, z: 40, color: '#ff6a2b', gesto: 'arco', quien: 'candelaria' },
-  gasolina1: { nombre: 'Gasolinera La Última Gota', corto: 'Gasolina', x: 60, z: -400, color: '#3fe6d2', gesto: 'surtidor' },
-  gasolina2: { nombre: 'Gasolinera del Muelle', corto: 'Gasolina', x: 520, z: 180, color: '#3fe6d2', gesto: 'surtidor' },
-  gasolina3: { nombre: 'Gasolinera del Norte', corto: 'Gasolina', x: -900, z: -1300, color: '#3fe6d2', gesto: 'surtidor' },
-  gasolina4: { nombre: 'Gasolinera del Aeródromo', corto: 'Gasolina', x: 1700, z: -400, color: '#3fe6d2', gesto: 'surtidor' },
+  escuela: { nombre: 'Escuela de Candelaria', corto: 'Escuela', x: -420, z: 40, color: '#f6e58a', gesto: 'arco', quien: 'candelaria' },
+  gasolina1: { nombre: 'Gasolinera La Última Gota', corto: 'Gasolina', x: 60, z: -400, color: '#f0605a', gesto: 'surtidor' },
+  gasolina2: { nombre: 'Gasolinera del Muelle', corto: 'Gasolina', x: 520, z: 180, color: '#f0605a', gesto: 'surtidor' },
+  gasolina3: { nombre: 'Gasolinera del Norte', corto: 'Gasolina', x: -900, z: -1300, color: '#f0605a', gesto: 'surtidor' },
+  gasolina4: { nombre: 'Gasolinera del Aeródromo', corto: 'Gasolina', x: 1700, z: -400, color: '#f0605a', gesto: 'surtidor' },
 };
 export const HECHA = '#3fe6d2', ALARMA = '#ff4a5f', CUMBRE = '#ff6a5a';
 const lejos = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
