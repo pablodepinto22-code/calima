@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
 import { crearCarrera, PASO } from '../js/carrera.js';
-import { chocar, crearCoche, recolocar } from '../js/fisica.js';
+import { avanzarCoche, chocar, crearCoche, recolocar } from '../js/fisica.js';
+import { sacudir } from '../js/ruedas.js';
 import { ABOLLADURAS, danar, merma, pasarDano, PARADO, remendar } from '../js/danos.js';
 import { gastar, PAUSA_SECO, prende, rellenar, VUELVE } from '../js/turbo.js';
 
@@ -58,4 +59,15 @@ test('un coche aparcado se aparta al embestirlo y vuelve a su sitio en la partid
   const { crearCallejero } = await import('../js/callejero.js'), { crearDestrozos } = await import('../js/destruccion.js'), plano = crearCallejero(), E = crearDestrozos({ plano }, null), p = E.piezas.find(q => q.tipo === 'coche'), b = p.caja, oido = [];
   b.suelto = true; plano.empujados.push({ b, c: { vx: 0, vz: 0, esJugador: true }, nx: -Math.cos(0), nz: 0, v: 14, x: p.x - .9, z: p.z + 1 }); for (let k = 0; k < 480; k++) E.paso([], 1 / 120, x => oido.push(x));
   assert.equal(oido[0], 'empuja'); assert.equal(oido.filter(x => x === 'empuja').length, 1); assert.ok(Math.hypot(p.x - p.x0, p.z - p.z0) > 1, 'se mueve'); assert.equal(p.estado, 0, 'acaba quieto'); crearDestrozos({ plano }, null); assert.equal(b.suelto, false);
+});
+
+test('un poste se clava hondo y estrecho; un muro aplasta a lo ancho', () => {
+  const a = nuevo(), b = nuevo(); for (const [c, forma] of [[a, 'poste'], [b, 'muro']]) danar(c, 15, c.x, c.z + 2.1, 0, -1, 1, forma);
+  const P = a.dano.golpes[0], M = b.dano.golpes[0]; assert.ok(P.r < M.r * .6, `radios ${P.r} y ${M.r}`); assert.ok(P.dz < M.dz * 1.3, `hondos ${P.dz} y ${M.dz}`);
+  assert.ok(M.dy > 0 && M.dy <= .11); const l = nuevo(); danar(l, 15, l.x + 1, l.z, -1, 0); assert.equal(l.dano.golpes[0].dy, 0, 'de costado no se levanta el capó');
+});
+test('un golpe sacude la carrocería y luego se asienta; cuanto más fuerte, menos rebota', () => {
+  const rebote = v => { const a = nuevo(), b = nuevo(); b.z = a.z + 4; b.y = a.y; a.vz = v; chocar(a, b); assert.ok(Math.abs(a.vc) > .05, 'cabecea'); return (b.vz - a.vz) / v; };
+  assert.ok(rebote(40) < rebote(12) && rebote(40) > 0);
+  const c = nuevo(); sacudir(c, 0, -12); for (let k = 0; k < 240; k++) avanzarCoche(c, {}, PASO, t); assert.ok(Math.abs(c.cabeceo) < .012 && Math.abs(c.vc) < .05, `${c.cabeceo} ${c.vc}`);
 });

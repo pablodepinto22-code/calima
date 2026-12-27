@@ -86,7 +86,7 @@ export function materialFachada(T) {
             vec2 q3 = clamp(p3.xy, .012, .988); if (!fondo && tm == qr.x) q3 = vec2(p3.z, p3.y); // la pared del costado repite el fondo, en penumbra
             vec3 fo3 = techo ? vec3(.60) : tm == qr.y ? vec3(.30, .23, .17) * (.8 + .3 * step(.5, fract((floor(p3.x * 6.) + floor(p3.z * 6.)) * .5))) : textureGrad(tTi, vec2((cel.x + q3.x) * .25, 1. - (cel.y + 1. - q3.y) * .25), gx, gy).rgb * (fondo ? 1. : .55);
             float t1 = .34 / rd.z; vec3 p1 = vec3(fr, 0.) + rd * t1; if (t1 < tm && p1.x > .01 && p1.x < .99 && p1.y > .005 && p1.y < .99) { vec4 pr = textureGrad(tTi, vec2((cel.x + p1.x) * .25, 1. - (cel.y + 3. - p1.y) * .25), gx, gy); fo3 = mix(fo3, pr.rgb / max(pr.a, .01) * 1.15, pr.a); }
-            col = fo3 * to * (.62 + .5 * p3.y) * 1.25 * (.75 + .5 * h3); col += to * .35 * smoothstep(.70, .755, f.y);
+            col = fo3 * to * (.62 + .5 * p3.y) * 1.25 * (.75 + .5 * h3); col += to * .35 * smoothstep(.70, .755, f.y); cu = fo3 * 1.25 + col * .18 * en; caida = max(caida, .85); // de día también se ve lo que vende, con las luces de dentro
           }
           float ci = tipo > 2.5 && tipo < 3.5 && en < .5 ? 1. : 0.; col = mix(col, lz * vec3(.34, .27, .22) * 1.2, lej * (tipo > 2.5 && tipo < 3.5 ? 0. : .9)); en = mix(en, ofi > .5 ? .46 : .5, lej * .92);
           float co = max(-dot(Vg, Ng), 0.), rf = .04 + .96 * pow(1. - co, 5.); vec3 Rg = reflect(Vg, normalize(Ng + (Tg * (azC(id + S) - .5) + vec3(0., azC(id * 2.1 + S) - .5, 0.)) * .022)); Rg.y = abs(Rg.y) + .004;

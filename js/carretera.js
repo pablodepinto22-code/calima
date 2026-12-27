@@ -81,9 +81,11 @@ export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0 
         vec2 qx = dFdx(q), qy = dFdy(q), bx = vec2(qx.y, -qx.x) / 5.3, by = vec2(qy.y, -qy.x) / 5.3; bool dos = mez > .01; // la segunda fotografía solo se lee donde se mezcla
         ${sorteo ? `gAzar = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uFase, vec2(.06711056, .00583715)))); mez = step(fract(gAzar * 7.13 + .37), mez * .75) / .75; dos = mez > .5;
         vec3 ca, cb, na; if (dos) { ca = cb = suelto(tB, ub, oa, ob, fi, bx, by).rgb; na = suelto(tBn, ub, oa, ob, fi, bx, by).rgb; } else { ca = cb = suelto(tA, ua, oa, ob, fi, qx / 3.6, qy / 3.6).rgb; na = suelto(tAn, ua, oa, ob, fi, qx / 3.6, qy / 3.6).rgb; }` : `vec3 ca = suelto(tA, ua, oa, ob, fi, qx / 3.6, qy / 3.6).rgb, na = suelto(tAn, ua, oa, ob, fi, qx / 3.6, qy / 3.6).rgb, cb = ca; if (dos) cb = suelto(tB, ub, oa, ob, fi, bx, by).rgb;`}` : 'vec2 oa = vec2(0.); vec3 ca = texture2D(tA, ua).rgb, cb = texture2D(tB, ub).rgb, na = texture2D(tAn, ua).rgb;'}
+        // La fotografía trae una raja que se repetía cada pocos metros: se rellena, y solo queda abierta en las zonas viejas
+        float raja = (1. - smoothstep(.018, .050, ca.g)) * (1. - smoothstep(.60, .70, r1.b)); ca = mix(ca, vec3(.082,.082,.078) * (.86 + .28 * r2.g), raja * .88);
         vec3 alb = mix(ca, cb * vec3(.92,.95,1.), mez * .75);
         vec3 nb = ${sorteo ? 'na' : detalle ? 'dos ? suelto(tBn, ub, oa, ob, fi, bx, by).rgb : na' : 'texture2D(tBn, ub + oa).rgb'};
-        gNor = mix(na.xy * 2. - 1., vec2(-(nb.y * 2. - 1.), nb.x * 2. - 1.), mez * .75); gRug = mix(mix(na.z, nb.z, mez * .75), .84, .28);
+        gNor = mix(na.xy * 2. - 1., vec2(-(nb.y * 2. - 1.), nb.x * 2. - 1.), mez * .75); gNor *= 1. - .8 * raja; gRug = mix(mix(na.z, nb.z, mez * .75), .84, .28);
         alb *= .80 + .42 * r1.g;
         ${detalle ? `float lejos = length(vCalima), fino = uDetalle * (1. - smoothstep(26., 48., lejos)), grietas = uDetalle * (1. - smoothstep(60., 95., lejos));
         if (fino > .01) {
@@ -95,7 +97,7 @@ export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0 
         if (grietas > .01) {
           // Cada zona toma un trozo distinto y las grietas se borran en la unión: así no forman cuadrícula.
           vec2 gx = qx / 12., gy = qy / 12.; vec3 grieta = fi < ${sorteo ? 'gAzar' : '.5'} ? textureGrad(uFisuras, q / 12. + oa, gx, gy).rgb : textureGrad(uFisuras, q / 12. + ob, gx, gy).rgb; ${sorteo ? '' : 'if (fi > .004 && fi < .996)'} ${sorteo ? '' : 'grieta = mix(vec3(.5), grieta, abs(fi * 2. - 1.));'}
-          float rotura = clamp((.5 - grieta.b) * 2., 0., 1.) * grietas;
+          float rotura = smoothstep(.06, .62, (.5 - grieta.b) * 2.) * grietas;
           alb *= 1. - rotura * .73 * smoothstep(.24, .58, r1.g); gNor += (grieta.xy * 2. - 1.) * .76 * grietas;
           gRug = mix(gRug, .94, rotura);
         }` : ''}
@@ -111,8 +113,8 @@ export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0 
         vec2 cel = floor(q * vec2(.25,.045) + vec2(0., .5)); float az = texture2D(uRuido, cel * .137 + .05).r, par = step(.66, az);
         vec2 fr = fract(q * vec2(.25,.045) + vec2(0., .5)); float bor = par * (1. - smoothstep(0., .02, min(min(fr.x, 1. - fr.x), min(fr.y, 1. - fr.y) * 5.5)));
         alb *= 1. - .26 * par; gNor *= 1. - .35 * par;
-        float cr = abs(texture2D(uRuido, q * vec2(.021,.012) + .6).r - .5), brea = (1. - smoothstep(.0022, .0050 + fwidth(cr), cr)) * smoothstep(.52,.66, r1.g);
-        brea = max(brea, bor * .8); alb = mix(alb, vec3(.030), brea * .6); gRug = mix(gRug, .42, brea); gNor *= 1. - brea * .7;
+        float cr = abs(texture2D(uRuido, q * vec2(.021,.012) + .6).r + (r2.b - .5) * .012 - .5), an = fwidth(cr), brea = (1. - smoothstep(.0009, .0018 + an, cr)) * min(1., .0022 / (an + .0009)) * smoothstep(.55,.68, r1.g); // cordón de brea: estrecho y brillante, no una veta
+        brea = max(brea, bor * .8); alb = mix(alb, vec3(.034), brea * .55); gRug = mix(gRug, .42, brea); gNor *= 1. - brea * .7;
         // Bordes: polvo de calima y agujas de pino
         float borde = smoothstep(medio - 1.5, medio + .45, abs(q.x) + (r2.g - .5) * 1.3);
         alb = mix(alb, ${BORDE[t.ficha.paisaje]}, borde * .55); ${ficha.ciudad ? '' : 'alb = mix(alb, vec3(.16,.085,.040) * (.6 + r2.r), borde * vRuta.w * smoothstep(.35,.7, r2.b) * .9);'}

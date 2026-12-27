@@ -2,6 +2,7 @@
 import { indiceDe, localizar, valor } from './trazado.js';
 import { humedad } from './firme.js';
 
+const ESE = .96; // lo que se levanta el pie en una ese cerrada
 const acotar = (v, a, b) => Math.min(b, Math.max(a, v));
 const envolver = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -139,6 +140,8 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
     vMeta = Math.min(vMeta, Math.sqrt((linea.v[cerca] * ritmo) ** 2 + 2 * (F.frena ?? 8.5) * vel * .48));
   }
   if (!A && Math.abs(c.d - linea.d[i]) > 3.5) vMeta *= .97;
+  // Ese cerrada: la pista cambia de mano en pocos metros y no da tiempo a cruzarla de borde a borde tan deprisa como dice la trazada
+  if (!A && !t.plano) { let a = 0, b = 0; for (let s = 0, hasta = Math.max(24, vel * 1.1); s < hasta; s += 8) { const k = t.curva[(i + Math.round(s / t.paso)) % n]; if (k > a) a = k; if (k < b) b = k; } if (a > .0085 && b < -.0070) vMeta *= ESE; }
   // Si se está abriendo hacia el borde, levanta antes de tocarlo
   if (!A && !t.plano) { const abre = -c.vx * t.tz[i] + c.vz * t.tx[i], sitio = t.ancho[i] / 2 - 1.1 - c.d * Math.sign(abre); if (abre * Math.sign(abre) * .7 > sitio) vMeta *= abre * Math.sign(abre) * .45 > sitio ? .86 : .93; }
   // Tras un golpe, primero enderezar: a fondo y cruzado se acaba contra la pared
