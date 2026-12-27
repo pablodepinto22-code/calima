@@ -29,7 +29,7 @@ export function crearCoche(idModelo, t, s, d) {
   return {
     modelo: m, ...sal, vx: 0, vy: 0, vz: 0, giroVel: 0, vF: 0, vL: 0, vel: 0, angulo: 0,
     derrapando: false, enSuelo: true, nitro: .5, usandoNitro: false, nitroEspera: 0, nitroSeco: false, nitroSuelto: false, dano: crearDano(), marcha: 1, rpm: 1000, corte: 0,
-    aLong: 0, aLat: 0, volante: 0, gas: 0, freno: 0, mano: false, rebufo: 0, golpe: 0, golpeLado: 0, roce: 0, aterriza: 0,
+    aLong: 0, aLat: 0, volante: 0, gas: 0, freno: 0, pisaba: true, reversa: false, mano: false, rebufo: 0, golpe: 0, golpeLado: 0, roce: 0, aterriza: 0,
     agua: 0, adherencia: 1, patina: 0, cargaDel: .5, apoyo: 1,
     mezcla: 0, directo: false, tFreno: 0, tClavado: 0, tSale: 0, nSale: 0, balanceo: 0, cabeceo: 0, hunde: 0, vb: 0, vc: 0, vh: 0,
     via: null, sv: 0, dv: 0, iv: 0, // atajo por el que va, y su posición dentro de él
@@ -164,6 +164,8 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   const m = c.modelo, via = c.via || t, sVia = c.via ? c.sv : c.s, iVia = c.via ? c.iv : c.i, tierra = c.via && c.via.tierra ? 1 : 0;
   const roto = c.dano.roto > 0, gas = bloqueado || roto ? 0 : acotar(mandos.gas || 0, 0, 1), freno = bloqueado ? 1 : roto ? .45 : acotar(mandos.freno || 0, 0, 1); // roto: sin motor, se para solo
   const mano = !bloqueado && !!mandos.mano;
+  // La marcha atrás se pide: frenar y seguir pisando solo para el coche. Hay que soltar y volver a pisar ya parado, así que nadie sale hacia atrás por llegar con el pie en el freno
+  const pisa = (mandos.freno || 0) > .05; if (!pisa) c.reversa = false; else if (!c.pisaba && !bloqueado && c.vel < 1.6) c.reversa = true; c.pisaba = pisa;
   c.gas = bloqueado && !roto ? acotar(mandos.gas || 0, 0, 1) : gas; c.freno = freno; c.mano = mano;
   // El joystick manda casi al momento, también en las correcciones pequeñas: solo se quita el temblor del pulgar.
   // Las teclas son todo o nada y necesitan un recorrido, algo más largo cuanto más rápido. `firme`: los rivales, que ya corrigen solos
@@ -206,7 +208,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
     if (gas > 0 && vF > -1) a += gas * Math.min(m.traccion + (c.usandoNitro ? 4.5 * (m.empuje || 1) : 0), m.potencia * empuje * merma(c) / Math.max(vF, 5)) * (c.corte > 0 ? .25 : 1);
     if (freno > 0) {
       if (vF > .6) a -= freno * m.frenada;
-      else if (!bloqueado && !roto) a -= freno * 5.5 * (vF > -13 ? 1 : 0);
+      else if (!bloqueado && !roto && c.reversa) a -= freno * 5.5 * (vF > -13 ? 1 : 0);
     }
     if (gas > 0 && vF <= -1) a += gas * m.frenada;
     if (mano && vF > 1) a -= 4.2;
@@ -225,6 +227,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   vF += a * dt;
   if (bloqueado) vF = vL = 0;
   if (!gas && !freno && Math.abs(vF) < .05) vF = 0;
+  if (freno > .05 && !c.reversa && !gas && c.enSuelo && vF < .6 && vF > -9) vF = vF < 0 ? Math.min(0, vF + freno * m.frenada * dt) : 0; // parado se queda, también en cuesta
 
   // Entrada y salida del derrape. ang: positivo si el morro apunta a la derecha de la trayectoria.
   let ang = vel > 3 && vF > 0 ? envolver(psi0 - c.rumbo) : 0;

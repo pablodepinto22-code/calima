@@ -20,7 +20,7 @@ export const GESTOS = {
   cruzado: { pide: 'Atraviesa el coche y corta la calle', hecho: (c, q) => q.r < 11 && c.vel < 3 && q.torcido > .55 ? 1.4 : -1 },
   foso: { pide: 'Párate dentro', hecho: (c, q) => Math.abs(q.a) < 5 && Math.abs(q.l) < 5 && c.vel < 2.5 ? 1.8 : -2 },
   tunel: { pide: 'Pasa despacio bajo las luces', hecho: (c, q) => q.cruza && kmh(c) < 50 ? Infinity : 0 },
-  corro: { pide: 'Quema rueda en la puerta: gas y freno a la vez', hecho: (c, q, m) => q.r < 10 && c.vel < 9 && m.gas > .5 && m.freno > .3 ? 1.1 : q.r < 10 && c.derrapando ? 1.4 : -.6 },
+  corro: { pide: 'Para en la puerta. Con gas y freno a la vez te abren antes', hecho: (c, q, m) => q.r < 10 && c.vel < 9 && m.quema ? 1.6 : q.r < 10 && c.derrapando ? 1.4 : q.r < 10 && c.vel < 2.5 ? .6 : -.6 },
   rampa: { pide: 'Sube al ferri sin frenar', hecho: (c, q) => q.cruza && kmh(c) > 40 ? Infinity : 0 },
   escaparate: { pide: 'Para delante del escaparate', hecho: (c, q) => Math.abs(q.a) < 7 && Math.abs(q.l) < 8 && c.vel < 2.5 ? 1.5 : -2 },
   surtidor: { pide: 'Pasa despacio junto al surtidor', hecho: (c, q) => Math.abs(q.a) < 8 && Math.abs(q.l) < 7 && kmh(c) < 60 ? 2.4 : 0 },
@@ -94,7 +94,7 @@ export function crearTrato() {
       if (n !== s) { s = n; f = 0; antes = null; } if (!s) return null;
       const dx = c.x - s.x, dz = c.z - s.z, sn = Math.sin(s.rumbo), co = Math.cos(s.rumbo); q.a = dx * sn + dz * co; q.l = dx * co - dz * sn; q.r = Math.hypot(dx, dz); q.torcido = Math.abs(Math.sin(c.rumbo - s.rumbo));
       q.cruza = antes !== null && antes * q.a <= 0 && Math.abs(q.l) < s.ancho * .5 + 2 && Math.abs(antes - q.a) < 6; antes = q.a; q.suyo = coche ? Math.hypot(coche.x - c.x, coche.z - c.z) : q.r;
-      if (!libre) { f = 0; return null; } const v = GESTOS[s.gesto].hecho(c, q, { f, gas: mandos.gas || 0, freno: Math.max(mandos.freno || 0, mandos.mano ? 1 : 0) }); f = v === Infinity ? 1 : acotar(f + v * dt, 0, s.gesto === 'semaforo' ? .62 : 1); if (f < 1) return null; f = 0; antes = null; return s;
+      if (!libre) { f = 0; return null; } const v = GESTOS[s.gesto].hecho(c, q, { f, quema: !!mandos.quema || mandos.gas > .5 && mandos.freno > .3, gas: mandos.gas || 0, freno: Math.max(mandos.freno || 0, mandos.mano ? 1 : 0) }); f = v === Infinity ? 1 : acotar(f + v * dt, 0, s.gesto === 'semaforo' ? .62 : 1); if (f < 1) return null; f = 0; antes = null; return s;
     },
   };
 }

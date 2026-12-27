@@ -178,6 +178,16 @@ export function construir(F) {
   const ladoEn = (z, y) => { let m = 0, d = 9; for (let c = 0; c <= NCOL; c++) { const p = perfil(c, y), q = Math.abs(p[2] - z); if (q < d) { d = q; m = p[0]; } } return m; };
   const E = { ladoEn, lado, paso, rueda, labio, foco, capo, T, F, cortar, caja, poli, P, S, R, Bz, en, sua, mez, curva, zE, zf: F.frente, zr: F.cola, atras: v => P - v[6] };
   F.detalles(E);
+  if (F.juntas !== false) { // paragolpes y aletas como piezas aparte: una línea fina de lado a lado del costado
+    const J = F.juntas || {}, dz = J.d ?? .055, yj = J.y ?? [F.bajo + .20, F.bajo + .20];
+    cortar('pintura', v => v[7] <= 1.01 ? Math.max(zE[0] + paso + dz - v[2], v[1] - S(v[2]) + .11) : 1, { junta: .0055, fino: .03 });
+    cortar('pintura', v => v[7] <= 1.01 ? Math.max(v[2] - zE[1] + paso + dz, v[1] - S(v[2]) + .13) : 1, { junta: .0055, fino: .03 }); void yj;
+    { const z = zE[1] + paso * .72, y = S(z) - .15; cortar('pintura', v => v[7] <= 1.01 && v[0] > W * .6 ? Math.hypot(v[2] - z, v[1] - y) - .072 : 1, { junta: .005, fino: .012 }); }
+  }
+  if (!K.abierta && F.limpias !== false) for (const [x0, x1] of [[-.52, .06], [.10, .60]]) { // limpiaparabrisas recostados sobre la luna
+    const q = (x, v) => { const zf = mez(K.frente[0], K.frente[1], v) + comba * Math.sin(Math.PI * v), w = mez(K.ancho[0], K.ancho[1], v), n = K.nf || 4, zc = (mez(K.frente[0], K.frente[1], v) + mez(K.cola[0], K.cola[1], v)) / 2, z = zc + (zf - zc) * (1 - Math.min(.98, Math.abs(x) / w) ** n) ** (1 / n); return [x, mez(base(z), R(z) - rg, v) + .012, z + .014]; };
+    T.tubo('negro', [q(x0, .10), q(mez(x0, x1, .5), .15), q(x1, .20)], .0055, { N: 6, luz: 1 }); T.tubo('negro', [q(mez(x0, x1, -.02), .02), q(mez(x0, x1, .45), .15)], .008, { N: 6, luz: 1 });
+  }
   // Suelo, interior y retrovisores
   T.bloque('negro', 0, F.bajo + .05, (zE[0] + zE[1]) / 2, W * 1.55, .05, zE[0] - zE[1] - paso * 2, { luz: .2 }); T.bloque('negro', 0, F.bajo + .10, zE[0], .80, .05, paso * 2 + .5, { luz: .15 }); T.bloque('negro', 0, F.bajo + .10, zE[1], .80, .05, paso * 2 + .5, { luz: .15 });
   const y0 = S(0), zA = K.asiento ?? F.asiento ?? -.15, yA = K.abierta ? y0 - .52 : Math.min(y0 - .36, R(zA - .2) - .87), xA = F.asientoX || .36, claro = .8;
@@ -185,6 +195,11 @@ export function construir(F) {
   T.bloque('interior', 0, y0 - .075, K.frente[0] - .50, K.ancho[0] * 1.55, .15, .40, { r: .05, luz: .8 }); T.bloque('interior', 0, yA - .05, zA + .35, .20, .24, 1.3, { r: .04, luz: .5 }); T.bloque('interior', K.ancho[0] - .05, y0 - .20, (K.frente[0] + K.cola[0]) / 2, .04, .40, (K.frente[0] - K.cola[0]) * .50, { r: .015, luz: .5 });
   T.bloque('interior', 0, F.bajo + .12, (K.frente[0] + K.cola[0]) / 2, W * 1.35, .05, zE[0] - zE[1] - paso * 2, { luz: .25 }); T.bloque('interior', 0, y0 - .10, K.cola[0] + .46, K.ancho[0] * 1.45, .04, .50, { luz: .5 });
   { const Q = []; for (let i = 0; i <= 20; i++) { const g = i / 20 * Math.PI * 2; Q.push([xA + Math.cos(g) * .175, y0 + .02 + Math.sin(g) * .165, zA + .62 + Math.sin(g) * .07]); } T.tubo('interior', Q, .016, { N: 6 }); T.bloque('interior', xA, y0 + .01, zA + .66, .26, .05, .05, { espejo: false, luz: .8 }); }
+  { // quien conduce: casco integral, mono oscuro y las manos en el volante
+    const P = { espejo: false }, yC = yA + .69; T.bloque('interior', xA, yA + .33, zA - .02, .42, .50, .25, { r: .11, cabeceo: -.16, luz: 1, ...P }); T.bloque('interior', xA, yA + .54, zA - .05, .17, .12, .15, { r: .05, luz: .8, ...P });
+    T.bloque('carbono', xA, yC, zA - .03, .235, .265, .30, { r: .115, n: 7, luz: 1, ...P }); T.bloque('cromo', xA, yC + .012, zA + .075, .200, .085, .105, { r: .042, n: 5, luz: .35, ...P }); T.bloque('carbono', xA, yC - .075, zA + .075, .15, .07, .10, { r: .034, luz: .9, ...P });
+    for (const s of [-1, 1]) { T.tubo('interior', [[xA + s * .19, yA + .49, zA - .02], [xA + s * .265, yA + .33, zA + .24], [xA + s * .165, y0 + .03, zA + .59]], .046, { N: 9, luz: 1 }); T.bloque('negro', xA + s * .165, y0 + .035, zA + .60, .06, .10, .08, { r: .028, luz: 1, ...P }); }
+  }
   if (F.retrovisor !== false) { const z = K.frente[0] - .36, y = S(z) + .085, x = K.ancho[0] + .13; T.tubo('negro', [[K.ancho[0] - .03, S(z) - .02, z + .03], [x - .06, y - .045, z + .01], [x, y - .02, z]], .016, { espejo: true, N: 8 }); T.bloque('pintura', x + .02, y, z, .19, .115, .11, { r: .045 }); T.bloque('cromo', x + .02, y, z - .052, .155, .085, .012, { r: .006 }); }
   T.malla('pintura', cuerpo, { luz: luzC });
   return { clases: T.c, via, T };

@@ -30,7 +30,7 @@ test('se entra haciendo la maniobra, no con pasar por encima', () => {
   const hacer = (gesto, pasos) => { const s = { id: gesto, gesto, x: 0, z: 0, rumbo: 0, ancho: 12 }, T = crearTrato(); let r = null; for (const [c, m] of pasos) r ||= T.paso(.1, { x: 0, z: 0, rumbo: 0, vel: 0, angulo: 0, derrapando: false, ...c }, [s], s, { gas: 0, freno: 0, ...m }); return r; };
   const cruza = vel => Array.from({ length: 21 }, (_, k) => [{ z: -vel + k * vel * .1, vel }, { gas: 1 }]), parado = (n, c = {}, m = {}) => Array.from({ length: n }, () => [c, m]);
   assert.ok(hacer('radar', cruza(30))); assert.equal(hacer('radar', cruza(15)), null); assert.ok(hacer('tunel', cruza(9))); assert.equal(hacer('tunel', cruza(25)), null); assert.ok(hacer('rampa', cruza(16))); assert.ok(hacer('arco', cruza(10)));
-  assert.ok(hacer('parrilla', parado(20))); assert.equal(hacer('parrilla', cruza(20)), null); assert.ok(hacer('corro', parado(20, { vel: 1 }, { gas: 1, freno: 1 }))); assert.equal(hacer('corro', parado(20)), null);
+  assert.ok(hacer('parrilla', parado(20))); assert.equal(hacer('parrilla', cruza(20)), null); assert.ok(hacer('corro', parado(9, { vel: 1 }, { gas: 1, freno: 1 }))); assert.equal(hacer('corro', parado(9)), null); assert.ok(hacer('corro', parado(20))); /* en el móvil no siempre hay dos dedos libres: parar también vale, pero tarda más */ assert.equal(hacer('corro', cruza(20)), null);
   assert.equal(hacer('semaforo', parado(30)), null); assert.ok(hacer('semaforo', [...parado(15), ...parado(2, {}, { gas: 1 })])); assert.equal(hacer('cruzado', parado(30)), null); assert.ok(hacer('cruzado', parado(30, { rumbo: 1.4 })));
 });
 test('quien espera en cada prueba tiene coche, y no aparece encima del tuyo', () => {

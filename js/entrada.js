@@ -95,7 +95,7 @@ export function crearEntrada(alActuar) {
     ajustar({ sensible: a = sensible, ayuda: b = ayuda }) { sensible = a; ayuda = b; },
     leer() {
       const q = mandosTactiles(tactil), giro = hay('der') - hay('izq');
-      const m = { gas: Math.max(hay('gas'), q.gas), freno: Math.max(hay('freno'), q.freno), giro: giro || q.giro, mano: !!hay('mano'), nitro: !!hay('nitro') || q.nitro, atras: !!hay('atras'), equipo: !!hay('equipo') || !!tactil.equipo, directo: !giro && q.giro !== 0, ayuda };
+      const m = { gas: Math.max(hay('gas'), q.gas), freno: Math.max(hay('freno'), q.freno), giro: giro || q.giro, mano: !!hay('mano'), nitro: !!hay('nitro') || q.nitro, atras: !!hay('atras'), equipo: !!hay('equipo') || !!tactil.equipo, directo: !giro && q.giro !== 0, quema: !!((tactil.gas || tactil.nitro) && tactil.freno), ayuda };
       const g = navigator.getGamepads ? [...navigator.getGamepads()].find(p => p && p.connected && p.mapping === 'standard') : null;
       if (g) {
         const b = i => g.buttons[i]?.value || 0, x = ejeAnalogico(g.axes[0] || 0, .10, 1.3);

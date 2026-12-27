@@ -144,7 +144,7 @@ export const PROPIOS = {
       for (const y of [.510, .535, .560]) E.labio('carbono', 0, .385, y, .008, -.010, .02); E.labio('negro', 0, 1.02, .395, .105, .052, .04); E.labio('ambar', .60, .76, .395, .034, .056, .03); E.labio('negro', 0, .98, .215, .050, .030, .12);
       cortar('negro', v => v[7] <= 1 ? caja(v[6], v[1] - .285, .46, .036, .010) : 1, { mete: .025, luz: () => .4 }); E.capo(.60, 1.02, 1.90, .04); cortar('negro', v => v[7] > 1.9 && v[2] > 1 ? caja(v[0] - .13, v[2] - 1.42, .055, .11, .008) : 1, { mete: .014, luz: () => .5 });
       // Costado: puerta larga, moldura de goma y toma tras la ventanilla
-      puerta(E, -.36, .84, .26, .855, .03); manilla(E, -.22, .70); for (const z of [-.55, .05, .55]) T.bloque('negro', E.F.ancho - .012, .455, z * .82, .026, .046, .52, { r: .008 }); T.bloque('negro', E.F.ancho - .035, .190, .02, .07, .050, 1.72, { r: .012 });
+      puerta(E, -.36, .84, .26, .855, .03); manilla(E, -.22, .70); for (const z of [-.55, .05, .55]) T.bloque('negro', E.F.ancho - .002, .455, z * .82, .026, .046, .52, { r: .008 }); T.bloque('negro', E.F.ancho - .035, .190, .02, .07, .050, 1.72, { r: .012 });
       // Zaga: pilotos rectos partidos por la matrícula, labio de goma y un solo escape
       for (const [c, w] of [[.40, .062], [.545, .062], [.685, .058]]) cortar('piloto', v => v[7] <= 1.02 ? caja(E.atras(v) - c, v[1] - .665, w, .062, .008) : 1, { mete: .006 }); cortar('negro', v => v[7] <= 1.02 ? caja(E.atras(v), v[1] - .665, .775, .084, .012) : 1, { mete: .014 });
       matricula(E, .665, E.zr + .002); E.labio('negro', E.P - .98, E.P, .415, .110, .050, .04); escape(E, .46, .235, E.zr + .02, .030); T.bloque('negro', 0, .893, E.zr + .10, 1.34, .034, .16, { r: .012, cabeceo: -.20 });

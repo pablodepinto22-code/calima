@@ -280,8 +280,7 @@ for n, (d, t) in PEL.items():
     if not t: t = [l.split()[1] for l in open(glob.glob(f'{PK}/{d}/*.mhmat')[0], errors='ignore') if l.startswith('diffuseTexture')][0]
     im = pieza('pelo:' + n, d, 'pelo', t, reduce={'trenzas': .22, 'bob': .6}.get(n, 1)); guardaIm(pelo(im, (768, 768)), 'pelo_' + n)
 for n, d, t in (('larga', 'rehmanpolanski_beard_viking', 'BeardViking.png'), ('bigote', 'rehmanpolanski_moustache_viking', 'MoustacheViking.png')): im = pieza('barba:' + n, 'bodyparts05/clothes/' + d, 'barba', t, reduce=.55); guardaIm(pelo(im, (512, 256)), 'barba_' + n)
-pieza('casco', 'hats02/clothes/culturalibre_motorcycle_helmet', 'liso', 'motorcyclehelmet.png', lambda t, u: [1 if max(c[:3]) < 38 else 0 for c in t], reduce=.22)
-im = pieza('ojo', 'sys/eyes/low-poly', 'ojo', None); im = pieza('dientes', 'sys/teeth/teeth_base', 'dientes', 'teeth.png', reduce=.2); guardaIm(dilata(im, im.getchannel('A')).resize((168, 168), Image.LANCZOS), 'dientes')
+im = pieza('ojo', 'sys/eyes/low-poly', 'ojo', None); im = pieza('dientes', 'sys/teeth/teeth_base', 'dientes', 'teeth.png', reduce=.21); q = np.asarray(dilata(im, im.getchannel('A'))).astype(float)[..., :3]; gris = ((q.max(-1) - q.min(-1)) < 34)[..., None]; q = np.where(gris, 178 + q.mean(-1, keepdims=True) * .28 * np.array([1, .97, .90]), q * .8); guardaIm(Image.fromarray(q.clip(0, 255).astype(np.uint8)).resize((168, 168), Image.LANCZOS), 'dientes', 92)  # sin huecos negros entre pieza y pieza: de lejos parecían colmillos
 O = Image.new('RGB', (168 * 5, 168))
 for k, c in enumerate(('brown', 'brownlight', 'green', 'blue', 'grey')): O.paste(abrir(f'sys/eyes/materials/{c}_eye.png', 'RGB').resize((168, 168), Image.LANCZOS), (168 * k, 0))
 guardaIm(O, 'ojos', 92)
@@ -308,7 +307,7 @@ def norma(a): return (a - a.mean()) / a.std()
 grano = norma(azul(.7)); lento = norma(azul(9)); frente = ey + .62 - .10 * su(.2, .7, X); lineaP = np.where(z > .35, frente - su(.50, .74, X) * .52 , ey - .15 - su(.35, -.6, z) * .55)
 labio = np.asarray(Image.open(MP + '/textures/mpfb_lips.jpg').convert('L')); parp = np.asarray(Image.open(MP + '/textures/mpfb_eyelids.jpg').convert('L'))
 def mia(a, k): W = a.shape[0]; q = Image.fromarray(a).crop((round(a0 * W), round(b0 * W), round(a1 * W), round(b1 * W))).resize((mw, mh), Image.LANCZOS).filter(ImageFilter.GaussianBlur(k)); q = np.asarray(q).astype(float) / 255; return q if q.mean() < .5 else 1 - q
-barbaZ = su(bz - .02, bz - .26, y - X * .30) * su(-.25, .1, z) * (1 - gau(x, .17) * gau(y - bz + .02, .075)) * su(alto - 2.55, alto - 2.40, y); big = gau(y - (bz + .105), .042) * su(.36, .26, X) * delante; barbaZ = np.maximum(barbaZ, big)
+barbaZ = su(bz - .02, bz - .26, y - X * .30) * su(-.25, .1, z) * (1 - gau(x, .17) * gau(y - bz + .02, .075)) * su(alto - 2.55, alto - 2.40, y); big = gau(y - (bz + .070), .026) * su(.27, .17, X) * delante; barbaZ = np.maximum(barbaZ, big)
 def raya(P, g):  # trazo por puntos (x, y) de la cara
     d = np.full(x.shape, 9.)
     for (a, b), (c, e) in zip(P, P[1:]): vx, vy = c - a, e - b; t = (((x - a) * vx + (y - b) * vy) / (vx * vx + vy * vy)).clip(0, 1); d = np.minimum(d, np.hypot(x - a - vx * t, y - b - vy * t))

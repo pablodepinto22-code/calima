@@ -8,6 +8,15 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.29 realista: salidas sin marcha atrás, luz nueva y modelos más definidos
+
+Sigue en la rama `realista`; `main` no cambia.
+
+- **Salidas:** quien llegaba a una prueba con el freno pisado salía marcha atrás en las 91. Ahora el freno mantenido solo frena: para ir hacia atrás hay que soltarlo y volver a pisarlo (`js/fisica.js`). El botón dice «Freno» o «Atrás» según lo que vaya a hacer.
+- **Luz** (`js/ambientes.js`, `js/posproceso.js`): sol y farolas con más dirección, relleno azul del cielo, noches más hondas y una curva de película propia en lugar de ACES. Los faros alumbran la calle de verdad y los de los rivales dejan su mancha en el suelo.
+- **Coches** (`js/coche-malla.js`, `scripts/recursos/carrocero.mjs`): juntas de paneles, tapón, limpiaparabrisas y alguien al volante; faros con módulos y lentes, pilotos con costillas y rejillas de panal, todo con profundidad en el sombreador. La pintura refleja más y se empolva menos.
+- **Personas** (`js/gente.js`, `js/personas.js`): casco integral y capucha nuevos, gorros que se amoldan a la cabeza y son de punto, pelo que brilla por mechones, dientes sin huecos negros, cejas visibles, bigote con su textura, faldones con pliegues e insignias cosidas a la tela. En huecos altos y estrechos el cuerpo desaparecía por quedar más allá del alcance de la cámara.
+
 ### 0.28 realista: prueba en la rama `realista`
 
 Todo el juego vuelve al aspecto realista para compararlo con el de tebeo, que sigue en `main`. `js/estilo.js` tiene el interruptor (`DIBUJO`), pero las texturas y las personas de esta rama solo están preparadas para el realista. La aplicación lleva otro identificador, así que se instala al lado de la otra y guarda su propia partida.
@@ -311,6 +320,8 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 
 ## Rendimiento
 
+La 0.29 realista frente a la 0.28, sin tarjeta gráfica y con imágenes alternas en dos puntos, en Media y en Baja: entre un 5 y un 16 % menos en esa tanda. Lo prudente es decir que no cuesta más.
+
 La 0.28 realista frente a la 0.27, sin tarjeta gráfica y con imágenes alternas: dibujar cuesta entre un 30 y un 75 % más en Media y entre un 20 y un 50 % más en Baja, según el sitio y la tanda. Los recursos pasan de 17 a unos 110 MB.
 
 La 0.27 frente a la 0.26, en Media, con imágenes alternas en cuatro puntos y dos tandas: dibujar cuesta de media un 7 % menos, pero cada medida va de −21 % a +5 %, así que es orientativo. Lo firme es lo que se cuenta: 140 → 4 KB subidos por imagen y 142 → 120 KB de memoria desechada.
@@ -352,6 +363,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 
 ## Qué está comprobado y qué no
 
+- **Comprobado en la 0.29 realista:** 179 pruebas automáticas, dos de ellas nuevas para el freno, y 184 recorridos con conductores erráticos. En un móvil simulado: una salida con el freno apretado desde la cuenta atrás (el coche no se mueve), frenar hasta pararse y pedir la marcha atrás; el editor, la primera escena y la versión en un solo archivo. Los ocho coches y todos los personajes, vistos en imágenes. Sin probar en un móvil real.
 - **Comprobado en la 0.28 realista:** 177 pruebas automáticas y 184 recorridos con conductores erráticos sin atascos. Una persona simulada queda primera en 6 de las 36 pruebas con rivales de la ciudad; en la 0.27, en 4. En un móvil simulado: portada, editor, primera noche, tiendas, mapa, marcas y aviso de los atajos, y una bombona que revienta.
 - **Comprobado en la 0.27:** 174 pruebas automáticas, con `tests/quieto.test.mjs` nuevo. En un móvil simulado: calle abierta, farola y conos derribados, una carrera en la ciudad y otra en el monte, la vuelta a la calle, los molinos girando, partida nueva hasta la primera escena y la versión en un solo archivo. Sin probar en un móvil real.
 - **Comprobado en la 0.26:** 172 pruebas automáticas, con `tests/iconos.test.mjs` nuevo y dos más de historia. En un móvil simulado: el mapa de lejos, de cerca y con pellizcos, el minimapa, el editor, el principio de la primera noche y varias escenas con su retrato. No se ha jugado la historia entera seguida ni se ha probado en un móvil real, así que falta confirmar lo del mapa azul.

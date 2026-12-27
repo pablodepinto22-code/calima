@@ -115,6 +115,9 @@ export function crearPosproceso(renderer) {
     #else
     #define lisa esc
     #endif
+    // Curva por tramos (pie, recta y hombro largo): los rojos y los neones siguen siendo de su color aunque brillen
+    vec3 foto(vec3 x){ const float m = .22, a = 1.06, l = .42, L0 = (1. - m) * l / a, S0 = m + L0, S1 = m + a * L0, C2 = a / (1. - S1);
+      vec3 w0 = 1. - smoothstep(0., m, x), w2 = step(m + L0, x), T = m * pow(max(x, 1e-5) / m, vec3(1.28)), H = 1. - (1. - S1) * exp(-C2 * (x - S0)); return T * w0 + (m + a * (x - m)) * (1. - w0 - w2) + H * w2; }
     vec3 aces(vec3 v){
       v = mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777) * v;
       vec3 a = v * (v + .0245786) - .000090537, b = v * (.983729 * v + .4329510) + .238081; v = a / b;
@@ -152,12 +155,13 @@ export function crearPosproceso(renderer) {
       #ifdef RAYOS
       if (uRayos.z > .003) col += texture2D(tRayos, u).rgb;
       #endif
-      vec2 pp = texelFetch(tPupila, ivec2(0), 0).rg; col = aces(col * uExp * .86 * clamp(exp((pp.y - pp.x) * .42), .74, 1.42));
+      vec2 pp = texelFetch(tPupila, ivec2(0), 0).rg; col *= uExp * clamp(exp((pp.y - pp.x) * .42), .74, 1.42);
+      ${DIBUJO ? 'col = aces(col * .86);' : 'col *= .80; { float m = max(col.r, max(col.g, col.b)); col = mix(col, vec3(m), smoothstep(1.6, 14., m) * .55); } col = foto(col);'} // solo lo que deslumbra de verdad se va a blanco
       // Etalonaje: sombras frescas, luces de miel y el tono de cada ambiente
       ${DIBUJO ? `if (uRafaga > .02) { vec2 w = c * vec2(uAspecto, 1.); float an = atan(w.y, w.x) * 28., tic = floor(uTiempo * 14.), ce = floor(an), q = fract(sin(ce * 91.7 + tic * 37.3) * 4375.5), ra = length(w), ini = .52 + .30 * fract(q * 7.3) + .28 * (1. - uRafaga);
         col = mix(col, vec3(1.), step(.66, q) * smoothstep(ini, ini + .30, ra) * smoothstep(.5, .5 - .34 * smoothstep(ini, 1.1, ra) - .04, abs(fract(an) - .5) + .30) * .55 * uRafaga); }` : ''}
-      float L = dot(col, vec3(.2126,.7152,.0722)); col = mix(vec3(L), col, ${DIBUJO ? '1.20' : '1.045'}); col *= uTono; col = mix(col, col * col * (3. - 2. * col), clamp((uContraste - 1.) * 2., 0., 1.));
-      col += vec3(.002,.003,.005) * (1. - smoothstep(0.,.30,L)); col *= mix(vec3(1.), vec3(1.025,1.,.96), smoothstep(.30,.9,L));
+      float L = dot(col, vec3(.2126,.7152,.0722)); col = mix(vec3(L), col, ${DIBUJO ? '1.20' : '1.07'}); col *= uTono; col = mix(col, col * col * (3. - 2. * col), clamp((uContraste - 1.) * 2., 0., 1.));
+      col += vec3(.002,.003,.005) * (1. - smoothstep(0.,.30,L)); ${DIBUJO ? 'col *= mix(vec3(1.), vec3(1.025,1.,.96), smoothstep(.30,.9,L));' : ''}
       col *= 1. - smoothstep(.14,.72,r2) * (${DIBUJO ? '.08' : '.22'} + .14 * uVel);
       col = mix(col * 12.92, 1.055 * pow(max(col, 1e-5), vec3(1. / 2.4)) - .055, step(.0031308, col));
       col += (az(gl_FragCoord.xy + fract(uTiempo * 13.) * 91.) - .5) * ${DIBUJO ? '.002' : '.005'};

@@ -148,7 +148,7 @@ export function material(opciones, { tipo = 'std', sol = true, luz = false, emi 
           if (uv.y < .42) {
           float foco = (exp(-dot(uv, uv) * 2.4) + .42 * exp(-dot(uv, uv) * .44)) * (1. - smoothstep(.08, .42, uv.y));
           vec3 n = transpose(mat3(viewMatrix)) * normal;
-          float luz = uFaros * foco * smoothstep(.5, 3.8, z) * (1. - smoothstep(60., 94., z)) * 132. / (dot(q, q) * .55 + 23.);
+          float luz = uFaros * foco * smoothstep(.5, ${DIBUJO ? '3.8' : '6.'}, z) * (1. - smoothstep(60., 94., z)) * ${DIBUJO ? '132. / (dot(q, q) * .55 + 23.)' : '(150. + 420. * max(n.y, 0.)) / (dot(q, q) * .17 + 46.)'};
           reflectedLight.directDiffuse += diffuseColor.rgb * vec3(.91,.97,1.) * luz * (.38 + .62 * max(dot(n, -normalize(q)), 0.));
           }
         }

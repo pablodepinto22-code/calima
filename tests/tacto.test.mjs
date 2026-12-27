@@ -84,3 +84,12 @@ test('hasta el primer coche gira con ganas a cualquier velocidad, y con cada mej
 test('girar a fondo cuesta velocidad, pero no clava el coche', () => {
   const c = lanzar('guirre', 50), r = lanzar('guirre', 50); for (let T = 0; T < 1; T += 1 / 120) { avanzarCoche(c, con(1), 1 / 120, llano); avanzarCoche(r, con(0), 1 / 120, llano); } assert.ok(c.vel < r.vel - 1.5 && c.vel > r.vel * .82, `${r.vel.toFixed(1)} recto, ${c.vel.toFixed(1)} girando`);
 });
+
+test('frenar hasta parar no mete la marcha atrás: hay que soltar y volver a pisar', () => {
+  const t = crearTrazado('cristal'), c = crearCoche('cernicalo', t, 100, 0), va = () => c.vx * Math.sin(c.rumbo) + c.vz * Math.cos(c.rumbo), anda = (m, s) => { let v = 0; for (let i = 0; i < s * 120; i++) { avanzarCoche(c, { giro: 0, ...m }, 1 / 120, t); v = Math.min(v, va()); } return v; };
+  anda({ gas: 1 }, 2); assert.ok(anda({ freno: 1 }, 5) > -.1, 'con el freno mantenido recula'); assert.ok(c.vel < .1, 'no se queda parado');
+  anda({}, .1); assert.ok(anda({ freno: 1 }, 1) < -3, 'al volver a pisar no hay marcha atrás'); anda({ gas: 1 }, 2); assert.ok(va() > 3);
+});
+test('ninguna salida empieza hacia atrás aunque se llegue con el dedo en el freno', () => {
+  for (const id of ['cristal', 'flores', 'muelle', 'anillo']) { const t = crearTrazado(id), e = crearCarrera(t, { linea: crearTrazada(t), modelo: 'cernicalo' }), c = e.jugador, r0 = c.recorrido; while (e.estado === 'cuenta') e.avanzar(1 / 30, { freno: 1 }); for (let i = 0; i < 90; i++) e.avanzar(1 / 30, { freno: 1 }); assert.ok(c.recorrido - r0 > -.5, `${id}: ${(c.recorrido - r0).toFixed(1)} m`); for (let i = 0; i < 60; i++) e.avanzar(1 / 30, { gas: 1 }); assert.ok(c.recorrido - r0 > 5, id); }
+});
