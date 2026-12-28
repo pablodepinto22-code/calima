@@ -115,7 +115,7 @@ export function materialFachada(T) {
 
 // --- Letreros y pantallas ---------------------------------------------------
 // Nombres y anuncios inventados para esta isla.
-const HOR = [['Salitre', '#ff5a3c'], ['Bar La Marea', '#38e6d0'], ['Timple Club', '#ff3f8e'], ['Gofio 24 h', '#ffc23a'], ['Hotel Médano', '#6fb8ff'], ['Neumáticos Picón', '#ff8a2a'], ['La Caldera', '#ff4a2a'], ['Papas y Mojo', '#8dff6a'], ['Alisio Audio', '#5ad8ff'], ['Faro Rojo', '#ff3030'], ['Sala Obsidiana', '#c08aff'], ['Churros del Muelle', '#ffd98a']];
+const HOR = [['Salitre', '#ff5a3c'], ['Bar La Marea', '#38e6d0'], ['Timple Club', '#ff3f8e'], ['Gofio 24 h', '#ffc23a'], ['Hotel Médano', '#6fb8ff'], ['Neumáticos Picón', '#ff8a2a'], ['Ciudad Circuito', '#ff4a2a'], ['Papas y Mojo', '#8dff6a'], ['Alisio Audio', '#5ad8ff'], ['Faro Rojo', '#ff3030'], ['Sala Obsidiana', '#c08aff'], ['Churros del Muelle', '#ffd98a']];
 const VER = [['HOTEL', '#ff5a3c'], ['CLUB', '#ff3f8e'], ['CINE', '#ffd24a'], ['MOJO', '#6dff8a'], ['RADIO', '#48dcff'], ['BILLAR', '#b48aff'], ['TALLER', '#ff9430'], ['PULPO', '#38e6d0']];
 const CARTEL = [['Vino de ceniza', 'Bodega Malpaís Alto', '#3a0c14', '#ff6a3a'], ['Radio Calima', 'Toda la isla en el 98.7', '#04303a', '#48f0dc'], ['Sal de las Eras', 'Recogida a mano', '#0d2a52', '#ff8fb0'], ['Esta noche se corre', 'Barrio contra barrio', '#120a22', '#ff3d6e'], ['Queso Tabaiba', 'De cabra y de aquí', '#40280a', '#ffd257'], ['Refresco Tuno', 'Pica un poco', '#2c0634', '#ff4fd0'], ['Timple en directo', 'Sala Obsidiana', '#0a1a3e', '#7aa8ff'], ['Llantas Basalto', 'Negras como la isla', '#17181c', '#ffb02e']];
 export const COLORES = { h: HOR.map(q => q[1]), v: VER.map(q => q[1]), c: CARTEL.map(q => q[3]) };

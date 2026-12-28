@@ -6,7 +6,7 @@ import { MUNDO, PUENTE, VOLCAN } from './afueras.js';
 import { ZONAS } from './trazado.js';
 import { azar, ruido, suave } from './ruido.js';
 
-const LADO = 320, FINO = 8, MEDIO = 16, GRUESO = 53.3333, CUNETA = [0, .5, 1.5, 3.2, 5.6, 8.6, 12.4], TIPO = { cumbre: 'montana', pago: 'montana', pinar: 'montana', autopista: 'montana', norte: 'costa', costa: 'costa', sur: 'costa', aero: 'costa', lava: 'lava' };
+const LADO = 320, FINO = 8, MEDIO = 16, GRUESO = 53.3333, CUNETA = [0, .5, 1.5, 3.2, 5.6, 8.6, 12.4], TIPO = { cumbre: 'montana', pago: 'montana', pinar: 'montana', autopista: 'montana', norte: 'costa', costa: 'costa', sur: 'costa', aero: 'costa', lava: 'lava', circuito: 'costa' };
 const HORMIGON = [.36, .35, .33], ACERO = [.42, .43, .45, .7], BLANCO = [.66, .65, .62], NEGRO = [.035, .036, .04, .4], ROJO = [.55, .07, .04];
 export const FICHA_MONTE = { mate: true, nombre: 'afueras', ciudad: true, paisaje: 'pinar', cebras: [] };
 import { apurado, respiro } from './ceder.js';

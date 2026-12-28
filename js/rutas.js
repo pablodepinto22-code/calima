@@ -5,6 +5,7 @@ import { CIUDAD, global } from './ciudades.js';
 // Esquinas: [columna, fila] dentro de su ciudad. La meta está en la primera recta. atajos: nombres de ciudades.js (los que suben) o de afueras.js (los de tierra)
 const comun = { ciudad: true, ambiente: 'noche', paisaje: 'pinar', cebras: [], estilo: 'torres' }, atajos = q => q.split(' ').filter(Boolean).map(id => ({ por: id }));
 const ciudad = (nombre, texto, barrio, esquinas, pasos, ambiente = 'noche') => ({ ...comun, nombre, texto, barrio, esquinas: esquinas.map(([i, j]) => [CIUDAD[barrio].i0 + i, j]), vueltas: 2, largos: 2, atajos: atajos(pasos), ambiente });
+const pista = (nombre, texto, nudos, vueltas) => ({ ...comun, nombre, texto, barrio: 'circuito', nudos: nudos.split(' '), isla: true, escape: true, vueltas, largos: vueltas > 1 ? 2 : 1, atajos: [], ambiente: 'noche' });
 export const RUTAS = {
   cristal: ciudad('Paseo de Cristal', 'Avenidas anchas, a fondo entre rascacielos', 'torres', [[0, 3], [4, 3], [4, 2], [5, 2], [5, 4], [4, 4], [4, 5], [2, 5], [2, 4], [1, 4], [1, 5], [0, 5]], 'espejos estanco'),
   rascacielos: ciudad('Los Rascacielos', 'Catorce esquinas entre las torres más altas', 'torres', [[3, 1], [4, 1], [4, 2], [5, 2], [5, 4], [2, 4], [2, 3], [3, 3], [3, 2], [2, 2], [2, 1], [1, 1], [1, 0], [3, 0]], 'obra espejos'),
@@ -53,6 +54,13 @@ Object.assign(RUTAS, {
   central: isla('Vuelta del Laurel', 'Los anillos de piedra y las curvas del bosque', 'pinar', 'norte laurel picon:0,2 picon:0,1 picon:1,1 picon:1,0 picon:2,0 picon:2,2 picon:1,2 picon:1,3 picon:3,3 centro', 'resina horno'),
   aero: isla('El Aeródromo', 'Un kilómetro de pista de aterrizaje y las calles de los hangares', 'aero', 'pistaE pistaO llano este hangares:0,2 hangares:1,2 hangares:1,1 hangares:3,1 hangares:3,2 hangares:2,2 hangares:2,4', 'terminal salina', 'lluvia'),
   llanura: isla('La Llanura', 'Rectas larguísimas y curvas de malpaís', 'aero', 'pistaE pistaO llano este coladas hangares:2,0 hangares:4,0 hangares:4,4 hangares:2,4', 'baliza antena salina'),
+  // Ciudad Circuito: pistas de verdad, sin atajos y con escapatoria a los dos lados
+  salitre: pista('Gran Premio del Salitre', 'Recta de boxes, eses y una horquilla en el mar', 'salitre1 salitreE eses horca salitreO', 1),
+  corto: pista('Salitre Corto', 'La misma recta y la mitad de curvas: no hay donde respirar', 'salitre1 salitreE eses corto1 horca salitreO', 2),
+  ovalo: pista('Óvalo de la Bruma', 'Cuatro curvas y el pie a fondo', 'ovalo1 ovaloN ovaloE ovalo2 ovaloO', 3),
+  erizo: pista('Circuito del Erizo', 'El más retorcido: nada recto después de la primera curva', 'erizo1 erizoE erizoO erizoN', 1),
+  sur: pista('Trazado Sur', 'De la recta grande al Erizo, y vuelta por el óvalo', 'salitre1 salitreE erizoE erizoO ovaloE ovaloN ovalo1 ovaloO boxesO salitreO', 1),
+  gran: pista('La Gran Vuelta', 'Los tres circuitos en una sola vuelta de cinco kilómetros', 'ovalo2 ovaloE erizoO erizoE salitreE eses horca salitreO boxesO ovaloO', 1),
   isla_entera: isla('Vuelta a Calima', 'La isla entera por la costa, de un tirón', 'costa', 'oeste riscos:5,2 riscos:5,1 riscos:0,1 riscos:0,2 cabo punta ceniza coladas hangares:2,0 hangares:2,4 pistaE darsena:6,1 darsena:0,1 bahia sur', 'molinos pescador salina'),
 });
 // Cada ruta también se corre al revés: su nombre acaba en _r y la meta sigue en la misma recta

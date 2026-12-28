@@ -1,7 +1,7 @@
 // Dibuja la ciudad abierta entera: calles, cruces, aceras, edificios, parques, muelles y lo que se ve a lo lejos.
 // Se monta una vez; cada carrera solo añade encima su salida y las flechas de luz de su ruta.
 import { calcasDeAtajos, senasDeAtajo } from './senas.js';
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, AdditiveBlending, Float32BufferAttribute, Group, Mesh, ShaderMaterial, Vector3 } from './three.min.js';
+import { BufferAttribute, BufferGeometry, Color, MeshBasicMaterial, DoubleSide, AdditiveBlending, Float32BufferAttribute, Group, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from './three.min.js';
 import { material, uniformes } from './materiales.js';
 import { Malla } from './malla.js';
 import { crearTapados } from './tapados.js';
@@ -11,12 +11,13 @@ import { crearObra, ESTILOS } from './ciudad.js';
 import { crearMar, materialesEntorno, materialSalida } from './entorno.js';
 import { materialCalzada } from './carretera.js';
 import { crearVegetacion } from './vegetacion.js';
-import { crearMonte, hiloDeAfueras } from './monte.js';
+import { crearMonte, hiloDeAfueras, solMonte } from './monte.js';
 import { crearRocas } from './rocas.js';
 import { caja, dentroDe, BORDILLO } from './callejero.js';
 import { CIUDAD } from './ciudades.js';
 import { mallasDeAltos } from './altos-malla.js';
 import { ponerEmblemas } from './emblemas.js';
+import { hojaDeVerja, vestirAutodromo } from './autodromo.js';
 import { repartirCiudad } from './destruccion.js';
 import { crearPostes } from './postes.js';
 import { texturaMeta } from './texturas.js';
@@ -57,10 +58,10 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   // Donde un atajo baja al descubierto no hay calle: se ve la zanja
   const abierta = (x, z) => { const q = plano.altos.en(x, z); return !!q && q.y < plano.altura(x, z) - .06 && !q.A.tapado(q.s); };
   plano.calles.forEach((c, nc) => {
-    if (c.tierra) return;
+    if (c.tierra) return; const pista = c.zona === 'circuito' && c.via !== 'dique' && c.via !== 'boxes';
     const a = c.callejon ? c.corte[0] - 1 : c.corte[0], b = c.largo - (c.callejon ? c.corte[1] - 1 : c.corte[1]), n = Math.max(2, Math.ceil((b - a) / (c.fuera ? 4 : 3))), C = c.w > 30 ? 12 : c.w > 15 ? 8 : 6, w = c.w / 2 + .1, base = 64 * (nc % 40); let ant = null, V = null;
     for (let i = 0; i <= n; i++) {
-      const s = a + (b - a) * i / n, p = plano.puntoCalle(c, s), W = trozo(p.x, p.z).via, fila = V2 => Array.from({ length: C + 1 }, (_, k) => { const d = (k / C * 2 - 1) * w, x = p.x - p.tz * d, z = p.z + p.tx * d; return vert(V2, ...Y(x, z), [d, base + s - c.corte[0], c.w, c.callejon ? 99 : Math.min(c.corte[0] ? s - a : 99, c.corte[1] ? b - s : 99)], [p.tx, p.tz, 0]); });
+      const s = a + (b - a) * i / n, p = plano.puntoCalle(c, s), W = trozo(p.x, p.z).via, fila = V2 => Array.from({ length: C + 1 }, (_, k) => { const d = (k / C * 2 - 1) * w, x = p.x - p.tz * d, z = p.z + p.tx * d; return vert(V2, ...Y(x, z), [d, base + s - c.corte[0], c.w, c.callejon ? 99 : pista ? 8 /* sin raya en medio */ : Math.min(c.corte[0] ? s - a : 99, c.corte[1] ? b - s : 99)], [p.tx, p.tz, 0]); });
       const f = fila(V || W), zanja = c.callejon && abierta(p.x, p.z); if (ant && !zanja) for (let k = 0; k < C; k++) V.k.push(ant[k], ant[k + 1], f[k + 1], ant[k], f[k + 1], f[k]); ant = f; if (!V || W !== V && i < n) { if (V) ant = fila(W); V = W; }
     }
   });
@@ -146,7 +147,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   }
 
   // --- El monumento de cada plaza, los atajos en alto y los arcos de luz sobre las avenidas -------------
-  ponerEmblemas(plano, { trozo, luzDe, halo }); { const tonos = azar(77); mallasDeAltos(plano.altos, { trozo, luzDe, halo, letrero: uvLetrero, tono: b => { const L = ESTILOS[b].tonos; return L[Math.floor(tonos() * L.length)]; } }); }
+  ponerEmblemas(plano, { trozo, luzDe, halo }); const verja = vestirAutodromo(plano, { trozo, luzDe, halo, letrero: uvLetrero }); { const tonos = azar(77); mallasDeAltos(plano.altos, { trozo, luzDe, halo, letrero: uvLetrero, tono: b => { const L = ESTILOS[b].tonos; return L[Math.floor(tonos() * L.length)]; } }); }
   for (const c of plano.calles) if (c.barrio === 'torres' && !c.fuera && !c.callejon && c.w > 18 && !c.medio) for (const s of [c.largo * .33, c.largo * .67]) {
     const p = plano.puntoCalle(c, s), g = p.rumbo, w = c.w / 2 + .6, S = trozo(p.x, p.z).gen, col = lin(Math.round(s) % 2 ? '#1fd8ff' : '#ff3d8a'), e = por(col, 7), y = plano.altura(p.x, p.z), en = (d, h) => { const o = plano.puntoCalle(c, s, d); return [o.x, y + h, o.z]; };
     for (const l of [-1, 1]) { S.caja(...en(l * w, 0), .4, 7.6, .4, g, NEGRO); S.caja(...en(l * (w - .23), .5), .05, 6.8, .14, g, [0, 0, 0], { emi: e }); luzDe(...en(l * (w - 1.6), 3.6), col, 190, 24); } S.caja(...en(0, 7.3), w * 2 + .4, .4, .4, g, NEGRO, { base: true }); S.caja(...en(0, 7.24), w * 2 - .6, .05, .16, g, [0, 0, 0], { emi: e, base: true });
@@ -204,6 +205,12 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     for (const p of partes) { anotar(p.m); if (apurado()) await respiro(); } for (const m of [...campoA.mallas, ...veg.laminas2]) { anotar(m); if (apurado()) await respiro(); }
   }
 
+  // --- La verja de Ciudad Circuito: dos hojas que corren hacia los lados y una luz por cada llave ---
+  const hojas = [-1, 1].map(l => { const m = new Malla(); hojaDeVerja(m, verja.w); const o = new Mesh(m.geometria(solMonte, { luces: null, emi: true }), M.gen); o.geometry.setAttribute('aLuz', new BufferAttribute(new Uint8Array(o.geometry.attributes.position.count * 3).fill(46), 3, true)); o.rotation.y = verja.g; o.userData.l = l; grupo.add(o); return o; });
+  const llaves = Array.from({ length: 6 }, (_, k) => { const g = new Group(); for (const l of [-1, 1]) { const u = (k - 2.5) * 1.5, c = Math.cos(verja.g), s = Math.sin(verja.g), o = new Mesh(new PlaneGeometry(.62, .62), new MeshBasicMaterial({ color: 0x300804 })); o.position.set(verja.x + u * c + l * .82 * s, plano.altura(verja.x, verja.z) + 7.7, verja.z - u * s + l * .82 * c); o.rotation.y = verja.g + (l > 0 ? 0 : Math.PI); g.add(o); } grupo.add(g); return g; });
+  /** puestas: colores de las llaves que ya se tienen, o null en la que falta */
+  const ponerVerja = (abierta, puestas = []) => { verja.abrir(abierta); for (const o of hojas) { const u = o.userData.l * verja.w * (abierta ? 1.47 : .5), c = Math.cos(verja.g), s = Math.sin(verja.g), v = abierta ? 1.1 : 0; o.position.set(verja.x + u * c + v * s, plano.altura(verja.x, verja.z), verja.z - u * s + v * c); } llaves.forEach((g, k) => { for (const o of g.children) { o.material.color.set(puestas[k] || (abierta ? '#8affc0' : '#5a0f08')); if (puestas[k]) o.material.color.multiplyScalar(2.2); } }); }; ponerVerja(false);
+
   // --- Lo propio de cada carrera: salida, meta y flechas de luz en las esquinas --------------
   let ruta = null; const flecha = new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, uniforms: { uTiempo: uniformes.uTiempo }, vertexShader: 'varying vec2 vU; varying float vD; void main(){ vU = uv; vec4 p = modelViewMatrix * vec4(position, 1.); vD = -p.z; gl_Position = projectionMatrix * p; }',
     fragmentShader: 'uniform float uTiempo; varying vec2 vU; varying float vD; void main(){ vec2 u = vec2(vU.x * 11. - uTiempo * 1.6, vU.y); float v = abs(u.y - .5), x = fract(u.x + v * .9), a = smoothstep(.0,.05,x) * smoothstep(.46,.40,x), b = smoothstep(.0,.08,vU.y) * smoothstep(1.,.92,vU.y) * smoothstep(0.,.03,vU.x) * smoothstep(1.,.97,vU.x), l = .10 + .05 * step(.5, fract(gl_FragCoord.y * .25)); gl_FragColor = vec4(mix(vec3(1.,.22,.04), vec3(1.,.62,.12), vU.y) * (a * 2.6 + l) * b, 1.) * smoothstep(3., 12., vD); }' });
@@ -225,7 +232,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   }
 
   return {
-    grupo, lamparas, luces, plano, ponerRuta, tapados, mover(t) { campoA.mover(t); for (const f of focos) f.rotation.set(.42 + Math.sin(t * f.userData.v + f.userData.k) * .22, t * f.userData.v * .8 + f.userData.k, 0); }, aparcados: plano.aparcados.map((a, k) => ({ ...a, y: plano.altura(a.x, a.z) + BORDILLO, k })),
+    grupo, lamparas, luces, plano, ponerRuta, ponerVerja, tapados, mover(t) { campoA.mover(t); for (const f of focos) f.rotation.set(.42 + Math.sin(t * f.userData.v + f.userData.k) * .22, t * f.userData.v * .8 + f.userData.k, 0); }, aparcados: plano.aparcados.map((a, k) => ({ ...a, y: plano.altura(a.x, a.z) + BORDILLO, k })),
     // De día lo que hay alrededor echa sombra
     solear(si) { for (const f of focos) f.visible = !si; for (const p of partes) if (['edi', 'gen', 'verde', 'lamp'].includes(p.capa) && !p.silueta) p.m.castShadow = si; for (const m of veg.mallas) if (m.userData.echa ??= m.castShadow) m.castShadow = si; },
     calidad(Q2, regen) { veg.calidad(Q2.hierba); if (regen) { const v = calzada; calzada = materialCalzada(T, Q2, { ficha: FICHA_CIUDAD, paso: 1 }); for (const m of vias) m.material = calzada; v.dispose(); campoA.ajustar(Q2); } },
@@ -251,7 +258,10 @@ function cierreDeRuta(t, g, Y) {
   const muro = (b, k) => { const m = b.largo / 2 + .1, P = (v, u, h) => Y(b.x + b.s * v + b.nx * u, b.z + b.c * v + b.nz * u, h), q = j => .62 + .26 * ruido((b.x + b.s * j * m) / 2.7, (b.z + b.c * j * m) / 2.7), a = q(-1), c = q(1), t = .13 + .07 * ((k * 7) % 5) / 5, col = [t * 1.08, t, t * .92], cara = (u0, h0, h1, u1, w0, w1, n, cc) => hacia(n, P(-m, u0, h0), P(m, u0, h1), P(m, u1, w1), P(-m, u1, w0), cc); cara(.42, -.4, -.4, .27, a, c, [b.nx, .3, b.nz], col); cara(-.42, -.4, -.4, -.27, a, c, [-b.nx, .3, -b.nz], col); cara(.27, a, c, -.27, a, c, [0, 1, 0], [t * 1.25, t * 1.18, t * 1.08]); };
   // Cara que mira hacia `n`, se den como se den sus esquinas
   const hacia = (n, p, q, r, s, c, o) => { const a = q.map((v, k) => v - p[k]), b = s.map((v, k) => v - p[k]), w = (a[1] * b[2] - a[2] * b[1]) * n[0] + (a[2] * b[0] - a[0] * b[2]) * n[1] + (a[0] * b[1] - a[1] * b[0]) * n[2]; if (w > 0) g.cara(p, q, r, s, c, o); else g.cara(q, p, s, r, c, o); };
+  // En Ciudad Circuito, muro bajo de hormigón a tramos rojos y blancos
+  const pretil = (b, k) => { const m = b.largo / 2 + .12, P = (v, u, h) => Y(b.x + b.s * v + b.nx * u, b.z + b.c * v + b.nz * u, h), col = Math.floor(k / 2) % 2 ? [.50, .04, .03] : [.62, .61, .58], f = (n, u0, h0, u1, h1, c) => hacia(n, P(-m, u0, h0), P(m, u0, h0), P(m, u1, h1), P(-m, u1, h1), c); f([b.nx, .4, b.nz], .34, -.3, .24, .3, [.22, .215, .21]); f([b.nx, .3, b.nz], .24, .3, .15, .95, col); f([0, 1, 0], .15, .95, -.15, .95, col); f([-b.nx, .3, -b.nz], -.15, .95, -.3, -.3, [.30, .295, .29]); };
   t.cierre().barreras.forEach((b, k) => {
+    if (t.ficha.escape) { pretil(b, k); return; }
     if (!t.plano.enCiudad(b.x, b.z) && !t.plano.enCiudad(b.x - b.nx * 8, b.z - b.nz * 8)) { muro(b, k); return; }
     const m = b.largo / 2 + .12, P = (v, u, h) => Y(b.x + b.s * v + b.nx * u, b.z + b.c * v + b.nz * u, h), col = BLOQUE[Math.floor(k / 2) % 2];
     const banda = (u0, h0, u1, h1, c, o) => hacia([b.nx, .5, b.nz], P(-m, u0, h0), P(m, u0, h0), P(m, u1, h1), P(-m, u1, h1), c, o);
