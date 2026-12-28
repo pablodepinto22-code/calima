@@ -1,4 +1,5 @@
 // Voces en carrera: rivales y amigos hablan por la radio mientras conduces, sin parar nada. Solo reglas y texto, sin pantalla.
+import { MANIAS } from './manias.js';
 import { BANDAS } from './conquista.js';
 import { PELDANOS } from './escalera.js';
 
@@ -48,6 +49,7 @@ export function crearRadio(P, carrera, azar = Math.random, amigos = [], soplo = 
     // Un puesto cuenta cuando se mantiene: en un codo a codo no habla nadie
     let q = null; if (suyo && !suyo.fuera && carrera.tiempo > 6) { const va = suyo.recorrido > yo.recorrido; if (delante === null) delante = va; if (va !== delante && Math.abs(suyo.recorrido - yo.recorrido) > 5) { estable += dt; if (estable > .5) { delante = va; estable = 0; q = di(jefe, BANCO, va ? 'pasa' : 'pasado'); } } else estable = 0; }
     if (!q && suyo && carrera.tiempo > 2) q = una('salida', () => di(jefe, BANCO, 'salida'));
+    if (!q && P.aprendido?.length && carrera.tiempo > 6) q = una('sabe', () => { if (calla > 0) return null; calla = CADA; return { quien: 'guaci', txt: MANIAS[P.aprendido[0]].aviso, dura: 4.4 }; });
     if (!q && suyo && carrera.tiempo > 11) q = una('truco', () => { const txt = Q ? maton ? `${maton.nombre} viene a por ti. Que no se te ponga al lado.` : P.oficios?.includes('vigia') ? `${Q.nombre} ha salido por delante. A por la estela.` : null : TRUCOS[jefe]; if (calla > 0 || !txt) return null; calla = CADA; return { quien: 'guaci', txt, dura: 4.4 }; });
     if (!q && soplo && f > .22) q = una('soplo', () => { if (calla > 0) return null; calla = CADA; return { ...soplo, dura: 4.6 }; });
     if (!q) for (const x of sucesos) { if ((x.tipo === 'firma' || x.tipo === 'atajo' && jefe === 'ubay') && x.coche === suyo && Math.abs(suyo.recorrido - yo.recorrido) < 40) q ||= di(jefe, BANCO, 'mania', 12); if (x.tipo === 'choque' && x.fuerza > 4 && suyo && (x.a === yo && x.b === suyo || x.b === yo && x.a === suyo)) q = di(jefe, BANCO, 'golpe'); if (x.tipo === 'derrumbe' && x.coche === yo || x.tipo === 'roto' && x.mio) q ||= di('guaci', MIOS, 'bien'); }

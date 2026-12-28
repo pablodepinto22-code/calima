@@ -37,5 +37,7 @@ export function remendar(c) {
   const D = c.dano; D.total = .3; D.roto = 0; D.nuevo = false; D.tregua = TREGUA; D.version++; D.zonas = D.zonas.map(z => Math.min(.45, z * .45));
   for (const q of D.golpes) { q.dx *= .55; q.dz *= .55; q.dy *= .4; }
 }
+/** Un repaso en marcha: quita más de la mitad de los daños */
+export function enderezar(c) { const D = c.dano; if (D.roto) return; D.total *= .35; D.zonas = D.zonas.map(z => z * .35); for (const q of D.golpes) { q.dx *= .35; q.dz *= .35; q.dy *= .3; } D.version++; }
 /** Un coche tocado empuja algo menos; hasta la mitad del daño no se nota */
 export const merma = c => c.dano && !c.soloChapa ? 1 - .14 * acotar((c.dano.total - .5) / .5, 0, 1) : 1;

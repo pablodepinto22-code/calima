@@ -6,7 +6,7 @@ import { MEJORAS, precioMejora } from './economia.js';
 
 export const PRIMERA = 'risco', PASOS = 7;
 /** ¿Hay que guiar? Quien ya andaba por la isla de una versión anterior, con pruebas ganadas a otras bandas, sigue por libre */
-export const guiando = e => !e.rendidas.length && !e.mias.some(z => ZONAS_MAPA[z].banda !== PRIMERA) && !Object.keys(e.hechas).some(id => ZONAS_MAPA[id.split('.')[0]]?.banda !== PRIMERA);
+export const guiando = e => !(e.ronda > 1) && !e.rendidas.length && !e.mias.some(z => ZONAS_MAPA[z].banda !== PRIMERA) && !Object.keys(e.hechas).some(id => ZONAS_MAPA[id.split('.')[0]]?.banda !== PRIMERA);
 /** Los sitios que se enseñan mientras dura la guía: los de la primera banda y las tiendas */
 export const alcance = (sitios, e) => guiando(e) ? sitios.filter(s => s.clase === 'tienda' || s.banda === PRIMERA) : sitios;
 

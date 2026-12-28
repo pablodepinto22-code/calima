@@ -8,6 +8,19 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.42: la isla viva
+
+En la rama `isla-viva`, que sale de `main`. Las partidas siguen valiendo.
+
+- **Reclutar**: un teniente perdonado puede correr contigo. Se elige en el Bar El Rebufo. Hay dos habilidades nuevas: abrepuertas (aparta a quien llevas delante) y manitas (arregla la chapa y rellena algo de turbo).
+- **Gente suelta por la calle** (`js/vida.js`): quien cobraste sale a embestirte; quien perdonaste te rellena el turbo, distrae a la Ronda, te chiva un atajo o te avisa. Otros te retan hasta un sitio, y se acepta con el botón del turbo. Durante la guía del primer territorio no pasa nada de esto.
+- **Fama y la Ronda** (`js/fama.js`): romper cosas y ganar da fama, hasta tres estrellas, y cada una sube los premios un 15 %. Con fama salen patrullas (una, o dos a partir de la segunda estrella). Se escapa perdiéndolas de vista; si te paran, multa. Repintar el coche baja la fama. Se apagan en la pausa.
+- **Apuestas** (`js/apuestas.js`): antes de un teniente puedes jugarte dinero, una mejora o el coche. El de Candelaria no se apuesta, y un coche perdido se recupera ganando en ese territorio.
+- **Rivales que aprenden** (`js/manias.js`): si repites atajo, turbo en la salida o embestidas, esa banda se prepara; si cambias, lo olvida. Guaci lo avisa por radio.
+- **Otra Calima**: al ganar la Vuelta se puede empezar otra, hasta cinco, con las bandas mezcladas, otros tenientes y rivales más duros. Conservas coches, dinero y atajos.
+- **Coches que siguen por la calle** (`js/perseguir.js`): van por el mismo camino que la guía del mapa. Al ponerlos a prueba salió un fallo antiguo: la guía mandaba por pasajes tapiados por el muro de una rampa (`c.tapias` en `js/callejero.js`).
+- **Coste**: patrullas y retadores ocupan el sitio de coches del tráfico, que salen mientras dura.
+
 ### 0.41: la Escalera
 
 En la rama `jerarquia`, que sale de `main`. Las partidas siguen valiendo: un territorio ya ganado se conserva, y si solo habías ganado la prueba del teniente, esa victoria pasa a uno de los suyos.
@@ -448,6 +461,8 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 
 ## Rendimiento
 
+La 0.42 frente a la 0.41, en Media, por la calle: el mismo tiempo de dibujo dentro del ruido (163 y 172 ms sin gráfica) y 0,05 ms más de reglas; con una patrulla detrás, 161 ms y 0,16 ms más.
+
 La 0.41 frente a la 0.40, en Media, en la ciudad (muelle): el mismo dibujo (297 229 triángulos) y −4 % de tiempo, dentro del ruido.
 
 La 0.40 frente a la 0.39, en Media, sin tarjeta gráfica y con imágenes alternas: igual en la ciudad (muelle, 0,0 %), entre +4 y +4,5 % en el pinar y entre +7 y +8 % en la costa. La pradera gasta de media 0,16 ms de procesador por imagen a 30 m/s o más y sube unos 9 KB.
@@ -527,6 +542,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.42:** 242 pruebas automáticas; las 91 pruebas del juego de principio a fin, con el mismo puesto medio que en la 0.41 (3,8); la dirección, idéntica en dos coches; en las vueltas siguientes a la isla, el mejor rival le saca al mismo piloto automático 288, 390, 412 y 445 m (vueltas 1, 2, 3 y 5); y en un móvil simulado, persecución, multa, reto, revancha, visita, apuesta ganada y empezar otra Calima. Sin probar en un móvil real.
 - **Comprobado en la 0.41:** 226 pruebas automáticas; las 91 pruebas del juego corridas de principio a fin, con el mismo puesto medio que en la 0.40 (3,8) para el mismo piloto automático; la dirección, idéntica en dos coches; y en un móvil simulado, el mapa con las 72 caras, un teniente vencido, perdonar, cobrar y su frase al volver a la calle.
 - **Comprobado en la 0.40:** 218 pruebas automáticas; las pruebas del juego corridas de principio a fin; la dirección, idéntica a la 0.39 en dos coches; y en un móvil simulado, el campo en las tres calidades y las tapias enteras y rotas.
 - **Comprobado en la 0.39:** 213 pruebas automáticas; las 97 pruebas del juego corridas de principio a fin; la dirección, idéntica a la 0.38 en dos coches; y en un móvil simulado, choques contra cada clase de arco, poste y sitio, y todas las tiendas.

@@ -96,6 +96,12 @@ export const ESCENAS_NUEVAS = {
     [X, 'normal', 'Volvería a parar.'], [B, 'pena', 'Ya lo sé. Por eso eras tú.'], [A, 'normal', 'Yo también me callé, Bentor. Ponte a la cola.'],
     [C, 'pena', 'Veinticinco años dando vueltas, con lo cerca que está mi taller. Qué bobo eres. … Anda, ven.'],
     [C, 'risa', 'Y tú, {n}, ponle otro nudo al hilo, que el año que viene se corre otra vez. Y el otro, y el otro.']) },
+  ronda: { titulo: 'Otra calima', cuando: 'menu', si: e => e.ronda > 1, lineas: [
+    [G, 'sorpresa', '{n}, no te lo vas a creer. Anoche se levantó polvo y la isla entera ha cambiado de manos.'],
+    [C, 'risa', 'Pasa cada vez que alguien gana la Vuelta. Quien servía, ahora manda. Quien mandaba, ahora barre.'],
+    [G, 'serio', 'Se han mezclado las bandas y corren todos más que antes. Y los trozos del hilo, otra vez repartidos.'],
+    [X, 'normal', '¿Y mis coches?'],
+    [C, 'normal', 'Los coches son tuyos. La isla, no. Esa hay que ganársela cada año.'] ] },
   epilogo: { titulo: 'El año que viene', capitulo: 9, cuando: 'menu', si: (e, q) => q.campeon, lineas: [
     [G, 'risa', 'Ya hay cuarenta coches apuntados para la próxima. Y uno color arena, con acompañante.'],
     [N, 'risa', 'Conduzco yo. Él se marea si no lleva el volante. Me encanta.'],

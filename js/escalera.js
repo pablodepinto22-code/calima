@@ -95,11 +95,29 @@ export const ESCALERA = {
     uno('Magda', 'Aterriza Como Puedas', 'f', 'malpais', .8, K, 'Abróchate el cinturón. Voy a darte un meneo.', 'Aterrizaje forzoso. No aplaudas.')),
 };
 export const idDe = nombre => nombre.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z]/g, '');
-/** Todas las personas de la Escalera, por su nombre sin tildes: { ..., id, zona, prueba, teniente } */
+/** Todas las personas de la Escalera, por su nombre sin tildes: { ..., id, zona, prueba, manda, casa }. casa: el territorio en el que empezaron, que no cambia */
 export const PELDANOS = {};
 /** Quién pone cada prueba: 'zona.número' -> persona */
 export const DE_PRUEBA = {};
-for (const [z, E] of Object.entries(ESCALERA)) {
-  const libres = [1, 2, 3, 4].filter(n => n !== E.manda), pon = (Q, n, teniente) => { Object.assign(Q, { id: idDe(Q.nombre), zona: z, prueba: `${z}.${n}`, manda: teniente }); PELDANOS[Q.id] = DE_PRUEBA[Q.prueba] = Q; };
-  pon(E.teniente, E.manda, true); E.suyos.forEach((Q, k) => pon(Q, libres[k], false));
+const ZONAS = Object.keys(ESCALERA), OF = [M, V, K]; for (const z of ZONAS) { const E = ESCALERA[z]; for (const Q of [E.teniente, ...E.suyos]) { Q.id = idDe(Q.nombre); Q.casa = z; PELDANOS[Q.id] = Q; } }
+const DE_SERIE = Object.fromEntries(ZONAS.map(z => [z, { teniente: ESCALERA[z].teniente, suyos: [...ESCALERA[z].suyos] }])), SUYO = new Map(Object.values(PELDANOS).map(Q => [Q, { ...Q }]));
+// Lo que dicen quienes ascienden y quienes bajan un escalón cuando la isla se vuelve a repartir
+const ASCIENDE = {
+  [M]: { perdon: 'Déjame tu motor una tarde. Te lo devuelvo cantando.', cobro: 'Pago. Pero cada tornillo lleva mi nombre.' }, [V]: { perdon: 'A partir de hoy miro por ti. Y veo lejos.', cobro: 'Te estaré viendo. Siempre. Es lo que hago.' }, [K]: { perdon: 'Pues ahora te guardo yo las espaldas.', cobro: 'Me debes un golpe. Lo cobraré con intereses.' },
+};
+const BAJA = [['Antes mandaba yo. Ahora solo me queda la mala uva.', 'Dos veces. Me has ganado dos veces.'], ['He bajado un escalón. Tú vas a bajar tres.', 'Otro escalón menos. Me quedo sin escalera.'], ['Aquí me conocen todos. A ti, por perder conmigo.', 'Vale. Ahora te conocen a ti.'], ['Nuevo año, nueva banda, las mismas ganas.', 'Y el mismo final. Qué rabia.'], ['Me perdonaste la vida. No tenías que haberlo hecho.', 'Al menos eres constante.'], ['Esta vez me he traído los apuntes.', 'No venía en los apuntes.']];
+/**
+ * Reparte a la gente. vuelta 1: cada cual en su sitio. A partir de la segunda, las bandas se mezclan: en cada territorio manda alguien que servía, y quien mandaba sirve en otra parte.
+ * Siempre queda un oficio de cada en cada territorio.
+ */
+export function barajar(vuelta = 1) {
+  for (const [Q, o] of SUYO) { for (const k in Q) if (!(k in o)) delete Q[k]; Object.assign(Q, o); } const n = ZONAS.length, r = vuelta - 1, sube = OF[(r + 2) % 3];
+  ZONAS.forEach((z, i) => {
+    const E = ESCALERA[z], de = (o, salto) => DE_SERIE[ZONAS[(i + salto) % n]].suyos.find(q => SUYO.get(q).oficio === o); if (!r) { E.teniente = DE_SERIE[z].teniente; E.suyos = [...DE_SERIE[z].suyos]; return; }
+    // Asciende alguien de otra banda, el teniente de otro sitio ocupa su hueco y los otros dos llegan de más lejos
+    const T = de(sube, 4 + r * 3), viejo = DE_SERIE[ZONAS[(i + 7 + r * 3) % n]].teniente, L = OF.map((o, k) => o === sube ? viejo : de(o, 3 + k * 5 + r)), [pulla, cae] = BAJA[(i + r) % BAJA.length];
+    Object.assign(T, ASCIENDE[sube], { consejo: SUYO.get(DE_SERIE[z].teniente).consejo, arrojo: Math.max(.6, SUYO.get(T).arrojo) }); Object.assign(viejo, { oficio: sube, pulla, cae }); E.teniente = T; E.suyos = L;
+  });
+  for (const z of ZONAS) { const E = ESCALERA[z], libres = [1, 2, 3, 4].filter(k => k !== E.manda), pon = (Q, k, manda) => { Object.assign(Q, { zona: z, prueba: `${z}.${k}`, manda }); DE_PRUEBA[Q.prueba] = Q; }; pon(E.teniente, E.manda, true); E.suyos.forEach((Q, k) => pon(Q, libres[k], false)); }
 }
+barajar(1);

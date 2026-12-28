@@ -25,6 +25,7 @@ export function revisarBolsa(g, deAntes = null) {
   const e = nuevaBolsa(); if (!g || typeof g !== 'object') { if (deAntes) { e.coches = [...new Set([INICIAL, ...deAntes.coches])]; e.dinero += deAntes.zonas * 1500; e.restaurado = true; e.antigua = true; } return e; }
   e.dinero = entero(g.dinero, 0, 9999999, SALDO); e.ganado = entero(g.ganado, 0, 1e9); e.restaurado = g.restaurado === true; e.coches = [...new Set([INICIAL, ...(Array.isArray(g.coches) ? g.coches : []).filter(k => tiene(COCHES, k))])];
   for (const id of Object.keys(COCHES)) { const m = g.mejoras?.[id]; if (m && typeof m === 'object') { const q = {}; for (const k in MEJORAS) { const n = entero(m[k], 0, NIVELES); if (n) q[k] = n; } if (Object.keys(q).length) e.mejoras[id] = q; } }
+  if (g.fuera && typeof g.fuera === 'object') for (const id of Object.keys(COCHES)) { const F = g.fuera[id]; if (!F || typeof F.zona !== 'string' || e.coches.includes(id)) continue; const q = {}; for (const k in MEJORAS) { const n = entero(F.mejoras?.[k], 0, NIVELES); if (n) q[k] = n; } (e.fuera ||= {})[id] = { zona: F.zona, mejoras: q }; } /* los que se ha quedado alguien en una apuesta */
   for (const k in TIENDA) { const l = Array.isArray(g.piezas?.[k]) ? g.piezas[k].filter(v => tiene(TIENDA[k][0], v)) : []; if (l.length) e.piezas[k] = [...new Set(l)]; } return e;
 }
 export const nivel = (B, id, k) => B.mejoras[id]?.[k] || 0;

@@ -1,4 +1,5 @@
 // Une el mundo, los coches, los efectos y el posproceso. Solo dibuja: la partida vive en carrera.js.
+import { crearLuces } from './patrulla.js';
 import { calcasDeAtajos } from './senas.js';
 import { crearArcos } from './arcos.js';
 import { crearSueltas } from './sueltas.js';
@@ -180,13 +181,13 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     arcos.poner(carrera); for (const k of coches) soltarCoche(k); coches = carrera.coches.map((c, i) => vestirse(c, estilos[i]));
     calentar(coches.map(k => k.m.raiz)); efectos.limpiar(); hogueras.length = 0; pos.olvidar();
   }
-  const soltarCoche = c => { escena.remove(c.m.raiz); c.m.liberar(); c.estela.quitar(); for (const l of c.llamas) { l.geometry.dispose(); l.material.dispose(); } };
+  const soltarCoche = c => { c.luces?.liberar(); escena.remove(c.m.raiz); c.m.liberar(); c.estela.quitar(); for (const l of c.llamas) { l.geometry.dispose(); l.material.dispose(); } };
   function vestirse(c, estilo) {
       const m = crearCocheMalla(R, c.modelo.id, estilo, { calidad: Q.coche, yo: c.esJugador }), llamas = m.escapes.map(p => { const l = crearLlama(); l.position.set(...p); m.chasis.add(l); return l; });
       m.raiz.traverse(o => { if (o.isMesh && !o.renderOrder) o.renderOrder = -2; }); escena.add(m.raiz); return { c, m, llamas, estela: crearEstela(escena), salida: 0, huellas: [{}, {}], pos: { x: 0, y: 0, z: 0, rumbo: 0, pend: 0 }, caja: { raiz: m.raiz, antes: null, medio: new Vector3(m.spec.medio + .10, m.spec.alto / 2 + .02, m.spec.largo / 2 + .14) } };
   }
   // Coches que entran y salen con la partida en marcha: quien te espera, quien te acompaña
-  const sumar = (c, estilo) => { if (!coches.some(k => k.c === c)) coches.push(vestirse(c, estilo)); }, restar = c => { const i = coches.findIndex(k => k.c === c); if (i >= 0) soltarCoche(coches.splice(i, 1)[0]); };
+  const sumar = (c, estilo) => { if (coches.some(k => k.c === c)) return; const k = vestirse(c, estilo); if (estilo.luces) { k.luces = crearLuces(k.m.spec.alto); k.m.chasis.add(k.luces.raiz); } coches.push(k); }, restar = c => { const i = coches.findIndex(k => k.c === c); if (i >= 0) soltarCoche(coches.splice(i, 1)[0]); };
 
   const env2 = a => Math.atan2(Math.sin(a), Math.cos(a)), HUMO = [.80, .79, .77], TERRON = [.40, .29, .18], POLVO = [.70, .54, .36], AGUA = [.70, .86, .98], HOJAS = [.36, .56, .28];
   // Cambia el aspecto del coche del jugador sin tocar lo demás
@@ -194,7 +195,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     const k = coches.find(o => o.c.esJugador); if (!k) return; const m = crearCocheMalla(R, id || k.c.modelo.id, estilo, { calidad: Q.coche, yo: true }); m.raiz.traverse(o => { if (o.isMesh && !o.renderOrder) o.renderOrder = -2; });
     m.raiz.position.copy(k.m.raiz.position); m.raiz.rotation.copy(k.m.raiz.rotation); k.llamas.forEach((l, i) => { const q = m.escapes[i % m.escapes.length]; if (q) l.position.set(...q); m.chasis.add(l); }); escena.remove(k.m.raiz); k.m.liberar(); k.m = m; k.dano = null; k.caja.raiz = m.raiz; escena.add(m.raiz);
   }
-  function moverCoche(k, alfa, dt, movimiento) {
+  let reloj = 0; function moverCoche(k, alfa, dt, movimiento) {
     const { c, m, pos: p } = k, E = m.spec, D = c.dano; if (k.dano !== D || k.version !== D.version) { k.dano = D; k.version = D.version; m.abollar(D); } m.alumbrar(Math.max(c.enSuelo ? (A.neon || 0) * .73 : 0, api.luzTaller), api.luzTaller > 0 ? 0 : uniformes.uFaros.value);
     p.x = c.xa + (c.x - c.xa) * alfa; p.y = c.ya + (c.y - c.ya) * alfa; p.z = c.za + (c.z - c.za) * alfa; p.rumbo = c.ra + env2(c.rumbo - c.ra) * alfa;
     const V = c.via || t, W = t.plano, sv = c.via ? c.sv : c.s, s = Math.sin(p.rumbo), q = Math.cos(p.rumbo), tx = W ? 0 : valor(V, 'tx', sv), tz = W ? 0 : valor(V, 'tz', sv), pe = W ? 0 : valor(V, 'pend', sv), ba = W ? 0 : Math.tan(valor(V, 'peralte', sv));
@@ -203,7 +204,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     p.pend = av; p.gx = gx; p.gz = gz;
     p.suelo = c.enSuelo ? p.y : W ? (c.tabla && W.altos.en(p.x, p.z)?.y || W.altura(p.x, p.z)) + c.alto * .15 : alturaEn(V, sv, c.via ? c.dv : c.d);
     const r = m.raiz; r.position.set(p.x, p.y, p.z); r.rotation.set(-Math.atan(av), p.rumbo, -Math.atan(de), 'YXZ');
-    m.chasis.rotation.set(c.cabeceo, 0, c.balanceo); m.chasis.position.y = c.hunde + m.altura;
+    if (k.luces) k.luces.paso(reloj += dt, camara); m.chasis.rotation.set(c.cabeceo, 0, c.balanceo); m.chasis.position.y = c.hunde + m.altura;
     // Cada rueda gira según su lado de la curva y lo que patina; las de delante, con dirección Ackermann
     m.rodar(c, c.volante * .42 * (1 - Math.min(.65, c.vel / 110)) - (c.derrapando ? c.angulo * .8 : 0), dt);
     const frena = c.freno > .05 || c.mano ? 1 : 0;

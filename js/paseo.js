@@ -15,6 +15,7 @@ import { BARRIOS } from './rutas.js';
 import { crearTrazado } from './trazado.js';
 import { PASO } from './carrera.js';
 import { crearTrato } from './lugares.js';
+import { perseguir } from './perseguir.js';
 
 const acotar = (v, a, b) => Math.min(b, Math.max(a, v)), envolver = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const TRAFICO = ['jameo', 'mencey', 'perenquen', 'guirre', 'cernicalo'];
@@ -46,8 +47,29 @@ export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = n
   e.traer = (ficha, donde, papel = 'quieto') => { const c = poner(ficha.coche, false); c.nombre = ficha.nombre; c.pintura = ficha.pintura; c.soloChapa = true; colocar(c, donde.x, donde.z, donde.rumbo); gente.push({ c, papel, ficha, quieto: 0, casa: { x: donde.x, z: donde.z, rumbo: donde.rumbo }, mandos: { gas: 0, freno: 1, giro: 0, mano: false, nitro: false, firme: true } }); return c; };
   e.echar = c => { const i = coches.indexOf(c); if (i < 0 || c.esJugador) return; coches.splice(i, 1); const k = gente.findIndex(g => g.c === c); if (k >= 0) gente.splice(k, 1); const m = modos.findIndex(q => q.c === c); if (m >= 0) modos.splice(m, 1); };
   e.papel = (c, papel) => { const g = gente.find(q => q.c === c); if (!g) return; g.papel = papel; g.quieto = 0; };
+  // Por dónde vienes, cada ocho metros: quien sale detrás de ti aparece en tu propio rastro, en la calle y mirando hacia ti
+  const rastro = []; const apuntarRastro = () => { const u = rastro[0]; if (jugador.vel < 2 || u && Math.hypot(u.x - jugador.x, u.z - jugador.z) < 8) return; rastro.unshift({ x: jugador.x, z: jugador.z, rumbo: Math.atan2(jugador.vx, jugador.vz) }); if (rastro.length > 24) rastro.pop(); };
+  const enRastro = m => { let s = 0, a = jugador; for (const q of rastro) { const l = Math.hypot(q.x - a.x, q.z - a.z); if (l > 40) return null; s += l; a = q; if (s >= m && Math.hypot(q.x - jugador.x, q.z - jugador.z) > m * .55 && P.en(q.x, q.z) === 1 && Math.abs(P.altura(q.x, q.z) - P.altura(jugador.x, jugador.z)) < 25) return q; } return null; };
   const detras = m => { const s = Math.sin(jugador.rumbo), q = Math.cos(jugador.rumbo); return { x: jugador.x - s * m, z: jugador.z - q * m, rumbo: jugador.rumbo }; };
-  e.junto = (ficha, m = 24, lado = 1) => { const d = detras(m), c = e.traer(ficha, d, 'escolta'); gente[gente.length - 1].lado = lado; enCarril(c, d.x, d.z, d.rumbo); c.vx = Math.sin(c.rumbo) * jugador.vel; c.vz = Math.cos(c.rumbo) * jugador.vel; return c; };
+  e.junto = (ficha, m = 24, lado = 1) => { const d = enRastro(m) || detras(m), c = e.traer(ficha, d, 'escolta'); gente[gente.length - 1].lado = lado; enCarril(c, d.x, d.z, d.rumbo); c.vx = Math.sin(c.rumbo) * jugador.vel; c.vz = Math.cos(c.rumbo) * jugador.vel; return c; };
+  /** Llega por detrás, ya rodando, a `m` metros. papel: 'ronda', 'caza', 'escolta' */
+  e.aparecer = (ficha, papel, m, lado = 1) => { const c = e.junto(ficha, m, lado), g = gente[gente.length - 1]; g.papel = papel; g.t = 0; c.soloChapa = papel === 'escolta'; if (papel === 'ronda' || papel === 'caza') { c.modelo = { ...c.modelo, masa: c.modelo.masa * 1.18, potencia: c.modelo.potencia * 1.12, punta: c.modelo.punta * 1.06, agarre: c.modelo.agarre * 1.06 }; c.fragil = .8; } return c; };
+  /** Cambia lo que hace alguien. con: a dónde va; nivel: cómo conduce */
+  e.encargar = (c, papel, con = null, nivel = .9) => { const g = gente.find(q => q.c === c); if (!g) return; Object.assign(g, { papel, con, nivel, t: 0, quieto: 0, camino: null }); c.soloChapa = true; };
+  // Quien te persigue aprieta más cuanto más lejos te tiene, pero se cansa
+  function acosar(g, dt) {
+    const c = g.c, d = Math.hypot(jugador.x - c.x, jugador.z - c.z), caza = g.papel === 'caza'; g.t += dt; g.lejos = d > 135 && g.t < 40 ? (g.lejos || 0) + dt : 0; if (g.lejos > 2.5) { const q = enRastro(80); g.lejos = 0; if (q && !coches.some(o => o !== c && Math.hypot(o.x - q.x, o.z - q.z) < 9)) { colocar(c, q.x, q.z, q.rumbo); c.vx = Math.sin(q.rumbo) * 20; c.vz = Math.cos(q.rumbo) * 20; g.camino = null; } } const f = acotar(1.5 - g.t / (caza ? 60 : 85 + 30 * (g.ficha.grado || 1)), 0, 1), tope = !caza && d < 7 && jugador.vel < 4 ? 0 : Math.min(66, Math.max(jugador.vel < 6 ? 6 : 13, jugador.vel + acotar((d - (caza ? 2 : 9)) * .24, -4, 12) * f - (1 - f) * 6 + (d < 30 ? caza ? 3 : (g.ficha.grado || 1) - 1 : 0)));
+    const M = perseguir(P, g, c, jugador, dt, { tope, carril: 1.4, embiste: caza || g.ficha.grado > 1 }); c.meVe = !!g.ve && d < 60; return M;
+  }
+  // Quien corre contra ti hasta un sitio: no se deja ganar, pero tampoco vuela
+  function competir(g, dt) {
+    const c = g.c; if ((g.mide = (g.mide || 0) - dt) <= 0) { g.mide = .6; const L = P.camino(c.x, c.z, g.con.x, g.con.z); let l = 0; for (let i = 1; i < L.length; i++) l += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); g.va = e.falta - l; }
+    return perseguir(P, g, c, g.con, dt, { tope: 26 + g.nivel * 20 - acotar((g.va || 0) * .10, -7, 9), carril: 1.2, agarre: 11.5 + g.nivel * 3.5 });
+  }
+  /** Menos tráfico mientras haya más gente en la calle, para que el móvil no note la diferencia. Devuelven los coches que entran o salen */
+  e.quitarTrafico = () => { let k = -1, m = 55; modos.forEach((q, i) => { const d = Math.hypot(q.c.x - jugador.x, q.c.z - jugador.z); if (d > m) { m = d; k = i; } }); if (k < 0) return null; const c = modos[k].c; modos.splice(k, 1); coches.splice(coches.indexOf(c), 1); return c; };
+  e.faltaTrafico = () => modos.length < trafico;
+  e.ponerTrafico = () => { if (modos.length >= trafico) return null; const k = modos.length, c = poner(TRAFICO[k % 5], false), m = { c, T: null, quieto: 0, crucero: 10.5 + r() * 3.5, mandos: { gas: 0, freno: 0, giro: 0, mano: false, nitro: false, firme: true } }; c.pintura = ['plata', 'salitre', 'noche', 'basalto', 'tierra'][k % 5]; modos.push(m); nacer(m, 150); return c; };
   function escoltar(g, dt) { // rueda a tu izquierda, algo por detrás, y si se queda atrás vuelve a salir a tu espalda
     const c = g.c, M = g.mandos, s = Math.sin(jugador.rumbo), q = Math.cos(jugador.rumbo), dx = jugador.x - c.x, dz = jugador.z - c.z, d = Math.hypot(dx, dz), hueco = dx * s + dz * q - 2.5;
     g.quieto = c.vel < 1.5 && d > 16 ? g.quieto + dt : 0; if (d > 80 || g.quieto > 2.5) { const p = detras(26); enCarril(c, p.x, p.z, p.rumbo); c.vx = Math.sin(c.rumbo) * jugador.vel; c.vz = Math.cos(c.rumbo) * jugador.vel; g.quieto = 0; }
@@ -55,7 +77,7 @@ export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = n
     M.giro = acotar(-envolver(Math.atan2(x - c.x, z - c.z) - c.rumbo) * 2.4, -1, 1); M.gas = ex < 0 ? acotar(-ex * .3, .1, 1) : 0; M.freno = ex > 1 ? acotar(ex / 5, .1, 1) : tope < .5 ? .5 : 0; M.nitro = hueco > 24 && c.vel > 20; return M;
   }
   const guiarGente = (g, dt) => {
-    if (g.papel === 'escolta') return escoltar(g, dt); const M = g.mandos;
+    if (g.papel === 'escolta') return escoltar(g, dt); if (g.papel === 'ronda' || g.papel === 'caza') return acosar(g, dt); if (g.papel === 'meta') return competir(g, dt); const M = g.mandos;
     if (g.papel === 'huye') { const c = g.c, q = P.calleLejos(c.x, c.z, calle), sg = q.tx * Math.sin(c.rumbo) + q.tz * Math.cos(c.rumbo) < 0 ? -1 : 1, w = q.calle.w * .2, m = 6 + c.vel * .5; M.giro = acotar(-envolver(Math.atan2(q.x + q.tx * sg * m - q.tz * sg * w - c.x, q.z + q.tz * sg * m + q.tx * sg * w - c.z) - c.rumbo) * 2.4, -1, 1); M.gas = 1; M.freno = 0; return M; }
     M.gas = M.giro = M.freno = 0; M.mano = true; return M; }; // con el freno pisado y parado, el coche iría marcha atrás
   // Quien espera no se mueve de su sitio: si le empujan, vuelve en cuanto le dejan hueco
@@ -128,7 +150,7 @@ export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = n
     e.destrozos.paso(coches, dt, suceso); levantar(dt); derrapar(dt); desencajar(mandos, dt);
     const s = e.trato.sitio, h = e.trato.paso(dt, jugador, sitios, e.destino, mandos, s && deSitio(s), e.abierto && !jugador.dano.roto); if (h) suceso('entra', { sitio: h });
   }
-  e.avanzar = (dt, mandos) => { e.resto += Math.min(dt, .1); while (e.resto >= PASO) { coches.forEach(fijar); paso(mandos); e.resto -= PASO; } e.alfa = e.resto / PASO; };
+  e.avanzar = (dt, mandos) => { apuntarRastro(); e.resto += Math.min(dt, .1); while (e.resto >= PASO) { coches.forEach(fijar); paso(mandos); e.resto -= PASO; } e.alfa = e.resto / PASO; };
   e.reponer = () => enCarril(jugador, jugador.x, jugador.z, jugador.rumbo);
   e.barrio = () => BARRIOS[P.calleEn(jugador.x, jugador.z, calle)?.calle.barrio] || 'Calima';
   e.zona = () => 'ciudad';

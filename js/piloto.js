@@ -29,7 +29,7 @@ function elegirAtajo(p, c, t, ventaja) {
     const falta = -lejos(t, c.s, a.de); if (falta < 70 || falta > 190) continue;
     const clave = a.indice + ':' + Math.floor((c.recorrido + falta) / t.largo); if (p.visto === clave) continue;
     p.visto = clave; const az = Math.sin((p.destreza * 7919 + a.indice * 31.7 + Math.floor(c.recorrido / t.largo) * 17.3) * 12.9898) * 43758.5453;
-    p.atajo = p.noble && ventaja > -6 ? null /* a solas, el atajo se guarda para cuando va perdiendo */ : (p.siempre ?? (p.firma?.atajos ? true : undefined) ?? az - Math.floor(az) < .16 + p.arrojo * .5) ? a : null;
+    p.atajo = p.noble && !p.siempre && ventaja > -6 ? null /* a solas, el atajo se guarda para cuando va perdiendo */ : (p.siempre ?? (p.firma?.atajos ? true : undefined) ?? az - Math.floor(az) < .16 + p.arrojo * .5) ? a : null;
   }
 }
 const lejos = (t, s, s0) => { let q = (s - s0) % t.largo; if (q < -t.largo / 2) q += t.largo; else if (q > t.largo / 2) q -= t.largo; return q; }; // metros pasados desde s0
@@ -161,7 +161,7 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
   const pica = t.plano && ventaja < -4 && ventaja > -60 || subida && F.cuesta; // si te tiene a tiro, no se guarda nada
   if (!p.nitro && c.nitro > (pica ? .22 : .75 - p.arrojo * .4) && (recta || subida && F.cuesta && !A) && vel > (subida ? 14 : 25) && Math.abs(giro) < .25) { p.nitro = true; if (F.cuesta && subida || F.recta && ventaja < 40) p.hace = 'turbo'; }
   if (p.nitro && (c.nitro < .06 || !recta && !(subida && F.cuesta))) p.nitro = false;
-  m.nitro = p.nitro;
+  if (p.arranca && (p.corre = (p.corre || 0) + dt) < 4 && Math.abs(giro) < .35 && c.nitro > .1 && c.vel > 3) m.nitro = true; else m.nitro = p.nitro; // te han visto salir con turbo: hacen lo mismo
 
   // Atascado: parado, o moviéndose sin avanzar
   if (Math.abs(c.recorrido - (p.marca ?? -99)) > 9) { p.marca = c.recorrido; p.quieto = 0; } else p.quieto += dt;
