@@ -8,6 +8,14 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.43: sigues donde lo dejaste
+
+En la rama `seguir-donde`, que sale de `main`. Las partidas siguen valiendo.
+
+- **Al volver a abrir el juego** (`js/regreso.js`) el coche sale donde estaba, no en el taller. Se apunta cada 4 s, al entrar en un sitio y al esconder o cerrar la página (`op.sitio`). No se apuntan callejones, atajos ni campo abierto: vale el último sitio bueno.
+- **Si se cerró en plena carrera**, sales en su puerta y se te ofrece correrla otra vez. Si ya había acabado, sales en su puerta sin más.
+- **Partidas de antes**, sin sitio apuntado: la puerta de la última prueba ganada; si no hay ninguna, el taller.
+
 ### 0.42: la isla viva
 
 En la rama `isla-viva`, que sale de `main`. Las partidas siguen valiendo.
@@ -542,6 +550,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.43:** 247 pruebas automáticas y, en un móvil simulado, cerrar y abrir el juego conduciendo, en plena carrera y con la carrera acabada. Sin probar en un móvil real.
 - **Comprobado en la 0.42:** 242 pruebas automáticas; las 91 pruebas del juego de principio a fin, con el mismo puesto medio que en la 0.41 (3,8); la dirección, idéntica en dos coches; en las vueltas siguientes a la isla, el mejor rival le saca al mismo piloto automático 288, 390, 412 y 445 m (vueltas 1, 2, 3 y 5); y en un móvil simulado, persecución, multa, reto, revancha, visita, apuesta ganada y empezar otra Calima. Sin probar en un móvil real.
 - **Comprobado en la 0.41:** 226 pruebas automáticas; las 91 pruebas del juego corridas de principio a fin, con el mismo puesto medio que en la 0.40 (3,8) para el mismo piloto automático; la dirección, idéntica en dos coches; y en un móvil simulado, el mapa con las 72 caras, un teniente vencido, perdonar, cobrar y su frase al volver a la calle.
 - **Comprobado en la 0.40:** 218 pruebas automáticas; las pruebas del juego corridas de principio a fin; la dirección, idéntica a la 0.39 en dos coches; y en un móvil simulado, el campo en las tres calidades y las tapias enteras y rotas.

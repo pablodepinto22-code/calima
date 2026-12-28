@@ -47,6 +47,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/radio.js`: voces durante la carrera. `js/escenas.js`: diálogos de territorios, jefes y zona final.
   - `js/temas.js`: las canciones, nota a nota, y cuál suena en cada carrera.
   - `js/lugares.js`: qué hay en cada esquina y con qué maniobra se entra. `js/mostrador.js`, `js/opciones.js`: elegir con el volante, y lo que ofrece cada tienda. `js/jefes.js`: coche y estilo de cada personaje.
+  - `js/regreso.js`: dónde sale el coche al volver a abrir el juego.
   - `js/vida.js`: lo que pasa mientras conduces: persecuciones, revanchas, retos y visitas. `js/fama.js`: la fama, las patrullas y las multas. `js/perseguir.js`: conducir por las calles hacia alguien. `js/patrulla.js`: las luces del techo.
   - `js/apuestas.js`: qué te juegas contra un teniente. `js/manias.js`: lo que cada banda aprende de ti.
   - `js/escalera.js`, `js/caras.js`, `js/tenientes.js`: la Escalera: los 72 personajes que hay por debajo de los jefes (oficio, coche y frases), su aspecto y las escenas de los dieciocho tenientes.

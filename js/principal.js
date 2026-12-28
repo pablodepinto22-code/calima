@@ -20,6 +20,7 @@ import { crearVida, RONDA } from './vida.js';
 import { DA, extra, grado, partes, sonar } from './fama.js';
 import { contar, crearMapaIsla } from './mapa-isla.js';
 import { CUANTOS, descubrir, pisando, TROFEO } from './atajos.js';
+import { dondeSalir, revisarSitio, sitioDeCoche } from './regreso.js';
 import { svg as icono } from './iconos.js';
 import { COMO, consejo, flecha, guiando, LIBRE, paso } from './primeros.js';
 import { afinar, conOxido, deLona, revisarEstilo, revisarGaraje, SERIE } from './garaje.js';
@@ -55,7 +56,7 @@ const HORAS = { noche: { nombre: 'De noche', texto: 'Como se corre en Calima.' }
 const DIRECCION = { suave: { nombre: 'Suave', recorrido: 1.35 }, normal: { nombre: 'Normal', recorrido: 1 }, rapida: { nombre: 'Rápida', recorrido: .72 } }, SINO = { si: { nombre: 'Sí' }, no: { nombre: 'No' } }, DANOS = { si: { nombre: 'Se rompe', texto: 'Muchos golpes te dejan parado unos segundos.' }, chapa: { nombre: 'Solo se abolla' } }, FLUIDEZ = { 30: { nombre: '30', texto: 'La que menos calienta el móvil.' }, 40: { nombre: '40', texto: 'En pantallas de 120 Hz, casi tan fluida como 60 y con el móvil más fresco.' }, 60: { nombre: '60', texto: 'La más equilibrada.' }, max: { nombre: 'Sin tope', texto: 'Gasta más batería y calienta el móvil.' } };
 // El juego empieza sin ninguna ayuda y cada cual se pone las que quiera. Las partidas de antes las traían puestas: se quitan una vez
 const ayudaDe = (k, o) => guardado.sinAyudas ? valida(guardado[k], o, 'no') : 'no';
-const op = { sinAyudas: true, musica: valida(guardado.musica, VOLUMENES, 'normal'), voces: valida(guardado.voces, SINO, 'si'), circuito: valida(guardado.circuito, CIRCUITOS, 'isla'), direccion: valida(guardado.direccion, DIRECCION, 'normal'), ayuda: ayudaDe('ayuda', SINO), frenada: ayudaDe('frenada', FRENADAS), guia: ayudaDe('guia', SINO), modo: valida(guardado.modo, MODOS, 'circuito'), hora: valida(guardado.hora, HORAS, 'noche'), calidad: valida(guardado.calidad, CALIDADES, dedo ? 'media' : 'alta'), fijada: !!guardado.fijada, conquista: revisar(guardado.conquista), garaje: revisarGaraje(guardado.garaje), fluidez: valida(guardado.fluidez, FLUIDEZ, '60'), contador: valida(guardado.contador, SINO, 'no'), danos: valida(guardado.danos, DANOS, 'si'), ronda: valida(guardado.ronda, SINO, 'si'), noche: guardado.noche === 1 ? 1 : 0, ritmo: guardado.ritmo && typeof guardado.ritmo === 'object' ? guardado.ritmo : {} };
+const op = { sinAyudas: true, musica: valida(guardado.musica, VOLUMENES, 'normal'), voces: valida(guardado.voces, SINO, 'si'), circuito: valida(guardado.circuito, CIRCUITOS, 'isla'), direccion: valida(guardado.direccion, DIRECCION, 'normal'), ayuda: ayudaDe('ayuda', SINO), frenada: ayudaDe('frenada', FRENADAS), guia: ayudaDe('guia', SINO), modo: valida(guardado.modo, MODOS, 'circuito'), hora: valida(guardado.hora, HORAS, 'noche'), calidad: valida(guardado.calidad, CALIDADES, dedo ? 'media' : 'alta'), fijada: !!guardado.fijada, conquista: revisar(guardado.conquista), garaje: revisarGaraje(guardado.garaje), fluidez: valida(guardado.fluidez, FLUIDEZ, '60'), contador: valida(guardado.contador, SINO, 'no'), danos: valida(guardado.danos, DANOS, 'si'), ronda: valida(guardado.ronda, SINO, 'si'), noche: guardado.noche === 1 ? 1 : 0, ritmo: guardado.ritmo && typeof guardado.ritmo === 'object' ? guardado.ritmo : {}, sitio: revisarSitio(guardado.sitio) };
 op.yo = guardado.yo ? revisarAspecto(guardado.yo) : null; // quién eres: nombre, apellidos y aspecto. No sale de este dispositivo
 op.sabe = Array.isArray(guardado.sabe) ? guardado.sabe.filter(q => typeof q === 'string').slice(0, 20) : []; // lo que ya se te ha explicado una vez
 op.historia = revisarHistoria(guardado.historia, op.conquista); const bolsa = op.conquista.bolsa; respetar(bolsa, op.garaje); for (const id in op.garaje) op.garaje[id] = soloPagado(bolsa, id, op.garaje[id]);
@@ -133,9 +134,11 @@ let polvareda = 0; const empolvar = v => { if (Math.abs(v - polvareda) < .015 &&
 // --- Carreras -------------------------------------------------------------------
 let posado = null, ultima = null, horaCalle = 'noche', escuela = null, radio = null, libre = null; // posado: dónde está mi coche en la isla. libre: carrera suelta del ferri { circuito, modo }
 const guardarSitio = () => { const c = carrera?.jugador; if (c && t?.plano && t.plano.en(c.x, c.z)) posado = { x: c.x, z: c.z, rumbo: c.rumbo }; };
+/** Apunta dónde estás, para seguir ahí al volver a abrir el juego. id: la prueba que empieza, por si se cierra a medias */
+const apuntarSitio = (id = null) => { const s = sitioDeCoche(enCalle() ? t.plano : null, carrera?.jugador, id), o = op.sitio; if (s ? o && !o.id && !o.en && !id && lejos(o, s) < 12 : !o || (o.id || null) === id) return; op.sitio = s || revisarSitio({ ...o, id }); guardar(); };
 /** id: prueba de la isla. Sin id, la carrera suelta que se haya elegido en el ferri */
 async function correr(id = null, juega = null) {
-  if (estado === 'carga') return; apuesta = juega; escuela = null; if (id) { ultima = id; libre = null; } P = id ? prueba(op.conquista, id) : null; const Q = P || (libre ||= { circuito: op.circuito, modo: op.modo, hora: op.hora === 'propia' ? null : op.hora }); if (P && P.hora !== 'calima') horaCalle = P.hora; /* al acabar, la calle sigue a la misma hora */
+  if (estado === 'carga') return; if (enCalle()) apuntarSitio(id); else if (id && op.sitio && op.sitio.id !== id) { op.sitio = { ...op.sitio, id }; guardar(); } apuesta = juega; escuela = null; if (id) { ultima = id; libre = null; } P = id ? prueba(op.conquista, id) : null; const Q = P || (libre ||= { circuito: op.circuito, modo: op.modo, hora: op.hora === 'propia' ? null : op.hora }); if (P && P.hora !== 'calima') horaCalle = P.hora; /* al acabar, la calle sigue a la misma hora */
   const ok = await tras(P ? P.nombre : CIRCUITOS[Q.circuito].nombre, P ? `${MODOS[P.modo].nombre}. ${P.zona ? BANDAS[P.banda].nombre : ''}` : MODOS[Q.modo].nombre, async () => {
     await prepararCircuito(Q.circuito, Q.hora); await escena.traerCoches([miCoche(), ...(P ? [...P.elenco.map(q => q.coche), ...(P.aliado ? [P.aliado.coche] : [])] : cochesDe(Q.modo, miCoche()))]);
     empezar(Q.modo, P ? { elenco: P.elenco, aliado: P.aliado, vueltas: P.vueltas, desde: P.desde, holgura: P.holgura, ronda: P.ronda } : {}); if (P && op.voces === 'si') { bustos.preparar(P.quien); /* que su cara esté hecha antes de que hable */ }
@@ -248,8 +251,8 @@ const PARADO = { gas: 0, freno: 0, giro: 0, mano: true, nitro: false }, frenando
 async function pasear(sitio = posado, destino = null, [titulo, sub] = ['Calima', TITULOS[horaCalle] || '']) {
   if (estado === 'carga') return; P = null; apuesta = null; libre = null; escuela = null; primera = null; cine.cortar();
   await tras(titulo, sub, async () => {
-    await prepararCircuito(PASEO, horaCalle); await escena.traerCoches([miCoche(), ...TRAFICO]); const sitios = sitiosDe(t.plano, op.conquista), T = sitios.find(s => s.id === 'taller');
-    empezar(PASEO, { sitio: sitio || { x: T.x, z: T.z, rumbo: T.rumbo, exacto: true }, sitios, trafico: escena.calidad === 'baja' ? 3 : 4, semilla: 1 + Math.floor(Math.random() * 1e6) });
+    await prepararCircuito(PASEO, horaCalle); await escena.traerCoches([miCoche(), ...TRAFICO]); const sitios = sitiosDe(t.plano, op.conquista);
+    empezar(PASEO, { sitio: dondeSalir(sitio, sitios, op.conquista.hechas), sitios, trafico: escena.calidad === 'baja' ? 3 : 4, semilla: 1 + Math.floor(Math.random() * 1e6) });
     const va = destino || paso(op.historia, op.conquista)?.sitio || siguiente(op.historia, op.conquista).id; ponerRumbo(sitios.find(s => s.id === va) || null); if (va === 'taller') carrera.trato.recordar(va); // la guía manda al taller y ya estás en la puerta
     animar();
   }); cuentaAtras = 2.5; if (!op.mapa) setTimeout(() => { if (enCalle() && estado === 'juego' && !op.mapa) marcador.avisar(document.documentElement.classList.contains('dedo') || document.body.classList.contains('dedo') ? 'Toca el minimapa para ver la isla' : 'Pulsa M para ver la isla', '', 4200); }, 6000);
@@ -302,7 +305,8 @@ let avisada = false; function anteLaVerja(yo) {
   const v = t.plano.autodromo.verja, d = lejos(v, yo); if (d > 240) avisada = false; if (v.abierta || avisada || d > 75 || contando) return; avisada = true; const n = op.conquista.rendidas.length, f = 6 - n;
   marcador.avisar(`Verja cerrada: ${n} de 6 llaves`, '', 3600); if (!charla.habla) charla.decir({ quien: 'guaci', gesto: 'serio', txt: n ? `Cada luz es un cerrojo. ${f === 1 ? 'Solo queda uno' : `Nos quedan ${f}`}, {n}.`.replace('{n}', op.yo?.nombre || 'venga') : 'Aquí te lo quitaron todo. Seis cerrojos, seis jefes. Volveremos con las llaves.' });
 }
-function callejear(dt, S, m) {
+let tSitio = 0; function callejear(dt, S, m) {
+  if ((tSitio -= dt) <= 0) { tSitio = 4; apuntarSitio(); }
   if (vida) { vivir(dt, S, m); if (estado !== 'juego') return; }
   if ((giraFlecha -= dt) <= 0) { giraFlecha = .06; marcador.flecha(carrera.falta > 14 ? flecha(carrera.guia, carrera.jugador) : 0); }
   // Quien espera en el sitio más cercano sale cuando te acercas, y lo que haya que contar se cuenta en marcha
@@ -340,7 +344,7 @@ async function contarParados(id) {
 async function entrar(s) {
   if (estado !== 'juego') return; const yo = carrera.jugador; sonido.pitido(880, .2, .2); vibrar(30); escena.romperSitio(s.id);
   if (s.tienda === 'gasolina') { const D = yo.dano, sano = D.total < .02; yo.nitro = 1; yo.nitroSeco = false; Object.assign(D, { total: 0, zonas: [0, 0, 0, 0], golpes: [], roto: 0, version: D.version + 1 }); if (carrera.destino?.id === s.id) seguirCamino(); marcador.avisar(sano ? 'Turbo lleno' : 'Turbo lleno y chapa nueva', 'bien', 2000); carrera.trato.olvidar(yo, carrera.sitios); return; }
-  if (s.tienda === 'escuela') return irEscuela(); marcador.lance(null); if (vida) vida.soltar(); if (s.clase === 'tienda') return abrirTienda(s);
+  apuntarSitio(); if (s.tienda === 'escuela') return irEscuela(); marcador.lance(null); if (vida) vida.soltar(); if (s.clase === 'tienda') return abrirTienda(s);
   posado = { x: yo.x, z: yo.z, rumbo: yo.rumbo }; const Q = prueba(op.conquista, s.id), L = pendientes(op.historia, op.conquista, 'antes', Q); charla.callar();
   if (L.length) { P = Q; estado = 'habla'; carrera.abierto = false; document.body.classList.add('cine'); const de = carrera; if (!await enPie(L) || carrera !== de || estado !== 'habla') return; }
   if (s.id === 'vuelta' && campeon(op.conquista)) { const q = await preguntar({ titulo: 'La Vuelta de Calima', color: '#ffffff', salida: 'Ahora no', opciones: [{ id: 'correr', nombre: 'Correr la Vuelta', verbo: 'Correr', nota: 'Polvo siempre quiere la revancha.' }, { id: 'otra', nombre: `Otra calima, la ${op.conquista.ronda + 1}.ª`, verbo: 'Empezar', nota: 'Las bandas se mezclan, mandan otros y corren más. Vuelves a conquistar la isla con todos tus coches, tu dinero y tus atajos.' }] }); if (q === 'otra') return otraCalima(); if (!q) return dejarSitio(); }
@@ -359,7 +363,7 @@ async function apostar(Q) {
 /** Dejar a medias una carrera con apuesta es perderla */
 function rendirse() { if (!apuesta || resuelta || !P) return; const Z = P.zona, r = pagar(op.conquista, apuesta, Z, false); apuesta = null; if (r.frases.length) { perdido = r.frases[0].txt; guardar(); } }
 let perdido = null;
-async function otraCalima() { if (!otraRonda(op.conquista)) return dejarSitio(); posado = null; retado.clear(); op.historia.vistas = op.historia.vistas.filter(k => k !== 'ronda'); guardar(); marcador.dinero(bolsa.dinero); await pasear(null, null, ['Otra calima', `Vuelta ${op.conquista.ronda} a la isla. Las bandas se han mezclado`]); }
+async function otraCalima() { if (!otraRonda(op.conquista)) return dejarSitio(); posado = op.sitio = null; retado.clear(); op.historia.vistas = op.historia.vistas.filter(k => k !== 'ronda'); guardar(); marcador.dinero(bolsa.dinero); await pasear(null, null, ['Otra calima', `Vuelta ${op.conquista.ronda} a la isla. Las bandas se han mezclado`]); }
 
 // --- Tiendas y pausa: se eligen las cosas con los mandos del coche ------------------
 const mostrador = crearMostrador($('#mostrador'), { alSonar: pitar });
@@ -406,7 +410,7 @@ function resolverPrueba() {
   const c = carrera.jugador, M = carrera.modo; if (!P || resuelta) return;
   const m = P.marcas ? medalla(P, c.tiempoFin) : 0, puesto = P.marcas ? m : M === 'puertas' ? carrera.agotado ? 4 : 1 : carrera.puestoEquipo(), gana = M === 'duelo' ? carrera.ganaHilo : M === 'puertas' ? !carrera.agotado : superada(P, puesto);
   if (P.id === 'vuelta' && gana) op.historia.vueltas++; const e = op.conquista, famoso = guiando(e) ? 1 : extra(e), dinero = ganar(bolsa, Math.round(premio(P, puesto, { gana, repetida: repetida(e, P) }) * famoso / 10) * 10), banda = P.banda, zona = P.zona, manda = P.manda && !P.defensa, visto = ojo?.visto();
-  resuelta = { puesto, gana, medalla: m, dinero, frases: [], toma: null }; const pasa = resolver(op.conquista, P, { puesto, gana }); resuelta.frases = contar(op.conquista, pasa);
+  resuelta = { puesto, gana, medalla: m, dinero, frases: [], toma: null }; if (op.sitio) op.sitio = revisarSitio({ ...op.sitio, id: null, en: P.id }); /* acabada: ya no está a medias */ const pasa = resolver(op.conquista, P, { puesto, gana }); resuelta.frases = contar(op.conquista, pasa);
   if (famoso > 1 && dinero) resuelta.frases.push({ bien: true, txt: `Tu fama sube el premio un ${Math.round((famoso - 1) * 100)} %.` });
   if (manda) { const r = pagar(e, apuesta, zona, gana); resuelta.dinero += r.dinero; resuelta.frases.unshift(...r.frases); } apuesta = null;
   if (gana && visto && !guiando(e)) for (const k of observar(e, banda, visto)) resuelta.frases.push({ mal: true, txt: `${BANDAS[banda].nombre} ya se lo ${BANDAS[banda].plural ? 'saben' : 'sabe'}: ${MANIAS[k].nota}.` });
@@ -526,8 +530,15 @@ function bucle(ahora) {
 // Botón Atrás de Android: devuelve true si el juego lo ha usado
 globalThis.calimaAtras = () => { if (estado === 'editor') editor.dejar(); else if (estado === 'gps') cerrarGps(); else if (mostrador.abierto) mostrador.salir(); else if (charla.habla && estado !== 'juego') charla.saltar(); else if (estado === 'cine') cine.saltar(); else if (estado === 'juego') pausar(); else return !['portada', 'juego'].includes(estado) && listo; return true; };
 
+/** Al abrir el juego sigues donde lo dejaste. Si se cerró en plena carrera, puedes volver a ella sin moverte del sitio */
+async function volver() {
+  const de = op.sitio, id = de?.id; posado = de; await pasear(posado, id || null, posado ? ['Calima', id ? 'Dejaste una carrera a medias' : 'Sigues donde lo dejaste'] : undefined);
+  const s = id && enCalle() && estado === 'juego' && sitioDe(id); if (!s) return; op.sitio = { ...de }; guardar(); const calle = carrera, Q = prueba(op.conquista, id);
+  const q = await preguntar({ titulo: 'Dejaste una carrera a medias', color: s.color, salida: 'Ahora no', opciones: [{ id: 'correr', nombre: Q.nombre, verbo: 'Correr', nota: `${MODOS[Q.modo].nombre} contra ${s.nombre}. Empieza otra vez desde la salida.` }, { id: 'calle', nombre: 'Seguir por la calle', verbo: 'Seguir', nota: 'Estás donde la empezaste.' }] });
+  if (carrera !== calle) return; dejarSitio(); if (q === 'correr') return entrar(s);
+}
 async function empezarPartida(antigua) {
-  let empieza = !op.historia.vistas.includes('prologo'); const arrancar = async () => { if (!op.yo) { sonido.despertar(); if (dedo) pantallaCompleta(); await espera(60); telon.hidden = true; await inscribirse(true); } (empieza ? prologo() : pasear(null)).catch(fallo); };
+  let empieza = !op.historia.vistas.includes('prologo'); const arrancar = async () => { if (!op.yo) { sonido.despertar(); if (dedo) pantallaCompleta(); await espera(60); telon.hidden = true; await inscribirse(true); } (empieza ? prologo() : volver()).catch(fallo); };
   // Un toque y a la calle: así el navegador deja sonar y ponerse a pantalla completa
   if (antigua) { // quien ya jugaba decide si quiere la historia nueva desde el principio
     $('#elige').hidden = false; telon.classList.add('eligiendo'); await new Promise(si => { $('#deCero').onclick = () => { deCero(); empieza = true; si(); }; $('#seguirMia').onclick = () => { op.noche = 1; guardar(); si(); }; }); telon.classList.remove('eligiendo'); $('#elige').hidden = true; arrancar(); return; }
@@ -536,13 +547,13 @@ async function empezarPartida(antigua) {
 /** Partida nueva sin perder los ajustes. La anterior se guarda aparte, por si acaso */
 function deCero() {
   try { localStorage.setItem('calima-anterior', JSON.stringify(op)); } catch { /* sin almacenamiento */ } const vacia = nueva(1 + Math.floor(Math.random() * 1e6)), B0 = nuevaBolsa(), reponer = (o, n) => { for (const k of Object.keys(o)) delete o[k]; Object.assign(o, n); };
-  reponer(bolsa, B0); reponer(op.conquista, { ...vacia, bolsa }); reponer(op.historia, nuevaHistoria()); reponer(op.garaje, revisarGaraje(null)); guardar();
+  reponer(bolsa, B0); reponer(op.conquista, { ...vacia, bolsa }); reponer(op.historia, nuevaHistoria()); reponer(op.garaje, revisarGaraje(null)); posado = op.sitio = null; guardar();
 }
 try {
   performance.mark('menu');
   addEventListener('resize', () => { if (escena) { escena.tamano(); escena.pos.olvidar(); } });
   // La música arranca con el primer toque, que es cuando el navegador lo permite, y calla si el juego se esconde
-  musica.volumen = VOLUMENES[op.musica].v; for (const g of ['pointerdown', 'keydown']) addEventListener(g, () => sonido.despertar(), { capture: true }); document.addEventListener('visibilitychange', () => sonido.dormir(document.hidden)); $('#fps').hidden = op.contador !== 'si'; ajustar();
+  musica.volumen = VOLUMENES[op.musica].v; for (const g of ['pointerdown', 'keydown']) addEventListener(g, () => sonido.despertar(), { capture: true }); document.addEventListener('visibilitychange', () => sonido.dormir(document.hidden)); const alIrse = () => { if (estado === 'juego' && enCalle()) apuntarSitio(); }; addEventListener('pagehide', alIrse); document.addEventListener('visibilitychange', () => { if (document.hidden) alIrse(); }); $('#fps').hidden = op.contador !== 'si'; ajustar();
   await espera(30); const gente = traerGente(bajar, op.calidad === 'maxima' || op.calidad === 'alta' && !dedo).catch(e => console.warn('Sin los cuerpos detallados', e)); escena = await crearEscena($('#lienzo'), { calidad: op.calidad, calma, reducidas: op.calidad === 'baja' || (navigator.deviceMemory || 8) <= 3, progreso: avance }); await gente; ponerGente(); const primeraVez = !op.historia.vistas.includes('prologo'), antigua = !primeraVez && !op.noche;
   await prepararCircuito(primeraVez ? RUTA0 : PASEO, 'noche'); await respiro(); await escena.traerCoches(primeraVez ? [REGALO.coche, ...ELENCO0.map(q => q.coche)] : [miCoche(), ...TRAFICO]); if (escena.calidad !== op.calidad) escena.ponerCalidad(op.calidad); nuevoRitmo();
   for (const k in CIRCUITOS) { bosquejo(k); if (apurado()) await respiro(); } sonido.cargar(); musica.cargar(); listo = true; performance.mark('mundo'); avance(1, ' '); requestAnimationFrame(a => { previo = a; bucle(a); });
