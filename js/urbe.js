@@ -11,7 +11,8 @@ import { crearObra, ESTILOS } from './ciudad.js';
 import { crearMar, materialesEntorno, materialSalida } from './entorno.js';
 import { materialCalzada } from './carretera.js';
 import { crearVegetacion } from './vegetacion.js';
-import { crearMonte, solMonte } from './monte.js';
+import { crearMonte, sitioDeHierba, solMonte } from './monte.js';
+import { crearPradera } from './pradera.js';
 import { arcosDeLuz, farolillos, GRUAS, hiloDeAfueras, portico } from './obras.js';
 import { colgar } from './sueltas.js';
 import { crearRocas } from './rocas.js';
@@ -192,7 +193,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     const mar = lamparas.map(([x, y, z, , C = sod], k) => [x, y, z, 2.2, ...(k % 7 ? C : [.8, .9, 1]).map(v => v * 1.15), 0]); for (let k = 0; k < 420; k++) { const x = (r() - .5) * 3600, z = 1045 + r() ** 1.6 * 420; mar.push([x, hOrilla(x, z) + 4 + r() ** 3 * 60, z, 2.4, ...(r() < .75 ? sod : [.7, .85, 1]).map(v => v * 1.2), 0]); } const M2 = crearResplandores(mar, 5200, 300); grupo.add(M2, crearResplandores(campoA.lejanas, 6000)); apagaHalo = (k, si) => { h.poner(halos.length + k * 2, si); h.poner(halos.length + k * 2 + 1, si); M2.poner(k, si); }; }
   const mar = { altura: (x, z) => plano.enDarsena(x, z) ? -14 : campoA.dibujada(x, z), caja: { X0: plano.mundo.X0 + 70, X1: plano.mundo.X1 - 70, Z0: plano.mundo.Z0 + 70, Z1: plano.mundo.Z1 - 70 } }; grupo.add(crearMar(mar));
   const hilo = hiloDeAfueras(plano), suelo = { altura: plano.altura, caja: mar.caja };
-  const veg = crearVegetacion(hilo, suelo, solNoche, P, arboles, { luces, NS: zonasA.size, NSH: 170, alcance: 1500 }); grupo.add(...veg.mallas); await respiro();
+  const veg = crearVegetacion(hilo, suelo, solNoche, P, arboles, { luces, NS: zonasA.size, matas: false, alcance: 1500 }), pradera = crearPradera({ sitio: sitioDeHierba(plano), luces }); grupo.add(...veg.mallas); pradera.calidad(Q.hierba, grupo); await respiro();
   for (const m of crearRocas(hilo, suelo, solNoche, luces, P, null, Q.ligero, 110, plano.rocas)) { m.castShadow = false; grupo.add(m); const e = m.geometry.boundingSphere; partes.push({ m, x: e.center.x, z: e.center.z, r: e.radius, capa: 'roca', lejos: 420 }); }
 
   // --- Postes de farola: se dibujan por zonas; los tumbados se mueven con su pieza ------------
@@ -239,8 +240,9 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     grupo, lamparas, luces, plano, ponerRuta, ponerVerja, tapados, mover(t) { campoA.mover(t); for (const f of focos) f.rotation.set(.42 + Math.sin(t * f.userData.v + f.userData.k) * .22, t * f.userData.v * .8 + f.userData.k, 0); }, aparcados: plano.aparcados.map((a, k) => ({ ...a, y: plano.altura(a.x, a.z) + BORDILLO, k })),
     // De día lo que hay alrededor echa sombra
     solear(si) { for (const f of focos) f.visible = !si; for (const p of partes) if (['edi', 'gen', 'verde', 'lamp'].includes(p.capa) && !p.silueta) p.m.castShadow = si; for (const m of veg.mallas) if (m.userData.echa ??= m.castShadow) m.castShadow = si; },
-    calidad(Q2, regen) { veg.calidad(Q2.hierba); if (regen) { const v = calzada; calzada = materialCalzada(T, Q2, { ficha: FICHA_CIUDAD, paso: 1 }); for (const m of vias) m.material = calzada; v.dispose(); campoA.ajustar(Q2); } },
-    actualizar(camara, E, Q2) {
+    calidad(Q2, regen) { pradera.calidad(Q2.hierba, grupo); if (regen) { const v = calzada; calzada = materialCalzada(T, Q2, { ficha: FICHA_CIUDAD, paso: 1 }); for (const m of vias) m.material = calzada; v.dispose(); campoA.ajustar(Q2); } },
+    pradera, actualizar(camara, E, Q2, coches) {
+      pradera.actualizar(camara, coches);
       const { x, z } = camara.position; if ((x - ult[0]) ** 2 + (z - ult[1]) ** 2 > 100) { ult = [x, z]; for (const p of partes) if (p.silueta) p.m.visible = Math.hypot(p.x - x, p.z - z) + p.r > LEJOS.edi - 60; else p.m.visible = Math.hypot(p.x - x, p.z - z) - p.r < p.lejos * (p.capa === 'edi' ? 1 : Q2.lejos); campoA.ver(x, z, Q2.lejos); }
       postes.actualizar(E);
       veg.tumbar(E, plano.arrancados); veg.actualizar(camara, Q2.cerca); veg.visibles(camara);

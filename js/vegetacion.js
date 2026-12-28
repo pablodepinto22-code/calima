@@ -65,7 +65,7 @@ export function plantar(t, suelo, relieve, cabe, { densidad = 1, orilla = [], es
   return arboles;
 }
 
-export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces = null, NS: sectoresN = NS, NSH = 66, alcance = 0 } = {}) {
+export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces = null, NS: sectoresN = NS, NSH = 66, alcance = 0, matas = true } = {}) {
   const K = PLANTAS[t.ficha.paisaje], TI = K.tinte.map(c => c.split(',').map(Number)), B = R.B.arboles, E = B.info.arboles, NE = E.length, mallas = [], sectores = Array.from({ length: sectoresN }, () => []);
   for (const a of arboles) { sectores[a.sec].push(a); }
   // --- Láminas ---
@@ -135,7 +135,7 @@ export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces 
 
   // --- Hierba y matas junto a la carretera ---
   const trozos = Array.from({ length: NSH }, () => []), r = azar(91);
-  for (let i = 0; i < t.n; i++) for (const lado of [-1, 1]) {
+  if (matas) for (let i = 0; i < t.n; i++) for (const lado of [-1, 1]) {
     const z = zonaEn(t, i), n = K.matas[z] || 0;
     for (let k = 0; k < n; k++) {
       if (n - k < 1 && r() > n - k) continue;

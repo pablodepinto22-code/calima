@@ -14,17 +14,28 @@ const hip = Math.hypot;
 // La luna da de lleno fuera de la ciudad
 export const solMonte = { edificio() {}, arbol() {}, visible: () => .95, cielo: () => 1, hornear(p, n, { extra = null } = {}) { const nv = p.length / 3, o = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { o[i * 4] = 242; o[i * 4 + 1] = 250 * (extra ? extra(i) : 1); o[i * 4 + 2] = o[i * 4 + 3] = 255; } return o; } };
 
+// Qué suelo hay en un punto: pesos de hierba, monte, roca y grava, y tinte. Devuelve cuánto tiene de lava
+const info = { roca: 0 }, cima = [VOLCAN.x, VOLCAN.z];
+export function mezclaDeSuelo(x, y, z, pe, e, w4, c3) {
+  const v = hip(x - cima[0], z - cima[1]), lava = Math.max(suave(1320, 1020, v + 160 * (ruido(x / 90, z / 90) - .5)) * suave(560, 800, x + 90 * (ruido(x / 70 + 5, z / 70) - .5)) * suave(-470, -700, z), suave(610, 430, hip(x - 440, z + 990) + 150 * (ruido(x / 80 + 2, z / 80) - .5)) /* El Picón también es de lava */), tipo = lava > .5 ? 'lava' : y < 26 ? 'costa' : 'montana'; info.roca = suave(.35, .8, pe);
+  pesos(tipo, info, x, z, y, pe, e, w4, c3); const alto = suave(215, 290, y); if (lava > .5) { w4[0] *= .25; w4[3] += .25; } else if (alto > 0) { w4[0] *= 1 - alto * .6; w4[2] += alto * .4; }
+  const k = 1 - .66 * lava, q = 1 - .12 * alto; c3[0] *= k * (1 + .10 * lava) * q; c3[1] *= k * q; c3[2] *= k * q; return lava;
+}
+// Dónde crece la hierba del campo y de qué color es el suelo que la rodea: la media de sus fotos, con su tinte
+const W4 = [0, 0, 0, 0], C3 = [0, 0, 0], GR = {}, HIERBA = [.220, .199, .056], MONTE = [.192, .158, .064];
+export const sitioDeHierba = plano => (x, z, o) => {
+  if (plano.en(x, z) !== 4) return false; const e = plano.afueras.borde(x, z); if (e < .9) return false; const y = plano.altura(x, z); if (y < 2.2) return false; plano.gradiente(x, z, GR); const pe = hip(GR.x, GR.z); if (pe > .85) return false;
+  const lava = mezclaDeSuelo(x, y, z, pe, e, W4, C3), t = W4[0] + W4[1] || 1; o.y = y; o.hierba = Math.min(1, W4[0]) * (1 - .5 * lava); o.bosque = Math.min(1, W4[1]) * (1 - .8 * lava); if (o.hierba + o.bosque < .06) return false;
+  for (let k = 0; k < 3; k++) o.c[k] = (HIERBA[k] * W4[0] + MONTE[k] * W4[1]) / t * C3[k]; return true;
+};
+
 /** Devuelve las mallas de suelo con su distancia y lo que se mueve. `S`: acumuladores de la ciudad. */
 export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo, lamparas, M }) {
-  const A = plano.afueras, T = P.T, partes = [], mats = {}, G = {}, w4 = [0, 0, 0, 0], c3 = [0, 0, 0], info = { roca: 0 }, r = azar(606);
-  const normal = (x, z) => { plano.gradiente(x, z, G); const l = hip(G.x, 1, G.z); return [-G.x / l, 1 / l, -G.z / l]; }, cima = [VOLCAN.x, VOLCAN.z];
+  const A = plano.afueras, T = P.T, partes = [], mats = {}, G = {}, w4 = [0, 0, 0, 0], c3 = [0, 0, 0], r = azar(606);
+  const normal = (x, z) => { plano.gradiente(x, z, G); const l = hip(G.x, 1, G.z); return [-G.x / l, 1 / l, -G.z / l]; };
   const dibujada = (x, z) => { const y = plano.altura(x, z); return Math.abs(x - PUENTE.x) < 165 && Math.abs(z + 960) < 165 ? Math.min(y, A.vista(x, z)) : y; };
   // Tierra: posición, mezcla de suelos y tinte de cada punto
-  const vestir = (V, x, y, z, pe, e) => {
-    const zo = A.zonaDe(x, z), v = hip(x - cima[0], z - cima[1]), lava = Math.max(suave(1320, 1020, v + 160 * (ruido(x / 90, z / 90) - .5)) * suave(560, 800, x + 90 * (ruido(x / 70 + 5, z / 70) - .5)) * suave(-470, -700, z), suave(610, 430, hip(x - 440, z + 990) + 150 * (ruido(x / 80 + 2, z / 80) - .5)) /* El Picón también es de lava */), tipo = lava > .5 ? 'lava' : y < 26 ? 'costa' : 'montana'; info.roca = suave(.35, .8, pe);
-    pesos(tipo, info, x, z, y, pe, e, w4, c3); const alto = suave(215, 290, y); if (lava > .5) { w4[0] *= .25; w4[3] += .25; } else if (alto > 0) { w4[0] *= 1 - alto * .6; w4[2] += alto * .4; } void zo;
-    const k = 1 - .66 * lava, q = 1 - .12 * alto; c3[0] *= k * (1 + .10 * lava) * q; c3[1] *= k * q; c3[2] *= k * q; V.peso.push(...w4); V.color.push(...c3);
-  };
+  const vestir = (V, x, y, z, pe, e) => { mezclaDeSuelo(x, y, z, pe, e, w4, c3); V.peso.push(...w4); V.color.push(...c3); };
   // Lo que se reconoce de lejos va en mallas propias que no se apagan
   const grandes = [], lejanas = [], marca = () => { const m = new Malla(); grandes.push(m); return m; }, brillo = (x, y, z, rad, c, f) => lejanas.push([x, y, z, rad, c[0] * f, c[1] * f, c[2] * f, 0]);
   const nueva = () => ({ p: [], n: [], peso: [], color: [], k: [], brasa: [] });
