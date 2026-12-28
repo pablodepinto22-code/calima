@@ -39,7 +39,7 @@ export function materialFachada(T) {
         // Pared: revoco u hormigón, con chorretones y juntas
         vec2 ur = abs(Ng.y) > .5 ? vMe * .3 : vMe; vec3 re = texture2D(tR, ur / 3.1).rgb / .62, ho = texture2D(tH, ur / 4.3).rgb / .42; vec4 ma = texture2D(uRuido, ur * .027 + sem);
         float mug = smoothstep(.46, .76, texture2D(uRuido, ur * vec2(.13, .012) + sem).g), pint = tipo > 4.5 && tipo < 5.5 || tipo > 1.5 && tipo < 2.5 ? 1. : 0.;
-        vec3 pared = mix(ho, re, pint) * (.78 + .4 * ma.r) * (1. - .34 * mug); gRu = .86 - .2 * (1. - pint);
+        vec3 pared = mix(ho, re, pint) * (.86 + .24 * ma.r) * (1. - .20 * mug); gRu = .86 - .2 * (1. - pint);
         if (tipo < .5) { pared = vec3(.55); gRu = .34; gMe = .8; }
         if (tipo > .5 && tipo < 1.5) pared *= 1. - .35 * smoothstep(.03, .0, abs(f.y - .97)) ;
         if (tipo > 3.5 && tipo < 4.5) { float o = vMe.x * 6.2832 / .32, v = clamp(1. - fwidth(o) * .35, 0., 1.); pared *= 1. + .22 * sin(o) * v; gNo = Tg * cos(o) * .55 * v; gRu = .48; gMe = .45; pared = mix(pared, vec3(.62,.26,.11), smoothstep(.60,.78, ma.g + mug * .2) * .75); }
@@ -56,6 +56,10 @@ export function materialFachada(T) {
         }
         { vec3 t = max(vColor.rgb, vec3(.02)); pared *= mix(vec3(dot(t, vec3(.35, .5, .15))), t, .66) / t * .9; } // pintura de calle, comida por el sol
         pared *= 1. - .72 * uNoche * smoothstep(320., 900., length(vCalima)); // la ciudad de enfrente, de noche, son sobre todo sus ventanas
+        if (tipo > .5 && (tipo < 2.5 || tipo > 4.5 && tipo < 5.5) && lej < .7) { // repisa y su sombra; y el canto del muro, que se ve de lado porque el cristal va metido
+          float rep = franja(f.x, Hu.x - .035, Hu.y + .035, w.x) * step(.05, Hu.z) * (1. - lej); if (tipo > 1.5 && Ng.y < .5 && !(tipo < 2.5 && azC(vec2(id.x, S)) > .86)) { pared *= 1. + .30 * rep * franja(f.y, Hu.z - .045, Hu.z, w.y); pared *= 1. - .38 * rep * franja(f.y, Hu.z - .13, Hu.z - .045, w.y); }
+          vec2 can = f + vec2(dot(Vg, Tg), Vg.y) / max(-dot(Vg, Ng), .16) * .18 / M; float jam = hueco * (1. - franja(can.x, Hu.x, Hu.y, w.x) * franja(can.y, Hu.z, Hu.w, w.y)) * smoothstep(.7, .4, lej); hueco *= 1. - jam; pared *= 1. - .42 * jam;
+        }
         diffuseColor.rgb = pared;
         if (hueco > .004) {
           // Habitación: se cruza el rayo con una caja detrás del cristal

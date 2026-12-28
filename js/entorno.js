@@ -2,6 +2,7 @@
 import { senasDeAtajo } from './senas.js';
 import { BufferAttribute, BufferGeometry, Color, DataTexture, DoubleSide, LinearFilter, Mesh, PlaneGeometry, RedFormat, ShaderMaterial, SphereGeometry, Vector4 } from './three.min.js';
 import { GLSL_CIELO, GLSL_FOTO, GLSL_REFLEJO, material, uniformes } from './materiales.js';
+import { DIBUJO } from './estilo.js';
 import { Malla } from './malla.js';
 import { localizar } from './trazado.js';
 import { crearCiudad, crearTranvia, ESTILOS } from './ciudad.js';
@@ -55,9 +56,17 @@ export function materialesEntorno(T, urbe) {
       ...mundo, fPars: `varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tN, tR, tRn, uRuido; vec3 gNf; float gVid = 0.; ${GLSL_FOTO}`,
       albedo: `vec4 cf = texture2D(map, vMapUv); vec2 uw = vec2(abs(vNorM.x) > .7 ? vMundo.z : vMundo.x, vMundo.y); vec3 rv = texture2D(tR, uw / 3.1).rgb / .62; vec4 ma = texture2D(uRuido, uw * .031);
         float mugre = smoothstep(.45,.75, texture2D(uRuido, uw * vec2(.11,.012)).g); gNf = texture2D(tN, vMapUv).rgb; gNf.xy += (texture2D(tRn, uw / 3.1).xy - .5) * cf.a; float luzV = fract(vSol.w * 7.31), azV = fract(vSol.w * 3.77);
-        diffuseColor.rgb = mix(cf.rgb, vColor.rgb * mix(rv, vec3(1.), .2) * (.80 + .35 * ma.r) * (1. - .30 * mugre) * (1. - .10 * smoothstep(.55,.7, ma.g)), cf.a);
-        vec3 Ng = normalize(vNorM), Tg = normalize(cross(vec3(0.,1.,0.), Ng)), Vg = normalize(vCalima);
-        float vid = (1. - cf.a) * (1. - smoothstep(.075,.12, gNf.z)) * step(dot(cf.rgb, vec3(.333)), .11), cor = (1. - cf.a) * (1. - smoothstep(.12,.16, gNf.z)) * (1. - step(dot(cf.rgb, vec3(.333)), .11));
+        diffuseColor.rgb = mix(cf.rgb, vColor.rgb * mix(rv, vec3(1.), .42) * (.88 + .20 * ma.r) * (1. - .16 * mugre) * (1. - .08 * smoothstep(.55,.7, ma.g)), cf.a);
+        vec3 Ng = normalize(vNorM), Tg = normalize(cross(vec3(0.,1.,0.), Ng)), Vg = normalize(vCalima); float jamba = 0.;
+        // Fondo de verdad: el cristal va 17 cm metido, así que de lado se ve el canto del muro; y postigos, repisas y balcones dan su sombra en la pared
+        { vec2 gx = dFdx(vMapUv), gy = dFdy(vMapUv), K = vec2(.03788, .07813); float nm = max(0., .5 * log2(max(dot(gx, gx), dot(gy, gy)) + 1e-12) + 10.6); vec2 cel = floor(vMapUv * vec2(8.,4.)); float dl = length(vCalima);
+          if (dl < 95.) {
+            if (cf.a < .5 && gNf.z < .11 && dot(cf.rgb, vec3(.333)) < .11) { vec2 u2 = vMapUv + vec2(dot(Vg, Tg), Vg.y) / max(-dot(Vg, Ng), .16) * .17 * K; if (floor(u2 * vec2(8.,4.)) == cel) jamba = textureLod(map, u2, nm).a * smoothstep(95., 70., dl); }
+            float cs = dot(uSol, Ng); if (cf.a > .5 && cs > .06 && uNoche < .9) { vec2 q = vec2(dot(uSol, Tg), uSol.y) / cs; q *= min(1., 2.6 / length(q)) * .15; vec2 u2 = vMapUv + q * K; if (floor(u2 * vec2(8.,4.)) == cel) { vec4 s2 = textureLod(map, u2, nm); gSol *= 1. - .85 * (1. - s2.a) * step(.14, textureLod(tN, u2, nm).z) * smoothstep(95., 70., dl); } }
+          }
+          if (jamba > .01) { diffuseColor.rgb = mix(diffuseColor.rgb, vColor.rgb * .62, jamba); gSol *= 1. - .6 * jamba; gNf = mix(gNf, vec3(.5,.5,.85), jamba); }
+        }
+        float vid = (1. - cf.a) * (1. - smoothstep(.075,.12, gNf.z)) * step(dot(cf.rgb, vec3(.333)), .11) * (1. - jamba), cor = (1. - cf.a) * (1. - smoothstep(.12,.16, gNf.z)) * (1. - step(dot(cf.rgb, vec3(.333)), .11));
         float enc = step(1. - .52 * uNoche, luzV); vec3 calor = mix(vec3(1.,.62,.28), vec3(.85,.90,1.), step(.8, azV));
         if (vid > .01) {
           vec2 c0 = fract(vMapUv * vec2(8.,4.)); vec3 rd = vec3(dot(Vg, Tg) / 3.3, Vg.y / 3.2, max(-dot(Vg, Ng), .04) / 3.6), inv = 1. / (abs(rd) + 1e-4);
@@ -75,7 +84,7 @@ export function materialesEntorno(T, urbe) {
     tej: material({ map: T.tejas.c, roughness: .85 }, { clave: 'tej', luz: true, uniforms: { tTeja: { value: T.tejas.n } }, parches: { ...mundo, fPars: 'varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D uRuido, tTeja;', normal: 'vec3 nTeja = texture2D(tTeja, vMapUv).rgb; normal = normalize(normal + mat3(viewMatrix) * vec3(nTeja.x - .5, 0., nTeja.y - .5));', rugosidad: 'roughnessFactor = texture2D(tTeja, vMapUv).b * (1. - .42 * uMojado);', albedo: 'diffuseColor.rgb *= vec3(1.05,.92,.84) * (.75 + .5 * texture2D(uRuido, vMundo.xz * .04).g);' } }),
     ace: material({ roughness: .9 }, { clave: 'ace', luz: true, uniforms: { tA: { value: T.acera.c }, tAn: { value: T.acera.n } }, parches: { vPars: 'varying vec2 vU2;', vFin: 'vU2 = uv;', fPars: 'varying vec2 vU2; uniform sampler2D tA, tAn, uRuido; float gLosa, gAgua;' + GLSL_REFLEJO, albedo: 'diffuseColor.rgb = texture2D(tA, vU2 / 2.6).rgb * (.72 + .5 * texture2D(uRuido, vU2 * .05).r) * (1. - .35 * smoothstep(1.2, .3, vU2.y)); { vec2 lo = vU2 / 2.6 * vec2(3., 6.); lo.y = floor(lo.y); lo.x = floor(lo.x + .5 + .5 * mod(lo.y, 2.)); vec4 so = texture2D(uRuido, vU2 * .21 + .4); float lejos = smoothstep(.10, .45, fwidth(vU2.x) + fwidth(vU2.y)); /* cada losa de la fotografía con su tono; chicles, goteos y polvo por encima */ gLosa = mix(fract(sin(dot(lo, vec2(12.99, 78.23))) * 437.58), .5, lejos); float mota = smoothstep(.71, .74, texture2D(uRuido, vU2 * .83).b) * (1. - lejos); diffuseColor.rgb *= (.84 + .32 * gLosa) * (.80 + .36 * smoothstep(.30, .62, so.g)) * (1. - .42 * mota); /* en lo hondo se queda el agua */ gAgua = uMojado * smoothstep(.50, .66, so.r * .45 + texture2D(uRuido, vU2 * .057).g * .55 + (gLosa - .5) * .08); }', rugosidad: 'roughnessFactor = texture2D(tAn, vU2 / 2.6).z * (1. - (.50 + .30 * gLosa) * uMojado); roughnessFactor = mix(roughnessFactor, .085, gAgua); diffuseColor.rgb *= 1. - .42 * uMojado - .16 * gAgua;', reflejo: REFLEJO_SUELO, normal: 'vec2 da = texture2D(tAn, vU2 / 2.6).xy - .5; normal = normalize(normal + mat3(viewMatrix) * vec3(da.x,0.,da.y) * (1. - .92 * gAgua));' } }),
     rot: material({ map: texturaRotulos(), roughness: .6 }, { clave: 'rot', luz: true }), val: material({ map: texturaVallas(), roughness: .55 }, { clave: 'val', emi: true, parches: { emision: 'totalEmissiveRadiance *= diffuseColor.rgb;' } }),
-    hoja: material({ map: T.hoja, alphaTest: .23, side: DoubleSide, vertexColors: true }, { tipo: 'lam', trasluz: .24, clave: 'palma', luz: true, faros: false, parches: { vFin: 'transformed.xz += sin(uTiempo * 1.7 + position.x * .4 + position.z * .3) * .10 * uv.x;', normal: 'normal = normalize(vNormal);' } }),
+    hoja: material({ map: T.hoja, alphaTest: .23, side: DoubleSide, vertexColors: true }, { tipo: 'lam', trasluz: .24, clave: 'palma', luz: true, faros: false, parches: { vFin: 'transformed.xz += sin(uTiempo * 1.7 + position.x * .4 + position.z * .3) * .10 * uv.x;', albedo: DIBUJO ? '' : 'diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), diffuseColor.rgb, .66) * .88;', normal: 'normal = normalize(vNormal);' } }),
     tro: material({ map: T.palma }, { tipo: 'lam', clave: 'tro', luz: true, faros: false }), ...(urbe ? { edi: materialFachada(T), neo: materialLetreros() } : {}),
   };
   return M;
@@ -176,6 +185,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
 
   // --- Pueblo y puerto ---------------------------------------------------
   const PINTURA = blanco ? [[.80, .79, .76], [.84, .82, .78], [.78, .76, .71], [.82, .78, .70]] : [[.80, .74, .62], [.74, .42, .24], [.80, .60, .27], [.42, .56, .60], [.74, .46, .38], [.82, .80, .75], [.55, .62, .48], [.68, .28, .18], [.85, .78, .66]];
+  if (!DIBUJO) for (const c of PINTURA) { const l = c[0] * .3 + c[1] * .6 + c[2] * .1; for (let k = 0; k < 3; k++) c[k] = c[k] * .70 + l * .30; } // al sol, la cal y la pintura pierden color
   const VANO = 3.3, PLANTA = 3.2, MODULOS = [[0, 1, 2, 3, 4, 5, 6, 7], [0, 1, 2, 3, 4, 5, 7], [0, 1, 2, 3, 4, 5, 6, 7], [1, 2, 3, 4, 5, 6, 7]];
   function edificio(i, x, z, giro, nx, nz, plantas, est, { tienda = false, base: b0 = null } = {}) {
     const S = sec(i), sx = nx * VANO, sz = nz * VANO, col = est === 2 ? [.62, .63, .62] : PINTURA[Math.floor(r() * PINTURA.length)], y = (b0 ?? suelo.altura(x, z)) - .1, co = Math.cos(giro), se = Math.sin(giro);
@@ -190,12 +200,13 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
           const mod = pal[(c * 7 + cara * 3) % pal.length];
           for (let p = n0; p < n1; p++) {
             const h0 = yb + (p - n0) * PLANTA, baj = p === 0 && tienda && (cara === 0 || cara === 1), fila = baj ? 3 : est, k = baj ? MODULOS[3][(c * 5 + i + cara) % 7] : mod, e = .004;
-            S.fac.cara(P(u + du * c * VANO, h0, v + dv * c * VANO), P(u + du * (c + 1) * VANO, h0, v + dv * (c + 1) * VANO), P(u + du * (c + 1) * VANO, h0 + PLANTA, v + dv * (c + 1) * VANO), P(u + du * c * VANO, h0 + PLANTA, v + dv * c * VANO), [col[0], col[1], col[2], r()], { uv: [k / 8 + e, 1 - (fila + 1) / 4 + e, (k + 1) / 8 - e, 1 - fila / 4 - e], pie: p === 0 ? .6 : 1 });
+            S.fac.cara(P(u + du * c * VANO, h0, v + dv * c * VANO), P(u + du * (c + 1) * VANO, h0, v + dv * (c + 1) * VANO), P(u + du * (c + 1) * VANO, h0 + PLANTA, v + dv * (c + 1) * VANO), P(u + du * c * VANO, h0 + PLANTA, v + dv * c * VANO), [col[0], col[1], col[2], r()], { uv: [k / 8 + e, 1 - (fila + 1) / 4 + e, (k + 1) / 8 - e, 1 - fila / 4 - e], pie: p === 0 ? .6 : 1, cima: p === n1 - 1 ? .62 : 1 });
           }
         }
       });
       alto = yb + (n1 - n0) * PLANTA;
     };
+    if (!DIBUJO && est < 2 && plantas > 2) for (const [cx, cz, w, d] of [[0, az / 2, ax + .14, .14], [0, -az / 2, ax + .14, .14], [ax / 2, 0, .14, az], [-ax / 2, 0, .14, az]]) { const q = P(cx, 0, cz); S.gen.caja(q[0], y + PLANTA - .12, q[2], w, .20, d, giro, por(col, 1.06), { base: true }); } // imposta: separa el bajo de las viviendas
     const parte = plantas > 7 ? Math.ceil(plantas * .65) : plantas; cuerpo(0, parte);
     const cornisa = () => { for (const [cx, cz, w, d] of [[0, az / 2, ax + .5, .28], [0, -az / 2, ax + .5, .28], [ax / 2, 0, .28, az + .5], [-ax / 2, 0, .28, az + .5]]) { const q = P(cx, 0, cz); S.gen.caja(q[0], alto - .18, q[2], w, .95, d, giro, por(col, .9), { base: true }); } S.gen.cara(P(-ax / 2, alto, az / 2), P(ax / 2, alto, az / 2), P(ax / 2, alto, -az / 2), P(-ax / 2, alto, -az / 2), [.42, .30, .23]); };
     if (est === 0 && plantas < 4 && r() < .75) { // tejado a cuatro aguas

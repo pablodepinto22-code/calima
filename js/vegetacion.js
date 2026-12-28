@@ -9,6 +9,12 @@ import { DIBUJO } from './estilo.js';
 import { laminasArboles, laminasMatas, mallaArbol } from './arbolado.js';
 
 const LUZ = 'totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.68,.38) * vLu * 1.3;';
+// Follaje realista: verde menos amarillo, cada árbol con su tono y, visto de canto, la lámina de hojas se deshace en vez de salir como un brochazo
+const VERDE = 'diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.30, .60, .10))) * vec3(.92, 1.04, .80), diffuseColor.rgb, .70);', CANTO = '{ vec3 gn = cross(dFdx(vCalima), dFdy(vCalima)); diffuseColor.a *= smoothstep(.10, .42, abs(dot(normalize(gn + 1e-9), normalize(vCalima)))); }';
+// Hojas de su tamaño: cada lámina repite su recuadro de la hoja de ramas casi dos veces, y una de cada dos va en espejo para que no se note
+const HOJAS = 'vec2 cq = vMapUv * 4., cl = floor(cq), hf = (cq - cl) * 1.9 + fract(cl.x * .37 + vLu) * .3, hi = floor(hf); hf -= hi; if (mod(hi.x + hi.y, 2.) > .5) hf.x = 1. - hf.x; vec2 dx = dFdx(vMapUv), dy = dFdy(vMapUv); diffuseColor = textureLod(map, (cl + clamp(hf, .012, .988)) * .25, max(0., .5 * log2(max(dot(dx, dx), dot(dy, dy)) + 1e-12) + log2(float(textureSize(map, 0).x))));';
+// Contraste entre hojas al sol y huecos; y en la lámina de lejos, el borde se muerde con ruido fino: silueta de hojas y no de mancha
+const HUECOS = '{ float lu = dot(diffuseColor.rgb, vec3(.30, .60, .10)); diffuseColor.rgb *= .42 + 1.05 * smoothstep(.015, .17, lu); }';
 const NS = 22, RUIDO_PANTALLA = 'float tramado(vec2 p){ return fract(52.9829189 * fract(dot(p + uFase, vec2(.06711056,.00583715)))); }';
 
 // Cada paisaje trae cinco especies: dos altas (0, 1), dos medianas (2, 3) y un arbusto (4).
@@ -77,9 +83,9 @@ export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces 
     tipo: 'lam', sol: false, trasluz: DIBUJO ? 0 : .28, clave: 'lamina' + t.ficha.paisaje, faros: false, uniforms: uL,
     parches: {
       vPars: VERT, vFin: 'vec2 uvI; vec3 der, hac = cameraPosition - aP.xyz; transformed = lamina(hac, uvI, der); vI = uvI; vNI = normalize(der * position.x * 1.7 + vec3(0., position.y * 1.3 - .45, 0.) + normalize(vec3(hac.x, 0., hac.z)) * .65); vQ = length(hac); vTin = uTinte[int(aD.x + .5)] * aD.z; vLu = aD.w;',
-      fPars: `uniform sampler2D tImp; uniform float uCerca; varying vec2 vI; varying vec3 vNI; varying float vQ; varying vec3 vTin; varying float vLu; ${RUIDO_PANTALLA}`,
+      fPars: `uniform sampler2D tImp, uRuido; uniform float uCerca; varying vec2 vI; varying vec3 vNI; varying float vQ; varying vec3 vTin; varying float vLu; ${RUIDO_PANTALLA}`,
       albedo: `if (vQ < uCerca + 3. && tramado(gl_FragCoord.xy) > smoothstep(uCerca - 2., uCerca + 2., vQ)) discard;
-        vec4 ci = texture2D(tImp, vI); if (ci.a < mix(.42, .26, smoothstep(40., 260., vQ))) discard; diffuseColor.rgb = ci.rgb * vTin${DIBUJO ? ' * .86' : ''};`, emision: LUZ,
+        vec4 ci = texture2D(tImp, vI); ${DIBUJO ? '' : `vec2 uh = vI * vec2(8., ${NE}.) * 3.1; { float ver = smoothstep(-.004, .012, ci.g - ci.r * .92) * smoothstep(140., 60., vQ), hn = clamp((dot(texture2D(uRuido, uh).gb, vec2(.5)) - .5) * 2.4, -1., 1.) * ver; ci.a += hn * .55 - .10 * ver; ci.rgb *= 1. + .85 * hn; }`} if (ci.a < mix(.42, .26, smoothstep(40., 260., vQ))) discard; diffuseColor.rgb = ci.rgb * vTin${DIBUJO ? ' * .86' : ''}; ${DIBUJO ? '' : VERDE}`, emision: LUZ,
       normal: DIBUJO ? 'normal = normalize((viewMatrix * vec4(normalize(uSol + vec3(0.,.35,0.)), 0.)).xyz);' : 'normal = normalize((viewMatrix * vec4(vNI, 0.)).xyz);', // la lámina dibujada ya trae sus tonos
     },
   });
@@ -96,9 +102,9 @@ export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces 
 
   // --- Árboles cercanos ---
   const MEC = 'float mec = sin(uTiempo * 1.3 + instanceMatrix[3].x * .3) * .5 + sin(uTiempo * 2.9 + position.x * .8 + instanceMatrix[3].z) * .5; transformed.xz += mec * position.y * position.y * .00022;';
-  const cerca = tope => ({ vPars: 'attribute float aO, aLu; varying float vO2; varying float vQ; varying float vLu;', emision: LUZ, vFin: `vO2 = aO; vLu = aLu; vQ = distance(cameraPosition, instanceMatrix[3].xyz); ${MEC}`, fPars: `uniform float uCerca; uniform vec3 uT; varying float vO2; varying float vQ; varying float vLu; ${RUIDO_PANTALLA}`, albedo: `if (tramado(gl_FragCoord.xy) <= smoothstep(uCerca - 2., uCerca + 2., vQ)) discard; diffuseColor.rgb *= ${tope}; gAO *= .45 + .55 * vO2;` });
+  const cerca = (tope, mas = '', antes = '') => ({ vPars: 'attribute float aO, aLu; varying float vO2; varying float vQ; varying float vLu;', emision: LUZ, vFin: `vO2 = aO; vLu = aLu; vQ = distance(cameraPosition, instanceMatrix[3].xyz); ${MEC}`, fPars: `uniform float uCerca; uniform vec3 uT; varying float vO2; varying float vQ; varying float vLu; ${RUIDO_PANTALLA}`, albedo: `if (tramado(gl_FragCoord.xy) <= smoothstep(uCerca - 2., uCerca + 2., vQ)) discard; ${antes} diffuseColor.rgb *= ${tope}; gAO *= .45 + .55 * vO2; ${mas}` });
   // Las ramas son fotografías; los dragos llevan la malla entera, sin huecos
-  const matC = E.map((e, sp) => material({ map: R.T.ramas, alphaTest: e.entero ? .2 : .34, side: DoubleSide }, { tipo: 'lam', sol: false, trasluz: e.entero ? .08 : .34, clave: 'copa', faros: false, uniforms: { ...uL, uT: { value: new Vector3(...TI[sp]) } }, parches: { ...cerca('uT * (.42 + .72 * vO2)'), normal: 'normal = normalize(vNormal);' } }));
+  const matC = E.map((e, sp) => material({ map: R.T.ramas, alphaTest: e.entero ? .2 : .34, side: DoubleSide }, { tipo: 'lam', sol: false, trasluz: e.entero ? .08 : .34, clave: 'copa' + (e.entero ? 'E' : ''), faros: false, uniforms: { ...uL, uT: { value: new Vector3(...TI[sp]) } }, parches: { ...cerca('uT * (.26 + .86 * vO2)', DIBUJO ? '' : e.entero ? VERDE : CANTO + VERDE, DIBUJO || e.entero ? '' : HOJAS + HUECOS), normal: 'normal = normalize(vNormal);' } }));
   const matT = [R.T.pino, R.T.palma].map(m => material({ map: m, side: FrontSide }, { tipo: 'lam', sol: false, clave: 'tronco', faros: false, uniforms: { ...uL, uT: { value: new Vector3(.62, .64, .66) } }, parches: cerca('uT') }));
   const matD = DIBUJO ? material({ vertexColors: true }, { tipo: 'lam', sol: false, clave: 'arbol', faros: false, uniforms: { ...uL, uT: { value: new Vector3(1, 1, 1) } }, parches: cerca('uT') }) : null;
   const cercanos = E.map((e, sp) => {
@@ -113,7 +119,7 @@ export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces 
   const ciudad = sectoresN !== NS;
   if (ciudad || arboles.some(a => a.cae)) { sectores.filter(l => l.length).forEach((l, k) => l.forEach((a, i) => { if (ciudad ? a.sp !== 4 : a.cae) sitio.set(clave(a.x, a.z), [laminas[k], i, a]); }));
     // Copa y tronco van juntos: comparten sitio y luz. Sin trama de distancia, que es para dar paso a la lámina
-    const echado = (sp, copa) => { const T = R.T, quieto = { ...cerca(copa ? 'uT * (.42 + .72 * vO2)' : 'uT'), vFin: 'vO2 = aO; vLu = aLu; vQ = -1000.;' }; return copa ? material({ map: T.ramas, alphaTest: E[sp].entero ? .2 : .34, side: DoubleSide }, { tipo: 'lam', sol: false, trasluz: .3, clave: 'copaCaida', faros: false, uniforms: { ...uL, uT: { value: new Vector3(...TI[sp]) } }, parches: { ...quieto, normal: 'normal = normalize(vNormal);' } }) : material({ map: [T.pino, T.palma][E[sp].corteza], side: FrontSide }, { tipo: 'lam', sol: false, clave: 'troncoCaido', faros: false, uniforms: { ...uL, uT: { value: new Vector3(.62, .64, .66) } }, parches: quieto }); };
+    const echado = (sp, copa) => { const T = R.T, quieto = { ...cerca(copa ? 'uT * (.26 + .86 * vO2)' : 'uT', copa && !DIBUJO ? VERDE : ''), vFin: 'vO2 = aO; vLu = aLu; vQ = -1000.;' }; return copa ? material({ map: T.ramas, alphaTest: E[sp].entero ? .2 : .34, side: DoubleSide }, { tipo: 'lam', sol: false, trasluz: .3, clave: 'copaCaida', faros: false, uniforms: { ...uL, uT: { value: new Vector3(...TI[sp]) } }, parches: { ...quieto, normal: 'normal = normalize(vNormal);' } }) : material({ map: [T.pino, T.palma][E[sp].corteza], side: FrontSide }, { tipo: 'lam', sol: false, clave: 'troncoCaido', faros: false, uniforms: { ...uL, uT: { value: new Vector3(.62, .64, .66) } }, parches: quieto }); };
     caidos = cercanos.map(({ a, b }, sp) => { const lu = new InstancedBufferAttribute(new Float32Array(CAIDOS), 1); let im = null; return [[b, 1], [a, 0]].filter(q => q[0]).map(([o, copa]) => { const g = o.geometry.clone(); g.setAttribute('aLu', lu); const m = new InstancedMesh(g, echado(sp, copa), CAIDOS); if (im) m.instanceMatrix = im; else im = m.instanceMatrix; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.count = 0; m.visible = false; mallas.push(m); return m; }); }); }
   const ver = (q, si) => { const [m, i, a] = q; a.caido = !si; m.geometry.attributes.aP.setW(i, si ? a.s : 0); m.geometry.attributes.aP.needsUpdate = true; ult.x = 1e9; };
   function tumbar(E, lista) {
@@ -150,7 +156,7 @@ export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces 
       vFin: `float dm = distance(cameraPosition.xz, aP.xz), es = aP.w * (1. - smoothstep(uLejosM * .7, uLejosM, dm)); float co = cos(aD.y), se = sin(aD.y); vec3 q = position * es; q.xz = mat2(co, se, -se, co) * q.xz; q.xz += sin(uTiempo * 2.1 + aP.x * .7 + aP.z * .5) * .05 * position.y * position.y; transformed = aP.xyz + q;
         vI = vec2((mod(aD.x, 4.) + uv.x * .98 + .01) / 4., 1. - (floor(aD.x / 4.) + 1. - uv.y * .985) / 2.); vA = position.y; vTin = aD.z; vLu = aD.w;`,
       fPars: 'uniform sampler2D tM; varying vec2 vI; varying float vA; varying float vTin; varying float vLu;',
-      albedo: `vec4 cm = texture2D(tM, vI); if (cm.a < .38) discard; diffuseColor.rgb = max(cm.rgb, vec3(.012)) * vTin * vec3(${DIBUJO ? '1.' : K.mata}); gAO *= .55 + .45 * smoothstep(0., .5, vA);`, emision: LUZ,
+      albedo: `vec4 cm = texture2D(tM, vI); if (cm.a < .38) discard; diffuseColor.rgb = max(cm.rgb, vec3(.012)) * vTin * vec3(${DIBUJO ? '1.' : K.mata}); gAO *= .55 + .45 * smoothstep(0., .5, vA); ${DIBUJO ? '' : `{ float lu = dot(diffuseColor.rgb, vec3(.30, .60, .10)); diffuseColor.rgb = mix(diffuseColor.rgb, ${t.ficha.paisaje === 'niebla' ? 'vec3(.12, .15, .05)' : 'vec3(.27, .215, .105)'} * (.45 + 3.2 * lu), .74 * (1. - smoothstep(.02, .42, vA))); gAO = mix(gAO, 1., .6); }`}`, emision: LUZ,
       normal: 'normal = normalize((viewMatrix * vec4(normalize(vec3(0.,1.,0.) + normalize(vCalima) * -.25), 0.)).xyz);',
     },
   });

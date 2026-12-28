@@ -16,16 +16,16 @@ export class Malla {
     return this.p.length / 3 - 1;
   }
   // a, b, c, d en sentido antihorario vistos desde fuera
-  cara(a, b, c, d, col, { uv = [0, 0, 1, 1], emi = null, pie = 1 } = {}) {
+  cara(a, b, c, d, col, { uv = [0, 0, 1, 1], emi = null, pie = 1, cima = 1 } = {}) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
     this.oc = pie;
     const i = this.vertice(...a, nx, ny, nz, uv[0], uv[1], col, emi);
     this.vertice(...b, nx, ny, nz, uv[2], uv[1], col, emi);
-    this.oc = 1;
+    this.oc = cima;
     this.vertice(...c, nx, ny, nz, uv[2], uv[3], col, emi);
-    this.vertice(...d, nx, ny, nz, uv[0], uv[3], col, emi);
+    this.vertice(...d, nx, ny, nz, uv[0], uv[3], col, emi); this.oc = 1;
     this.k.push(i, i + 1, i + 2, i, i + 2, i + 3);
   }
   // Caja con base en y, girada `r` alrededor del eje vertical. uvs: función (cara, ancho, alto) -> uv

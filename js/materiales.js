@@ -92,7 +92,7 @@ ShaderChunk.fog_fragment = `
 // El sol se multiplica por la sombra horneada (lejos) y por el techo (túnel). Las hojas además dejan pasar luz.
 const luces = trasluz => ShaderChunk.lights_fragment_begin
   .replaceAll('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gSol;')
-  .replaceAll('RE_Direct( directLight,', `${trasluz ? `reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * vec3(1.05,1.2,.55) * ${trasluz.toFixed(2)} * (.35 + .65 * max(dot(-geometryNormal, directLight.direction), 0.)) * .3183;` : ''} RE_Direct( directLight,`);
+  .replaceAll('RE_Direct( directLight,', `${trasluz ? `reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * vec3(${DIBUJO ? '1.05,1.2,.55' : '.86,1.04,.42'}) * ${trasluz.toFixed(2)} * (.35 + .65 * max(dot(-geometryNormal, directLight.direction), 0.)) * .3183;` : ''} RE_Direct( directLight,`);
 // Aspecto dibujado: la luz directa cae en dos escalones de borde limpio
 if (DIBUJO) ShaderChunk.lights_lambert_pars_fragment = ShaderChunk.lights_lambert_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', 'float nl0 = dot( geometryNormal, directLight.direction ), dotNL = smoothstep( .02, .07, nl0 ) * .58 + smoothstep( .48, .54, nl0 ) * .36;');
 // Brillo dibujado para chapa, cristal y metal: cielo arriba, suelo abajo, una franja clara y la lámpara más cercana como una mancha

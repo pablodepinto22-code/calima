@@ -8,6 +8,17 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.34 realista: árboles de hojas y fachadas con fondo
+
+En la rama `escenario`, que sale de `realista`. No hay recursos nuevos: todo va en los materiales y la descarga no cambia.
+
+- **Fachadas de la costa** (`fac` en `js/entorno.js`): el cristal va 17 cm metido, así que de lado se ve el canto del muro; postigos, repisas y balcones dan su sombra en la pared según el sol. Menos chorretones, pintura menos saturada, imposta sobre el bajo y penumbra bajo la cornisa (`cima` en `js/malla.js`).
+- **Fachadas de la ciudad** (`js/fachadas.js`): canto del hueco y repisa con su sombra en viviendas, casas y bandas, también de noche.
+- **Árboles de cerca** (`js/vegetacion.js`): `HOJAS` repite el recuadro de ramas casi dos veces para que la hoja tenga su tamaño, `CANTO` deshace las láminas vistas de perfil, que salían como brochazos, y `HUECOS` da contraste entre hojas.
+- **Árboles de lejos**: ruido fino que muerde el borde de la lámina, solo en lo verde y hasta 150 m.
+- **Matas**: la base se funde con el color del suelo. Antes eran tiras negras sobre la tierra clara.
+- Para leer texturas dentro de una rama, `textureLod` con el nivel calculado. Con `textureGrad` el mismo dibujo costaba entre un 13 y un 22 % más sin tarjeta gráfica.
+
 ### 0.33 realista: luz con peso
 
 En la rama `coches`. No se usa Unreal, que es otro motor: se aplican aquí técnicas de imagen parecidas a las suyas.
@@ -361,6 +372,8 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 
 ## Rendimiento
 
+La 0.34 realista frente a la 0.33, en Media, sin tarjeta gráfica y con 32 imágenes alternas: un 1,9 % más en Pinar, un 2,2 % en la avenida de la isla, un 3,2 % en su monte y un 1,6 % en Paseo de Cristal.
+
 La 0.33 realista frente a la 0.32, en Media, sin tarjeta gráfica, en Paseo de Cristal con seis coches y 44 imágenes alternas: un 6 % más por imagen, casi todo de la oclusión y la sombra de contacto. Los ocho coches pesan 5,4 MB, 0,3 más.
 
 La 0.32 realista frente a la 0.31, en Media, sin tarjeta gráfica, en Paseo de Cristal con seis coches a la vista y 60 imágenes alternas: entre un 2 y un 3 % menos por imagen, casi en el ruido. Los triángulos son los mismos y los ocho coches pesan 4,9 MB, 39 KB más.
@@ -426,6 +439,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.34 realista:** 191 pruebas automáticas; isla, Pinar, Niebla, Lava y Paseo de Cristal en Media; fotogramas seguidos a 50 m/s en el monte; dos carreras en el navegador sin errores.
 - **Comprobado en la 0.33 realista:** 191 pruebas automáticas; los ocho coches en Media o Alta, de día, de noche o con lluvia, con piezas del garaje y con la chapa hundida; fotogramas seguidos a 50 m/s; dos carreras en el navegador sin errores.
 - **Comprobado en la 0.32 realista:** 191 pruebas automáticas; los ocho coches de cerca, de día y de noche, con piezas del garaje y con la chapa hundida.
 - **Comprobado en la 0.31 realista:** 191 pruebas automáticas, cuatro de ellas de lo tapado. En el navegador, 679 vistas al azar de la ciudad con 77.000 mallas escondidas: asomaban 13, con dos píxeles como mucho, en rendijas entre paredes.
