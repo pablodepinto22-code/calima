@@ -4,48 +4,50 @@
 
 import { BARRIOS, ruta } from './rutas.js';
 import { MARCAS } from './marcas.js';
+import { hallados } from './atajos.js';
 import { ganar, iguales, INICIAL, MEJORAS, nivel, NIVELES, nuevaBolsa, PRECIOS, revisarBolsa } from './economia.js';
 import { COCHES } from './fisica.js';
 
 // nivel: cómo conducen. taller: mejoras que llevan sus coches. bote: lo que se paga al ganarles
 // mano: destreza de la banda en carrera, medida con scripts/barrido.mjs. brio: cuánto más andan sus coches. temple: lo que aprieta de más su jefe cuando va en serio
 export const BANDAS = {
-  alisios: { nombre: 'Los Alisios', jefe: 'Nira', plural: true, lema: 'El viento no pide paso', color: '#2fb4ff', coche: 'alisio', pintura: 'salitre', barrio: BARRIOS.torres, duelo: 'entera', nivel: .93, mano: 1.012, temple: .040, brio: 1.075, taller: 2, bote: 3600, gente: [['Echedey', 'jameo', .7], ['Sira', 'guirre', .6], ['Moneiba', 'mencey', .5], ['Beneharo', 'cernicalo', .4]] },
+  alisios: { nombre: 'Los Alisios', jefe: 'Nira', plural: true, lema: 'El viento no pide paso', color: '#2fb4ff', coche: 'alisio', pintura: 'salitre', barrio: BARRIOS.torres, duelo: 'nudo', nivel: .93, mano: 1.012, temple: .040, brio: 1.075, taller: 2, bote: 3600, gente: [['Echedey', 'jameo', .7], ['Sira', 'guirre', .6], ['Moneiba', 'mencey', .5], ['Beneharo', 'cernicalo', .4]] },
   bajamar: { nombre: 'Bajamar', jefe: 'Doramas', lema: 'Lo que baja, vuelve', color: '#ffd93b', coche: 'malpais', pintura: 'marea', barrio: BARRIOS.darsena, duelo: 'bocana', nivel: .872, mano: .930, temple: .008, brio: 1.005, taller: 0, bote: 1900, gente: [['Chaxi', 'tabaiba', .5], ['Rayco', 'perenquen', .8], ['Idaira', 'guirre', .5], ['Tanausú', 'mencey', .3]] },
   risco: { nombre: 'Risco Vivo', jefe: 'Yaiza', lema: 'Cuesta arriba se ve quién eres', color: '#ff4f93', coche: 'mencey', pintura: 'tajinaste', barrio: BARRIOS.riscos, duelo: 'mirador', nivel: .83, mano: .862, temple: .01, brio: .955, taller: -1, bote: 1200, gente: [['Aday', 'cernicalo', .7], ['Gara', 'perenquen', .6], ['Nauzet', 'jameo', .5], ['Fayna', 'tabaiba', .3]] },
   picon: { nombre: 'Picón', jefe: 'Tino', lema: 'Negro por fuera, fuego por dentro', color: '#ff8a1e', coche: 'jameo', pintura: 'brasa', barrio: BARRIOS.picon, duelo: 'cono', nivel: .90, mano: .975, temple: .02, brio: 1.055, taller: 1, bote: 2700, gente: [['Yeray', 'malpais', .8], ['Ayoze', 'tabaiba', .5], ['Cathaysa', 'alisio', .6], ['Zebenzui', 'perenquen', .4]] },
-  brezo: { nombre: 'Brezo', jefe: 'Ubay', lema: 'La niebla no se aparta: se atraviesa', color: '#8fdc5a', coche: 'perenquen', pintura: 'laurel', barrio: BARRIOS.cumbre, duelo: 'acantilado', nivel: .885, mano: .985, temple: .01, brio: 1.05, taller: 1, bote: 2400, gente: [['Dácil', 'mencey', .6], ['Airam', 'cernicalo', .7], ['Iballa', 'jameo', .5], ['Guacimara', 'tabaiba', .4]] },
-  cero: { nombre: 'Kilómetro Cero', jefe: 'Arminda', lema: 'Aquí se empieza a contar', color: '#b592ff', coche: 'guirre', pintura: 'basalto', barrio: BARRIOS.autopista, duelo: 'anillo', nivel: .94, mano: 1.075, temple: .040, brio: 1.165, taller: 2, bote: 4200, gente: [['Ancor', 'alisio', .8], ['Naira', 'malpais', .6], ['Bentejuí', 'mencey', .6], ['Teguise', 'jameo', .5]] },
+  brezo: { nombre: 'Brezo', jefe: 'Ubay', lema: 'La niebla no se aparta: se atraviesa', color: '#8fdc5a', coche: 'perenquen', pintura: 'laurel', barrio: BARRIOS.brezal, duelo: 'acantilado', nivel: .885, mano: .985, temple: .01, brio: 1.05, taller: 1, bote: 2400, gente: [['Dácil', 'mencey', .6], ['Airam', 'cernicalo', .7], ['Iballa', 'jameo', .5], ['Guacimara', 'tabaiba', .4]] },
+  cero: { nombre: 'Kilómetro Cero', jefe: 'Arminda', lema: 'Aquí se empieza a contar', color: '#b592ff', coche: 'guirre', pintura: 'basalto', barrio: BARRIOS.hangares, duelo: 'llanura', nivel: .94, mano: 1.075, temple: .040, brio: 1.165, taller: 2, bote: 4200, gente: [['Ancor', 'alisio', .8], ['Naira', 'malpais', .6], ['Bentejuí', 'mencey', .6], ['Teguise', 'jameo', .5]] },
 };
 // Los territorios y sus cuatro pruebas: [modo, ruta, hora y, según el modo, vueltas o la fracción de la ruta en la que se sale]
 const CON_VUELTAS = { circuito: true };
 const zona = (nombre, banda, ...L) => ({ nombre, banda, pruebas: L.map(([modo, circuito, hora, n]) => ({ modo, circuito, hora, vueltas: CON_VUELTAS[modo] ? n : undefined, desde: CON_VUELTAS[modo] ? null : n ?? null })) });
+// Cada banda tiene su ciudad, con dos territorios, y uno más en el campo que la rodea
 export const ZONAS_MAPA = {
-  cristal: zona('Paseo de Cristal', 'alisios', ['circuito', 'cristal', 'noche', 2], ['radares', 'rascacielos', 'noche'], ['puertas', 'cristal_r', 'lluvia'], ['caza', 'entera_r', 'noche', .35]),
-  obsidiana: zona('Plaza Obsidiana', 'alisios', ['eliminacion', 'obsidiana', 'noche'], ['circuito', 'obsidiana_r', 'lluvia', 2], ['crono', 'rascacielos_r', 'noche'], ['travesia', 'central', 'noche', .12]),
-  linea: zona('Línea Alta', 'alisios', ['crono', 'linea', 'lluvia'], ['circuito', 'rascacielos', 'noche', 1], ['radares', 'central_r', 'noche'], ['tropel', 'linea_r', 'noche']),
-  muelle: zona('Muelle Viejo', 'bajamar', ['circuito', 'muelle', 'noche', 2], ['travesia', 'litoral', 'ocaso', .2], ['puertas', 'faro', 'noche'], ['eliminacion', 'muelle_r', 'lluvia']),
-  naves: zona('Las Naves', 'bajamar', ['tropel', 'naves', 'noche'], ['radares', 'litoral_r', 'noche'], ['circuito', 'faro_r', 'noche', 2], ['crono', 'naves_r', 'bruma']),
-  bocana: zona('La Bocana', 'bajamar', ['crono', 'bocana', 'lluvia'], ['circuito', 'bocana_r', 'lluvia', 2], ['radares', 'faro', 'noche'], ['caza', 'playa_r', 'noche', .1]),
-  flores: zona('Cuesta de las Flores', 'risco', ['circuito', 'flores', 'noche', 2], ['puertas', 'flores_r', 'noche'], ['travesia', 'poniente', 'noche', .25], ['tropel', 'tejados', 'noche']),
-  mirador: zona('Mirador Alto', 'risco', ['caza', 'mirador', 'noche', .15], ['circuito', 'tejados_r', 'noche', 2], ['radares', 'poniente_r', 'ocaso'], ['crono', 'mirador_r', 'noche']),
-  escaleras: zona('Las Escaleras', 'risco', ['eliminacion', 'escaleras', 'noche'], ['crono', 'tejados', 'lluvia'], ['circuito', 'escaleras_r', 'noche', 3], ['puertas', 'poniente', 'bruma']),
-  colada: zona('Colada Negra', 'picon', ['circuito', 'colada', 'noche', 2], ['radares', 'fragua', 'lluvia'], ['travesia', 'levante', 'noche', .2], ['eliminacion', 'colada_r', 'lluvia']),
-  cono: zona('Cono Norte', 'picon', ['crono', 'cono', 'noche'], ['tropel', 'fragua_r', 'bruma'], ['puertas', 'levante_r', 'noche'], ['circuito', 'cono_r', 'noche', 2]),
-  jable: zona('El Jable', 'picon', ['eliminacion', 'jable', 'lluvia'], ['circuito', 'jable_r', 'noche', 2], ['radares', 'levante', 'noche'], ['caza', 'playa', 'ocaso', .1]),
-  cumbre: zona('Subida a La Cumbre', 'brezo', ['circuito', 'cumbre', 'noche', 1], ['caza', 'cumbre_r', 'noche', .4], ['puertas', 'travesera', 'bruma'], ['eliminacion', 'travesera_r', 'noche']),
-  pinar: zona('El Pinar', 'brezo', ['tropel', 'pinar', 'bruma'], ['crono', 'pinar_r', 'noche'], ['travesia', 'interior', 'noche', .45], ['radares', 'cresta', 'lluvia']),
-  costa: zona('Costa del Viento', 'brezo', ['crono', 'costa', 'noche'], ['circuito', 'costa_r', 'noche', 1], ['radares', 'acantilado', 'noche'], ['travesia', 'cresta_r', 'bruma', .4]),
-  nudo: zona('Nudo Norte', 'cero', ['circuito', 'nudo', 'noche', 2], ['radares', 'marea', 'noche'], ['puertas', 'nudo_r', 'lluvia'], ['travesia', 'anillo', 'ocaso', .3]),
-  volcan: zona('Las Coladas', 'cero', ['eliminacion', 'volcan', 'noche'], ['tropel', 'volcan_r', 'noche'], ['circuito', 'fuego', 'noche', 1], ['travesia', 'interior_r', 'bruma', .4]),
-  aero: zona('El Aeródromo', 'cero', ['crono', 'aero', 'noche'], ['radares', 'aero_r', 'noche'], ['caza', 'fuego_r', 'lluvia', .35], ['circuito', 'marea_r', 'noche', 1]),
+  cristal: zona('Paseo de Cristal', 'alisios', ['circuito', 'cristal', 'noche', 2], ['radares', 'rascacielos', 'noche'], ['puertas', 'cristal_r', 'lluvia'], ['caza', 'marea', 'noche', .35]),
+  obsidiana: zona('Plaza Obsidiana', 'alisios', ['eliminacion', 'obsidiana', 'noche'], ['circuito', 'linea', 'lluvia', 2], ['crono', 'rascacielos_r', 'noche'], ['tropel', 'obsidiana_r', 'noche']),
+  nudo: zona('Nudo Norte', 'alisios', ['circuito', 'nudo', 'noche', 1], ['radares', 'marea_r', 'noche'], ['puertas', 'nudo_r', 'lluvia'], ['travesia', 'anillo', 'ocaso', .3]),
+  muelle: zona('Muelle Viejo', 'bajamar', ['circuito', 'muelle', 'noche', 2], ['puertas', 'faro', 'noche'], ['eliminacion', 'muelle_r', 'lluvia'], ['crono', 'bocana_r', 'noche']),
+  naves: zona('Las Naves', 'bajamar', ['tropel', 'naves', 'noche'], ['radares', 'faro_r', 'noche'], ['circuito', 'bocana', 'lluvia', 2], ['crono', 'naves_r', 'bruma']),
+  playa: zona('Playa Larga', 'bajamar', ['circuito', 'playa', 'noche', 1], ['travesia', 'litoral', 'ocaso', .2], ['caza', 'playa_r', 'noche', .1], ['radares', 'litoral_r', 'noche']),
+  flores: zona('Cuesta de las Flores', 'risco', ['circuito', 'flores', 'noche', 2], ['puertas', 'flores_r', 'noche'], ['eliminacion', 'escaleras', 'noche'], ['tropel', 'tejados', 'noche']),
+  mirador: zona('Mirador Alto', 'risco', ['caza', 'mirador', 'noche', .15], ['circuito', 'tejados_r', 'noche', 2], ['crono', 'mirador_r', 'noche'], ['puertas', 'escaleras_r', 'lluvia']),
+  costa: zona('Costa del Viento', 'risco', ['circuito', 'costa', 'noche', 1], ['radares', 'costa_r', 'ocaso'], ['travesia', 'poniente', 'noche', .25], ['caza', 'poniente_r', 'bruma', .2]),
+  colada: zona('Colada Negra', 'picon', ['circuito', 'colada', 'noche', 2], ['radares', 'fragua', 'lluvia'], ['eliminacion', 'colada_r', 'lluvia'], ['puertas', 'jable', 'noche']),
+  cono: zona('Anillo del Cono', 'picon', ['crono', 'cono', 'noche'], ['tropel', 'fragua_r', 'bruma'], ['circuito', 'cono_r', 'noche', 2], ['radares', 'jable_r', 'noche']),
+  volcan: zona('Las Coladas', 'picon', ['circuito', 'volcan', 'noche', 1], ['travesia', 'volcan_r', 'noche', .2], ['caza', 'levante', 'noche', .1], ['puertas', 'levante_r', 'ocaso']),
+  campanario: zona('El Campanario', 'brezo', ['circuito', 'campanario', 'bruma', 2], ['eliminacion', 'aserradero', 'noche'], ['puertas', 'secadero', 'bruma'], ['tropel', 'campanario_r', 'noche']),
+  lagar: zona('El Lagar', 'brezo', ['crono', 'lagar', 'noche'], ['circuito', 'secadero_r', 'noche', 2], ['radares', 'aserradero_r', 'lluvia'], ['caza', 'lagar_r', 'noche', .1]),
+  cumbre: zona('Subida a La Cumbre', 'brezo', ['circuito', 'cumbre', 'noche', 1], ['caza', 'cumbre_r', 'noche', .4], ['travesia', 'interior', 'noche', .45], ['radares', 'travesera', 'bruma']),
+  terminal: zona('La Terminal', 'cero', ['circuito', 'terminal', 'noche', 2], ['radares', 'carga', 'noche'], ['puertas', 'terminal_r', 'lluvia'], ['tropel', 'radar_r', 'noche']),
+  plataforma: zona('La Plataforma', 'cero', ['eliminacion', 'plataforma', 'noche'], ['crono', 'radar', 'noche'], ['circuito', 'carga_r', 'noche', 2], ['caza', 'plataforma_r', 'lluvia', .1]),
+  aero: zona('El Aeródromo', 'cero', ['circuito', 'llanura', 'noche', 1], ['radares', 'aero_r', 'noche'], ['travesia', 'fuego', 'noche', .35], ['puertas', 'aero', 'lluvia']),
 };
 // La zona final: cada jefe elige su prueba y va con todo. Se corren en el orden que quieras; cuando caen los seis, sale Polvo
-const FINAL = { risco: ['caza', 'cresta', 'noche', .12], bajamar: ['tropel', 'marea', 'noche'], brezo: ['travesia', 'interior', 'bruma', .2], picon: ['eliminacion', 'fuego', 'lluvia'], cero: ['radares', 'fuego_r', 'noche'], alisios: ['duelo', 'travesera', 'noche'] };
+const FINAL = { risco: ['caza', 'cresta', 'noche', .12], bajamar: ['tropel', 'marea', 'noche'], brezo: ['travesia', 'interior', 'bruma', .2], picon: ['eliminacion', 'fuego', 'lluvia'], cero: ['radares', 'llanura_r', 'noche'], alisios: ['duelo', 'travesera', 'noche'] };
 export const CALDERA = { nombre: 'La Caldera', color: '#ff6a5a', pruebas: Object.entries(FINAL).map(([banda, [modo, circuito, hora, desde = null]]) => ({ id: 'final.' + banda, banda, modo, circuito, hora, desde, nombre: ruta(circuito).nombre })) };
 const FINALES = Object.fromEntries(CALDERA.pruebas.map(q => [q.id, q]));
 // Dónde se corre el cara a cara con cada jefe: [ruta, vueltas, hora]
-const CARAS = { risco: ['escaleras_r', 2, 'noche'], bajamar: ['faro', 2, 'noche'], brezo: ['pinar', 1, 'bruma'], picon: ['fragua', 2, 'noche'], alisios: ['central', 1, 'lluvia'], cero: ['nudo', 2, 'noche'] };
+const CARAS = { risco: ['tejados', 2, 'noche'], bajamar: ['faro', 2, 'noche'], brezo: ['pinar', 1, 'bruma'], picon: ['fragua', 2, 'noche'], alisios: ['linea', 2, 'lluvia'], cero: ['radar', 2, 'noche'] };
 export const PIDE = 3; // pruebas que hay que ganar para quedarse un territorio
 for (const [z, Z] of Object.entries(ZONAS_MAPA)) Z.pruebas.forEach((q, k) => { q.id = `${z}.${k + 1}`; q.zona = z; q.nombre = ruta(q.circuito).nombre; });
 export const PRUEBAS = Object.fromEntries(Object.values(ZONAS_MAPA).flatMap(Z => Z.pruebas.map(q => [q.id, q])));
@@ -67,18 +69,18 @@ export const ROLES = {
 const TODOS = ['perenquen', 'guirre', 'cernicalo', 'tabaiba', 'mencey', 'jameo', 'malpais', 'alisio'];
 export const PULSO = { cada: .22, plazo: 3 };
 
-export const nueva = (semilla = 7) => ({ v: 1, hechas: {}, mias: [], caras: [], rendidas: [], pulso: null, pruebas: 0, victorias: 0, racha: 0, aliado: 'guaci', coche: INICIAL, semilla, bolsa: nuevaBolsa() });
+export const nueva = (semilla = 7) => ({ v: 2, hechas: {}, mias: [], caras: [], rendidas: [], pulso: null, pruebas: 0, victorias: 0, racha: 0, atajos: [], aliado: 'guaci', coche: INICIAL, semilla, bolsa: nuevaBolsa() });
 // Lo guardado puede venir de otra versión o estar a medias: se queda solo lo que se entiende
 export function revisar(g) {
-  const e = nueva(); if (!g || g.v !== 1) return e; const num = (v, d = 0) => Number.isFinite(v) ? v : d;
+  const e = nueva(); if (!g || g.v !== 2) return e; /* las partidas de antes de las seis ciudades empiezan de cero */ const num = (v, d = 0) => Number.isFinite(v) ? v : d;
   if (g.hechas && typeof g.hechas === 'object') for (const id in PRUEBAS) { const v = num(g.hechas[id]); if (v >= 1 && v <= 3) e.hechas[id] = Math.floor(v); }
   e.rendidas = Object.keys(BANDAS).filter(b => g.rendidas?.includes?.(b)); e.mias = Object.keys(ZONAS_MAPA).filter(z => g.mias?.includes?.(z) || e.rendidas.includes(ZONAS_MAPA[z].banda)); 
   e.caras = Object.keys(BANDAS).filter(b => e.rendidas.includes(b) || g.caras?.includes?.(b)); if (terminada(e) && g.hechas) for (const id of [...Object.keys(FINALES), 'vuelta']) if (g.hechas[id]) e.hechas[id] = 1;
-  // Cada territorio tuyo cuenta con sus tres pruebas. En una partida de cuando había influencia, media zona vale por una prueba ganada
-  for (const Z of Object.values(ZONAS_MAPA)) { const z = Z.pruebas[0].zona, faltan = e.mias.includes(z) ? PIDE - ganadas(e, z) : !g.hechas && num(g.influencia?.[z]) >= 50 ? 1 : 0; Z.pruebas.filter(q => !e.hechas[q.id]).slice(0, Math.max(0, faltan)).forEach(q => { e.hechas[q.id] = 1; }); if (!e.mias.includes(z) && ganadas(e, z) >= PIDE) e.mias.push(z); }
+  // Cada territorio tuyo cuenta con sus tres pruebas
+  for (const Z of Object.values(ZONAS_MAPA)) { const z = Z.pruebas[0].zona, faltan = e.mias.includes(z) ? PIDE - ganadas(e, z) : 0; Z.pruebas.filter(q => !e.hechas[q.id]).slice(0, Math.max(0, faltan)).forEach(q => { e.hechas[q.id] = 1; }); if (!e.mias.includes(z) && ganadas(e, z) >= PIDE) e.mias.push(z); }
 
   if (g.pulso && e.mias.includes(g.pulso.zona) && !e.rendidas.includes(ZONAS_MAPA[g.pulso.zona].banda)) e.pulso = { zona: g.pulso.zona, queda: Math.max(1, num(g.pulso.queda, 1)) };
-  e.pruebas = num(g.pruebas); e.victorias = num(g.victorias); e.semilla = num(g.semilla, 7); e.racha = Math.max(-9, Math.min(30, Math.trunc(num(g.racha)))); if (aliadosDe(e).includes(g.aliado)) e.aliado = g.aliado; e.bolsa = revisarBolsa(g.bolsa, { zonas: e.mias.length, coches: [...e.rendidas.map(b => BANDAS[b].coche), ...(g.coche === 'guirre' || g.coche === 'perenquen' || g.coche === 'tabaiba' && e.mias.length >= 3 ? [g.coche] : [])] }); if (cochesDe(e).includes(g.coche)) e.coche = g.coche; return e;
+  e.atajos = hallados(g.atajos); e.pruebas = num(g.pruebas); e.victorias = num(g.victorias); e.semilla = num(g.semilla, 7); e.racha = Math.max(-9, Math.min(30, Math.trunc(num(g.racha)))); if (aliadosDe(e).includes(g.aliado)) e.aliado = g.aliado; e.bolsa = revisarBolsa(g.bolsa, { zonas: e.mias.length, coches: [...e.rendidas.map(b => BANDAS[b].coche), ...(g.coche === 'guirre' || g.coche === 'perenquen' || g.coche === 'tabaiba' && e.mias.length >= 3 ? [g.coche] : [])] }); if (cochesDe(e).includes(g.coche)) e.coche = g.coche; return e;
 }
 export const ganadas = (e, z) => ZONAS_MAPA[z].pruebas.filter(q => e.hechas[q.id]).length;
 /** La primera prueba de un territorio que aún no has ganado */

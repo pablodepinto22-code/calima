@@ -18,6 +18,7 @@ export const COCHES = {
   alisio: { id: 'alisio', masa: 1230, largo: 4.9, semi: 1.025, alto: 1.13, batalla: 2.94, cdg: 0.39, parDel: 0, nombre: 'Alisio LM', tipo: 'Velocidad punta', potencia: 284, traccion: 10.2, punta: 88, agarre: 18.0, giro: 1.68, derrape: .84, frenada: 17.2 },
   jameo: { id: 'jameo', masa: 1120, largo: 4, semi: 1, alto: 1.09, batalla: 2.56, cdg: 0.42, parDel: 0, nombre: 'Jameo Spyder', tipo: 'Derrape', potencia: 212, traccion: 9.8, punta: 71, agarre: 16.0, giro: 1.64, derrape: 1.24, frenada: 15.0 },
   mencey: { id: 'mencey', masa: 1550, largo: 4.5, semi: 0.995, alto: 1.3, batalla: 2.82, cdg: 0.48, parDel: 0.32, integral: true, nombre: 'Mencey GT', tipo: 'Estable y rápido', potencia: 262, traccion: 10.6, punta: 83, agarre: 17.4, giro: 1.60, derrape: .90, frenada: 16.0 },
+  drago: { id: 'drago', masa: 1310, largo: 4.42, semi: 1.02, alto: 1.2, batalla: 2.7, cdg: 0.43, parDel: 0.3, integral: true, nombre: 'Drago', tipo: 'Hecho para saltar', potencia: 272, traccion: 11.2, punta: 85, agarre: 17.8, giro: 1.68, derrape: 1.0, frenada: 16.6 },
 };
 export const MARCHAS = [0, 13, 23, 34, 46, 60, 90];
 export const RPM_MAX = 8200;
@@ -33,7 +34,7 @@ export function crearCoche(idModelo, t, s, d) {
     aLong: 0, aLat: 0, volante: 0, gas: 0, freno: 0, pisaba: true, reversa: false, mano: false, rebufo: 0, golpe: 0, golpeLado: 0, roce: 0, aterriza: 0,
     agua: 0, adherencia: 1, patina: 0, cargaDel: .5, apoyo: 1,
     mezcla: 0, directo: false, tFreno: 0, tClavado: 0, tSale: 0, nSale: 0, balanceo: 0, cabeceo: 0, hunde: 0, vb: 0, vc: 0, vh: 0, ruedas: crearRuedas(),
-    via: null, sv: 0, dv: 0, iv: 0, // atajo por el que va, y su posición dentro de él
+    tabla: null, /* tablero de atajo por el que rueda */ via: null, sv: 0, dv: 0, iv: 0, // atajo por el que va, y su posición dentro de él
     rueda: 0, alto: 0, campo: 0, gx: 0, gz: 0, perdido: false, caido: false, // en la ciudad: subido a la acera, cuesta, si está fuera del circuito y si ha caído al agua
   };
 }
@@ -80,17 +81,19 @@ function ubicar(c, t) {
 
 // --- La ciudad: es macizo lo que de verdad lo es y, en carrera, también las barreras que cierran el circuito ---
 const cuesta = {}, delante = {}, detras = {}, calle = {}, rampa = {};
-const pisoEn = (t, x, z) => t.plano.altura(x, z) + (rampaEn(t, x, z, rampa)?.h || 0);
-const cuestaEn = (t, x, z, g) => { t.plano.gradiente(x, z, g); if (rampaEn(t, x, z, rampa)) { g.x += rampa.x; g.z += rampa.z; } };
+// Quien va por el tablero de un atajo rueda por él; quien pasa por debajo, por la calle
+const tablero = (t, x, z, y) => t.plano.altos.sobre(x, z, y), pisoEn = (t, x, z, c) => { const q = c?.tabla && t.plano.altos.en(x, z); return q ? q.y : t.plano.altura(x, z) + (rampaEn(t, x, z, rampa)?.h || 0); };
+const cuestaEn = (t, x, z, g, c) => { const q = c?.tabla && t.plano.altos.en(x, z); if (q) { g.x = q.gx; g.z = q.gz; return; } t.plano.gradiente(x, z, g); if (rampaEn(t, x, z, rampa)) { g.x += rampa.x; g.z += rampa.z; } };
 const NADA = [];
 // Lo que cuesta un golpe y cuánto gira el morro en ese instante. Sin tope, la imagen daba un latigazo
 const pierde = vn => Math.max(.6, 1 - Math.max(0, vn - 2) * .02), endereza = (dif, vn, tope = .035) => acotar(dif * (.06 + vn * .03), -tope, tope);
 function muros(c, P, t) {
-  const m = c.modelo, a = m.largo / 2 - m.semi;
+  const m = c.modelo, a = m.largo / 2 - m.semi, alto = c.tabla && c.y - P.altura(c.x, c.z) > 2.2;
   for (const k of [1, -1, 0]) {
     const sn = Math.sin(c.rumbo), co = Math.cos(c.rumbo), px = c.x + sn * a * k, pz = c.z + co * a * k, unas = P.cerca(px, pz) || NADA, otras = t.cerca && t.cerca(px, pz) || NADA, n = unas.length + otras.length;
     for (let q = 0; q < n; q++) {
       const b = q < unas.length ? unas[q] : otras[q - unas.length]; if (b.top !== undefined && c.y + c.gx * sn * a * k + c.gz * co * a * k > P.altura(px, pz) + b.top - .42) continue; // por encima de la rampa se pasa
+      if (b.tab ? c.y + m.alto < b.ya || c.y > b.yb - .3 : alto) continue; // un puente no estorba a quien pasa por debajo, ni la calle a quien va por arriba
       const dx = px - b.x, dz = pz - b.z, lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c, qx = acotar(lx, -b.hx, b.hx), qz = acotar(lz, -b.hz, b.hz); let ux = lx - qx, uz = lz - qz, pen; const dist = Math.hypot(ux, uz);
       if (b.suelto) continue; if (dist > 1e-6) { if (dist >= m.semi) continue; ux /= dist; uz /= dist; pen = m.semi - dist; } else if (b.hx - Math.abs(lx) < b.hz - Math.abs(lz)) { ux = Math.sign(lx) || 1; uz = 0; pen = b.hx - Math.abs(lx) + m.semi; } else { ux = 0; uz = Math.sign(lz) || 1; pen = b.hz - Math.abs(lz) + m.semi; }
       const nx = ux * b.c + uz * b.s, nz = -ux * b.s + uz * b.c, vn = -(c.vx * nx + c.vz * nz), lado = -nx * co + nz * sn > 0 ? -1 : 1; c.x += nx * pen; c.z += nz * pen; c.golpeLado = lado; c.roce = 1; if (vn <= 0) break;
@@ -127,7 +130,7 @@ function seguirRuta(c, t) {
 let quien = null, viaR = null, pista = null; const RIZO = [0, .37, 0, .37];
 function pisoRueda(x, z) {
   const c = quien, sn = Math.sin(c.rumbo), co = Math.cos(c.rumbo), ox = sn * z + co * x, oz = co * z - sn * x; let alza;
-  if (pista.plano) { const P = pista.plano, q = P.en(c.x + ox, c.z + oz); alza = pisoEn(pista, c.x + ox, c.z + oz) + (q === 2 || q === 3 ? .15 : 0) - c.y - c.gx * ox - c.gz * oz; }
+  if (pista.plano) { const P = pista.plano, q = c.tabla ? 1 : P.en(c.x + ox, c.z + oz); alza = pisoEn(pista, c.x + ox, c.z + oz, c) + (q === 2 || q === 3 ? .15 : 0) - c.y - c.gx * ox - c.gz * oz; }
   else { const s = c.via ? c.sv : c.s, d = c.via ? c.dv : c.d, tx = valor(viaR, 'tx', s), tz = valor(viaR, 'tz', s), pe = valor(viaR, 'pend', s), ba = Math.tan(valor(viaR, 'peralte', s)), ds = ox * tx + oz * tz, dd = oz * tx - ox * tz; alza = alturaEn(viaR, s + ds, d + dd) - c.y - pe * ds - ba * dd; }
   const r = c.rueda + z + RIZO[x > 0 ? 0 : 1] * 9, rizo = (Math.sin(r * .9) * Math.sin(r * .41) + .3 * Math.sin(r * 2.1)) * (1 - .8 * suave(18, 50, c.vel)); // deprisa se notaría como un temblor
   return alza + (viaR.tierra ? .033 : .004 + .034 * c.campo) * rizo;
@@ -172,14 +175,14 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   let vF = c.vx * sen + c.vz * cos, vL = -c.vx * cos + c.vz * sen;
   const vel = Math.hypot(vF, vL), psi0 = vel > .5 ? Math.atan2(c.vx, c.vz) : c.rumbo;
   const vF0 = vF, dVia = c.via ? c.dv : c.d;
-  const plano = t.plano; if (plano) leerCalle(c, t, vel); else leerFirme(c, via, iVia, sVia, dVia, vel);
+  const plano = t.plano; if (plano) c.tabla = tablero(t, c.x, c.z, c.y)?.A || null; if (plano) leerCalle(c, t, vel); else leerFirme(c, via, iVia, sVia, dVia, vel);
   const tx = valor(via, 'tx', sVia), tz = valor(via, 'tz', sVia);
   const alFrente = sen * tx + cos * tz, aDerecha = cos * tx - sen * tz;
   const pe = valor(via, 'pend', sVia), ba = Math.tan(valor(via, 'peralte', sVia));
   let pendiente = pe * alFrente - ba * aDerecha, caida = pe * aDerecha + ba * alFrente;
   let cambio = (valor(via, 'pend', sVia + 3) - valor(via, 'pend', sVia - 3)) / 6;
   if (plano) {
-    cuestaEn(t, c.x, c.z, cuesta); plano.gradiente(c.x + sen * 3, c.z + cos * 3, delante); plano.gradiente(c.x - sen * 3, c.z - cos * 3, detras); c.gx = cuesta.x; c.gz = cuesta.z;
+    cuestaEn(t, c.x, c.z, cuesta, c); if (c.tabla) { cuestaEn(t, c.x + sen * 3, c.z + cos * 3, delante, c); cuestaEn(t, c.x - sen * 3, c.z - cos * 3, detras, c); } else { plano.gradiente(c.x + sen * 3, c.z + cos * 3, delante); plano.gradiente(c.x - sen * 3, c.z - cos * 3, detras); } c.gx = cuesta.x; c.gz = cuesta.z;
     pendiente = cuesta.x * sen + cuesta.z * cos; caida = cuesta.x * cos - cuesta.z * sen; cambio = ((delante.x - detras.x) * sen + (delante.z - detras.z) * cos) / 6;
   }
   c.apoyo = c.enSuelo ? acotar(1 + cambio * vel * vel / G, .62, 1.32) : 0;
@@ -310,10 +313,10 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   }
 
   if (plano) { // el bordillo se sube con un bote
-    const sn = Math.sin(c.rumbo) * 1.3, co = Math.cos(c.rumbo) * 1.3, q0 = plano.en(c.x + sn, c.z + co), q1 = plano.en(c.x - sn, c.z - co), alza = q => q === 2 || q === 3 ? .5 : 0, sube = alza(q0) + alza(q1), blando = (q0 === 4 ? .5 : q0 === 5 ? .2 : 0) + (q1 === 4 ? .5 : q1 === 5 ? .2 : 0); c.campo += (blando - c.campo) * Math.min(1, dt * 8); c.caido = !q0 && !q1;
+    c.tabla = tablero(t, c.x, c.z, c.y)?.A || null; const sn = Math.sin(c.rumbo) * 1.3, co = Math.cos(c.rumbo) * 1.3, q0 = c.tabla ? 1 : plano.en(c.x + sn, c.z + co), q1 = c.tabla ? 1 : plano.en(c.x - sn, c.z - co), alza = q => q === 2 || q === 3 ? .5 : 0, sube = alza(q0) + alza(q1), blando = (q0 === 4 ? .5 : q0 === 5 ? .2 : 0) + (q1 === 4 ? .5 : q1 === 5 ? .2 : 0); c.campo += (blando - c.campo) * Math.min(1, dt * 8); c.caido = !q0 && !q1;
     if (Math.abs(sube - c.alto) > .45 && vel1 > 5 && c.enSuelo) c.vh += .15 * Math.sign(sube - c.alto); c.alto += acotar(sube - c.alto, -dt * 9, dt * 9);
   }
-  const suelo = plano ? pisoEn(t, c.x, c.z) + c.alto * .15 : alturaEn(T, loc.s, loc.d), dh = (suelo - c.y) / dt;
+  const suelo = plano ? pisoEn(t, c.x, c.z, c) + c.alto * .15 : alturaEn(T, loc.s, loc.d), dh = (suelo - c.y) / dt;
   const balistica = c.y + (c.vy - .5 * G * dt) * dt;
   c.aterriza = 0;
   if (c.enSuelo ? plano && c.y - suelo > .22 || vel1 > 24 && cambio * vel1 * vel1 < -G && balistica > suelo : balistica > suelo) {

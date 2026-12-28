@@ -13,7 +13,10 @@ import { materialCalzada } from './carretera.js';
 import { crearVegetacion } from './vegetacion.js';
 import { crearMonte, hiloDeAfueras } from './monte.js';
 import { crearRocas } from './rocas.js';
-import { barrioDe, caja, dentroDe, paralela, BORDILLO, NX, NZ } from './callejero.js';
+import { caja, dentroDe, BORDILLO } from './callejero.js';
+import { CIUDAD } from './ciudades.js';
+import { mallasDeAltos } from './altos-malla.js';
+import { ponerEmblemas } from './emblemas.js';
 import { repartirCiudad } from './destruccion.js';
 import { crearPostes } from './postes.js';
 import { texturaMeta } from './texturas.js';
@@ -29,20 +32,22 @@ import { apurado, respiro } from './ceder.js';
 
 // Sol y cielo de noche: entre casas la luna apenas llega. Sirve al acumulador de geometría
 const MIRA = new Vector3();
-let campo = null; // límites de la ciudad: fuera, la luna da de lleno
+let ciudadEn = null; // qué ciudad hay en un punto: fuera, la luna da de lleno
 const solNoche = {
   edificio() {}, arbol() {}, visible: () => .3, cielo: () => .8,
-  hornear(p, n, { extra = null } = {}) { const nv = p.length / 3, o = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { const f = campo && (p[i * 3] < campo.X0 - 12 || p[i * 3] > campo.X1 + 12 || p[i * 3 + 2] < campo.Z0 - 12); o[i * 4] = f ? 235 : 78; o[i * 4 + 1] = (f ? 248 : 215) * (extra ? extra(i) : 1); o[i * 4 + 2] = o[i * 4 + 3] = 255; } return o; },
+  hornear(p, n, { extra = null } = {}) { const nv = p.length / 3, o = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { const f = ciudadEn && !ciudadEn(p[i * 3], p[i * 3 + 2]); o[i * 4] = f ? 235 : 78; o[i * 4 + 1] = (f ? 248 : 215) * (extra ? extra(i) : 1); o[i * 4 + 2] = o[i * 4 + 3] = 255; } return o; },
 };
 
+// El color de las farolas de cada ciudad: de noche se sabe en cuál estás por la luz
+const SODIO = [1, .656, .352], LUZ = { torres: [.80, .72, .68], darsena: SODIO, riscos: [1.02, .66, .28], picon: [1.12, .58, .22], brezal: [.76, .77, .50], hangares: [.68, .75, .88] };
 export async function crearUrbe(plano, P, Q, avance = () => {}) {
   const T = P.T, r = azar(909), grupo = new Group(), luces = new Luces(), halos = [], lamparas = [], trozos = new Map(), partes = [];
   const G = {}, normal = (x, z) => { plano.gradiente(x, z, G); const l = Math.hypot(G.x, 1, G.z); return [-G.x / l, 1 / l, -G.z / l]; }, Y = (x, z, h = 0) => [x, plano.altura(x, z) + h, z];
-  campo = plano.limites; const trozo = (x, z) => { const f = x < campo.X0 || x > campo.X1 || z < campo.Z0, k = f ? 'f' + Math.floor(x / 260) + ',' + Math.floor(z / 260) : Math.floor(x / TROZO) + ',' + Math.floor(z / TROZO); if (!trozos.has(k)) trozos.set(k, { edi: new Malla(), gen: new Malla(), neo: new Malla(), ace: new Malla(), verde: new Malla(), via: { p: [], n: [], ruta: [], dir: [], k: [] } }); return trozos.get(k); };
+  ciudadEn = plano.juntoA; const trozo = (x, z) => { const f = !plano.juntoA(x, z), k = f ? 'f' + Math.floor(x / 260) + ',' + Math.floor(z / 260) : Math.floor(x / TROZO) + ',' + Math.floor(z / TROZO); if (!trozos.has(k)) trozos.set(k, { edi: new Malla(), gen: new Malla(), neo: new Malla(), ace: new Malla(), verde: new Malla(), via: { p: [], n: [], ruta: [], dir: [], k: [] } }); return trozos.get(k); };
   const luzDe = (x, y, z, c, f, alcance = 26) => luces.poner(x, y, z, c[0] * f, c[1] * f, c[2] * f, { alcance }), halo = (x, y, z, rad, c, f, cae = 0) => halos.push([x, y, z, rad, c[0] * f, c[1] * f, c[2] * f, cae]);
 
   // --- Farolas: la luz se hornea; el poste es de los que se tumban ----------------
-  for (const f of plano.farolas) { const br = f.brazo, x = f.x + f.tz * br * f.lado, z = f.z - f.tx * br * f.lado, y = plano.altura(f.x, f.z) + 8.9, k = f.floja ? .5 : 1; luces.poner(x, y, z, 640 * k, 420 * k, 225 * k, { alcance: 46 }); lamparas.push([x, y, z]); }
+  for (const f of plano.farolas) { const br = f.brazo, x = f.x + f.tz * br * f.lado, z = f.z - f.tx * br * f.lado, y = plano.altura(f.x, f.z) + 8.9, k = f.floja ? .5 : 1, C = LUZ[plano.juntoA(f.x, f.z)?.id] || SODIO; luces.poner(x, y, z, C[0] * 640 * k, C[1] * 640 * k, C[2] * 640 * k, { alcance: 46 }); lamparas.push([x, y, z, false, C]); }
 
   // --- Calles: tiras con su pintura y sus rodadas, y un parche liso en cada cruce --------
   const vert = (V, x, y, z, ruta, dir) => { V.p.push(x, y, z); V.n.push(...normal(x, z)); V.ruta.push(...ruta); V.dir.push(...dir); return V.p.length / 3 - 1; };
@@ -91,9 +96,9 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     if (rv() < .8) { const u = (rv() < .5 ? -1 : 1) * (b.hx - .14), a = D.P(u, y, b.hz + .09), e = D.P(u, Math.min(D.h, y + 26), b.hz + .09); M.tubo(a, e, .055, .055, 5, [.20, .20, .20, .4]); }
   }
   // Tubos de neón que recorren esquinas y azoteas: de noche dibujan la calle entera. Cada barrio, con sus colores
-  const rn = azar(909), NEON = { torres: ['#1fd8ff', '#ff3d8a', '#8a5cff'], darsena: ['#ff8a1e', '#1fd8ff'], riscos: ['#ff3d8a', '#ffb52e', '#35e0b0'], ensanche: ['#ffb52e', '#ff5a3c', '#8a5cff'] };
+  const rn = azar(909), NEON = { torres: ['#1fd8ff', '#ff3d8a', '#8a5cff'], darsena: ['#ff8a1e', '#1fd8ff'], riscos: ['#ff3d8a', '#ffb52e', '#35e0b0'], picon: ['#ff5a1e', '#ffb52e', '#ff3d3d'], brezal: ['#ffb347', '#8fe06a', '#ff7a3c'], hangares: ['#b592ff', '#35c8ff', '#ff4a5f'] };
   function perfilar(M, b, D, plantas) {
-    const L = NEON[b.barrio] || NEON.ensanche, c = por(lin(L[Math.floor(rn() * L.length)]), 6), q = rn(), alto = D.h - D.y0, h0 = D.y0 + (D.PB ? 4.4 : 1), W = b.hx - .12; if (plantas < 2 || q > (b.barrio === 'torres' ? .62 : .40)) return;
+    const L = NEON[b.barrio] || NEON.picon, c = por(lin(L[Math.floor(rn() * L.length)]), 6), q = rn(), alto = D.h - D.y0, h0 = D.y0 + (D.PB ? 4.4 : 1), W = b.hx - .12; if (plantas < 2 || q > (b.barrio === 'torres' ? .62 : .40)) return;
     const caja = (u, y, w, h) => { const p = D.P(u, y, b.hz + .13); M.caja(p[0], y, p[2], w, h, .14, b.giro, [0, 0, 0], { emi: c, base: true }); };
     if (q < .34) for (const l of [-1, 1]) caja(l * W, h0, .16, Math.min(alto - 5, 46)); // esquinas
     if (q < .14 || q > .30) caja(0, D.h - .35, W * 2, .18); // azotea
@@ -105,7 +110,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     const E = obra.E = ESTILOS[b.barrio], S = trozo(b.x, b.z); let lo = Infinity, hi = -Infinity; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const y = plano.altura(b.x + u * b.hx * b.c + v * b.hz * b.s, b.z - u * b.hx * b.s + v * b.hz * b.c); lo = Math.min(lo, y); hi = Math.max(hi, y); }
     const y0 = hi + BORDILLO, bajo = hi - lo + .8;
     let ultimo; if (b.frente) { const tipo = elige(E.frente, r()), n = E.plantas[0] + Math.floor(r() ** 1.4 * (E.plantas[1] - E.plantas[0] + 1)), pl = tipo === F.nave ? 1 + Math.floor(r() * 1.6) : tipo === F.garaje ? Math.min(5, n) : n, D = edificio(S, b, y0, pl, tipo, { tienda: tipo !== F.nave && tipo !== F.garaje && r() < E.tienda, bajo, ligero: true }); D.y0 = y0; ultimo = [pl, tipo]; rotular(S, b, D, pl, tipo); vestir(S.gen, b, D, tipo, pl); perfilar(S.gen, b, D, pl); }
-    else { const centro = Math.max(0, 1 - Math.hypot(b.x + 20, b.z + 20) / 420), n = E.detras[0] + Math.floor(r() ** (b.barrio === 'torres' ? 1.1 : 2) * (E.detras[1] - E.detras[0]) * (b.barrio === 'torres' ? .45 + .75 * centro : 1)); ultimo = [n, elige(E.fondo, r())]; edificio(S, b, y0, n, ultimo[1], { cerca: 1, bajo }); }
+    else { const centro = Math.max(0, 1 - Math.hypot(b.x + 40, b.z + 110) / 320), n = E.detras[0] + Math.floor(r() ** (b.barrio === 'torres' ? 1.1 : 2) * (E.detras[1] - E.detras[0]) * (b.barrio === 'torres' ? .45 + .75 * centro : 1)); ultimo = [n, elige(E.fondo, r())]; edificio(S, b, y0, n, ultimo[1], { cerca: 1, bajo }); }
     { const [pl2, ti2] = ultimo; Object.assign(obra, aparte); edificio({ edi: silueta(b.x, b.z) }, b, y0, pl2, ti2, { cerca: 0, bajo: 0 }); Object.assign(obra, { luzDe, halo, tapa }); }
     hechos++; if (apurado()) { avance(.12 + .3 * hechos / plano.edificios.length); await respiro(); }
   }
@@ -116,14 +121,14 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     const LONA = [[.52, .13, .07], [.06, .24, .34], [.55, .33, .06], [.10, .30, .22], [.44, .43, .40], [.30, .10, .18]].map(c => [...c, .25]), ROJO = [.52, .08, .04, .3], AZUL = [.10, .28, .38, .3], BL = [.60, .59, .56, .2];
     const cont = (S, x, y, z, g, c) => { S.caja(x, y, z, 2.44, 2.55, 12, g, c, { base: true }); const dx = Math.sin(g), dz = Math.cos(g); for (const q of [-5.95, -2, 2, 5.95]) S.caja(x + dx * q, y + .02, z + dz * q, 2.56, 2.58, .16, g, por(c, .55)); };
     // Sitio del muelle: u columna del plano, sale metros desde el eje de la calle hacia el mar
-    const muelle = u => { const a = plano.base(u - .02, NZ), b = plano.base(u + .02, NZ), l = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l, p = plano.base(u, NZ); return { g: Math.atan2(tx, tz), en: (d, v, h) => [p[0] - tz * d + tx * v, h, p[1] + tx * d + tz * v] }; };
-    for (const [n, u] of [5.4, 6.6, 7.8, 9.4, 10.6].entries()) {
+    const D = CIUDAD.darsena, NZ = D.nz, NX = D.nx, muelle = u => { const a = D.base(u - .02, NZ), b = D.base(u + .02, NZ), l = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l, p = D.base(u, NZ); return { g: Math.atan2(tx, tz), en: (d, v, h) => [p[0] - tz * d + tx * v, h, p[1] + tx * d + tz * v] }; };
+    for (const [n, u] of [.7, 2.1, 3.5, 4.6, 5.6].entries()) {
       const { g, en } = muelle(u), c = n % 2 ? ROJO : AZUL, B = 5.4, H = 36, S = trozo(en(18, 0)[0], en(18, 0)[2]).gen, k = (d, v, h) => en(d, v, B + h);
       for (const d of [19, 27]) for (const v of [-8, 8]) { S.tubo(k(d, v, -12), k(d, v * .8, H), .75, .6, 6, c); S.tubo(k(d, v, 9), k(d, -v * .9, 20), .22, .22, 5, c); } for (const d of [19, 27]) for (const h of [9, 20, H]) S.tubo(k(d, -7.6, h), k(d, 7.6, h), .5, .5, 6, c); for (const v of [-6.6, 6.6]) for (const h of [20, H]) S.tubo(k(19, v, h), k(27, v, h), .45, .45, 6, c);
       for (const v of [-2.4, 2.4]) { S.tubo(k(4, v, H), k(72, v, H + 1), .55, .42, 6, c); S.tubo(k(24, v * .5, H + 15), k(66, v, H + 1.4), .14, .14, 4, ACERO); S.tubo(k(24, v * .5, H + 15), k(6, v, H + .5), .14, .14, 4, ACERO); S.tubo(k(27, v, H), k(24, v * .4, H + 15.4), .35, .28, 5, c); } for (let d = 8; d < 68; d += 6) S.tubo(k(d, -2.4, H + .2), k(d + 3, 2.4, H + .2), .12, .12, 4, c);
       S.caja(...k(37, 0, H - 4.2), 3, 2.7, 2.6, g, BL, { base: true }); cont(S, ...k(46, 0, H - 15), g, LONA[n]); for (const v of [-4, 4]) S.tubo(k(46, v, H - 12.4), k(46, v * .4, H), .05, .05, 3, NEGRO); for (const [d, v, h] of [[19, -7, H - 1], [19, 7, H - 1], [40, 0, H - 1]]) { S.caja(...k(d, v, h), .9, .3, .9, g, [0, 0, 0], { emi: [16, 14, 10], base: true }); halo(...k(d, v, h), 5, [1, .86, .62], .8); } luzDe(...k(6, 0, 16), [1, .84, .60], 1400, 46); halo(...k(24, 0, H + 16), 4, [1, .06, .03], 1.3);
     }
-    for (const [n, u] of [1.2, 3.1, 6, 8.6, 11.2].entries()) { // cargueros
+    for (const [n, u] of [.4, 1.9, 3.4, 5.2].entries()) { // cargueros
       const { g, en: en0 } = muelle(u), M = 11, L = 150, S = trozo(en0(46, 0)[0], en0(46, 0)[2]), casco = [[.30, .05, .03, .2], [.03, .10, .15, .2], [.05, .13, .09, .2]][n % 3], en = (d, v, h) => en0(46 + d, v, h);
       const perfil = [[-L / 2, M * .82], [-L / 2 + 12, M], [L / 2 - 34, M], [L / 2 - 14, M * .62], [L / 2, .3]], linea = (h, k) => perfil.map(([v, m]) => [v + (v > L / 2 - 20 ? h * .45 : 0), m * k]);
       const banda = (h0, k0, h1, k1, c) => { const A = linea(h0, k0), B = linea(h1, k1); for (let q = 0; q < A.length - 1; q++) for (const l of [-1, 1]) { const Z = [en(l * A[q][1], A[q][0], h0), en(l * A[q + 1][1], A[q + 1][0], h0), en(l * B[q + 1][1], B[q + 1][0], h1), en(l * B[q][1], B[q][0], h1)]; if (l > 0) S.gen.cara(Z[1], Z[0], Z[3], Z[2], c); else S.gen.cara(Z[0], Z[1], Z[2], Z[3], c); } }; banda(-2, .82, 1.4, .94, [.30, .06, .04, .1]); banda(1.4, .94, 10.5, 1, casco);
@@ -135,32 +140,31 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     for (let u = -.4; u < NX + .4; u += .062) { const { g, en } = muelle(u), p = en(26, 0, 0); if (plano.en(p[0], p[2]) < 2) continue; const y = plano.altura(p[0], p[2]) + BORDILLO, S = trozo(p[0], p[2]).gen; S.tubo([p[0], y, p[2]], [p[0], y + .5, p[2]], .17, .13, 7, NEGRO); S.tubo([p[0], y + .5, p[2]], [p[0], y + .62, p[2]], .22, .2, 7, NEGRO); void g; }
   }
 
-  // --- Plazas: fuente de luz en el centro. Arcos de luz sobre las avenidas -------------
-  for (const m of plano.manzanas) if (m.uso === 'plaza') { const S = trozo(m.x, m.z), y = plano.altura(m.x, m.z) + BORDILLO, c = lin(ESTILOS[m.barrio].linea); for (let k = 0; k < 3; k++) S.gen.tubo([m.x, y + k * .5, m.z], [m.x, y + k * .5 + .5, m.z], 4.4 - k * 1.3, 4.2 - k * 1.3, 20, por(HORMIGON, .8)); for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283, x = m.x + Math.cos(a) * 1.2, z = m.z + Math.sin(a) * 1.2; S.gen.tubo([x, y + 1.4, z], [m.x + Math.cos(a) * .2, y + 11 + (k % 2) * 3, m.z + Math.sin(a) * .2], .16, .05, 5, [0, 0, 0], por(c, 7)); } luzDe(m.x, y + 6, m.z, c, 1500, 44); halo(m.x, y + 7, m.z, 11, c, .35); }
-  const arcos = [['v', 6], ['h', 5]]; // las dos avenidas grandes se cruzan en el centro
-  for (const [tipo, q] of arcos) for (const c of plano.calles) if (c.tipo === tipo && (tipo === 'v' ? c.i : c.j) === q && c.barrio === 'torres') for (const s of [c.largo * .33, c.largo * .67]) {
+  // --- El monumento de cada plaza, los atajos en alto y los arcos de luz sobre las avenidas -------------
+  ponerEmblemas(plano, { trozo, luzDe, halo }); { const tonos = azar(77); mallasDeAltos(plano.altos, { trozo, luzDe, halo, tono: b => { const L = ESTILOS[b].tonos; return L[Math.floor(tonos() * L.length)]; } }); }
+  for (const c of plano.calles) if (c.barrio === 'torres' && !c.fuera && !c.callejon && c.w > 18 && !c.medio) for (const s of [c.largo * .33, c.largo * .67]) {
     const p = plano.puntoCalle(c, s), g = p.rumbo, w = c.w / 2 + .6, S = trozo(p.x, p.z).gen, col = lin(Math.round(s) % 2 ? '#1fd8ff' : '#ff3d8a'), e = por(col, 7), y = plano.altura(p.x, p.z), en = (d, h) => { const o = plano.puntoCalle(c, s, d); return [o.x, y + h, o.z]; };
     for (const l of [-1, 1]) { S.caja(...en(l * w, 0), .4, 7.6, .4, g, NEGRO); S.caja(...en(l * (w - .23), .5), .05, 6.8, .14, g, [0, 0, 0], { emi: e }); luzDe(...en(l * (w - 1.6), 3.6), col, 190, 24); } S.caja(...en(0, 7.3), w * 2 + .4, .4, .4, g, NEGRO, { base: true }); S.caja(...en(0, 7.24), w * 2 - .6, .05, .16, g, [0, 0, 0], { emi: e, base: true });
   }
   // Los demás barrios también tienen su puerta de luz en las calles anchas
-  for (const c of plano.calles) if (ESTILOS[c.barrio] && c.barrio !== 'torres' && !c.fuera && !c.callejon && c.w >= 13 && c.largo > 90) {
-    const s = c.largo / 2, p = plano.puntoCalle(c, s), g = p.rumbo, w = c.w / 2 + .7, S = trozo(p.x, p.z).gen, L = NEON[c.barrio] || NEON.ensanche, col = lin(L[Math.round(c.largo) % L.length]), e = por(col, 6.5), y = plano.altura(p.x, p.z), en = (d, h) => { const o = plano.puntoCalle(c, s, d); return [o.x, y + h, o.z]; };
+  for (const c of plano.calles) if (ESTILOS[c.barrio] && c.barrio !== 'torres' && !c.fuera && !c.callejon && !c.medio && c.w >= 13 && c.largo > 80) {
+    const s = c.largo / 2, p = plano.puntoCalle(c, s), g = p.rumbo, w = c.w / 2 + .7, S = trozo(p.x, p.z).gen, L = NEON[c.barrio] || NEON.picon, col = lin(L[Math.round(c.largo) % L.length]), e = por(col, 6.5), y = plano.altura(p.x, p.z), en = (d, h) => { const o = plano.puntoCalle(c, s, d); return [o.x, y + h, o.z]; };
     for (const l of [-1, 1]) S.caja(...en(l * w, 0), .3, 7, .3, g, NEGRO); for (let k = 0; k < 3; k++) S.caja(...en(0, 6.2 + k * .55), w * 2 * (1 - k * .24), .1, .16, g, [0, 0, 0], { emi: k === 1 ? por(CREMA, 7) : e, base: true }); S.caja(...en(0, 6.05), w * 2, .1, .3, g, NEGRO, { base: true }); luzDe(...en(0, 5.6), col, 230, 26);
   }
-  // Guirnaldas de bombillas de casa a casa en el risco y en los callejones
-  for (const c of plano.calles) if (c.barrio === 'riscos' && c.w < 15 || c.callejon) for (let s = c.corte[0] + 8; s < c.largo - c.corte[1]; s += 23) {
+  // Guirnaldas de bombillas de casa a casa en el risco
+  for (const c of plano.calles) if (c.barrio === 'riscos' && c.w < 15 && !c.fuera && !c.callejon && !c.medio) for (let s = c.corte[0] + 8; s < c.largo - c.corte[1]; s += 23) {
     const w = c.w / 2 + 4.6, p = plano.puntoCalle(c, s, -w), q = plano.puntoCalle(c, s + 3, w), h = 6.8 + r() * 1.4, A = Y(p.x, p.z, h), B = Y(q.x, q.z, h), S = trozo(p.x, p.z).gen; let u = A;
     for (let j = 1; j <= 12; j++) { const f = j / 12, v = [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f - Math.sin(f * Math.PI) * 1.3, A[2] + (B[2] - A[2]) * f], k = [[1, .55, .20], [1, .30, .12], [.30, .9, .8], [1, .75, .4]][j % 4]; S.tubo(u, v, .015, .015, 3, NEGRO); if (j < 12) S.caja(v[0], v[1] - .24, v[2], .15, .2, .15, 0, [0, 0, 0], { emi: por(k, 11), base: true }); u = v; } const m = plano.puntoCalle(c, s); luzDe(...Y(m.x, m.z, 6), [1, .55, .24], 200, 24);
   }
 
   // --- Lo de fuera: el monte se levanta aparte y, al otro lado del agua, hay más luces ---------
-  const { X0, X1, Z0, Z1 } = plano.limites, lejanos = new Malla(), orilla = new Malla(), hOrilla = (x, z) => -14 + 19 * suave(990, 1040, z) + suave(1040, 1700, z) * (60 + 80 * fbm(x / 420 + 7, z / 420, 4));
+  const lejanos = new Malla(), orilla = new Malla(), hOrilla = (x, z) => -14 + 19 * suave(990, 1040, z) + suave(1040, 1700, z) * (60 + 80 * fbm(x / 420 + 7, z / 420, 4));
   { const n = 48, V = (i, k) => { const x = -2200 + i / n * 4400, z = 960 + k / 12 * 900; return [x, hOrilla(x, z), z]; }; for (let i = 0; i < n; i++) for (let k = 0; k < 12; k++) { const q = [V(i, k + 1), V(i + 1, k + 1), V(i + 1, k), V(i, k)]; orilla.cara(...q, [.5, .5, .5], { uv: [q[0][0] / 2, q[0][2] / 2, q[2][0] / 2, q[2][2] / 2] }); } }
   obra.E = ESTILOS.ensanche; for (let k = 0; k < 330; k++) { const x = (r() - .5) * 3600, z = 1050 + r() ** 1.6 * 420, w = 12 + r() * 40; edificio({ edi: lejanos }, caja(x, z, r() * 6.283, w, w * .8), hOrilla(x, z) - 3, 3 + Math.floor(r() ** 2 * 34), elige(ESTILOS.ensanche.fondo, r()), { cerca: 0, bajo: 0 }); }
 
   // --- Árboles de plazas, parques y avenidas ----------------------------------------
-  const arboles = plano.macizos.filter(m => m.arbol && !m.fuera).map(m => { const parque = plano.manzanas[m.m]?.uso === 'parque', sp = parque ? Math.floor(r() * 3) : 1; return { sp, x: m.x, y: plano.altura(m.x, m.z) + .1, z: m.z, s: (parque ? .8 + r() * .4 : .62 + r() * .14), rot: r() * 6.283, tinte: .82 + r() * .36, sec: Math.max(0, Math.min(21, Math.floor((m.x - X0) / (X1 - X0) * 11) + (m.z > 0 ? 11 : 0))) }; });
-  const zonasA = new Map(); for (const a of plano.arboles) { const k = Math.floor(a.x / 300) + ',' + Math.floor(a.z / 300); if (!zonasA.has(k)) zonasA.set(k, 22 + zonasA.size); arboles.push({ ...a, sec: zonasA.get(k) }); }
+  const arboles = plano.macizos.filter(m => m.arbol && !m.fuera).map(m => { const parque = plano.manzanas[m.m]?.uso === 'parque', sp = parque ? Math.floor(r() * 3) : 1; return { sp, x: m.x, y: plano.altura(m.x, m.z) + .1, z: m.z, s: (parque ? .8 + r() * .4 : .62 + r() * .14), rot: r() * 6.283, tinte: .82 + r() * .36, sec: 0 }; });
+  const zonasA = new Map(), sector = a => { const k = Math.floor(a.x / 300) + ',' + Math.floor(a.z / 300); if (!zonasA.has(k)) zonasA.set(k, zonasA.size); return zonasA.get(k); }; for (const a of arboles) a.sec = sector(a); for (const a of plano.arboles) arboles.push({ ...a, sec: sector(a) });
   avance(.45); await respiro();
 
   // --- Mallas -------------------------------------------------------------------------
@@ -176,12 +180,12 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   }
   for (const [m, mat, lz] of [[orilla, monteM, null], [lejanos, M.edi, luces]]) { const o = new Mesh(m.geometria(solNoche, { luces: lz }), mat); o.matrixAutoUpdate = false; grupo.add(o); }
   for (const m of siluetas.values()) { const o = poner(m.geometria(solNoche, { luces: null }), M.edi, 'edi', -1); partes.at(-1).silueta = true; o.visible = false; void o; }
-  let apagaHalo; { const sod = [1, .62, .30], h = crearResplandores([...halos, ...lamparas.flatMap(([x, y, z]) => [[x, y, z, 2.6, ...sod.map(v => v * 1.5), 0], [x, y, z, 4.6, ...sod.map(v => v * .30), 8.4]])]); grupo.add(h);
+  let apagaHalo; { const sod = [1, .62, .30], h = crearResplandores([...halos, ...lamparas.flatMap(([x, y, z, , C = sod]) => [[x, y, z, 2.6, ...C.map(v => v * 1.5), 0], [x, y, z, 4.6, ...C.map(v => v * .30), 8.4]])]); grupo.add(h);
     // Desde lejos, la ciudad y los pueblos son un mar de luces
-    const mar = lamparas.map(([x, y, z], k) => [x, y, z, 2.2, ...(k % 7 ? sod : [.8, .9, 1]).map(v => v * 1.15), 0]); for (let k = 0; k < 420; k++) { const x = (r() - .5) * 3600, z = 1045 + r() ** 1.6 * 420; mar.push([x, hOrilla(x, z) + 4 + r() ** 3 * 60, z, 2.4, ...(r() < .75 ? sod : [.7, .85, 1]).map(v => v * 1.2), 0]); } const M2 = crearResplandores(mar, 5200, 300); grupo.add(M2, crearResplandores(campoA.lejanas, 6000)); apagaHalo = (k, si) => { h.poner(halos.length + k * 2, si); h.poner(halos.length + k * 2 + 1, si); M2.poner(k, si); }; }
-  const mar = { altura: (x, z) => x > X0 && x < X1 && z > Z1 - 45 && plano.en(x, z) === 0 ? -14 : campoA.dibujada(x, z), caja: { X0: plano.mundo.X0 + 70, X1: plano.mundo.X1 - 70, Z0: plano.mundo.Z0 + 70, Z1: plano.mundo.Z1 - 70 } }; grupo.add(crearMar(mar));
+    const mar = lamparas.map(([x, y, z, , C = sod], k) => [x, y, z, 2.2, ...(k % 7 ? C : [.8, .9, 1]).map(v => v * 1.15), 0]); for (let k = 0; k < 420; k++) { const x = (r() - .5) * 3600, z = 1045 + r() ** 1.6 * 420; mar.push([x, hOrilla(x, z) + 4 + r() ** 3 * 60, z, 2.4, ...(r() < .75 ? sod : [.7, .85, 1]).map(v => v * 1.2), 0]); } const M2 = crearResplandores(mar, 5200, 300); grupo.add(M2, crearResplandores(campoA.lejanas, 6000)); apagaHalo = (k, si) => { h.poner(halos.length + k * 2, si); h.poner(halos.length + k * 2 + 1, si); M2.poner(k, si); }; }
+  const mar = { altura: (x, z) => plano.enDarsena(x, z) ? -14 : campoA.dibujada(x, z), caja: { X0: plano.mundo.X0 + 70, X1: plano.mundo.X1 - 70, Z0: plano.mundo.Z0 + 70, Z1: plano.mundo.Z1 - 70 } }; grupo.add(crearMar(mar));
   const hilo = hiloDeAfueras(plano), suelo = { altura: plano.altura, caja: mar.caja }, cabe = (x, z, r) => plano.en(x, z) === 4 && plano.afueras.borde(x, z) > r + 1.6 && !(plano.cerca(x, z) || []).some(b => Math.hypot(b.x - x, b.z - z) < Math.hypot(b.hx, b.hz) + r);
-  const veg = crearVegetacion(hilo, suelo, solNoche, P, arboles, { luces, NS: 22 + zonasA.size, NSH: 170, alcance: 1500 }); grupo.add(...veg.mallas); await respiro();
+  const veg = crearVegetacion(hilo, suelo, solNoche, P, arboles, { luces, NS: zonasA.size, NSH: 170, alcance: 1500 }); grupo.add(...veg.mallas); await respiro();
   for (const m of crearRocas(hilo, suelo, solNoche, luces, P, cabe, Q.ligero, 110)) { m.castShadow = false; grupo.add(m); const e = m.geometry.boundingSphere; partes.push({ m, x: e.center.x, z: e.center.z, r: e.radius, capa: 'roca', lejos: 420 }); }
 
   // --- Postes de farola: se dibujan por zonas; los tumbados se mueven con su pieza ------------

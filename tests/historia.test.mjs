@@ -88,12 +88,12 @@ test('la escuela se aprueba conduciendo, lección a lección', () => {
   assert.equal(q, 'fin', `parada en ${E.leccion?.id} tras ${T.toFixed(0)} s: ${JSON.stringify(hechas)}`); for (const L of LECCIONES) if (L.id !== 'romper') assert.ok(hechas[L.id] !== undefined, L.id); console.log(JSON.stringify(hechas));
 });
 test('por radio se habla poco, sin repetir, y la última carrera sigue su guion', () => {
-  const { t, linea } = (() => { const t = crearTrazado('escaleras'); return { t, linea: crearTrazada(t) }; })(), e = nueva(), P = prueba(e, 'escaleras.1'), k = crearCarrera(t, { linea, modo: P.modo, modelo: 'cernicalo', elenco: P.elenco, aliado: P.aliado, piloto: crearPiloto(.95) }), R = crearRadio(P, k, () => .3), L = []; let T = 0;
+  const { t, linea } = (() => { const t = crearTrazado('flores'); return { t, linea: crearTrazada(t) }; })(), e = nueva(), P = prueba(e, 'flores.1'), k = crearCarrera(t, { linea, modo: P.modo, modelo: 'cernicalo', elenco: P.elenco, aliado: P.aliado, piloto: crearPiloto(.95) }), R = crearRadio(P, k, () => .3), L = []; let T = 0;
   for (; T < 90 && k.estado !== 'fin'; T += 1 / 60) { k.avanzar(1 / 60, {}); const q = R.paso(1 / 60, k.sucesos); if (q) L.push([T, q]); k.sucesos.length = 0; } assert.ok(L.length >= 1 && L.length <= 10, `${L.length}`); assert.ok(L.every(([a], i) => !i || a - L[i - 1][0] >= 8.9)); assert.equal(new Set(L.map(q => q[1].txt)).size, L.length);
   const tope = (o, quien) => { for (const v of Object.values(o)) for (const x of v) { assert.ok(GENTE[quien], quien); assert.ok(x.length <= 60, x); } }; for (const g of [FRASES.JEFES, FRASES.MIOS]) for (const [q, o] of Object.entries(g)) tope(o, q); for (const [q, v] of Object.entries(FRASES.AMIGOS)) tope({ v }, q); assert.ok(FRASES.FINAL.every(([f, q, x], i) => GENTE[q] && x.length <= 70 && f < 1 && (!i || f > FRASES.FINAL[i - 1][0])));
 });
 test('quien ya va contigo te habla una vez por carrera, y nunca el jefe contra el que corres', () => {
-  const t = crearTrazado('escaleras'), linea = crearTrazada(t), e = nueva(), P = prueba(e, 'escaleras.1'), suyo = BANDAS[P.banda].jefe.toLowerCase();
+  const t = crearTrazado('flores'), linea = crearTrazada(t), e = nueva(), P = prueba(e, 'flores.1'), suyo = BANDAS[P.banda].jefe.toLowerCase();
   for (const [amigos, veces] of [[[suyo], 0], [[suyo, 'ubay'], 1], [Object.keys(FRASES.AMIGOS), 1]]) { const k = crearCarrera(t, { linea, modo: P.modo, modelo: 'cernicalo', elenco: P.elenco, piloto: crearPiloto(.95) }), R = crearRadio(P, k, () => .6, amigos), yo = k.jugador, r0 = yo.recorrido, L = []; k.estado = 'carrera';
     for (let i = 0; i < 1500; i++) { k.tiempo = i / 15; yo.recorrido = r0 + (k.meta - r0) * i / 1500; const q = R.paso(1 / 15, []); if (q) L.push(q.quien); } const m = L.filter(q => q !== suyo && q !== 'guaci'); assert.equal(m.length, veces, `${amigos}: ${L}`); }
 });

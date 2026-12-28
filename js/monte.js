@@ -29,7 +29,7 @@ export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo
   const dibujada = (x, z) => { const y = plano.altura(x, z); return Math.abs(x - PUENTE.x) < 165 && Math.abs(z + 960) < 165 ? Math.min(y, A.vista(x, z)) : y; };
   // Tierra: posición, mezcla de suelos y tinte de cada punto
   const vestir = (V, x, y, z, pe, e) => {
-    const zo = A.zonaDe(x, z), v = hip(x - cima[0], z - cima[1]), lava = suave(1320, 1020, v + 160 * (ruido(x / 90, z / 90) - .5)) * suave(560, 800, x + 90 * (ruido(x / 70 + 5, z / 70) - .5)) * suave(-470, -700, z), tipo = lava > .5 ? 'lava' : y < 26 ? 'costa' : 'montana'; info.roca = suave(.35, .8, pe);
+    const zo = A.zonaDe(x, z), v = hip(x - cima[0], z - cima[1]), lava = Math.max(suave(1320, 1020, v + 160 * (ruido(x / 90, z / 90) - .5)) * suave(560, 800, x + 90 * (ruido(x / 70 + 5, z / 70) - .5)) * suave(-470, -700, z), suave(610, 430, hip(x - 440, z + 990) + 150 * (ruido(x / 80 + 2, z / 80) - .5)) /* El Picón también es de lava */), tipo = lava > .5 ? 'lava' : y < 26 ? 'costa' : 'montana'; info.roca = suave(.35, .8, pe);
     pesos(tipo, info, x, z, y, pe, e, w4, c3); const alto = suave(215, 290, y); if (lava > .5) { w4[0] *= .25; w4[3] += .25; } else if (alto > 0) { w4[0] *= 1 - alto * .6; w4[2] += alto * .4; } void zo;
     const k = 1 - .66 * lava, q = 1 - .12 * alto; c3[0] *= k * (1 + .10 * lava) * q; c3[1] *= k * q; c3[2] *= k * q; V.peso.push(...w4); V.color.push(...c3);
   };
@@ -48,7 +48,7 @@ export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo
   const loseta = (x0, z0, paso, falda) => {
     const n = Math.round(LADO / paso), V = nueva(), Y = new Float32Array((n + 1) ** 2), D = new Uint8Array((n + 1) ** 2); let alguna = false;
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
-      const x = x0 + i * paso, z = z0 + j * paso, k = j * (n + 1) + i, dentro = plano.enCiudad(x, z) > 0, e = A.borde(x, z); let y = dibujada(x, z); if (dentro) { y -= 3.2; D[k] = 1; } else y -= paso > 20 ? .8 + 3 * suave(60, 20, e) : 2.4 * suave(12.5, 7, e); if (x > plano.limites.X0 && x < plano.limites.X1 && z > plano.limites.Z1 - 45) y = -14; Y[k] = y; if (y > -2.5) alguna = true;
+      const x = x0 + i * paso, z = z0 + j * paso, k = j * (n + 1) + i, dentro = plano.enCiudad(x, z) > 0, e = A.borde(x, z); let y = dibujada(x, z); if (dentro) { y -= 3.2; D[k] = 1; } else y -= paso > 20 ? .8 + 3 * suave(60, 20, e) : 2.4 * suave(12.5, 7, e); if (!dentro && plano.enDarsena(x, z)) y = -14; Y[k] = y; if (y > -2.5) alguna = true;
       const no = normal(x, z), pe = hip(G.x, G.z); V.p.push(x, y, z); V.n.push(...no); vestir(V, x, y, z, pe, Math.max(0, e));
     }
     if (!alguna) return null;

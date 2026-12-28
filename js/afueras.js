@@ -1,16 +1,17 @@
-// Las afueras: el resto de la isla alrededor de la ciudad. Carreteras, relieve, pueblos y arbolado. Todo inventado y sin gráficos.
+// Las afueras: lo que hay entre las seis ciudades. Carreteras, relieve, pueblos y arbolado. Todo inventado y sin gráficos.
 // Las carreteras son curvas que se cruzan solo en los nudos. El monte se corta o se rellena para que pasen, y se guarda en una rejilla de alturas.
 import { azar, cresta, fbm, ruido, suave } from './ruido.js';
+import { global } from './ciudades.js';
 
 export const MUNDO = { X0: -2680, X1: 2680, Z0: -2680, Z1: 760 }, CEL = 4;
 const NXM = (MUNDO.X1 - MUNDO.X0) / CEL + 1, NZM = (MUNDO.Z1 - MUNDO.Z0) / CEL + 1, FINO = 2, MXM = (MUNDO.X1 - MUNDO.X0) / FINO, MZM = (MUNDO.Z1 - MUNDO.Z0) / FINO;
-export const VOLCAN = { x: 1270, z: -1330, radio: 540, alto: 215, boca: 88 }, PUENTE = { x: 60, largo: 74 };
+export const VOLCAN = { x: 1330, z: -1400, radio: 540, alto: 215, boca: 88 }, PUENTE = { x: 700, z: -480, largo: 74 };
 const CIMA = { x: -1130, z: -1590 };
 
-// Nudos: [x, z]. Los que llevan coma son cruces de la ciudad
+// Nudos: [x, z]. Los que llevan el nombre de una ciudad son cruces suyos, por donde se sale
 const NUDOS = {
-  oeste: [-1230, 190], cruce: [-1120, -560], norte: [-380, -860], loma: [470, -900], este: [1230, -560], llano: [1330, 110],
-  pago: [-1330, -1120], pinar: [-180, -1480], cabo: [-1810, -1290], punta: [-280, -2150], ceniza: [880, -1980], coladas: [1960, -1250], pistaN: [1770, -760], pistaS: [1750, 180],
+  oeste: [-715, -60], cruce: [-600, -560], norte: [12, -485], centro: [456, -484], loma: [960, -480], este: [1290, -330], llano: [1400, 40], puerto: [876, -8], medio: [402, -100], bahia: [346, 235], sur: [13, 326],
+  pago: [-1330, -1060], pinar: [-150, -1480], laurel: [-130, -1010], cabo: [-1810, -1290], punta: [-280, -2150], ceniza: [880, -1980], horno: [860, -1270], coladas: [1960, -1250], pistaO: [1430, 215], pistaE: [2170, 170],
 };
 /** Curvas de horquilla entre dos puntos: n vueltas de radio R que se abren `amp` metros a cada lado */
 function horquillas([x0, z0], [x1, z1], n, amp, R, lado = 1) {
@@ -19,61 +20,73 @@ function horquillas([x0, z0], [x1, z1], n, amp, R, lado = 1) {
 // zona: cómo se viste. w: ancho. g: cuesta máxima. Cada curva pasa por sus puntos; los nudos van por su nombre
 export const ZONAS_ISLA = { autopista: 'La Circunvalación', cumbre: 'La Cumbre', pago: 'Pago Alto', pinar: 'El Pinar', costa: 'Costa del Viento', norte: 'Acantilados del Norte', lava: 'Las Coladas', aero: 'El Aeródromo', sur: 'Playa Larga' };
 const VIAS = [
-  { id: 'circ', zona: 'autopista', w: 22, g: .055, P: ['oeste', [-1320, -170], 'cruce', [-860, -800], 'norte', [50, -965], 'loma', [880, -790], 'este', [1400, -240], 'llano'] },
-  { id: 'subeO', zona: 'autopista', w: 18, g: .07, P: ['0,5', [-950, 95], 'oeste'] }, { id: 'subeN', zona: 'autopista', w: 18, g: .08, P: ['3,0', [-395, -680], 'norte'] },
-  { id: 'subeL', zona: 'autopista', w: 18, g: .08, P: ['9,0', [440, -690], 'loma'] }, { id: 'subeE', zona: 'autopista', w: 18, g: .07, P: ['12,5', [1010, 20], 'llano'] },
-  { id: 'cumbre1', zona: 'cumbre', w: 12.6, g: .095, P: ['cruce', [-1200, -585], ...horquillas([-1200, -585], [-1330, -1120], 4, 120, 27), 'pago'] },
-  { id: 'cumbre2', zona: 'cumbre', w: 12.6, g: .095, P: ['pago', ...horquillas([-1330, -1120], [-850, -1500], 5, 125, 28, -1), [-850, -1500], [-640, -1410], [-520, -1560], [-340, -1570], 'pinar'] },
-  { id: 'pinar1', zona: 'pinar', w: 13, g: .08, P: ['norte', [-290, -1010], [-420, -1130], [-250, -1230], [-330, -1370], 'pinar'] },
+  // La Circunvalación rodea Las Torres y pasa por la puerta de las otras
+  { id: 'circ', zona: 'autopista', w: 22, g: .055, P: ['oeste', [-735, -320], 'cruce', [-330, -515], 'norte', [240, -480], 'centro', [700, -486], 'loma', [1150, -440], 'este', [1345, -150], 'llano'] },
+  { id: 'circ2', zona: 'autopista', w: 22, g: .055, P: ['llano', [1180, 0], 'puerto', [620, -25], 'medio', [362, 60], 'bahia', [220, 322], 'sur', [-330, 318], [-600, 210], 'oeste'] },
+  { id: 'eje', zona: 'autopista', w: 18, g: .07, P: ['centro', [470, -300], 'medio'] },
+  // Entradas de cada ciudad
+  { id: 'subeN', zona: 'autopista', w: 18, g: .08, P: ['torres:3,0', 'norte'] }, { id: 'subeS', zona: 'autopista', w: 18, g: .08, P: ['torres:3,5', 'sur'] }, { id: 'subeO', zona: 'autopista', w: 18, g: .08, P: ['torres:0,2', [-560, -110], 'oeste'] }, { id: 'subeE', zona: 'autopista', w: 18, g: .08, P: ['torres:5,2', 'medio'] },
+  { id: 'baja', zona: 'autopista', w: 18, g: .08, P: ['darsena:3,0', 'puerto'] }, { id: 'bajaO', zona: 'autopista', w: 16, g: .08, P: ['darsena:0,1', 'bahia'] }, { id: 'flor', zona: 'autopista', w: 16, g: .08, P: ['riscos:5,2', 'oeste'] }, { id: 'negra', zona: 'autopista', w: 18, g: .08, P: ['picon:3,3', 'centro'] }, { id: 'cero', zona: 'autopista', w: 18, g: .08, P: ['hangares:0,2', 'este'] },
+  // El monte
+  { id: 'risco1', zona: 'cumbre', w: 12.6, g: .095, P: ['riscos:2,0', [-1275, -270], ...horquillas([-1275, -270], [-1330, -900], 4, 112, 27), 'pago'] },
+  { id: 'cumbre1', zona: 'cumbre', w: 12.6, g: .095, P: ['brezal:3,3', [-790, -1130], ...horquillas([-790, -1130], [-650, -690], 3, 118, 28, -1), 'cruce'] },
+  { id: 'cumbre2', zona: 'cumbre', w: 12.6, g: .095, P: ['brezal:0,1', [-1230, -1500], ...horquillas([-1230, -1500], [-1350, -1150], 2, 104, 28), 'pago'] },
+  { id: 'brezo', zona: 'pinar', w: 13, g: .09, P: ['brezal:6,1', [-300, -1400], 'pinar'] },
+  { id: 'pinar1', zona: 'pinar', w: 13, g: .09, P: ['norte', [-95, -560], [-230, -690], [-70, -820], [-210, -920], 'laurel', [-70, -1210], [-200, -1260], [-40, -1370], 'pinar'] }, { id: 'laurel1', zona: 'pinar', w: 13, g: .09, P: ['picon:0,2', [70, -1170], [-30, -1120], 'laurel'] },
   { id: 'pinar2', zona: 'pinar', w: 13, g: .09, P: ['pinar', [-60, -1620], [-230, -1730], [-90, -1870], [-300, -1960], 'punta'] },
-  { id: 'costa1', zona: 'costa', w: 14.5, g: .07, P: ['oeste', [-1480, 330], [-1800, 310], [-2010, 90], [-1950, -190], [-2090, -420], [-1990, -680], [-2070, -930], [-1930, -1130], 'cabo'] },
-  { id: 'costa2', zona: 'pago', w: 12.6, g: .095, P: ['cabo', [-1690, -1180], [-1640, -1310], [-1510, -1200], [-1430, -1210], 'pago'] },
+  { id: 'costa1', zona: 'costa', w: 14.5, g: .07, P: ['riscos:0,2', [-1690, 160], [-1870, 290], [-2020, 90], [-1950, -190], [-2090, -420], [-1990, -680], [-2070, -930], [-1930, -1130], 'cabo'] },
+  { id: 'costa2', zona: 'pago', w: 12.6, g: .095, P: ['cabo', [-1690, -1180], [-1640, -1310], [-1510, -1180], [-1430, -1170], 'pago'] },
   { id: 'norte1', zona: 'norte', w: 13.4, g: .085, P: ['cabo', [-1890, -1520], [-1730, -1720], [-1770, -1920], [-1500, -2060], [-1240, -2010], [-990, -2170], [-690, -2090], 'punta'] },
   { id: 'norte2', zona: 'norte', w: 13.4, g: .08, P: ['punta', [-20, -2210], [170, -2100], [420, -2190], [640, -2080], 'ceniza'] },
-  { id: 'lava1', zona: 'lava', w: 14.5, g: .08, P: ['loma', [560, -1070], [500, -1260], [650, -1430], [570, -1640], [700, -1820], 'ceniza'] },
+  { id: 'lava0', zona: 'lava', w: 14.5, g: .08, P: ['picon:6,2', 'horno'] }, { id: 'lava4', zona: 'lava', w: 14.5, g: .08, P: ['horno', [930, -1130], [1010, -950], [900, -790], [1020, -650], 'loma'] },
+  { id: 'lava1', zona: 'lava', w: 14.5, g: .08, P: ['horno', [720, -1390], [820, -1560], [680, -1720], 'ceniza'] },
   { id: 'lava2', zona: 'lava', w: 14.5, g: .08, P: ['ceniza', [1130, -2090], [1380, -2010], [1600, -2110], [1820, -1900], [1780, -1690], [1990, -1500], 'coladas'] },
-  { id: 'lava3', zona: 'lava', w: 14.5, g: .08, P: ['este', [1330, -740], [1530, -770], [1640, -960], [1800, -1010], 'coladas'] },
-  { id: 'aero1', zona: 'aero', w: 15, g: .07, P: ['coladas', [2110, -1100], [2050, -900], [1880, -880], 'pistaN'] }, { id: 'pista', zona: 'aero', w: 36, g: .02, llano: 34, P: ['pistaN', [1762, -290], 'pistaS'] },
-  { id: 'aero2', zona: 'aero', w: 15, g: .07, P: ['pistaS', [1655, 272], [1525, 62], 'llano'] },
-  { id: 'sur', zona: 'sur', w: 15, g: .07, P: ['12,8', [960, 330], [1130, 410], [1310, 300], [1490, 390], [1690, 400], [1800, 300], 'pistaS'] },
+  { id: 'lava3', zona: 'lava', w: 14.5, g: .08, P: ['este', [1270, -570], [1390, -760], [1540, -810], [1620, -980], [1790, -1030], 'coladas'] },
+  { id: 'aero1', zona: 'aero', w: 15, g: .07, P: ['hangares:2,0', [1800, -760], [1960, -850], [1930, -1000], [2060, -1110], 'coladas'] },
+  { id: 'aero2', zona: 'aero', w: 15, g: .07, P: ['hangares:2,4', [2010, 10], [2190, -10], 'pistaE'] }, { id: 'pista', zona: 'aero', w: 36, g: .02, llano: 34, P: ['pistaO', [1800, 200], 'pistaE'] }, { id: 'aero3', zona: 'aero', w: 15, g: .07, P: ['pistaO', 'llano'] },
+  { id: 'costera', zona: 'sur', w: 15, g: .07, P: ['darsena:6,1', [1370, 290], [1450, 400], [1620, 370], [1780, 420], [1960, 350], [2110, 400], [2230, 290], 'pistaE'] },
 ];
 // Pistas de tierra: atajos entre dos puntos de la carretera. de, a: [vía, parte recorrida entre 0 y 1]
 const PISTAS = [
-  { id: 'arrieros', de: ['cumbre2', .614], a: ['cumbre2', .844], nombre: 'Paso de los Arrieros' }, { id: 'resina', de: ['pinar1', .406], a: ['pinar1', .786], nombre: 'Pista de la Resina', salto: true }, { id: 'lenador', de: ['pinar2', .607], a: ['pinar2', .934], nombre: 'Corta del Leñador' },
-  { id: 'cabras', de: ['norte2', .227], a: ['norte2', .568], nombre: 'Vereda de las Cabras' }, { id: 'molinos', de: ['costa1', .502], a: ['costa1', .696], nombre: 'Pista de los Molinos', salto: true }, { id: 'faro', de: ['costa1', .729], a: ['costa1', .923], losa: true, nombre: 'Camino del Faro' },
-  { id: 'pescador', de: ['norte1', .227], a: ['norte1', .470], nombre: 'Salto del Pescador', salto: true }, { id: 'azufre', de: ['lava1', .317], a: ['lava1', .634], nombre: 'Senda del Azufre', salto: true }, { id: 'lapilli', de: ['lava2', .310], a: ['lava2', .594], nombre: 'Camino del Lapilli' },
-  { id: 'cantera', de: ['lava3', .208], a: ['lava3', .558], nombre: 'Pista de la Cantera' }, { id: 'tarajal', de: ['sur', .391], a: ['sur', .689], nombre: 'Paso del Tarajal', salto: true },
-  { id: 'retama', de: ['subeO', .50], a: ['circ', .075], losa: true, nombre: 'Llano de la Retama' }, { id: 'palmeral', de: ['circ', .915], a: ['subeE', .62], losa: true, nombre: 'Salto del Palmeral', salto: true },
-  { id: 'antena', de: ['aero1', .281], a: ['aero1', .797], losa: true, nombre: 'Salto de la Antena', salto: true }, { id: 'salina', de: ['aero2', .30], a: ['aero2', .86], losa: true, nombre: 'Pista de la Salina' },
+  { id: 'cabras', de: ['risco1', .137], a: ['risco1', .361], nombre: 'Vereda de las Cabras', loma: 6 }, { id: 'lenador', de: ['cumbre1', .567], a: ['cumbre1', .913], nombre: 'Corta del Leñador', salto: true, loma: 4 },
+  { id: 'arrieros', de: ['cumbre2', .244], a: ['cumbre2', .673], nombre: 'Paso de los Arrieros', loma: 2.5 }, { id: 'resina', de: ['pinar1', .232], a: ['pinar1', .415], nombre: 'Pista de la Resina', salto: true, loma: 6 },
+  { id: 'laurel', de: ['pinar1', .551], a: ['pinar1', .763], nombre: 'Senda del Laurel', loma: 6 }, { id: 'helecho', de: ['pinar2', .190], a: ['pinar2', .484], nombre: 'Barranco del Helecho', loma: 4 }, { id: 'niebla', de: ['pinar2', .619], a: ['pinar2', .944], nombre: 'Paso de la Niebla', loma: 5 },
+  { id: 'molinos', de: ['costa1', .142], a: ['costa1', .301], nombre: 'Pista de los Molinos', salto: true, loma: 6 }, { id: 'pescador', de: ['norte1', .244], a: ['norte1', .386], nombre: 'Salto del Pescador', salto: true, loma: 6 },
+  { id: 'cantera', de: ['lava4', .416], a: ['lava4', .779], nombre: 'Pista de la Cantera', loma: 7 }, { id: 'azufre', de: ['lava1', .230], a: ['lava1', .604], nombre: 'Senda del Azufre', salto: true, loma: 5 }, { id: 'lapilli', de: ['lava2', .628], a: ['lava2', .800], nombre: 'Camino del Lapilli', loma: 6 },
+  { id: 'baliza', de: ['aero1', .624], a: ['aero1', .936], losa: true, nombre: 'Pista de la Baliza', loma: 6 }, { id: 'antena', de: ['aero1', .229], a: ['aero1', .578], losa: true, nombre: 'Salto de la Antena', salto: true, loma: 5 },
+  { id: 'salina', de: ['aero2', .370], a: ['aero2', .904], losa: true, nombre: 'Pista de la Salina', loma: 6 }, { id: 'tarajal', de: ['costera', .711], a: ['costera', .958], nombre: 'Paso del Tarajal', salto: true, loma: 6 }, { id: 'palmeral', de: ['circ2', .799], a: ['circ2', .967], nombre: 'Salto del Palmeral', salto: true, loma: 5 }, { id: 'duna', de: ['costera', .114], a: ['costera', .355], nombre: 'Lomo de la Duna', loma: 6 },
 ];
 export const NOMBRES_PISTA = Object.fromEntries(PISTAS.map(p => [p.id, p]));
 // Casas junto a la carretera: vía, tramo y estilo de la ciudad que le toca
 const PUEBLOS = [
-  { via: 'cumbre2', de: 25, a: 190, estilo: 'riscos' }, { via: 'costa2', de: -240, a: -20, estilo: 'riscos' }, { via: 'cumbre1', de: -120, a: -25, estilo: 'riscos' }, { via: 'costa1', de: 560, a: 820, estilo: 'riscos' }, { via: 'sur', de: 330, a: 720, estilo: 'ensanche' },
-  { via: 'norte1', de: -200, a: -30, estilo: 'riscos' }, { via: 'norte2', de: 30, a: 170, estilo: 'riscos' }, { via: 'aero2', de: 60, a: 300, estilo: 'darsena' }, { via: 'subeE', de: 230, a: 560, estilo: 'darsena' }, { via: 'subeO', de: 210, a: 470, estilo: 'ensanche' }, { via: 'subeN', de: 130, a: 320, estilo: 'riscos' }, { via: 'subeL', de: 130, a: 350, estilo: 'picon' },
+  { via: 'risco1', de: -150, a: -20, estilo: 'riscos' }, { via: 'costa2', de: -240, a: -20, estilo: 'riscos' }, { via: 'costa1', de: 60, a: 300, estilo: 'riscos' }, { via: 'norte1', de: -200, a: -30, estilo: 'brezal' }, { via: 'norte2', de: 30, a: 170, estilo: 'brezal' }, { via: 'pinar2', de: 30, a: 120, estilo: 'brezal' },
+  { via: 'costera', de: 60, a: 140, estilo: 'darsena' }, { via: 'costera', de: 520, a: 860, estilo: 'riscos' }, { via: 'aero2', de: 90, a: 200, estilo: 'hangares' }, { via: 'lava4', de: 40, a: 210, estilo: 'picon' }, { via: 'lava1', de: -160, a: -30, estilo: 'picon' }, { via: 'eje', de: 60, a: 330, estilo: 'torres' }, { via: 'subeO', de: 110, a: 300, estilo: 'torres' }, { via: 'flor', de: 90, a: 220, estilo: 'riscos' }, { via: 'laurel1', de: -200, a: -30, estilo: 'brezal' },
 ];
 
 const hip = Math.hypot, ac = (v, a, b) => Math.min(b, Math.max(a, v));
 /** Metros tierra adentro desde la orilla; negativo en el mar */
 function adentro(x, z) {
-  const quieto = 1 - suave(1250, 850, Math.abs(x)) * suave(-300, 100, z), on = 170 * (fbm(x / 540 + 31, z / 540 + 7, 4) - .5) * 2 * quieto, k = 150;
+  const quieto = 1 - suave(620, 420, Math.abs(x - 870)) * suave(-150, 120, z) /* ante el puerto, la costa va recta */, on = 170 * (fbm(x / 540 + 31, z / 540 + 7, 4) - .5) * 2 * quieto, k = 150;
   return -k * Math.log(Math.exp(-(x + 2290) / k) + Math.exp(-(2310 - x) / k) + Math.exp(-(z + 2400) / k) + Math.exp(-(500 - z) / k)) + on;
 }
 // El monte antes de abrir las carreteras
-function monte(x, z, ciudad, caja) {
+function monte(x, z, ciudades) {
   const D = adentro(x, z), dentro = suave(40, 700, D), risco = suave(-.1, .9, fbm(x / 700 + 3, z / 700 + 11, 2) * 1.6 - .3) * (.35 + .65 * Math.max(suave(-600, -1300, x), suave(-1200, -1800, z)));
   let h = -15 + 20 * suave(-70, 30, D) + (5 + 40 * risco) * suave(6, 120, D) + 22 * dentro + 46 * (fbm(x / 430, z / 430, 5) - .5) * suave(60, 500, D);
   const r = hip((x - CIMA.x) * .92, z - CIMA.z), r2 = hip(x + 520, (z + 1640) * 1.3), c = cresta(x / 640 + 5, z / 640 + 2, 4); h += (290 * Math.exp(-(r ** 2) / 260000) + 75 * Math.exp(-(r2 ** 2) / 120000)) * (.62 + .62 * c) * suave(20, 330, D);
   const v = hip(x - VOLCAN.x, z - VOLCAN.z), f = Math.max(0, 1 - v / VOLCAN.radio); h += VOLCAN.alto * f ** 1.35 * (.93 + .14 * ruido(x / 60, z / 60)); if (v < VOLCAN.boca) h -= 78 * (1 - (v / VOLCAN.boca) ** 2) ** .8;
-  h -= 26 * Math.exp(-(((x - PUENTE.x - 22 * Math.sin(z / 95)) / 34) ** 2)) * suave(-1420, -1180, z) * suave(-690, -800, z); // barranco bajo el viaducto
-  const dx = Math.max(caja.X0 - x, 0, x - caja.X1), dz = Math.max(caja.Z0 - z, 0, z - caja.Z1), w = suave(0, 430, hip(dx, dz)), Y = ciudad(x, z), t = Y + (h - Y) * w, mar = suave(25, -45, D); return t + (Math.min(t, -15) - t) * mar;
+  let t = h; for (const C of ciudades) { const c = C.limites, d = hip(Math.max(c.X0 - x, 0, x - c.X1), Math.max(c.Z0 - z, 0, z - c.Z1)); if (d < C.llega) { const Y = C.alto(x, z); t = Y + (t - Y) * suave(0, C.llega, d); } }
+  t -= 27 * Math.exp(-(((x - PUENTE.x - 14 * Math.sin(z / 60)) / 32) ** 2)) * suave(PUENTE.z - 66, PUENTE.z - 20, z) * suave(PUENTE.z + 330, PUENTE.z + 120, z); // barranco bajo el viaducto
+  const mar = suave(25, -45, D); return t + (Math.min(t, -15) - t) * mar;
 }
 
-/** ciudad: altura de la ciudad. nudoCiudad: posición de un cruce y de la salida. caja: límites de la ciudad. muelle(x): dónde acaba el muelle */
-export function crearAfueras({ ciudad, salida, caja, muelle }) {
+/** ciudades: las fichas de ciudades.js ya con sus límites. salida(id): sitio de un cruce y puntos por los que sale la calle */
+export function crearAfueras({ ciudades, salida }) {
+  const ciudadEn = (x, z, m = 0) => { for (const C of ciudades) { const c = C.limites; if (x > c.X0 - m && x < c.X1 + m && z > c.Z0 - m && z < c.Z1 + m) return C; } return null; }, ciudad = (x, z) => ciudadEn(x, z, 60).alto(x, z);
   // --- Trazado en planta --------------------------------------------------------
   const calles = [], nudo = n => n.includes(',') ? salida(n).p : NUDOS[n], porId = {};
-  for (const V of VIAS) {
+  for (const V0 of VIAS) {
+    const V = { ...V0, P: V0.P.map(q => typeof q === 'string' && q.includes(':') ? global(q) : q) };
     const Q = []; let marcas = []; for (const q of V.P) { if (typeof q !== 'string') { Q.push(q); continue; } marcas.push([Q.length, q]); Q.push(nudo(q)); if (q.includes(',')) for (const e of salida(q).recta) Q.push(e); }
     if (V.P.at(-1).includes?.(',')) throw new Error('las salidas de la ciudad van al principio');
     // Curva suave por los puntos, a un metro, y luego un punto cada 4 m
@@ -89,9 +102,9 @@ export function crearAfueras({ ciudad, salida, caja, muelle }) {
 
   // --- Relieve ------------------------------------------------------------------
   // El monte se calcula cada 16 m y se afina a 4 con una curva suave
-  const G4 = 16, gx = (MUNDO.X1 - MUNDO.X0) / G4 + 3, gz = (MUNDO.Z1 - MUNDO.Z0) / G4 + 3, B = new Float32Array(gx * gz); for (let j = 0; j < gz; j++) for (let i = 0; i < gx; i++) B[j * gx + i] = monte(MUNDO.X0 + (i - 1) * G4, MUNDO.Z0 + (j - 1) * G4, ciudad, caja);
+  const G4 = 16, gx = (MUNDO.X1 - MUNDO.X0) / G4 + 3, gz = (MUNDO.Z1 - MUNDO.Z0) / G4 + 3, B = new Float32Array(gx * gz); for (let j = 0; j < gz; j++) for (let i = 0; i < gx; i++) B[j * gx + i] = monte(MUNDO.X0 + (i - 1) * G4, MUNDO.Z0 + (j - 1) * G4, ciudades);
   const leer = (R, w, h, u, v) => { const i = ac(Math.round(u), 1, w - 2), j = ac(Math.round(v), 1, h - 2), f = u - i, g = v - j, a0 = .5 * (.5 - f) ** 2, a1 = .75 - f * f, a2 = .5 * (.5 + f) ** 2, b0 = .5 * (.5 - g) ** 2, b1 = .75 - g * g, b2 = .5 * (.5 + g) ** 2, k = j * w + i; return b0 * (a0 * R[k - w - 1] + a1 * R[k - w] + a2 * R[k - w + 1]) + b1 * (a0 * R[k - 1] + a1 * R[k] + a2 * R[k + 1]) + b2 * (a0 * R[k + w - 1] + a1 * R[k + w] + a2 * R[k + w + 1]); };
-  const natural = (x, z) => leer(B, gx, gz, (x - MUNDO.X0) / G4 + 1, (z - MUNDO.Z0) / G4 + 1), enCaja = (x, z, m = 0) => x > caja.X0 - m && x < caja.X1 + m && z > caja.Z0 - m && z < caja.Z1 + m;
+  const natural = (x, z) => leer(B, gx, gz, (x - MUNDO.X0) / G4 + 1, (z - MUNDO.Z0) / G4 + 1), enCaja = (x, z, m = 0) => !!ciudadEn(x, z, m);
   // Altura de cada carretera: sigue el monte sin pasarse de cuesta, y llega llana a los nudos
   const yNudo = new Map(); for (const [id, p] of nudos) { let s = 0; for (let a = 0; a < 8; a++) s += natural(p[0] + 40 * Math.cos(a * .785), p[1] + 40 * Math.sin(a * .785)) / 8; yNudo.set(id, id.includes(',') ? ciudad(...p) : Math.max(6, s)); }
   const nivelar = (c, ya, yb) => {
@@ -100,7 +113,7 @@ export function crearAfueras({ ciudad, salida, caja, muelle }) {
     c.Y = Y;
   };
   // La cuesta máxima también manda entre nudos: si uno queda demasiado alto para lo que mide la carretera, se baja
-  for (let v = 0; v < 20; v++) for (const c of calles) { const a = yNudo.get(c.a), b = yNudo.get(c.b), t = c.g * .86 * (c.largo - 60), d = b - a; if (Math.abs(d) <= t) continue; const alto = d > 0 ? c.b : c.a, bajo = d > 0 ? c.a : c.b, e = Math.abs(d) - t; if (alto.includes(',')) yNudo.set(bajo, yNudo.get(bajo) + e); else yNudo.set(alto, yNudo.get(alto) - e); }
+  for (let v = 0; v < 400; v++) for (const c of calles) { const a = yNudo.get(c.a), b = yNudo.get(c.b), t = Math.max(1, c.g * .86 * (c.largo - 60 - (c.a.includes(',') ? 78 : 0))), d = b - a; if (Math.abs(d) <= t) continue; const alto = d > 0 ? c.b : c.a, bajo = d > 0 ? c.a : c.b, e = Math.abs(d) - t; const fA = alto.includes(','), fB = bajo.includes(','); if (!fB) yNudo.set(bajo, yNudo.get(bajo) + e * (fA ? 1 : .5)); if (!fA) yNudo.set(alto, yNudo.get(alto) - e * (fB ? 1 : .5)); }
   for (const c of calles) nivelar(c, yNudo.get(c.a), yNudo.get(c.b));
   // Pistas de tierra: parten la vía en dos por cada punta y se cruzan con ella
   const partir = (id, f) => { const L = calles.filter(c => c.via === id), total = L.reduce((a, c) => a + c.largo, 0); let s = total * f; for (const c of L) { if (s > c.largo) { s -= c.largo; continue; } return [c, ac(Math.round(s / c.largo * (c.P.length - 1)), 12, c.P.length - 13)]; } throw new Error('no hay sitio en ' + id); };
@@ -108,12 +121,12 @@ export function crearAfueras({ ciudad, salida, caja, muelle }) {
   const cortes = new Map(), pistas = []; for (const p of PISTAS) { const E = [p.de, p.a].map(([v, f], q) => { const [c, k] = partir(v, f), id = `a-${p.id}${q}`; if (!cortes.has(c)) cortes.set(c, []); cortes.get(c).push([k, id]); nudos.set(id, c.P[k].slice()); yNudo.set(id, c.Y[k]); const t = [c.P[k + 1][0] - c.P[k - 1][0], c.P[k + 1][1] - c.P[k - 1][1]]; return { p: c.P[k], y: c.Y[k], id, t }; }); pistas.push([p, E]); }
   for (const [c, l] of cortes) { l.sort((a, b) => a[0] - b[0]); const T = []; let k0 = 0, a = c.a; for (const [k, id] of [...l, [c.P.length - 1, c.b]]) { const P = c.P.slice(k0, k + 1); T.push({ ...c, id: c.id + '.' + T.length, P, Y: c.Y.slice(k0, k + 1), a, b: id, largo: P.reduce((s, p, i) => i ? s + hip(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0, 0) }); k0 = k; a = id; } calles.splice(calles.indexOf(c), 1, ...T); }
   for (const [p, [A, E]] of pistas) { const P = [], L = hip(E.p[0] - A.p[0], E.p[1] - A.p[1]), n = Math.max(8, Math.round(L / 4)), nx = -(E.p[1] - A.p[1]) / L, nz = (E.p[0] - A.p[0]) / L, q = (p.id.length % 2 ? 1 : -1) * (p.salto ? 1 : 5); for (let k = 0; k <= n; k++) { const f = k / n, b = q * Math.sin(Math.PI * 2 * f) * Math.sin(Math.PI * f); P.push([A.p[0] + (E.p[0] - A.p[0]) * f + nx * b, A.p[1] + (E.p[1] - A.p[1]) * f + nz * b]); }
-    const c = { id: 'p-' + p.id, tipo: 'p', via: p.id, fuera: true, tierra: true, w: 8.6, g: .19, llano: 0, zona: null, P, a: A.id, b: E.id, largo: P.reduce((s, r, i) => i ? s + hip(r[0] - P[i - 1][0], r[1] - P[i - 1][1]) : 0, 0), salto: !!p.salto, losa: !!p.losa }; nivelar(c, A.y, E.y); c.zona = c.barrio = partir(p.de[0], .5)[0].zona; calles.push(c); }
+    const c = { id: 'p-' + p.id, tipo: 'p', via: p.id, fuera: true, tierra: true, w: 8.6, g: .19, llano: 0, zona: null, P, a: A.id, b: E.id, largo: P.reduce((s, r, i) => i ? s + hip(r[0] - P[i - 1][0], r[1] - P[i - 1][1]) : 0, 0), salto: !!p.salto, losa: !!p.losa }; nivelar(c, A.y, E.y); if (p.loma) c.Y = c.Y.map((v, k) => v + p.loma * suave(.12, .42, k / n) * suave(.88, .58, k / n)); /* también las pistas ganan altura: pasan por encima de una loma */ c.zona = c.barrio = partir(p.de[0], .5)[0].zona; calles.push(c); }
 
   // --- Abrir el monte: corta las laderas y rellena los huecos --------------------
   const N = NXM * NZM, H = new Float32Array(N), lo = new Float32Array(N).fill(-1e9), hi = new Float32Array(N).fill(1e9), sw = new Float32Array(N), sy = new Float32Array(N), DI = new Float32Array(N).fill(99), ZO = new Uint8Array(N), mapa = new Uint8Array(MXM * MZM), zonas = Object.keys(ZONAS_ISLA), obra = []; let vista = null;
   for (let j = 0; j < NZM; j++) for (let i = 0; i < NXM; i++) { const x = MUNDO.X0 + i * CEL, z = MUNDO.Z0 + j * CEL; H[j * NXM + i] = natural(x, z) + (enCaja(x, z, 60) ? 0 : .5 * (ruido(x / 13, z / 13) - .5)); }
-  const enPuente = (c, p) => c.via === 'circ' && Math.abs(p[0] - PUENTE.x) < PUENTE.largo && p[1] < -700;
+  const enPuente = (c, p) => c.via === 'circ' && Math.abs(p[0] - PUENTE.x) < PUENTE.largo && Math.abs(p[1] - PUENTE.z) < 60;
   for (const c of calles) c.P.forEach((p, k) => obra.push({ c, p, y: c.Y[k], s: k && k < c.P.length - 1 ? (c.Y[k + 1] - c.Y[k - 1]) / 8 : 0, t: (() => { const a = c.P[Math.max(0, k - 1)], b = c.P[Math.min(c.P.length - 1, k + 1)], l = hip(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; })(), pu: enPuente(c, p) }));
   // Hasta dónde llega el corte o el terraplén: más lejos cuanto más difiere el monte
   const alcance = o => { let m = 0; for (let k = 0; k < 8; k++) for (const d of [30, 70, 110]) { const dy = natural(o.p[0] + d * Math.cos(k * .785), o.p[1] + d * Math.sin(k * .785)) - o.y; m = Math.max(m, dy > 0 ? dy / .8 : -dy / .55); } return m * 1.1; };
@@ -122,7 +135,7 @@ export function crearAfueras({ ciudad, salida, caja, muelle }) {
   const cuajar = X => { const S = Float32Array.from(H); for (let q = 0; q < N; q++) { if (X.sw[q] > 0) S[q] = X.sy[q] / X.sw[q]; else if (X.lo[q] > X.hi[q]) S[q] = (X.lo[q] + X.hi[q]) / 2; else S[q] = ac(S[q], X.lo[q], X.hi[q]); } return S; };
   const X = { sw, sy, lo, hi, DI, ZO }; for (const o of obra) pisar(o, X, o.c.w / 2 + 18 + o.c.llano + Math.min(130, Math.max(14, alcance(o)))); const alturas = cuajar(X);
   // Lo que se ve bajo el viaducto es el barranco, no el terraplén por el que se rueda
-  { const Y = { sw: new Float32Array(N), sy: new Float32Array(N), lo: new Float32Array(N).fill(-1e9), hi: new Float32Array(N).fill(1e9) }, cerca = obra.filter(o => !o.pu && hip(o.p[0] - PUENTE.x, o.p[1] + 960) < 330); for (const o of cerca) pisar(o, Y, 74); const V = cuajar(Y); vista = Float32Array.from(alturas); for (let j = 0; j < NZM; j++) for (let i = 0; i < NXM; i++) if (Math.abs(MUNDO.X0 + i * CEL - PUENTE.x) < 170 && Math.abs(MUNDO.Z0 + j * CEL + 960) < 170) vista[j * NXM + i] = V[j * NXM + i]; }
+  { const Y = { sw: new Float32Array(N), sy: new Float32Array(N), lo: new Float32Array(N).fill(-1e9), hi: new Float32Array(N).fill(1e9) }, cerca = obra.filter(o => !o.pu && hip(o.p[0] - PUENTE.x, o.p[1] - PUENTE.z) < 330); for (const o of cerca) pisar(o, Y, 74); const V = cuajar(Y); vista = Float32Array.from(alturas); for (let j = 0; j < NZM; j++) for (let i = 0; i < NXM; i++) if (Math.abs(MUNDO.X0 + i * CEL - PUENTE.x) < 170 && Math.abs(MUNDO.Z0 + j * CEL - PUENTE.z) < 170) vista[j * NXM + i] = V[j * NXM + i]; }
   // Firme de cada metro: 1 asfalto, 5 pista de tierra
   for (const c of calles.slice().sort((a, b) => (a.tierra ? 0 : 1) - (b.tierra ? 0 : 1))) for (let k = 0; k < c.P.length - 1; k++) for (const f of [0, .5]) { const x = c.P[k][0] + (c.P[k + 1][0] - c.P[k][0]) * f, z = c.P[k][1] + (c.P[k + 1][1] - c.P[k][1]) * f, R = c.w / 2 + .5; for (let j = Math.floor((z - R - MUNDO.Z0) / FINO); j <= (z + R - MUNDO.Z0) / FINO; j++) for (let i = Math.floor((x - R - MUNDO.X0) / FINO); i <= (x + R - MUNDO.X0) / FINO; i++) if (hip(MUNDO.X0 + (i + .5) * FINO - x, MUNDO.Z0 + (j + .5) * FINO - z) < R && i >= 0 && j >= 0 && i < MXM && j < MZM) mapa[j * MXM + i] = c.tierra && !c.losa ? 5 : 1; }
 
@@ -132,7 +145,7 @@ export function crearAfueras({ ciudad, salida, caja, muelle }) {
   const celda = (x, z) => ac(Math.round((z - MUNDO.Z0) / CEL), 0, NZM - 1) * NXM + ac(Math.round((x - MUNDO.X0) / CEL), 0, NXM - 1);
   /** Metros hasta el borde de la carretera más cercana (99 si no hay) y su zona */
   const borde = (x, z) => DI[celda(x, z)], zonaDe = (x, z) => zonas[ZO[celda(x, z)] - 1] || null;
-  return { calles, nudos, altura: alto, vista: alturaDe(vista), en, borde, zonaDe, adentro, natural, enPuente, muelle, enCaja };
+  return { calles, nudos, altura: alto, vista: alturaDe(vista), en, borde, zonaDe, adentro, natural, enPuente, enCaja, ciudadEn };
 }
 
 /** Lo que hay junto a las carreteras: casas, farolas, árboles, rocas, vallas del viaducto. Necesita el plano ya montado */
@@ -141,7 +154,7 @@ export function poblar(P, A, { caja, pisa, guardar, cerca }) {
   const punto = (id, s, d = 0) => { for (const c of C(id)) { if (s <= c.largo || c === C(id).at(-1)) return P.puntoCalle(c, Math.min(s, c.largo), d); s -= c.largo; } }, libre = (b, m) => { for (const o of new Set([[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].flatMap(([u, v]) => cerca(b.x + u * b.hx * b.c + v * b.hz * b.s, b.z - u * b.hx * b.s + v * b.hz * b.c) || []))) if (pisa(b, o, m)) return false; return true; };
   const lejosDeVia = (b, m) => [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [0, 0]].every(([u, v]) => { const x = b.x + u * b.hx * b.c + v * b.hz * b.s, z = b.z - u * b.hx * b.s + v * b.hz * b.c; return A.borde(x, z) > m && P.en(x, z) === 4; });
   // Pueblos: casas de cara a la carretera
-  for (const T of PUEBLOS) { const L = largo(T.via), s0 = T.de < 0 ? L + T.de : T.de, s1 = T.a < 0 ? L + T.a : T.a, G = { riscos: [8, 13, 8, 11], ensanche: [11, 17, 11, 15], darsena: [16, 27, 14, 21], picon: [11, 18, 11, 15] }[T.estilo];
+  for (const T of PUEBLOS) { const L = largo(T.via), s0 = T.de < 0 ? L + T.de : T.de, s1 = T.a < 0 ? L + T.a : T.a, G = { riscos: [8, 13, 8, 11], torres: [13, 20, 12, 16], darsena: [16, 27, 14, 21], picon: [11, 18, 11, 15], brezal: [8, 13, 9, 12], hangares: [18, 28, 15, 22] }[T.estilo];
     for (const l of [-1, 1]) for (let s = s0; s < s1;) { const w = G[0] + r() * (G[1] - G[0]), d = G[2] + r() * (G[3] - G[2]), q = punto(T.via, s + w / 2), ancho = C(T.via)[0].w / 2, sep = ancho + 5.4 + r() * 2 + d / 2, b = caja(q.x - q.tz * l * sep, q.z + q.tx * l * sep, Math.atan2(l * q.tz, -l * q.tx), w, d); if (r() < .12 || !libre(b, .4) || !lejosDeVia(b, 4.2)) { s += 5; continue; } Object.assign(b, { frente: true, m: -1, barrio: T.estilo, fuera: true }); edificios.push(b); guardar(b); s += w + 1 + (r() < .25 ? 6 : 0); } }
   // Farolas: autopista, pueblos y nudos. En el monte, solo hitos que brillan con los faros
   const pon = (c, s, l, brazo = 3) => { const p = P.puntoCalle(c, s, l * (c.w / 2 + 1.5)); if (P.en(p.x, p.z) !== 4 || (cerca(p.x, p.z) || []).some(b => !b.arbol && Math.abs((p.x - b.x) * b.c - (p.z - b.z) * b.s) < b.hx + 1 && Math.abs((p.x - b.x) * b.s + (p.z - b.z) * b.c) < b.hz + 1)) return; farolas.push({ ...p, lado: l, brazo }); };
@@ -153,7 +166,7 @@ export function poblar(P, A, { caja, pisa, guardar, cerca }) {
   const sitio = (x, z, R, paso, nota) => { let m = -1e9, s = [x, z]; for (let a = -R; a <= R; a += paso) for (let b = -R; b <= R; b += paso) { const q = nota(x + a, z + b); if (q > m) { m = q; s = [x + a, z + b]; } } return s; };
   const cuesta = (x, z, d) => { let a = 1e9, b = -1e9; for (const [u, v] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const y = P.altura(x + u * d, z + v * d); a = Math.min(a, y); b = Math.max(b, y); } return b - a; }, solida = (x, z, g, w, d, q) => { const b = { ...caja(x, z, g, w, d), marca: true, m: -1, fuera: true }; guardar(b); macizos.push(b); return { x, z, g, ...q }; }, marcas = { domos: [], molinos: [], hangares: [] };
   { const [x, z] = sitio(-1990, -1300, 260, 20, (x, z) => { const y = P.altura(x, z); return y > 8 && A.borde(x, z) > 24 ? y * .3 - Math.abs(A.adentro(x, z) - 45) - cuesta(x, z, 6) * 3 : -1e6; }); marcas.faro = solida(x, z, 0, 7, 7); }
-  for (const [x0, z0, R] of [[-1010, -1500, 9], [-940, -1560, 6.5], [-1090, -1570, 7]]) { const [x, z] = sitio(x0, z0, 130, 10, (x, z) => A.borde(x, z) > 26 && marcas.domos.every(d => hip(d.x - x, d.z - z) > 34) ? P.altura(x, z) * .5 - cuesta(x, z, R) * 5 - hip(x - x0, z - z0) * .1 : -1e6); marcas.domos.push(solida(x, z, 0, R * 1.7, R * 1.7, { R })); }
+  for (const [x0, z0, R] of [[-990, -1820, 9], [-920, -1875, 6.5], [-1070, -1885, 7]]) { const [x, z] = sitio(x0, z0, 130, 10, (x, z) => A.borde(x, z) > 26 && !A.enCaja(x, z, 40) && marcas.domos.every(d => hip(d.x - x, d.z - z) > 34) ? P.altura(x, z) * .5 - cuesta(x, z, R) * 5 - hip(x - x0, z - z0) * .1 : -1e6); marcas.domos.push(solida(x, z, 0, R * 1.7, R * 1.7, { R })); }
   for (const [x0, z0] of [[-1830, 40], [-1800, -190], [-1850, -470], [-1790, -700], [-1700, -930], [-1690, 120]]) { const [x, z] = sitio(x0, z0, 90, 15, (x, z) => A.borde(x, z) > 30 ? P.altura(x, z) : -1e6); marcas.molinos.push(solida(x, z, 0, 3.4, 3.4)); }
   { const c = C('pista')[0], l = P.puntoCalle(c, c.largo * .5, 1).x > P.puntoCalle(c, c.largo * .5).x ? -1 : 1; for (const s of [.30, .42, .54]) { const p = P.puntoCalle(c, c.largo * s, l * 43); marcas.hangares.push(solida(p.x, p.z, p.rumbo + (l > 0 ? 1 : -1) * Math.PI / 2, 34, 30)); } const p = P.puntoCalle(c, c.largo * .64, l * 40); marcas.torre = solida(p.x, p.z, 0, 5.4, 5.4); }
   // Árboles: pinos en la cumbre y el pinar, matorral en la costa, casi nada en la lava. Son macizos cerca de la carretera

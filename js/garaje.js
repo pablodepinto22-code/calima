@@ -49,6 +49,7 @@ export const SERIE = {
   malpais: S('basalto', 'grietas', 'atardecer', 'retama', 'cuenco', 'bronce', 'rojo', 'ascua'), cernicalo: S('retama', 'franjas', 'picon', 'brasa', 'malla', 'bronce', 'azul', 'sol'),
   tabaiba: S('tierra', 'estratos', 'picon', 'atardecer', 'campo', 'grafito', 'miel', 'ambar'), alisio: S('salitre', 'viento', 'marea', 'retama', 'disco', 'negro', 'amarillo', 'cielo'),
   jameo: S('tajinaste', 'ondas', 'picon', 'flamenco', 'estrella', 'plata', 'rojo', 'rosa'), mencey: S('laurel', 'drago', 'oro', 'arena', 'estrella', 'bronce', 'negro', 'menta'),
+  drago: S('noche', 'astillas', 'brasa', 'retama', 'cruceta', 'bronce', 'naranja', 'fuego'),
 };
 // Cómo está el primer coche hasta que lo restauras: no se elige, es lo que hay
 export const GASTADO = { color: 'arena', acabado: 'gastado', vinilo: 'oxido', va: 'cobre', vb: 'basalto', llanta: 'campo', tinte: 'negro', talla: 'serie', pinza: 'negro', neon: 'no', lunas: 'claras', capo: 'serie', ala: 'serie', bajos: 'serie', altura: 'alta', caida: 'recta' };
@@ -57,7 +58,7 @@ export const conOxido = E => ({ ...E, ...Object.fromEntries(['color', 'acabado',
 /** Tal y como sale de la lona, y lo que queda al quitarle el óxido */
 export const deLona = id => ({ ...revisarEstilo(id, null), ...Object.fromEntries(['llanta', 'tinte', 'pinza', 'neon', 'lunas', 'altura', 'caida'].map(k => [k, GASTADO[k]])) });
 export const sinOxido = (id, E) => ({ ...E, ...Object.fromEntries(['llanta', 'tinte', 'pinza', 'neon', 'lunas', 'altura', 'caida'].filter(k => E[k] === GASTADO[k]).map(k => [k, SERIE[id][k]])) });
-export const CON_ALA = ['guirre', 'perenquen', 'alisio', 'cernicalo']; // los que ya salen de fábrica con alerón
+export const CON_ALA = ['guirre', 'perenquen', 'alisio', 'cernicalo', 'drago']; // los que ya salen de fábrica con alerón
 export const SIN_TECHO = ['jameo']; // es descapotable: no hay dónde poner nada
 const VALE = { color: COLORES, acabado: ACABADOS, vinilo: VINILOS, va: COLORES, vb: COLORES, llanta: LLANTAS, tinte: TINTES, talla: TALLAS, pinza: PINZAS, neon: NEONES, lunas: LUNAS, capo: CAPOS, ala: ALAS, bajos: BAJOS, altura: ALTURAS, caida: CAIDAS, techo: TECHOS, escape: ESCAPES, faros: FAROS };
 

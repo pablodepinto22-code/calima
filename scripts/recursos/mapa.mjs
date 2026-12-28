@@ -12,12 +12,12 @@ import { ZONAS_MAPA } from '../../js/conquista.js';
 const raiz = new URL('../../', import.meta.url), P = crearCallejero(), W = P.mundo, K = .6, NX = Math.round((W.X1 - W.X0) * K), NZ = Math.round((W.Z1 - W.Z0) * K), tierra = (x, z) => P.en(x, z) !== 0;
 // Centros de cada territorio: cada trozo de isla es del más cercano. El primero es donde va su chapa
 const CENTROS = {
-  flores: [[-640, -300]], mirador: [[-560, -640], [-880, -560]], escaleras: [[-640, 130], [-1080, 130]],
-  linea: [[-160, -470], [-250, -860]], cristal: [[-60, -170]], obsidiana: [[-90, 150]],
-  muelle: [[-190, 420]], naves: [[260, 370]], bocana: [[720, 420], [1160, 420]],
-  colada: [[270, -420]], cono: [[660, -520], [700, -840]], jable: [[640, -30], [1060, -80]],
-  cumbre: [[-1060, -1320], [-1240, -960]], pinar: [[-240, -1660], [-560, -2120], [-160, -1280]], costa: [[-1830, -480], [-1780, -1400], [-1560, 140]],
-  nudo: [[400, -1240], [240, -900]], volcan: [[1270, -1560], [900, -1990], [1240, -1060]], aero: [[1880, -420], [1700, 220], [1330, -520]],
+  cristal: [[-40, -240]], obsidiana: [[-20, 60]], nudo: [[-60, -610], [-460, -90], [240, -420], [160, 400]],
+  muelle: [[660, 400]], naves: [[1080, 400]], playa: [[1500, 300], [1440, 640], [860, 20], [1240, -60]],
+  mirador: [[-1130, -60]], flores: [[-1210, 170]], costa: [[-1700, -330], [-1720, 300], [-1100, -480], [-700, 260]],
+  colada: [[230, -900]], cono: [[660, -900]], volcan: [[1270, -1560], [860, -1960], [1040, -1060], [860, -470]],
+  campanario: [[-960, -1400]], lagar: [[-560, -1390]], cumbre: [[-980, -1900], [-1560, -1260], [-420, -2060], [-140, -1560], [-880, -960]],
+  terminal: [[1900, -220]], plataforma: [[1800, -500]], aero: [[1480, -520], [1760, 160], [1900, -900]],
 };
 if (Object.keys(CENTROS).length !== Object.keys(ZONAS_MAPA).length) throw new Error('falta algún territorio');
 
@@ -56,10 +56,10 @@ for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
   }
   for (let e = 0; e < 3; e++) pix[q * 4 + e] = Math.min(255, c[e] * k * cota); pix[q * 4 + 3] = 255;
 }
-const ALTO = { torres: [34, 110], darsena: [12, 30], riscos: [9, 20], picon: [12, 34], ensanche: [14, 40] }, r = azar(77), datos = { dibujo: DIBUJO,
+const ALTO = { torres: [34, 110], darsena: [12, 30], riscos: [9, 20], picon: [12, 34], brezal: [7, 14], hangares: [9, 26] }, r = azar(77), datos = { dibujo: DIBUJO,
   NX, NZ, K, x0: W.X0, z0: W.Z0, costa: trazo(contornos(gx * 2, gz * 2, (i, j) => i >= 0 && j >= 0 && tierra(W.X0 + (i + .5) * 8, W.Z0 + (j + .5) * 8), (i, j) => [W.X0 + i * 8, W.Z0 + j * 8], 2)),
   calles: P.calles.filter(c => !c.callejon && !c.tierra).map(c => ({ w: c.w, f: !!c.fuera, t: !!c.tierra, a: c.zona === 'autopista', p: c.zona === 'aero' && c.w > 17, P: c.P.map(q => q.map(Math.round)) })),
-  casas: P.edificios.map(b => { const [a, c] = ALTO[b.barrio] || [10, 24]; return [b.x, b.z, b.c, b.s, b.hx, b.hz, (b.fuera ? 8 + r() * 6 : a + (c - a) * r() ** 2) * .55, Math.floor(r() * 5), ['torres', 'darsena', 'riscos', 'picon', 'ensanche'].indexOf(b.barrio)].map(v => +v.toFixed(2)); }).sort((a, b) => a[1] - b[1]),
+  casas: P.edificios.map(b => { const [a, c] = ALTO[b.barrio] || [10, 24]; return [b.x, b.z, b.c, b.s, b.hx, b.hz, (b.fuera ? 8 + r() * 6 : a + (c - a) * r() ** 2) * .55, Math.floor(r() * 5), ['torres', 'darsena', 'riscos', 'picon', 'brezal'].indexOf(b.barrio)].map(v => +v.toFixed(2)); }).sort((a, b) => a[1] - b[1]),
   arboles: P.arboles.filter((a, i) => a.sp < 4 && i % 2 === 0).map(a => [Math.round(a.x), Math.round(a.z), a.sp, +a.s.toFixed(2)]).sort((a, b) => a[1] - b[1]), parques: P.manzanas.filter(m => m.uso === 'parque' || m.uso === 'plaza').map(m => ({ p: m.uso === 'parque', P: m.P.map(q => q.map(Math.round)) })), volcan: VOLCAN,
 };
 const { chromium } = createRequire(import.meta.url)(execSync('npm root -g').toString().trim() + '/playwright'), nav = await chromium.launch(), pg = await nav.newPage(); pg.on('pageerror', e => console.error(e));

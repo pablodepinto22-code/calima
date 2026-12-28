@@ -8,6 +8,17 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.36 realista: seis ciudades y atajos que suben
+
+En la rama `ciudades`, que sale de `arreglos`. Las partidas anteriores empiezan de cero: han cambiado los territorios y los nombres de las pruebas.
+
+- **Mapa** (`js/ciudades.js`, `js/callejero.js`, `js/afueras.js`): seis ciudades más pequeñas unidas por autopista y monte, una por jefe. Las Torres (Nira), rascacielos en cuadrícula ancha; La Dársena (Doramas), naves y muelles; Los Riscos (Yaiza), casas de colores en cuesta; El Picón (Tino), anillos de piedra negra alrededor de un cráter; El Brezal (Ubay), pueblo de tejados inclinados en lo alto; Los Hangares (Arminda), calles anchas junto al aeródromo. Cada banda tiene dos territorios de ciudad y uno de campo.
+- **Qué distingue a cada una:** trazado, tamaño y forma de los edificios (`TALLA`, `ESTILOS`), monumento en la plaza (`js/emblemas.js`) y color de las farolas (`LUZ` en `js/urbe.js`).
+- **Atajos** (`js/altos.js`, `js/altos-malla.js`): 25 tableros que suben entre 5 y 8 m por andamios, contenedores, azoteas, grúas o acueductos, y 18 pistas de tierra en el campo. El coche sabe por cuál va con `c.tabla`; por debajo se circula igual. En carrera hay dos o tres por circuito.
+- **Descubrirlos** (`js/atajos.js`): al pasar por la mitad de uno queda en el mapa y en el minimapa con puntos amarillos. El mapa cuenta cuántos faltan en cada ciudad. Con los 43 llega el Drago, que no se vende.
+- **Circuitos** (`js/rutas.js`): los 24 de ciudad los elige `scripts/busca-circuitos.mjs` para que se repitan lo mínimo. En una ciudad pequeña dos comparten entre el 19 y el 57 % de los tramos; entre ciudades, nada.
+- **Cambiar algo del trazado** obliga a rehacer `scripts/marcas.mjs` y `scripts/recursos/mapa.mjs`.
+
 ### 0.35 realista: coches que se ven de noche y repaso de fallos
 
 En la rama `arreglos`, que sale de `escenario`. No hay recursos nuevos.
@@ -387,6 +398,8 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 
 ## Rendimiento
 
+La 0.36 realista frente a la 0.35, en Media, sin tarjeta gráfica y con imágenes alternas: un 3 % menos por imagen en Paseo de Cristal y un 4 % menos en Ronda del Faro. Son circuitos distintos con el mismo nombre, así que es orientativo.
+
 La 0.35 realista frente a la 0.34, en Media, sin tarjeta gráfica y con 32 imágenes alternas: sin diferencia medible (+0,4 % en Paseo de Cristal y −0,4 % en Cuesta de las Flores).
 
 La 0.34 realista frente a la 0.33, en Media, sin tarjeta gráfica y con 32 imágenes alternas: un 1,9 % más en Pinar, un 2,2 % en la avenida de la isla, un 3,2 % en su monte y un 1,6 % en Paseo de Cristal.
@@ -456,6 +469,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.36 realista:** 200 pruebas automáticas; los 25 tableros cruzados en los dos sentidos y por debajo; las pruebas del juego simuladas enteras, con cinco parones de unos dos segundos tras un choque; la dirección, idéntica a la 0.35 en dos coches; y en un móvil simulado, el arranque de la historia, las tiendas, tres carreras y el premio de los atajos.
 - **Comprobado en la 0.35 realista:** 195 pruebas automáticas, cuatro de ellas nuevas de estos fallos; las 91 pruebas del juego simuladas enteras, con un solo parón de 2,1 s (Ancor en `volcan.4`, se recupera solo); primera noche, tiendas, final de la historia y varias pruebas en un móvil simulado.
 - **Comprobado en la 0.34 realista:** 191 pruebas automáticas; isla, Pinar, Niebla, Lava y Paseo de Cristal en Media; fotogramas seguidos a 50 m/s en el monte; dos carreras en el navegador sin errores.
 - **Comprobado en la 0.33 realista:** 191 pruebas automáticas; los ocho coches en Media o Alta, de día, de noche o con lluvia, con piezas del garaje y con la chapa hundida; fotogramas seguidos a 50 m/s; dos carreras en el navegador sin errores.

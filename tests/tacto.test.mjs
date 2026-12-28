@@ -10,7 +10,7 @@ import { COCHES, MARCHAS, avanzarCoche, crearCoche } from '../js/fisica.js';
 import { iguales, mejorar } from '../js/economia.js';
 import { crearPalanca, ejeAnalogico, mandosTactiles } from '../js/entrada.js';
 import { PIEZAS } from '../js/destruccion.js';
-import { VARIANTES, claseGolpe, mezclaRegimen } from '../js/sonido.js';
+import { VARIANTES, VOZ, claseGolpe, mezclaRegimen } from '../js/sonido.js';
 
 const env = a => Math.atan2(Math.sin(a), Math.cos(a));
 /** Alguien que apunta bien pero va siempre a fondo, con la ayuda de frenada que se diga */
@@ -42,7 +42,7 @@ test('un coche clavado de morro contra un muro sale solo aunque se siga aceleran
 
 const J = JSON.parse(readFileSync(new URL('../recursos/sonidos.json', import.meta.url))), Q = readFileSync(new URL('../recursos/sonidos.bin', import.meta.url)), M = new Int16Array(Q.buffer, Q.byteOffset, Q.length / 2);
 test('el banco de sonidos tiene todo lo que el juego pide', () => {
-  const pide = [...Object.keys(COCHES).flatMap(c => J.rpm.flatMap(r => [`${c}_${r}_si`, `${c}_${r}_no`])), ...Object.entries(VARIANTES).flatMap(([k, n]) => Array.from({ length: n }, (_, i) => k + i)), 'chirrido0', 'chirrido1', 'muro', 'grava', 'cambio', 'aterriza', 'derrumbe', 'arranque', 'chapuzon'];
+  const pide = [...Object.keys(COCHES).map(VOZ).flatMap(c => J.rpm.flatMap(r => [`${c}_${r}_si`, `${c}_${r}_no`])), ...Object.entries(VARIANTES).flatMap(([k, n]) => Array.from({ length: n }, (_, i) => k + i)), 'chirrido0', 'chirrido1', 'muro', 'grava', 'cambio', 'aterriza', 'derrumbe', 'arranque', 'chapuzon'];
   for (const p of pide) { const q = J.pistas[p]; assert.ok(q, 'falta ' + p); assert.ok(q[0] >= 0 && q[0] + q[1] <= M.length, p + ' se sale del archivo'); let pico = 0; for (let i = 0; i < q[1]; i++) pico = Math.max(pico, Math.abs(M[q[0] + i])); assert.ok(pico > 3000, p + ' casi no suena'); }
   for (const k of new Set(Object.values(PIEZAS).map(p => p.clase))) assert.ok(VARIANTES[k], 'sin sonido al romper ' + k);
 });

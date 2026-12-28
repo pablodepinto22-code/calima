@@ -3,7 +3,9 @@ import { COCHES } from './fisica.js';
 import { ALAS, BAJOS, CAPOS, ESCAPES, FAROS, GASTADO, LLANTAS, NEONES, SERIE, TALLAS, TECHOS, VINILOS } from './garaje.js';
 
 export const INICIAL = 'cernicalo', SALDO = 600;
-export const PRECIOS = { cernicalo: 2500, jameo: 9000, perenquen: 14000, tabaiba: 19000, guirre: 26000, malpais: 34000, mencey: 43000, alisio: 60000 };
+export const PRECIOS = { cernicalo: 2500, jameo: 9000, perenquen: 14000, tabaiba: 19000, guirre: 26000, malpais: 34000, mencey: 43000, alisio: 60000, drago: 52000 };
+// Los que no se venden: hay que ganárselos
+export const NO_SE_VENDE = ['drago'];
 // Mejoras mecánicas: tres niveles por coche. El precio sube con el nivel y con el valor del coche
 export const MEJORAS = {
   motor: { nombre: 'Motor', texto: 'Más empuje y más punta', precio: 900 }, turbo: { nombre: 'Turbo', texto: 'Empuja más y dura más', precio: 700 },
@@ -31,7 +33,7 @@ export const precioMejora = (B, id, k) => { const n = nivel(B, id, k); return n 
 // Lo que cuesta poner una pieza en un coche. 0: ya es tuya, es gratis o viene de serie
 export const precioPieza = (B, id, k, v) => !TIENDA[k] || GRATIS[k]?.includes(v) || SERIE[id][k] === v || id === INICIAL && GASTADO[k] === v || B.piezas[k]?.includes(v) ? 0 : TIENDA[k][1];
 const cobrar = (B, n) => n !== null && B.dinero >= n && ((B.dinero -= n), true);
-export const comprarCoche = (B, id) => !B.coches.includes(id) && cobrar(B, PRECIOS[id]) && (B.coches.push(id), true);
+export const comprarCoche = (B, id) => !B.coches.includes(id) && !NO_SE_VENDE.includes(id) && cobrar(B, PRECIOS[id]) && (B.coches.push(id), true);
 export const comprarMejora = (B, id, k) => B.coches.includes(id) && cobrar(B, precioMejora(B, id, k)) && (((B.mejoras[id] ||= {})[k] = nivel(B, id, k) + 1), true);
 export const comprarPieza = (B, id, k, v) => { const n = precioPieza(B, id, k, v); return !n || cobrar(B, n) && ((B.piezas[k] ||= []).push(v), true); };
 export const restaurar = B => !B.restaurado && cobrar(B, RESTAURAR) && (B.restaurado = true);

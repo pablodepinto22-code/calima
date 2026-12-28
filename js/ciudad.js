@@ -27,6 +27,16 @@ export const ESTILOS = {
     frente: [[T.viviendas, 5], [T.garaje, 1], [T.nave, 2], [T.bandas, 1], [T.casa, 2]], fondo: [[T.viviendas, 4], [T.nave, 1], [T.bandas, 1]], plantas: [2, 6], detras: [2, 9], ancho: [11, 21], fondoM: [12, 17], tienda: .66, letrero: .62, pantalla: .16, hueco: .05,
     tonos: [[.13, .115, .11], [.20, .17, .16], [.42, .20, .10], [.32, .28, .25], [.52, .34, .16], [.10, .10, .115]], linea: '#ff5a1e', denso: .80,
   },
+  // Pueblo de montaña: piedra, cal y madera oscura bajo tejados a dos aguas
+  brezal: {
+    frente: [[T.casa, 6], [T.viviendas, 2]], fondo: [[T.casa, 5], [T.nave, 1]], plantas: [2, 3], detras: [1, 3], ancho: [9, 15], fondoM: [9, 13], tienda: .30, letrero: .22, pantalla: 0, hueco: .1, techo: 'tejas',
+    tonos: [[.66, .62, .54], [.56, .50, .42], [.34, .29, .24], [.60, .56, .50], [.30, .24, .18], [.50, .44, .34]], linea: '#ffb347', denso: .70,
+  },
+  // Hormigón visto y chapa: hangares con bóveda y bloques de oficinas del aeropuerto
+  hangares: {
+    frente: [[T.nave, 5], [T.bandas, 3], [T.lamas, 2], [T.garaje, 1]], fondo: [[T.nave, 4], [T.bandas, 2]], plantas: [2, 5], detras: [2, 7], ancho: [20, 34], fondoM: [18, 28], tienda: .22, letrero: .40, pantalla: .20, hueco: .1, techo: 'boveda',
+    tonos: [[.42, .42, .43], [.34, .36, .40], [.52, .51, .48], [.26, .28, .33], [.46, .40, .52]], linea: '#b592ff', denso: .66,
+  },
   ensanche: {
     frente: [[T.viviendas, 6], [T.bandas, 2], [T.lamas, 1], [T.casa, 1]], fondo: [[T.viviendas, 5], [T.bandas, 2]], plantas: [3, 8], detras: [3, 12], ancho: [11, 19], fondoM: [12, 16], tienda: .82, letrero: .58, pantalla: .12, hueco: .04,
     tonos: [[.62, .52, .40], [.70, .60, .46], [.46, .30, .22], [.58, .56, .52], [.40, .44, .42], [.66, .42, .30]], linea: '#ff4f93', denso: .85,
@@ -57,12 +67,27 @@ export function crearObra(obra) {
       }
       h = h1; if (k < cuerpos - 1) { hx *= .74 + r() * .12; hz *= .74 + r() * .12; }
     }
+    const cubierta = S.gen && techar(S.gen, P, b, tipo, hx, hz, h, tono);
     sol.edificio(b.x, b.z, b.giro, b.hx * 2, b.hz * 2, h);
-    if (S.gen && cerca) { // maquinaria, depósitos y antenas
+    if (S.gen && cerca && !cubierta) { // maquinaria, depósitos y antenas
       for (let k = 0; k < (cerca === 2 ? 3 : 1); k++) { const p = P((r() - .5) * hx * 1.3, h, (r() - .5) * hz * 1.3); if (r() < .6) S.gen.caja(p[0], h, p[2], 1.6 + r() * 2.4, 1 + r() * 1.4, 1.4 + r() * 1.8, b.giro, por(ACERO, .7 + r() * .5)); else S.gen.tubo(p, [p[0], h + 1.9, p[2]], .8, .8, 9, [.30, .30, .29]); }
       if (n > 14) { const p = P(0, h, 0), al = 6 + r() * 12; S.gen.tubo(p, [p[0], h + al, p[2]], .16, .04, 5, ACERO); S.gen.caja(p[0], h + al, p[2], .3, .3, .3, 0, [0, 0, 0], { emi: [14, .5, .2], base: true }); halo(p[0], h + al, p[2], 4, [1, .06, .03], 1.2); }
     }
     return { h, P, tono, PB, tope: hx, topeZ: hz };
+  }
+
+  // Cubierta propia de cada ciudad: tejas a dos aguas, bóveda de chapa, dientes de sierra o chimenea
+  function techar(M, P, b, tipo, hx, hz, h, tono) {
+    const E = obra.E, T1 = [[.36, .14, .07], [.30, .12, .07], [.24, .13, .09]][Math.floor(r() * 3)], CH = [[.36, .38, .40, .6], [.28, .33, .36, .6], [.40, .36, .33, .5]][Math.floor(r() * 3)];
+    if (E.techo === 'tejas' && (tipo === T.casa || tipo === T.viviendas || tipo === T.nave)) { // la cumbrera, a lo largo del lado mayor
+      const largo = hx > hz, A = largo ? hx : hz, B = largo ? hz : hx, al = B * .78, Q = (u, y, v) => largo ? P(u, y, v) : P(v, y, -u), v0 = B + .55, n = 5; for (const l of [-1, 1]) for (let k = 0; k < n; k++) { const f0 = k / n, f1 = (k + 1) / n, y0 = h + .1 + al * f0 + .10, y1 = h + .1 + al * f1, a = l * v0 * (1 - f0), e = l * v0 * (1 - f1), c = por(T1, .82 + ((k * 7 + 3) % 5) * .08), w = A + .5; if (l > 0) M.cara(Q(-w, y0, a), Q(w, y0, a), Q(w, y1, e), Q(-w, y1, e), c); else M.cara(Q(w, y0, a), Q(-w, y0, a), Q(-w, y1, e), Q(w, y1, e), c); }
+      for (const l of [-1, 1]) { const p = [Q(l * A, h, B), Q(l * A, h, -B), Q(l * A, h + al, 0)]; if (l > 0) M.cara(p[0], p[1], p[2], p[2], tono); else M.cara(p[1], p[0], p[2], p[2], tono); } M.tubo(Q(-A - .5, h + al + .12, 0), Q(A + .5, h + al + .12, 0), .16, .16, 6, por(T1, .8));
+      if (r() < .6) { const q = Q((r() - .5) * A, 0, B * .4); M.caja(q[0], h + al * .3, q[2], .9, al * .9, .9, b.giro, [.22, .19, .17]); } return true;
+    }
+    if (E.techo === 'boveda' && tipo === T.nave) { const largo = hx < hz, A = largo ? hz : hx, B = largo ? hx : hz, Q = (u, y, v) => largo ? P(v, y, -u) : P(u, y, v), al = Math.min(6, B * .5), n = 8; let an = null; for (let k = 0; k <= n; k++) { const a = Math.PI * k / n, v = Math.cos(a) * (B + .2), y = h + .2 + Math.sin(a) * al, f = [Q(-A, y, v), Q(A, y, v)], c = por(CH, .85 + (k % 2) * .2); if (an) { M.cara(an[0], an[1], f[1], f[0], c); const m0 = Q(-A, h, 0), m1 = Q(A, h, 0); M.cara(an[1], m1, m1, f[1], por(tono, .8)); M.cara(f[0], m0, m0, an[0], por(tono, .8)); } an = f; } return true; }
+    if (E === ESTILOS.darsena && tipo === T.nave) { const n = Math.max(2, Math.round(hx / 4)), w = hx * 2 / n; for (let k = 0; k < n; k++) { const u = -hx + k * w, e = u + w, H = Math.min(3, w * .45); M.cara(P(u, h + .1, hz), P(e, h + H, hz), P(e, h + H, -hz), P(u, h + .1, -hz), por(CH, .9)); M.cara(P(e, h + .1, hz), P(e, h + .1, -hz), P(e, h + H, -hz), P(e, h + H, hz), [.05, .06, .07, .5], { emi: r() < .5 ? [1.1, .8, .42] : null }); M.cara(P(u, h + .1, hz), P(e, h + .1, hz), P(e, h + H, hz), P(e, h + H, hz), tono); M.cara(P(e, h + .1, -hz), P(u, h + .1, -hz), P(e, h + H, -hz), P(e, h + H, -hz), tono); } return true; }
+    if (E === ESTILOS.picon && r() < .34) { const p = P((r() - .5) * hx, h, (r() - .5) * hz), al = 6 + r() * 9; M.tubo(p, [p[0], h + al, p[2]], 1.05, .75, 12, [.22, .12, .09]); M.tubo([p[0], h + al, p[2]], [p[0], h + al + .5, p[2]], .95, .95, 12, [.08, .07, .07]); M.tubo([p[0], h + al + .5, p[2]], [p[0], h + al + .52, p[2]], .8, .05, 10, [0, 0, 0], [5, 1.3, .2]); halo(p[0], h + al + 1.5, p[2], 5, [1, .34, .08], .5); }
+    return false;
   }
 
   // --- Letreros ---------------------------------------------------------------

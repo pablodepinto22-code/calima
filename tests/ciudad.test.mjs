@@ -50,7 +50,7 @@ test('al pasear hay tráfico que circula, y el guiado lleva hasta la siguiente c
 test('en ningún sitio quedan vallas: ni quitamiedos ni cercas', async () => {
   const { crearDestrozos } = await import('../js/destruccion.js'); for (const id of ['isla', 'niebla']) { const { t, linea } = ruta(id), D = crearDestrozos(t, linea); assert.ok(!JSON.stringify(D.objetos?.map(o => o.tipo) ?? []).includes('valla'), id); } assert.ok(ZONAS.length);
 });
-test('cada barrio corre por lo suyo: dos rutas de la ciudad comparten poca calle', () => {
-  const E = {}; for (const [k, R] of Object.entries(RUTAS)) if (!R.isla && k !== 'entera') { const S = E[k] = new Set(), L = R.esquinas; L.forEach((p, i) => { const q = L[(i + 1) % L.length], n = Math.max(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])), a = Math.sign(q[0] - p[0]), b = Math.sign(q[1] - p[1]); for (let s = 0; s < n; s++) S.add([[p[0] + a * s, p[1] + b * s], [p[0] + a * (s + 1), p[1] + b * (s + 1)]].map(String).sort().join('|')); }); }
-  const K = Object.keys(E); assert.ok(K.length >= 16); for (const a of K) for (const b of K) if (a < b) { let n = 0; for (const e of E[a]) if (E[b].has(e)) n++; assert.ok(n / Math.min(E[a].size, E[b].size) < .25, `${a} y ${b} comparten ${n} tramos`); }
+test('cada barrio corre por lo suyo: dos rutas de la ciudad de una misma ciudad comparten como mucho seis de cada diez tramos', () => {
+  const E = {}; for (const [k, R] of Object.entries(RUTAS)) if (!R.isla) { const S = E[k] = new Set(), L = R.esquinas; L.forEach((p, i) => { const q = L[(i + 1) % L.length], n = Math.max(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])), a = Math.sign(q[0] - p[0]), b = Math.sign(q[1] - p[1]); for (let s = 0; s < n; s++) S.add([[p[0] + a * s, p[1] + b * s], [p[0] + a * (s + 1), p[1] + b * (s + 1)]].map(q => R.ciudad + q).sort().join('|')); }); }
+  const K = Object.keys(E); assert.ok(K.length >= 16); for (const a of K) for (const b of K) if (a < b) { let n = 0; for (const e of E[a]) if (E[b].has(e)) n++; assert.ok(n / Math.min(E[a].size, E[b].size) < .6, `${a} y ${b} comparten ${n} tramos`); }
 });

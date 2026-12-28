@@ -285,7 +285,7 @@ export function crearDestrozos(t, linea) {
     for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) { const lista = celdas.get(i * 8192 + j); if (lista) for (const p of lista) {
       if (p.estado === FUERA || p.tregua > 0 || p.largo) continue; const T = p.T, dx = p.x - c.x, dz = p.z - c.z;
       if (T.mota) { if (T.aire && c.vel > 10 && p.estado === QUIETA && dx * dx + dz * dz < 6) { p.vez++; soltar(p, c.vx * .45 + (az(p, 1) - .5) * 5, 1.5 + az(p, 2) * 2.5, c.vz * .45 + (az(p, 3) - .5) * 5, 16); } continue; } /* los papeles vuelan al pasar */
-      if (dx * dx + dz * dz > 34 || p.y - T.hy - c.y > 1.8 && p.estado === QUIETA || p.caja && p.estado === QUIETA && !p.caja.suelto) continue;
+      if (dx * dx + dz * dz > 34 || p.y - T.hy - c.y > 1.8 && p.estado === QUIETA || p.y + T.hy < c.y - .6 /* por debajo del tablero */ || p.caja && p.estado === QUIETA && !p.caja.suelto) continue;
       // Las piezas largas se prueban en varios puntos de su eje mayor
       const mayor = T.cil ? 1 : T.hx >= T.hy && T.hx >= T.hz ? 0 : T.hy > T.hz ? 1 : 2, ml = [T.hx, T.hy, T.hz][mayor], gordo = T.cil ? Math.min(T.r, .7) : Math.min(.8, [T.hx, T.hy, T.hz].filter((_, k) => k !== mayor).sort((a, b) => b - a)[0]), u = eje(p.q, mayor), n = ml > gordo * 1.6 ? 2 : 0;
       for (let k = -n; k <= n; k++) {

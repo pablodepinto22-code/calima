@@ -1,4 +1,7 @@
 // El GPS: el mapa de toda la isla con sus territorios y la ficha de cada prueba. Desde aquí solo se pone rumbo; a los sitios se va conduciendo.
+import { ATAJOS, CUANTOS, lineaDe, TROFEO } from './atajos.js';
+import { VOLCAN } from './afueras.js';
+import { crearCallejero } from './callejero.js';
 import { DIBUJO } from './estilo.js';
 import { guiando, PRIMERA } from './primeros.js';
 import { bosquejo } from './trazado.js';
@@ -23,7 +26,7 @@ function como(P) { // cómo se gana, en una frase
 }
 
 // La Caldera es la cima del volcán: se pinta encima del mapa y se abre al rendir a las seis bandas
-const CIMA = (() => { const T = TERRITORIOS.volcan, x = T.x + 40, z = T.z - 40, n = 26; let d = ''; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, r = 300 + 46 * Math.sin(a * 3 + 1) + 30 * Math.sin(a * 7) + (k % 2 ? 26 : 0); d += `${k ? 'L' : 'M'}${(x + Math.cos(a) * r * 1.25).toFixed(0)} ${(z + Math.sin(a) * r).toFixed(0)}`; } return { x, z, d: d + 'Z' }; })();
+const CIMA = (() => { const { x, z } = VOLCAN, n = 26; let d = ''; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, r = 300 + 46 * Math.sin(a * 3 + 1) + 30 * Math.sin(a * 7) + (k % 2 ? 26 : 0); d += `${k ? 'L' : 'M'}${(x + Math.cos(a) * r * 1.25).toFixed(0)} ${(z + Math.sin(a) * r).toFixed(0)}`; } return { x, z, d: d + 'Z' }; })();
 // Un solo mapa para toda la isla: se acerca con la rueda o pellizcando y se mueve arrastrando.
 // Se pinta en un lienzo del tamaño del hueco y solo lo que se ve: ampliar no gasta más memoria, así que la gráfica del móvil nunca lo tira
 const MAR = DIBUJO ? '#1f93ad' : '#0b2433', TINTA = '#1d1a2b', camino = new Map(), trazo = d => { let q = camino.get(d); if (!q) camino.set(d, q = new Path2D(d)); return q; };
@@ -42,6 +45,7 @@ function crearLamina(raiz, { alTocar }) {
     if (laminas.length) { let q = 0; while (q < laminas.length - 1 && (laminas[q + 1].width) / L.w >= e * .8) q++; const im = laminas[q], n = (im.naturalWidth || im.width) / L.w, m = (im.naturalHeight || im.height) / L.h; if (x1 > x0 && z1 > z0) g.drawImage(im, (x0 - L.x) * n, (z0 - L.z) * m, (x1 - x0) * n, (z1 - z0) * m, x0, z0, x1 - x0, z1 - z0); }
     const tierra = T => { const p = trazo(T.d); if (!laminas.length) { g.fillStyle = '#8fae62'; g.fill(p); } g.globalAlpha = T.urge ? .5 : T.puesta ? cerca ? .04 : .12 : cerca ? .16 : .30; g.fillStyle = T.urge ? '#ff4a5f' : T.color; g.fill(p); g.globalAlpha = 1; };
     for (const T of dibujo.tierras) tierra(T); for (const T of [...dibujo.tierras].sort((a, b) => !!a.puesta - !!b.puesta)) { g.setLineDash(T.cerrada ? [10 * u, 7 * u] : []); if (T.puesta) { g.strokeStyle = TINTA; g.lineWidth = 9 * u; g.stroke(trazo(T.d)); } g.strokeStyle = T.puesta ? '#fff' : TINTA; g.lineWidth = (T.puesta ? 5 : 2.5) * u; g.stroke(trazo(T.d)); } g.setLineDash([]);
+    if (dibujo.atajos) { g.lineCap = 'round'; const w = Math.max(5 * u, 7); for (const d of dibujo.atajos) { const p = trazo(d); g.setLineDash([]); g.strokeStyle = TINTA; g.lineWidth = w * 1.7; g.stroke(p); g.setLineDash([.1, w * 1.6]); g.strokeStyle = '#ffc21a'; g.lineWidth = w; g.stroke(p); } g.setLineDash([]); }
     if (dibujo.pista) { const p = trazo(dibujo.pista.d); g.lineCap = 'round'; for (const [c, w] of [[TINTA, 14], ['#fff', 11], ['#ff5a2e', 6]]) { g.strokeStyle = c; g.lineWidth = w * u; g.stroke(p); } g.beginPath(); g.arc(dibujo.pista.mx, dibujo.pista.mz, 8 * u, 0, 7); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = TINTA; g.lineWidth = 4 * u; g.stroke(); }
     if (dibujo.rumbo) { const [a, b, c, d] = dibujo.rumbo; g.lineCap = 'butt'; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); for (const [q, w] of [['#fff', 7], [TINTA, 4]]) { g.setLineDash([12 * u, 9 * u]); g.strokeStyle = q; g.lineWidth = w * u; g.stroke(); } g.setLineDash([]); }
   }
@@ -76,6 +80,7 @@ function crearLamina(raiz, { alTocar }) {
   const api = { marco, encuadrar, todo, alCaber: null, visible: () => { medir(); return anchoV > 0; }, /** Acercarse a un punto */ aqui: m => ir(m.x, m.z, Math.min(MAX, Math.max(k * 2.2, .34))), poner(l, d) { dibujo = d; const van = m => m.fijo ? 5 : m.s ? 4 : m.puesta ? 3 : m.t ? 2 : 1; marcas = l.sort((a, b) => van(b) - van(a)); chapas.replaceChildren(...l.map(m => m.n)); if (k) pintar(); } }; return api;
 }
 
+const plano = () => crearCallejero(), sendaDe = id => hilos[id] ||= lineaDe(plano(), id).map(([x, z], k) => `${k ? 'L' : 'M'}${x.toFixed(0)} ${z.toFixed(0)}`).join(''), hilos = {};
 export function crearMapaIsla(raiz, { alIr }) {
   let aqui = null, tiendas = [], destino = null, e = null, sel = null, visto = null; const lam = crearLamina(raiz, { alTocar: z => { if (z === 'caldera') { if (terminada(e)) subir(); } else entrar(z); } }), lado = nodo('div', undefined, 'ficha'); raiz.append(lado);
   const esZona = s => !!ZONAS_MAPA[s], enCaldera = () => sel === 'vuelta' || !!sel?.startsWith('final.'), jefeDe = () => /^(cara|duelo):/.test(sel || '') ? sel.split(':')[1] : null, zonaSel = () => !sel || enCaldera() || jefeDe() ? null : zonaDe(sel), elegir = s => { sel = s; pintar(); };
@@ -84,7 +89,7 @@ export function crearMapaIsla(raiz, { alIr }) {
   const subir = () => elegir(CALDERA.pruebas.find(q => !e.hechas[q.id])?.id || 'vuelta');
   function pintarMapa() {
     const z0 = zonaSel(), P = sel && prueba(e, sel), R = P && pista(P.circuito, P.desde || 0);
-    const dibujo = { tierras: [...Object.entries(TERRITORIOS).map(([z, T]) => ({ id: z, d: T.d, color: colorDe(dueno(e, z)), puesta: z === z0, urge: e.pulso?.zona === z })), { id: 'caldera', d: CIMA.d, color: campeon(e) ? TUYO : CALDERA.color, puesta: enCaldera(), cerrada: !terminada(e) }], pista: R || null, rumbo: destino && aqui ? [aqui.x, aqui.z, destino.x, destino.z] : null };
+    const dibujo = { tierras: [...Object.entries(TERRITORIOS).map(([z, T]) => ({ id: z, d: T.d, color: colorDe(dueno(e, z)), puesta: z === z0, urge: e.pulso?.zona === z })), { id: 'caldera', d: CIMA.d, color: campeon(e) ? TUYO : CALDERA.color, puesta: enCaldera(), cerrada: !terminada(e) }], atajos: e.atajos.map(sendaDe), pista: R || null, rumbo: destino && aqui ? [aqui.x, aqui.z, destino.x, destino.z] : null };
     const L = []; for (const [z, Z] of Object.entries(ZONAS_MAPA)) {
       const T = TERRITORIOS[z], d = dueno(e, z), n = ganadas(e, z), b = nodo('button', undefined, `chapa${z === z0 ? ' puesta' : ''}${e.pulso?.zona === z ? ' pulso' : ''}`); b.type = 'button'; b.style.setProperty('--c', colorDe(d)); { const r = nodo('b', Z.nombre); r.insertAdjacentHTML('afterbegin', icono(d)); b.append(r); } const p = nodo('span'); for (let q = 0; q < PIDE; q++) p.append(nodo('i', undefined, q < n ? 'si' : '')); b.append(p); b.setAttribute('aria-label', `${Z.nombre}, ${d === 'tu' ? 'tuyo' : 'de ' + BANDAS[d].nombre}, ${n} de ${PIDE} pruebas ganadas`); b.setAttribute('aria-pressed', z === z0); b.onclick = () => entrar(z); L.push({ n: b, x: T.x, z: T.z, puesta: z === z0 });
       if (z !== z0) continue; const suyas = Z.pruebas.map(q => ({ ...q })); if (e.pulso?.zona === z) suyas.push({ ...prueba(e, z), modo: 'circuito', pulso: true }); suyas.forEach(q => { const S = pista(q.circuito, q.desde || 0), a = nodo('button', undefined, `cita${q.id === P?.id ? ' puesta' : ''}${e.hechas[q.id] ? ' hecha' : ''}${q.pulso ? ' pulso' : ''}`); a.type = 'button'; a.style.setProperty('--c', q.pulso ? '#ff4a5f' : e.hechas[q.id] ? TUYO : BANDAS[Z.banda].color); a.innerHTML = icono(q.pulso ? 'defensa' : q.modo); a.setAttribute('aria-label', `${MODOS[q.modo].nombre}: ${q.nombre}`); a.setAttribute('aria-pressed', q.id === P?.id); a.onclick = () => elegir(q.id); const cerca = L.filter(m => m.s && Math.hypot(m.x - S.x, m.z - S.z) < 70).length; L.push({ n: a, s: true, x: S.x + cerca * 62, z: S.z - cerca * 40 }); });
@@ -102,8 +107,15 @@ export function crearMapaIsla(raiz, { alIr }) {
     const mias = Object.keys(ZONAS_MAPA).filter(z => dueno(e, z) === 'tu').length, todas = Object.keys(ZONAS_MAPA).length, cab = nodo('div', undefined, 'cab'), av = nodo('div', undefined, 'reparto'); lado.replaceChildren(); lado.style.setProperty('--c', TUYO); cab.append(nodo('p', 'Quién manda en Calima', 'sobre'), nodo('h2', `${mias} de ${todas} territorios`)); lado.append(cab);
     const cuantos = {}; for (const z in ZONAS_MAPA) { const d = dueno(e, z); cuantos[d] = (cuantos[d] || 0) + 1; } for (const [d, n] of Object.entries(cuantos).sort((a, b) => (b[0] === 'tu') - (a[0] === 'tu'))) { const u = nodo('i'); u.style.background = colorDe(d); u.style.flexGrow = n; av.append(u); } lado.append(av, nodo('p', guiando(e) ? `Primero, ${BANDAS[PRIMERA].nombre}. Las demás bandas se abren cuando se rinda ${BANDAS[PRIMERA].jefe}.` : 'Toca un territorio para ver sus pruebas, o una banda para ir a por ella.', 'como'));
     if (e.pulso) { const b = nodo('button', `Defender ${ZONAS_MAPA[e.pulso.zona].nombre}`, 'correr alarma'); b.type = 'button'; b.onclick = () => entrar(e.pulso.zona); lado.append(b); }
-    lado.append(bandas()); if (terminada(e)) { const v = nodo('button', CALDERA.nombre, 'ir vuelta'); v.type = 'button'; v.onclick = subir; lado.append(v); }
+    lado.append(bandas(), atajos()); if (terminada(e)) { const v = nodo('button', CALDERA.nombre, 'ir vuelta'); v.type = 'button'; v.onclick = subir; lado.append(v); }
     const ir = nodo('button', 'Lo siguiente de la historia', 'correr'); ir.type = 'button'; ir.onclick = () => elegir(sugerir()); lado.append(ir);
+  }
+  // Atajos: cuántos llevas, en qué ciudad te faltan y qué hay al final
+  function atajos() {
+    const n = e.atajos.length, c = nodo('div', undefined, 'atajos'), b = nodo('b', `Atajos: ${n} de ${CUANTOS}`), av = nodo('span', undefined, 'barra'), i = nodo('i'); i.style.width = `${n / CUANTOS * 100}%`; av.append(i); b.insertAdjacentHTML('afterbegin', icono('atajo')); c.append(b, av);
+    const por = {}; for (const id in ATAJOS) { const q = por[ATAJOS[id].donde] ||= [0, 0]; q[1]++; if (e.atajos.includes(id)) q[0]++; }
+    if (n < CUANTOS) { const l = nodo('ul'); for (const [d, [a, t]] of Object.entries(por)) { const li = nodo('li', undefined, a === t ? 'si' : ''); li.append(nodo('span', d), nodo('em', `${a}/${t}`)); l.append(li); } c.append(l); }
+    c.append(nodo('p', n === CUANTOS ? `${TROFEO.logro}: el ${TROFEO.nombre} es tuyo.` : n ? `Los que has cogido salen con puntos. Encuéntralos todos y te llevas un coche que no se vende.` : 'Aún no has cogido ninguno. Cuando pases por uno, quedará marcado aquí.')); return c;
   }
   // Bandas: cuántos territorios les has quitado y si su jefe ya acepta el duelo. Tocar una lleva a su primer territorio pendiente
   function bandas() { const jefe = jefeDe(), bs = nodo('div', undefined, 'bandas'); for (const [b, D] of Object.entries(BANDAS)) { const m = zonasDe(b).filter(q => dueno(e, q) === 'tu').length, listo = dueloListo(e, b), x = nodo('button', undefined, `banda${listo ? ' lista' : ''}${jefe === b ? ' puesta' : ''}`); x.type = 'button'; x.style.setProperty('--c', e.rendidas.includes(b) ? TUYO : D.color); x.insertAdjacentHTML('afterbegin', icono(b)); x.append(nodo('b', D.nombre), nodo('span', e.rendidas.includes(b) ? 'Rendida' : listo ? `Retar a ${D.jefe}` : `${m} de 3 territorios`)); x.onclick = () => listo ? elegir(retoDe(e, b)) : entrar(zonasDe(b).find(q => dueno(e, q) !== 'tu') || zonasDe(b)[0]); bs.append(x); } return bs; }
@@ -136,7 +148,7 @@ export function crearMapaIsla(raiz, { alIr }) {
     if (sel.startsWith('duelo:') && !e.caras.includes(jefeDe())) sel = 'cara:' + jefeDe();
     const antes = visto, y = lado.scrollTop; pintarMapa(); pintarFicha(); lado.scrollTop = antes === sel ? y : 0;
   }
-  const sugerir = () => { const z = e.pulso?.zona; return (z && z + '.d') || (terminada(e) ? CALDERA.pruebas.find(q => !e.hechas[q.id])?.id || 'vuelta' : null) || Object.keys(BANDAS).filter(b => dueloListo(e, b)).map(b => retoDe(e, b))[0] || porGanar(e, ['flores', 'mirador', 'escaleras', ...Object.keys(ZONAS_MAPA)].find(q => dueno(e, q) !== 'tu') || 'flores'); };
+  const sugerir = () => { const z = e.pulso?.zona; return (z && z + '.d') || (terminada(e) ? CALDERA.pruebas.find(q => !e.hechas[q.id])?.id || 'vuelta' : null) || Object.keys(BANDAS).filter(b => dueloListo(e, b)).map(b => retoDe(e, b))[0] || porGanar(e, ['flores', 'mirador', 'costa', ...Object.keys(ZONAS_MAPA)].find(q => dueno(e, q) !== 'tu') || 'flores'); };
   /** info: { yo: { x, z, rumbo }, destino, tiendas } */
   return { mostrar(estado, prueba = null, info = {}) { e = estado; sel = prueba; visto = null; aqui = info.yo || null; destino = info.destino || null; tiendas = info.tiendas || []; if (sel) { const z = zonaSel(); if (z && e.hechas[sel] && dueno(e, z) !== 'tu') sel = porGanar(e, z); if (enCaldera() && e.hechas[sel] && !campeon(e)) sel = CALDERA.pruebas.find(q => !e.hechas[q.id])?.id || 'vuelta'; if (sel.startsWith('cara:') && e.caras.includes(jefeDe())) sel = 'duelo:' + jefeDe(); } pintar(); }, get elegida() { return sel; } };
 }

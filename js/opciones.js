@@ -1,7 +1,7 @@
 // Lo que se puede hacer en cada sitio de la calle: apartados y opciones para el mostrador. Aquí no se dibuja nada: se dice qué hay, qué cuesta y qué pasa al aceptarlo.
 import { ALIADOS, aliadosDe, ROLES } from './conquista.js';
 import { MODOS } from './carrera.js';
-import { comprarCoche, comprarMejora, comprarPieza, INICIAL, MEJORAS, mejorar, nivel, NIVELES, nota, PRECIOS, precioMejora, precioPieza, RESTAURAR, restaurar } from './economia.js';
+import { comprarCoche, comprarMejora, comprarPieza, INICIAL, MEJORAS, mejorar, nivel, NIVELES, NO_SE_VENDE, nota, PRECIOS, precioMejora, precioPieza, RESTAURAR, restaurar } from './economia.js';
 import { COCHES } from './fisica.js';
 import { ACABADOS, ALAS, ALTURAS, BAJOS, CAIDAS, CAPOS, COLORES, CON_ALA, ESCAPES, FAROS, limpiarPlaca, sinOxido, alAzar, deSerie, LLANTAS, LUNAS, MANDOS, NEONES, PINZAS, PLACA, SIN_TECHO, TALLAS, TECHOS, TINTES, TOPE, VINILOS } from './garaje.js';
 import { miles } from './marcador.js';
@@ -64,7 +64,7 @@ export function crearTiendas(J) {
     },
     pintura: () => MANOS.pintura.hacer(), ruedas: () => MANOS.ruedas.hacer(), luces: () => MANOS.luces.hacer(), piezas: () => MANOS.piezas.hacer(),
     coches: () => [{
-      nombre: 'Coches', actual: J.id(), opciones: Object.keys(PRECIOS).map(k => { const mio = bolsa.coches.includes(k), p = PRECIOS[k], C = COCHES[k], M = mejorar(C, bolsa.mejoras[k]); return { id: k, nombre: C.nombre, precio: k === e.coche ? 'Lo llevas' : mio ? 'Es tuyo' : miles(p), no: !mio && !tengo(p), hecho: k === e.coche, verbo: mio ? 'Llevármelo' : 'Comprar', nota: `${C.tipo}. Nota ${nota(M)}. ${mio ? '' : falta(p)}`, get extra() { return barras(mejorar(COCHES[e.coche], bolsa.mejoras[e.coche]), M); } }; }),
+      nombre: 'Coches', actual: J.id(), opciones: Object.keys(PRECIOS).filter(k => !NO_SE_VENDE.includes(k) || bolsa.coches.includes(k)).map(k => { const mio = bolsa.coches.includes(k), p = PRECIOS[k], C = COCHES[k], M = mejorar(C, bolsa.mejoras[k]); return { id: k, nombre: C.nombre, precio: k === e.coche ? 'Lo llevas' : mio ? 'Es tuyo' : miles(p), no: !mio && !tengo(p), hecho: k === e.coche, verbo: mio ? 'Llevármelo' : 'Comprar', nota: `${C.tipo}. Nota ${nota(M)}. ${mio ? '' : falta(p)}`, get extra() { return barras(mejorar(COCHES[e.coche], bolsa.mejoras[e.coche]), M); } }; }),
       alMirar: o => { J.mirar(VISTAS.tres); J.traer(o.id); }, alDejar: () => J.traer(e.coche), alAceptar: o => { if (!bolsa.coches.includes(o.id) && !comprarCoche(bolsa, o.id)) return false; J.cambiar(o.id); },
     }],
     equipo: () => [{ nombre: 'Tu pareja de carrera', actual: e.aliado, opciones: aliadosDe(e).map(k => { const A = ALIADOS[k], R = ROLES[A.rol]; return { id: k, nombre: A.nombre, precio: k === e.aliado ? 'Corre contigo' : '', hecho: k === e.aliado, verbo: 'Que venga', nota: `${R.nombre}. ${R.texto}.`, dibujo: J.cara(k) }; }), alAceptar: o => { e.aliado = o.id; J.guardar(); } }],

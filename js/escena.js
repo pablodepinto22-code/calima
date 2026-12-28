@@ -137,7 +137,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   // Al salir de la ciudad el aire se limpia, el asfalto se seca y manda la luna
   let base = null, campo = -1; const mezcla = {};
   function airear() {
-    if (base.noche < 1) return; const L = t.plano.limites, { x, z } = camara.position, d = Math.hypot(Math.max(L.X0 - x, 0, x - L.X1), Math.max(L.Z0 - z, 0)), q = Math.min(1, Math.max(0, (d - 20) / 380)), k = Math.round(q * q * (3 - 2 * q) * 100) / 100; if (k === campo) return; campo = k;
+    if (base.noche < 1) return; const { x, z } = camara.position; let d = Infinity; for (const { limites: L } of t.plano.ciudades) d = Math.min(d, Math.hypot(Math.max(L.X0 - x, 0, x - L.X1), Math.max(L.Z0 - z, 0, z - L.Z1))); const q = Math.min(1, Math.max(0, (d - 20) / 380)), k = Math.round(q * q * (3 - 2 * q) * 100) / 100; if (k === campo) return; campo = k;
     A = k ? mezclar(base, AMBIENTES.sierra, k, mezcla) : base; ponerAmbiente(A, cielos.get(A.cielo) || paisaje.T.cielo); escena.fog.density = A.dens; luzSol.color.setRGB(...A.color); luzSol.intensity = A.fuerza; uniformes.uUrbe.value = 1 - .7 * k; pos.u.uTono.value.set(...A.tono); pos.u.uContraste.value = A.contraste;
   }
   // Cada hora del día tiene su cielo: se trae la primera vez que hace falta
@@ -203,7 +203,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     // Pendiente en ejes del coche: gradiente del plano de la calzada
     const gx = W ? c.gx : pe * tx + ba * tz, gz = W ? c.gz : pe * tz - ba * tx, av = gx * s + gz * q, de = -gx * q + gz * s;
     p.pend = av; p.gx = gx; p.gz = gz;
-    p.suelo = c.enSuelo ? p.y : W ? W.altura(p.x, p.z) + c.alto * .15 : alturaEn(V, sv, c.via ? c.dv : c.d);
+    p.suelo = c.enSuelo ? p.y : W ? (c.tabla && W.altos.en(p.x, p.z)?.y || W.altura(p.x, p.z)) + c.alto * .15 : alturaEn(V, sv, c.via ? c.dv : c.d);
     const r = m.raiz; r.position.set(p.x, p.y, p.z); r.rotation.set(-Math.atan(av), p.rumbo, -Math.atan(de), 'YXZ');
     m.chasis.rotation.set(c.cabeceo, 0, c.balanceo); m.chasis.position.y = c.hunde + m.altura;
     // Cada rueda gira según su lado de la curva y lo que patina; las de delante, con dirección Ackermann

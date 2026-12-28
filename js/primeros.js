@@ -17,7 +17,7 @@ export const COMO = {
 // Lo que ayuda a ganar cada tipo de prueba. Sale en la tarjeta y al perder
 export const CONSEJOS = {
   circuito: ['Frena antes de la curva y acelera al salir, no dentro.', 'Pégate a quien va delante: su rebufo te lleva.', 'Guarda el turbo para salir de las curvas lentas.'], eliminacion: ['No hace falta ir en cabeza: basta con no ir en cola cuando el reloj llegue a cero.', 'Usa el turbo si ves que te quedas atrás.'],
-  crono: ['Coge los atajos: son lo que más segundos quita.', 'Un muro cuesta más que frenar un poco antes.'], puertas: ['Cada puerta da segundos. No las busques perfectas: llega.', 'Coge los atajos y no sueltes el turbo en las rectas.'], travesia: ['No hay segunda vuelta: mejor limpio que loco.', 'Los atajos no salen en el mapa. Fíjate en las flechas gastadas del suelo.'],
+  crono: ['Coge los atajos: son lo que más segundos quita.', 'Un muro cuesta más que frenar un poco antes.'], puertas: ['Cada puerta da segundos. No las busques perfectas: llega.', 'Coge los atajos y no sueltes el turbo en las rectas.'], travesia: ['No hay segunda vuelta: mejor limpio que loco.', 'Los atajos van por arriba: busca las flechas gastadas del suelo y la rampa. Los que ya has cogido salen en el mapa.'],
   radares: ['Suelta el turbo justo antes de cada radar, no después.', 'Da igual llegar el último: cuenta la velocidad de cada radar.'], tropel: ['Sal con turbo y quítate del montón antes de la primera curva.', 'Deja que se peguen entre ellos y pasa por fuera.'], caza: ['No lo pierdas de vista: su rebufo te acerca.', 'Guarda turbo para el final, cuando ya lo tengas cerca.'], duelo: ['Tira del hilo quien va delante. Adelanta pronto y aguanta.', 'Si te cierra, frena y sal por el otro lado.'],
 };
 export const consejo = (modo, n = 0) => { const L = CONSEJOS[modo] || CONSEJOS.circuito; return L[Math.abs(n) % L.length]; };
@@ -44,7 +44,7 @@ export function paso(h, e) {
   return pon(z, n, N, `${falta === PIDE ? `Gana ${PIDE} de sus 4 pruebas y es tuyo` : falta === 1 ? 'Te falta una prueba' : `Te faltan ${falta} pruebas`}. Ahora, ${QUE[q.modo]}.`, q.id, VOZ[z], { modo: q.modo, llevas: k, pide: PIDE, zona: z });
 }
 const VOZ = {
-  flores: ['guaci', 'normal', 'La Cuesta de las Flores tiene cuatro pruebas. Con tres ganadas, la calle es tuya.'], mirador: ['guaci', 'risa', '¡Una menos! Ahora, el Mirador Alto. Empieza por cazar a uno de los suyos.'], escaleras: ['guaci', 'serio', 'Solo le queda una zona, Las Escaleras. Calles estrechas: frena pronto.'],
+  flores: ['guaci', 'normal', 'La Cuesta de las Flores tiene cuatro pruebas. Con tres ganadas, la calle es tuya.'], mirador: ['guaci', 'risa', '¡Una menos! Ahora, el Mirador Alto. Empieza por cazar a uno de los suyos.'], costa: ['guaci', 'serio', 'Solo le queda la Costa del Viento. Sal de Los Riscos por la carretera de los molinos: ahí se corre deprisa.'],
 };
 /** Lo que pasa al volver a la calle justo después de vencer al primer jefe */
 export const LIBRE = { titulo: 'Vas por libre', txt: 'Se acabó la guía. Las otras cinco bandas ya salen en el mapa: elige por dónde seguir.' };

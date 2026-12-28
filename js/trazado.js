@@ -239,7 +239,7 @@ export function crearAtajo(t, f, indice = 0) {
     a.zona[i] = t.zona[M[S < .5 ? e : s].i];
   }
   for (let i = 0; i < n; i++) if (i <= e || i >= s) a.zona[i] = t.zona[M[i].i];
-  if (t.plano) for (let i = 0; i < n; i++) a.y[i] = t.plano.altura(a.x[i], a.z[i]);
+  if (t.plano) for (let i = 0; i < n; i++) { const q = a.alto && t.plano.altos.en(a.x[i], a.z[i]); a.y[i] = q ? q.y : t.plano.altura(a.x[i], a.z[i]); }
   der(a.y, a.pend); a.recorta = a.sm[n - 1] - a.sm[0] - largo;
   // Velocidad de paso: por las curvas, y frenando para volver a la pista
   const lat = a.tierra ? 11.5 : 14; a.v = col(); for (let i = 0; i < n; i++) { let k = 0; for (let j = -3; j <= 3; j++) k += Math.abs(a.curva[acotar(i + j, 1, n - 2)]) / 7; a.v[i] = Math.min(a.tierra ? 52 : 62, Math.sqrt(lat / Math.max(k, 1e-4))); }

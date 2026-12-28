@@ -2,7 +2,9 @@
 import { bajar } from './recursos.js';
 const ac = (v, a, b) => Math.min(b, Math.max(a, v)), al = n => Math.floor(Math.random() * n);
 // turbo: cuánto silba
-const CARACTER = { guirre: { turbo: .35 }, perenquen: { turbo: 1 }, malpais: { turbo: 0 }, cernicalo: { turbo: .45 }, tabaiba: { turbo: .9 }, alisio: { turbo: 0 }, jameo: { turbo: .3 }, mencey: { turbo: .4 } };
+const CARACTER = { guirre: { turbo: .35 }, perenquen: { turbo: 1 }, malpais: { turbo: 0 }, cernicalo: { turbo: .45 }, tabaiba: { turbo: .9 }, alisio: { turbo: 0 }, jameo: { turbo: .3 }, mencey: { turbo: .4 }, drago: { turbo: .6 } };
+/** El Drago comparte motor, y voz, con otro de la casa */
+export const VOZ = id => id === 'drago' ? 'guirre' : id;
 export const VARIANTES = { roce: 3, golpe: 3, choque: 3, madera: 3, metal: 3, goma: 2, tela: 2, paja: 2, piedra: 3, fruta: 2, cristal: 2, petardo: 4, valvula: 2 };
 
 /** Cuánto suena cada capa de régimen: solo dos a la vez, y la suma de energías no cambia */
@@ -38,12 +40,12 @@ export function crearSonido() {
     const R = ruido(ctx), capa = (tipo, f, q) => { const fi = nodo(tipo, f, q), g = ganancia(0); bucle(R, fi); fi.connect(g); g.connect(seco); return { fi, g }; }, vuelta = n => { const g = ganancia(0); return { s: bucle(pista(n), g), g, sale: g.connect(seco) }; };
 
     // Mi motor: cuatro regímenes, con gas y sin gas. Arrancan a la vez y giran a la par, así que las capas no se estorban
-    const id = jugador.modelo.id, tono = nodo('lowpass', 2000, .6), brillo = nodo('highshelf', 1100, .7, 5), pecho = nodo('peaking', 340, .8, 2.5), gM = ganancia(0), capas = [];
+    const id = VOZ(jugador.modelo.id), tono = nodo('lowpass', 2000, .6), brillo = nodo('highshelf', 1100, .7, 5), pecho = nodo('peaking', 340, .8, 2.5), gM = ganancia(0), capas = [];
     for (const [k, rpm] of datos.rpm.entries()) for (const gas of [1, 0]) { const g = ganancia(0); capas.push({ s: bucle(pista(`${id}_${rpm}_${gas ? 'si' : 'no'}`), g), g, rpm, k, gas }); g.connect(tono); }
     tono.connect(pecho); pecho.connect(brillo); brillo.connect(gM); gM.connect(motores);
     const silbo = ctx.createOscillator(), gS = ganancia(0); silbo.type = 'sine'; silbo.frequency.value = 2000; silbo.connect(gS); gS.connect(motores); silbo.start(t0); fuentes.push(silbo);
     // Los demás llevan una sola capa: se oyen de lejos y mezclados
-    const otros = coches.filter(c => c !== jugador).map(c => { const fi = nodo('lowpass', 900, .6), g = ganancia(0), pan = ctx.createStereoPanner(), s = bucle(pista(`${c.modelo.id}_4400_si`), fi); fi.connect(g); g.connect(pan); pan.connect(motores); return { c, s, fi, g, pan }; });
+    const otros = coches.filter(c => c !== jugador).map(c => { const fi = nodo('lowpass', 900, .6), g = ganancia(0), pan = ctx.createStereoPanner(), s = bucle(pista(`${VOZ(c.modelo.id)}_4400_si`), fi); fi.connect(g); g.connect(pan); pan.connect(motores); return { c, s, fi, g, pan }; });
     N = { fuentes, salida, seco, motores, efectos, gEco, jugador, capas, tono, brillo, gM, silbo, gS, otros, goma: vuelta('chirrido0'), goma2: vuelta('chirrido1'), muro: vuelta('muro'), grava: vuelta('grava'), viento: capa('lowpass', 420, .4), rodadura: capa('lowpass', 170, .6), agua: capa('highpass', 2400, .5), nitro: capa('bandpass', 2400, .6), chorro: capa('lowpass', 210, .8) };
     Object.assign(previa, { marcha: jugador.marcha, gas: 0, turbo: 0, nitro: false, petardea: 0 });
   }

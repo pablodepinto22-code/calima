@@ -36,8 +36,8 @@ test('un pulso sin defender devuelve el territorio a su banda; defendido, se que
   let e = con(); for (let n = 1; n < PULSO.plazo; n++) { correr(e, otra, 6); assert.ok(e.mias.includes('flores')); } assert.ok(correr(e, otra, 6).some(q => q.tipo === 'perdida')); assert.ok(!e.mias.includes('flores')); assert.equal(ganadas(e, 'flores'), PIDE - 1);
   e = con(); assert.ok(prueba(e, 'flores').defensa && prueba(e, 'flores.d').defensa); assert.equal(correr(e, 'flores.d', 2)[0].tipo, 'defendida'); assert.ok(e.mias.includes('flores') && !e.pulso); e = con(); assert.equal(correr(e, 'flores.d', 4)[0].tipo, 'perdida');
 });
-test('una partida de cuando había influencia conserva lo ganado', () => {
-  const e = revisar({ v: 1, mias: ['flores', 'jable'], influencia: { flores: 100, jable: 100, cono: 60, linea: 30 }, rendidas: [], pruebas: 9 }); assert.deepEqual([...e.mias].sort(), ['flores', 'jable']); assert.equal(ganadas(e, 'flores'), PIDE); assert.equal(ganadas(e, 'cono'), 1); assert.equal(ganadas(e, 'linea'), 0); const f = revisar(JSON.parse(JSON.stringify(e))); assert.deepEqual([f.hechas, f.mias, f.bolsa.dinero], [e.hechas, e.mias, e.bolsa.dinero]);
+test('una partida de cuando el mapa era otro empieza de cero', () => {
+  const e = revisar({ v: 1, mias: ['flores', 'jable'], hechas: { 'flores.1': 1 }, rendidas: ['risco'], pruebas: 9 }); assert.deepEqual([e.mias, e.rendidas, e.pruebas], [[], [], 0]); assert.deepEqual(e.hechas, {});
 });
 test('la isla se puede terminar, y una partida guardada se recupera igual aunque llegue rota', () => {
   const e = nueva(3); let n = 0; while (!terminada(e) && n++ < 200) { const b = Object.keys(BANDAS).find(q => dueloListo(e, q)); gana(e, e.pulso?.zona || (b ? retoDe(e, b) : Object.keys(ZONAS_MAPA).find(z => !e.mias.includes(z)))); }
@@ -76,7 +76,7 @@ test('radares: cada paso suma la velocidad y ordena a los coches', () => {
   assert.equal(k.estado, 'fin'); assert.equal(v.length, k.radares.length); assert.ok(Math.abs(v.reduce((a, b) => a + b, 0) - k.jugador.suma) < 2); const S = k.orden.map(c => k.cuentaRadar(c)); assert.ok(S.every((x, i) => !i || S[i - 1] >= x), S.join());
 });
 test('caza: la presa sale con ventaja, y se gana al dejarla atrás', () => {
-  const P = prueba(nueva(), 'bocana.4'), k = lanzar(P, 'alisio', 1.12); k.jugador.modelo = conBrio(k.jugador.modelo, .4); assert.equal(k.coches.length, 2); const o = k.coches.find(c => !c.esJugador); assert.ok(o.recorrido - k.jugador.recorrido > 120); hasta(k, 300); assert.equal(k.estado, 'fin'); assert.ok(k.atrapado && k.puestoEquipo() === 1);
+  const P = prueba(nueva(), 'playa.3'), k = lanzar(P, 'alisio', 1.12); k.jugador.modelo = conBrio(k.jugador.modelo, .4); assert.equal(k.coches.length, 2); const o = k.coches.find(c => !c.esJugador); assert.ok(o.recorrido - k.jugador.recorrido > 120); hasta(k, 300); assert.equal(k.estado, 'fin'); assert.ok(k.atrapado && k.puestoEquipo() === 1);
   const lento = lanzar(P, 'cernicalo', .6); hasta(lento, 400); assert.ok(!lento.atrapado && lento.puestoEquipo() === 2);
 });
 test('tropel: ocho coches, y todos acaban en su sitio', () => {

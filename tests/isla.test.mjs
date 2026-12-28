@@ -11,7 +11,7 @@ const plano = crearCallejero(), A = plano.afueras, vias = A.calles.filter(c => !
 
 test('la isla es mucho mayor que la ciudad y cada zona tiene carretera', () => {
   const km = l => l.reduce((a, c) => a + c.largo, 0) / 1000; assert.ok(km(A.calles) > 25, `${km(A.calles)} km`); for (const z of Object.keys(ZONAS_ISLA)) assert.ok(A.calles.some(c => c.zona === z), z);
-  const L = plano.limites, W = plano.mundo; assert.ok((W.X1 - W.X0) * (W.Z1 - W.Z0) > 8 * (L.X1 - L.X0) * (L.Z1 - L.Z0));
+  const W = plano.mundo, de = plano.ciudades.reduce((a, { limites: L }) => a + (L.X1 - L.X0) * (L.Z1 - L.Z0), 0); assert.equal(plano.ciudades.length, 6); assert.ok((W.X1 - W.X0) * (W.Z1 - W.Z0) > 4 * de);
 });
 test('las carreteras no se cruzan fuera de los nudos ni se meten en el mar', () => {
   const S = []; A.calles.forEach((c, k) => { for (let i = 0; i < c.P.length - 1; i++) S.push([c, i, ...c.P[i], ...c.P[i + 1], k]); });
@@ -38,6 +38,8 @@ test('quien cae al mar vuelve a la carretera más cercana, también lejos de la 
 test('hay tráfico en la carretera, y no se queda parado', () => {
   const t = trazadoPaseo(), c = A.calles.find(o => o.via === 'circ' && o.largo > 300), p = plano.puntoCalle(c, 150, 5), e = crearPaseo(t, { modelo: 'guirre', trafico: 5, semilla: 4, sitio: { x: p.x, z: p.z, rumbo: p.rumbo } }); let vel = 0, n = 0; for (let T = 0; T < 14; T += .1) { e.avanzar(.1, { gas: .45 }); e.sucesos.length = 0; for (const o of e.coches) if (o !== e.jugador && T > 5) { vel += o.vel; n++; } } assert.ok(n > 0); assert.ok(vel / n > 5, `media ${(vel / n).toFixed(1)}`);
 });
+const enViaducto = (x, z) => Math.abs(x - 700) < 60 && Math.abs(z + 480) < 40;
 test('del viaducto no se cae nadie, ni a mucha velocidad', () => {
-  const t = crearTrazado('anillo'); for (let i = 0; i < t.n; i += Math.round(9 / t.paso)) if (Math.abs(t.x[i] - 60) < 110 && t.z[i] < -850) for (const l of [-1, 1]) for (const g of [.4, 1.3]) { const c = crearCoche('malpais', t, i * t.paso, 0); c.rumbo += -l * g; c.vx = Math.sin(c.rumbo) * 45; c.vz = Math.cos(c.rumbo) * 45; for (let T = 0; T < 2.5; T += PASO) avanzarCoche(c, { gas: 1 }, PASO, t); let m = 1e9; for (let k = 0; k < t.n; k += 2) m = Math.min(m, Math.hypot(t.x[k] - c.x, t.z[k] - c.z)); assert.ok(m < 17, `sale a ${m.toFixed(0)} m desde ${t.x[i] | 0},${t.z[i] | 0}`); }
+  const t = crearTrazado(Object.keys(RUTAS).find(k => { const b = bosquejo(k); return RUTAS[k].isla && b.x.some((x, i) => enViaducto(x, b.z[i])); })); let pasa = 0; for (let i = 0; i < t.n; i += Math.round(9 / t.paso)) if (enViaducto(t.x[i], t.z[i]) && ++pasa) for (const l of [-1, 1]) for (const g of [.4, 1.3]) { const c = crearCoche('malpais', t, i * t.paso, 0); c.rumbo += -l * g; c.vx = Math.sin(c.rumbo) * 45; c.vz = Math.cos(c.rumbo) * 45; for (let T = 0; T < 2.5; T += PASO) avanzarCoche(c, { gas: 1 }, PASO, t); let m = 1e9; for (let k = 0; k < t.n; k += 2) m = Math.min(m, Math.hypot(t.x[k] - c.x, t.z[k] - c.z)); assert.ok(m < 17, `sale a ${m.toFixed(0)} m desde ${t.x[i] | 0},${t.z[i] | 0}`); }
+  assert.ok(pasa > 3, 'ninguna ruta pasa por el viaducto');
 });

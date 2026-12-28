@@ -21,7 +21,7 @@ test('la guía lleva de la primera carrera al hilo de Yaiza, paso a paso, y ahí
       if (s.clase === 'tienda') { const d = e.bolsa.dinero; visita(h, e); if (G.id === 'mejora') assert.ok(e.bolsa.dinero < d, 'manda al taller sin dinero'); } else gana(e, G.sitio, !falla || n % falla !== 0);
       assert.equal(e.pulso, null, 'mientras dura la guía nadie te quita nada');
     }
-    assert.ok(e.rendidas.includes(PRIMERA)); assert.equal(paso(h, e), null); for (const k of ['estreno', 'taller', 'flores', 'mirador', 'escaleras', 'cara', 'hilo']) assert.ok(pasos.includes(k), `falta el paso ${k}`);
+    assert.ok(e.rendidas.includes(PRIMERA)); assert.equal(paso(h, e), null); for (const k of ['estreno', 'taller', 'flores', 'mirador', 'costa', 'cara', 'hilo']) assert.ok(pasos.includes(k), `falta el paso ${k}`);
   }
 });
 test('mientras dura solo salen los sitios de la primera banda y las tiendas; después, todos', () => {

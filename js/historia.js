@@ -5,6 +5,7 @@
 import { guiando, toca } from './primeros.js';
 import { BANDAS, CALDERA, campeon, dueloListo, dueno, ganadas, PIDE, polvoListo, porGanar, PRUEBAS, retoDe, terminada, vencidos, ZONAS_MAPA, zonasDe } from './conquista.js';
 import { ESCENAS_NUEVAS } from './escenas.js';
+import { CUANTOS } from './atajos.js';
 import { NOCHE } from './vinetas.js';
 
 export const GENTE = {
@@ -235,6 +236,12 @@ export const ESCENAS = {
     [X, 'pena', 'Casi.'],
     [G, 'normal', '«Casi» es una palabra muy larga. Acabar también paga, y el circuito ya te lo sabes un poco más.'],
     [G, 'risa', 'Aquí nadie regala nada. Sube el motor en el taller, y si te cuesta girar o frenar, pide ayudas en Radio Rebufo.'] ] },
+  atajos: { titulo: 'De atajo en atajo', cuando: 'menu', si: e => e.atajos.length >= CUANTOS, lineas: [
+    [C, 'sorpresa', '¿Todos? ¿Los cuarenta y cuatro? ¿También el del andamio de la obra?'],
+    [G, 'risa', 'También. Dos veces. La segunda, sin querer.'],
+    [C, 'normal', 'Entonces esto es tuyo. Lo monté para quien se supiera la isla de memoria. Llevaba años sin dueño.'],
+    [X, 'sorpresa', '¿Cómo se llama?'],
+    [C, 'serio', 'Drago. Cuarenta y cuatro, por los atajos. Aterriza como un gato, así que no me lo rayes.'] ] },
   pulso: { titulo: 'Nos la quieren quitar', cuando: 'menu', si: e => !!e.pulso, lineas: [
     [G, 'serio', 'Una banda quiere recuperar lo suyo. Tienes el sitio marcado en rojo: atraviesa el coche y córtales la calle.'],
     [G, 'normal', 'Defiéndelo antes de hacer otras tres pruebas. Si quedas entre los dos primeros, sigue siendo tuyo.'] ] },

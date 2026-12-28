@@ -230,4 +230,39 @@ export const PROPIOS = {
       cortar('negro', v => v[7] > 2 && v[2] > 1 ? caja(v[0] - .40, v[2] - 1.36, .035, .16, .02) : 1, { mete: .012, luz: () => .4 });
     },
   },
+  // El premio de los 44 atajos: motor central, corto y alto de suelo, con aletas en caja, cuatro focos en el capó y alerón de dos pisos
+  drago: {
+    ejes: [1.38, -1.32], radio: .368, ancho: .990, bajo: .165, frente: 2.16, cola: -1.98, nf: 4.4, nr: 5.6, aleta: .070, hueca: .075, canto: .040,
+    cintura: [[-1.98, .960], [-1.32, 1.000], [-.6, .945], [.2, .865], [.9, .830], [1.38, .845], [1.8, .745], [2.16, .600]], techo: [[-1.75, 1.06], [-1.2, 1.165], [-.6, 1.240], [-.05, 1.268], [.40, 1.240]],
+    morro: [[0, .06], [.2, .01], [.45, 0], [.78, .07], [1, .20]], zaga: [[0, .20], [.28, .03], [.52, 0], [.85, .01], [1, .04]], corona: [[-1.98, .0], [-1.3, -.020], [0, .02], [1.0, -.030], [1.4, -.050], [2.16, .010]],
+    costado: [[0, .050], [.12, .012], [.42, 0], [.60, .004], [.78, .026], [1, .060]],
+    bulto: (x, z) => z > .8 ? .026 * Math.exp(-(((abs(x) - .40) / .11) ** 2)) : 0,
+    cabina: { frente: [1.20, .22], cola: [-1.60, -.80], ancho: [.770, .560], nf: 3.4, nr: 4.2, comba: .03, combaCola: 0, altura: .42, hunde: .03, techoNegro: true, lunas: lunas({ para: .05, lat: [[.07, .50], [.535, -.16]], luneta: .14, v: [.13, .95], vl: [.16, .90], vt: [.16, .92] }) },
+    asiento: -.03,
+    detalles(E) {
+      const { T, cortar } = E;
+      // Faros en garra: tres uñas de luz que suben hacia la aleta
+      const un = [0, 1, 2].map(k => poli([[.50 + k * .15, .500 + k * .030], [.585 + k * .15, .612 + k * .030], [.625 + k * .15, .606 + k * .030], [.560 + k * .15, .500 + k * .030]])), hu = poli([[.44, .490], [.54, .632], [.98, .720], [1.04, .640], [.96, .545]]);
+      cortar('faro', v => v[7] <= 1.2 ? Math.min(...un.map(f => f(v[6], v[1]))) : 1, { mete: .007 }); cortar('negro', v => v[7] <= 1.2 ? hu(v[6], v[1]) : 1, { mete: .016 });
+      // Boca ancha con dos dientes y tomas de freno
+      cortar('negro', v => v[7] <= 1 ? poli([[-.52, .250], [.52, .250], [.40, .440], [-.40, .440]])(v[6], v[1]) : 1, { mete: .055, luz: () => .4 }); cortar('negro', v => v[7] <= 1 ? poli([[.62, .245], [.92, .255], [1.00, .470], [.72, .420]])(v[6], v[1]) : 1, { mete: .045, luz: () => .4 });
+      for (const y of [.310, .372]) E.labio('carbono', 0, .46, y, .012, -.012, .03); E.labio('carbono', 0, 1.06, .205, .026, .045, .16); E.capo(.60, 1.04, 1.84, .13); alerilla(E, 1.94, .40, .20, .28);
+      cortar('negro', v => v[7] > 1.9 && v[2] > 1 ? poli([[.10, 1.34], [.44, 1.44], [.46, 1.62], [.13, 1.52]])(v[0], v[2]) : 1, { mete: .035, luz: () => .4 });
+      // Branquias en las aletas, puerta y toma detrás
+      cortar('negro', v => v[7] > 1.2 && v[2] > 1 ? Math.max(caja(v[0] - .78, v[2] - 1.36, .10, .19, .03), .014 - abs(((v[2] % .076) + .076) % .076 - .038)) : 1, { mete: .03, luz: () => .3 });
+      puerta(E, -.42, .86, .28, .99); manilla(E, -.30, .82); cortar('negro', v => v[7] <= 1 && v[0] > .5 ? poli([[-.50, .86], [-.86, .92], [-.92, .52], [-.62, .46]])(v[2], v[1]) : 1, { mete: .075, luz: () => .35 }); for (const y of [.60, .74]) T.bloque('carbono', E.F.ancho - .035, y, -.70, .05, .014, .28, { r: .005 });
+      T.bloque('carbono', E.F.ancho - .045, .180, .03, .13, .028, 1.72, { r: .010 }); for (const z of [-.50, .58]) T.bloque('carbono', E.F.ancho + .016, .215, z, .014, .095, .28, { r: .005 });
+      // Tornillos de las aletas y faldones de barro detrás de cada rueda
+      for (const z of [.86, -1.84]) T.bloque('negro', E.F.ancho - (z > 0 ? .13 : .20), .225, z, .20, .15, .012, { r: .004, cabeceo: .10 });
+      // Toma del techo, con su boca, y persiana sobre el motor
+      T.bloque('carbono', 0, 1.310, -.34, .36, .105, .52, { r: .040, cabeceo: -.05 }); T.bloque('negro', 0, 1.314, -.082, .29, .062, .02, { r: .014, luz: .3 }); for (let k = 0; k < 4; k++) T.bloque('carbono', 0, 1.150 - k * .040, -1.08 - k * .16, .78 - k * .03, .015, .13, { r: .005, cabeceo: .12 });
+      // Zaga: tres uñas rojas por lado, parrilla y difusor alto
+      const al = [0, 1, 2].map(k => poli([[.52 + k * .15, .760], [.60 + k * .15, .885], [.645 + k * .15, .885], [.585 + k * .15, .760]]));
+      cortar('piloto', v => v[7] <= 1.05 ? Math.min(...al.map(f => f(E.atras(v), v[1]))) : 1, { mete: .005 }); cortar('negro', v => v[7] <= 1.05 ? poli([[-.96, .920], [.96, .920], [.92, .660], [-.92, .660]])(E.atras(v), v[1]) : 1, { mete: .022, luz: () => .6 });
+      cortar('negro', v => v[7] <= 1 ? poli([[-.90, .200], [.90, .200], [.72, .470], [-.72, .470]])(E.atras(v), v[1]) : 1, { mete: .05, luz: () => .4 }); E.labio('carbono', E.P - .98, E.P, .200, .022, .020, .18); difusor(E, { ancho: .68, y: .285, alto: .16, fondo: .34, n: 4 });
+      matricula(E, .575, E.zr - .010); for (const x of [-.10, .10]) escape(E, x, .420, E.zr + .012, .056);
+      // Alerón de dos pisos
+      aleron(E, { y: 1.330, z: -1.86, w: 1.74, c: .30, cab: -.14, pie: .46, base: .95, deriva: .26 }); T.bloque('ala', 0, 1.175, -1.80, 1.70, .020, .20, { r: .009, cabeceo: -.16 }); T.bloque('piloto', 0, .940, E.zr - .002, .36, .014, .014, { r: .004 });
+    },
+  },
 };

@@ -29,20 +29,24 @@ const DE_MODO = { circuito: 'parrilla', crono: 'semaforo', radares: 'radar', pue
 
 // Las tiendas y demás. x, z: por dónde cae; se coloca en la calle más cercana. vende: qué se cambia dentro
 export const TIENDAS = {
-  taller: { nombre: 'Taller de Candelaria', corto: 'Taller', x: 0, z: 0, color: '#ff6a2b', gesto: 'foso', quien: 'candelaria', saludo: ['Súbelo al elevador, a ver qué tripas trae.', 'Pasa. Y no toques esa llave del doce.'] },
-  pintura: { nombre: 'Pinturas Buganvilla', corto: 'Pintura', x: -300, z: -120, color: '#ff4f93', gesto: 'foso', quien: 'yaiza', de: 'risco' },
-  ruedas: { nombre: 'Llantas Rueda Loca', corto: 'Llantas', x: 330, z: -200, color: '#ff8a1e', gesto: 'foso', quien: 'tino', de: 'picon' },
-  luces: { nombre: 'Neones Marina', corto: 'Luces', x: 210, z: 260, color: '#2fb4ff', gesto: 'tunel', quien: 'nira', de: 'alisios' },
-  piezas: { nombre: 'Chapa y Viento', corto: 'Piezas', x: -200, z: 190, color: '#8fdc5a', gesto: 'foso', quien: 'guaci' },
-  coches: { nombre: 'La Explanada', corto: 'Coches', x: 120, z: -260, color: '#ffc21a', gesto: 'escaparate', quien: 'guaci' },
-  equipo: { nombre: 'Bar El Rebufo', corto: 'Equipo', x: -90, z: 60, color: '#3fe6d2', gesto: 'corro', quien: 'guaci' },
-  emisora: { nombre: 'Radio Rebufo', corto: 'Ajustes', x: 90, z: 90, color: '#b592ff', gesto: 'foso', quien: 'guaci' },
-  ferri: { nombre: 'Ferri de Calima', corto: 'Otras islas', x: 380, z: 420, color: '#e9f2ff', gesto: 'rampa', quien: 'doramas', de: 'bajamar' },
-  escuela: { nombre: 'Escuela de Candelaria', corto: 'Escuela', x: -420, z: 40, color: '#f6e58a', gesto: 'arco', quien: 'candelaria' },
-  gasolina1: { nombre: 'Gasolinera La Última Gota', corto: 'Gasolina', x: 60, z: -400, color: '#f0605a', gesto: 'surtidor' },
-  gasolina2: { nombre: 'Gasolinera del Muelle', corto: 'Gasolina', x: 520, z: 180, color: '#f0605a', gesto: 'surtidor' },
-  gasolina3: { nombre: 'Gasolinera del Norte', corto: 'Gasolina', x: -900, z: -1300, color: '#f0605a', gesto: 'surtidor' },
-  gasolina4: { nombre: 'Gasolinera del Aeródromo', corto: 'Gasolina', x: 1700, z: -400, color: '#f0605a', gesto: 'surtidor' },
+  taller: { nombre: 'Taller de Candelaria', corto: 'Taller', x: -1180, z: 40, color: '#ff6a2b', gesto: 'foso', quien: 'candelaria', saludo: ['Súbelo al elevador, a ver qué tripas trae.', 'Pasa. Y no toques esa llave del doce.'] },
+  taller2: { nombre: 'Taller de Las Torres', corto: 'Taller', x: 180, z: -180, color: '#ff6a2b', gesto: 'foso', quien: 'candelaria' },
+  taller3: { nombre: 'Taller del Brezal', corto: 'Taller', x: -640, z: -1330, color: '#ff6a2b', gesto: 'foso', quien: 'candelaria' },
+  taller4: { nombre: 'Taller de Los Hangares', corto: 'Taller', x: 1980, z: -480, color: '#ff6a2b', gesto: 'foso', quien: 'candelaria' },
+  pintura: { nombre: 'Pinturas Buganvilla', corto: 'Pintura', x: -1330, z: 150, color: '#ff4f93', gesto: 'foso', quien: 'yaiza', de: 'risco' },
+  ruedas: { nombre: 'Llantas Rueda Loca', corto: 'Llantas', x: 600, z: -820, color: '#ff8a1e', gesto: 'foso', quien: 'tino', de: 'picon' },
+  luces: { nombre: 'Neones Marina', corto: 'Luces', x: 80, z: -20, color: '#2fb4ff', gesto: 'tunel', quien: 'nira', de: 'alisios' },
+  piezas: { nombre: 'Chapa y Viento', corto: 'Piezas', x: 700, z: 420, color: '#8fdc5a', gesto: 'foso', quien: 'guaci' },
+  coches: { nombre: 'La Explanada', corto: 'Coches', x: -150, z: 60, color: '#ffc21a', gesto: 'escaparate', quien: 'guaci' },
+  equipo: { nombre: 'Bar El Rebufo', corto: 'Equipo', x: -1060, z: -60, color: '#3fe6d2', gesto: 'corro', quien: 'guaci' },
+  emisora: { nombre: 'Radio Rebufo', corto: 'Ajustes', x: 40, z: -260, color: '#b592ff', gesto: 'foso', quien: 'guaci' },
+  ferri: { nombre: 'Ferri de Calima', corto: 'Otras islas', x: 1000, z: 540, color: '#e9f2ff', gesto: 'rampa', quien: 'doramas', de: 'bajamar' },
+  escuela: { nombre: 'Escuela de Candelaria', corto: 'Escuela', x: -960, z: 60, color: '#f6e58a', gesto: 'arco', quien: 'candelaria' },
+  gasolina1: { nombre: 'Gasolinera La Última Gota', corto: 'Gasolina', x: -620, z: 20, color: '#f0605a', gesto: 'surtidor' },
+  gasolina2: { nombre: 'Gasolinera del Muelle', corto: 'Gasolina', x: 460, z: 330, color: '#f0605a', gesto: 'surtidor' },
+  gasolina3: { nombre: 'Gasolinera del Norte', corto: 'Gasolina', x: -1010, z: -1390, color: '#f0605a', gesto: 'surtidor' },
+  gasolina5: { nombre: 'Gasolinera del Cráter', corto: 'Gasolina', x: 280, z: -960, color: '#f0605a', gesto: 'surtidor' },
+  gasolina4: { nombre: 'Gasolinera del Aeródromo', corto: 'Gasolina', x: 1560, z: -300, color: '#f0605a', gesto: 'surtidor' },
 };
 export const HECHA = '#3fe6d2', ALARMA = '#ff4a5f', CUMBRE = '#ff6a5a';
 const lejos = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
@@ -51,7 +55,7 @@ const lejos = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
 export function sitiosDe(P, e) {
   const L = [];
   for (const [id, T] of Object.entries(TIENDAS)) { // en el carril derecho de su calle, y nunca en un cruce ni pegada a otra
-    let q = P.calleLejos(T.x, T.z, {}); for (let n = 1; q.calle.callejon && n < 9; n++) q = P.calleLejos(T.x + Math.cos(n * 2.4) * n * 16, T.z + Math.sin(n * 2.4) * n * 16, {}); /* en un callejón no cabe */ const c = q.calle; let s = acotar(c.acum ? c.acum[Math.floor(q.k)] : c.largo / 2, Math.min(30, c.largo * .4), Math.max(c.largo - 30, c.largo * .6)), p = P.puntoCalle(c, s);
+    let q = P.calleLejos(T.x, T.z, {}); for (let n = 1; (q.calle.callejon || q.calle.medio || q.calle.tierra) && n < 9; n++) q = P.calleLejos(T.x + Math.cos(n * 2.4) * n * 16, T.z + Math.sin(n * 2.4) * n * 16, {}); /* en un callejón, bajo un atajo o en la tierra no cabe */ const c = q.calle; let s = acotar(c.acum ? c.acum[Math.floor(q.k)] : c.largo / 2, Math.min(30, c.largo * .4), Math.max(c.largo - 30, c.largo * .6)), p = P.puntoCalle(c, s);
     for (let n = 0; n < 4 && L.some(o => lejos(o, p) < 34 ** 2); n++) { s = (s + 38) % c.largo; p = P.puntoCalle(c, s); }
     const tx = p.tx ?? q.tx, tz = p.tz ?? q.tz, w = c.w / 2 - 3; L.push({ id, clase: 'tienda', tienda: id.replace(/\d$/, ''), gesto: T.gesto, nombre: T.nombre, corto: T.corto, color: T.color, x: p.x - tz * w, z: p.z + tx * w, rumbo: Math.atan2(tx, tz), ancho: 6 });
   }

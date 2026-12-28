@@ -32,7 +32,7 @@ export function crearGuia() {
         // Cerca del coche sale de donde está, no de la trazada ideal: así se entiende a dónde ir
         if (V === t && !c.via) { const cerca = Math.max(0, 1 - q / 46); d += (c.d - d) * cerca * cerca * .85; } d3[i] += (d - d3[i]) * suave; d = d3[i];
         const tx = l(V.tx), tz = l(V.tz), x0 = l(V.x), z0 = l(V.z);
-        for (const j of [0, 1]) { const o = d + (j ? ANCHO : -ANCHO), x = x0 - tz * o, z = z0 + tx * o, y = W ? W.altura(x, z) + (rampaEn(t, x, z, ra)?.h || 0) : alturaEn(V, S, o), h = i * 2 + j; P.setXYZ(h, x, y + .035 + i * .0012, z); D.setXYZ(h, metro % 1e4, j ? 1 : -1, v); }
+        for (const j of [0, 1]) { const o = d + (j ? ANCHO : -ANCHO), x = x0 - tz * o, z = z0 + tx * o, y = W ? V !== t && V.alto && W.altos.en(x, z)?.y || W.altura(x, z) + (rampaEn(t, x, z, ra)?.h || 0) : alturaEn(V, S, o), h = i * 2 + j; P.setXYZ(h, x, y + .035 + i * .0012, z); D.setXYZ(h, metro % 1e4, j ? 1 : -1, v); }
       }
       P.needsUpdate = D.needsUpdate = true;
     },
