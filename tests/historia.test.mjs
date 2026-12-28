@@ -5,7 +5,6 @@ import { capitulo, ESCENAS, GENTE, nuevaHistoria, pendientes, revisarHistoria, s
 import { crearPersona, GESTOS3, PERSONAS, POSES, triangulos } from '../js/personas.js';
 import { crearNoche, ELENCO0, RUTA0, SALE0, VOCES0 } from '../js/noche.js';
 import { iguales } from '../js/economia.js';
-import { NOCHE, vineta, VINETAS } from '../js/vinetas.js';
 import { crearEscuela, LECCIONES } from '../js/escuela.js';
 import { crearCarrera } from '../js/carrera.js';
 import { crearRadio, FRASES } from '../js/radio.js';
@@ -45,9 +44,8 @@ test('lo que te quitan la primera noche vuelve al rendir a cada banda', () => {
   const e = nueva(4), n0 = e.bolsa.dinero; for (const b of Object.keys(BANDAS)) { const q = resolver(e, prueba(e, 'duelo:' + b), { puesto: 1, gana: true }).find(x => x.tipo === 'rendida'); assert.ok(q.devuelve.que && (q.devuelve.txt || q.devuelve.dinero), b); } assert.ok(e.bolsa.dinero > n0 + 4000); assert.ok(e.bolsa.coches.includes('alisio')); assert.equal(e.bolsa.mejoras.alisio.motor, 3); assert.ok(e.bolsa.mejoras.cernicalo.gomas >= 1 && e.bolsa.mejoras.cernicalo.direccion >= 1);
 });
 test('las viñetas existen, su texto cabe y cada banda cuenta un recuerdo', () => {
-  for (const [k, S] of Object.entries(ESCENAS)) for (const [v, txt] of S.vinetas || []) { assert.ok(VINETAS.includes(v), `${k}: ${v}`); assert.ok(txt.length > 3 && txt.length <= 90, `${k}: ${txt}`); }
-  for (const k of VINETAS) assert.ok(/^<svg/.test(vineta(k)) && !/undefined|NaN/.test(vineta(k)), k);
-  assert.deepEqual(NOCHE.map(n => n[0]).sort(), Object.keys(BANDAS).sort()); for (const b of Object.keys(BANDAS)) assert.equal(ESCENAS['hilo:' + b].vinetas[0][0], b);
+  for (const [k, S] of Object.entries(ESCENAS)) for (const txt of S.recuerdos || []) { assert.ok(txt.length > 3 && txt.length <= 90, `${k}: ${txt}`); }
+  const R = Object.keys(BANDAS).map(b => ESCENAS['hilo:' + b].recuerdos); assert.ok(R.every(q => q.length === 1)); assert.deepEqual(R.flat().sort(), [...ESCENAS.isla.recuerdos].sort());
 });
 test('los nueve capítulos van en orden y ninguno se salta', () => {
   const e = nueva(5), h = nuevaHistoria(), V = [capitulo(e).n]; let n = 0; while (!campeon(e) && n++ < 260) { const P = prueba(e, siguiente(h, e).id); resolver(e, P, { puesto: 1, gana: true }); const K = capitulo(e).n; if (K !== V[V.length - 1]) V.push(K); }

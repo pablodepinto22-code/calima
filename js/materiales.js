@@ -1,5 +1,4 @@
 // Luz del ambiente: cielo fotográfico, calima y extensiones comunes de los materiales.
-import { DIBUJO } from './estilo.js';
 import { Matrix4, MeshLambertMaterial, MeshPhysicalMaterial, MeshStandardMaterial, ShaderChunk, Vector2, Vector3, Vector4 } from './three.min.js';
 
 export const SOL = new Vector3(0, 1, 0); // dirección hacia el sol: la cambia `ponerAmbiente`
@@ -92,15 +91,7 @@ ShaderChunk.fog_fragment = `
 // El sol se multiplica por la sombra horneada (lejos) y por el techo (túnel). Las hojas además dejan pasar luz.
 const luces = trasluz => ShaderChunk.lights_fragment_begin
   .replaceAll('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gSol;')
-  .replaceAll('RE_Direct( directLight,', `${trasluz ? `reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * vec3(${DIBUJO ? '1.05,1.2,.55' : '.86,1.04,.42'}) * ${trasluz.toFixed(2)} * (.35 + .65 * max(dot(-geometryNormal, directLight.direction), 0.)) * .3183;` : ''} RE_Direct( directLight,`);
-// Aspecto dibujado: la luz directa cae en dos escalones de borde limpio
-if (DIBUJO) ShaderChunk.lights_lambert_pars_fragment = ShaderChunk.lights_lambert_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', 'float nl0 = dot( geometryNormal, directLight.direction ), dotNL = smoothstep( .02, .07, nl0 ) * .58 + smoothstep( .48, .54, nl0 ) * .36;');
-// Brillo dibujado para chapa, cristal y metal: cielo arriba, suelo abajo, una franja clara y la lámpara más cercana como una mancha
-export const GLSL_BRILLO = /* glsl */`
-  vec3 brilloDibujado(vec3 normal, float fuerza, vec4 lamp){
-    vec3 N = normalize(transpose(mat3(viewMatrix)) * normal), V = normalize(vCalima), R = reflect(V, N); float f = .12 + .60 * pow(1. - max(-dot(V, N), 0.), 3.);
-    vec3 c = mix(uSuelo * .35, mix(horizonte(normalize(R.xz + 1e-4)) * .9, uCenit * 1.5, smoothstep(.12, .75, R.y)), smoothstep(.02, .07, R.y)) + (uCenit * .9 + .10) * smoothstep(.30, .33, R.y) * smoothstep(.47, .44, R.y);
-    vec3 q = lamp.xyz - cameraPosition - vCalima; return fuerza * (c * f + uSolCol * uDisco * .8 * smoothstep(.962, .970, dot(R, uSol)) + vec3(1., .80, .52) * lamp.w * 1.5 * smoothstep(.972, .980, dot(R, normalize(q)))); }`;
+  .replaceAll('RE_Direct( directLight,', `${trasluz ? `reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * vec3(.86,1.04,.42) * ${trasluz.toFixed(2)} * (.35 + .65 * max(dot(-geometryNormal, directLight.direction), 0.)) * .3183;` : ''} RE_Direct( directLight,`);
 const CLASES = { std: MeshStandardMaterial, fis: MeshPhysicalMaterial, lam: MeshLambertMaterial };
 
 /**
@@ -111,8 +102,7 @@ const CLASES = { std: MeshStandardMaterial, fis: MeshPhysicalMaterial, lam: Mesh
  *  parches: vPars, vFin, fPars, albedo, rugosidad, normal, emision, fin, reflejo
  */
 export function material(opciones, { tipo = 'std', sol = true, luz = false, emi = false, faros = true, trasluz = 0, parches = {}, uniforms = {}, clave = '' } = {}) {
-  const p = DIBUJO ? { ...parches, rugosidad: '', metal: '', barniz: '', reflejo: '', normal: tipo === 'lam' ? parches.normal : '', ...parches.dibujo } : parches;
-  if (DIBUJO) { tipo = 'lam'; opciones = { ...opciones }; for (const k of ['roughness', 'metalness', 'envMapIntensity', 'clearcoat', 'clearcoatRoughness']) delete opciones[k]; }
+  const p = parches;
   const m = new CLASES[tipo](opciones);
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniformes, uniforms);
@@ -120,10 +110,10 @@ export function material(opciones, { tipo = 'std', sol = true, luz = false, emi 
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       uniform float uTiempo; ${sol ? 'attribute vec4 aSol; varying vec4 vSol;' : ''} ${luz ? 'attribute vec3 aLuz; varying vec3 vLuz; uniform vec4 uFundidas[6];' : ''} ${emi ? 'attribute vec3 aEmi; varying vec3 vEmi;' : ''}
       ${p.vPars || ''}`);
-    tras('vertexShader', 'begin_vertex', `${sol ? 'vSol = aSol;' : ''} ${luz ? 'vLuz = aLuz * ' + (DIBUJO ? '11.' : '8.') + '; { vec3 pm = (modelMatrix * vec4(position, 1.)).xyz; for (int i = 0; i < 6; i++) if (uFundidas[i].w > 0.) vLuz *= 1. - .82 * smoothstep(19., 5., distance(pm.xz, uFundidas[i].xz)); }' : ''} ${emi ? 'vEmi = aEmi;' : ''}\n${p.vFin || ''}`);
+    tras('vertexShader', 'begin_vertex', `${sol ? 'vSol = aSol;' : ''} ${luz ? 'vLuz = aLuz * 8.; { vec3 pm = (modelMatrix * vec4(position, 1.)).xyz; for (int i = 0; i < 6; i++) if (uFundidas[i].w > 0.) vLuz *= 1. - .82 * smoothstep(19., 5., distance(pm.xz, uFundidas[i].xz)); }' : ''} ${emi ? 'vEmi = aEmi;' : ''}\n${p.vFin || ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <fog_pars_fragment>', '').replace('#include <common>', `#include <common>
       #include <fog_pars_fragment>
-      uniform float uDia, uLamparas, uDetalle, uLluvia, uFreno, uTiempo, uTunel, uBosque, uMojado, uFarolas, uFaros, uNoche, uUrbe; uniform sampler2D uArido, uPoro, uFisuras, uLaca; uniform vec4 uSombra; uniform vec3 uFaroPos, uFaroDir, uSol, uYo; float gSol = 1., gAO = 1.; ${DIBUJO ? 'uniform vec3 uSolCol; uniform float uDisco; uniform vec4 uCoches[6];' + GLSL_BRILLO : ''}
+      uniform float uDia, uLamparas, uDetalle, uLluvia, uFreno, uTiempo, uTunel, uBosque, uMojado, uFarolas, uFaros, uNoche, uUrbe; uniform sampler2D uArido, uPoro, uFisuras, uLaca; uniform vec4 uSombra; uniform vec3 uFaroPos, uFaroDir, uSol, uYo; float gSol = 1., gAO = 1.; 
       ${sol ? 'varying vec4 vSol;' : ''} ${luz ? 'varying vec3 vLuz;' : ''} ${emi ? 'varying vec3 vEmi;' : ''}
       ${p.fPars || ''}`);
     if (p.reflejo) s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', ShaderChunk.envmap_physical_pars_fragment.replace('return envMapColor.rgb * envMapIntensity;', `vec3 R = reflectVec; vec3 C = envMapColor.rgb; ${p.reflejo} return C * envMapIntensity;`));
@@ -134,7 +124,6 @@ export function material(opciones, { tipo = 'std', sol = true, luz = false, emi 
     tras('fragmentShader', 'clearcoat_normal_fragment_maps', p.barniz);
     tras('fragmentShader', 'emissivemap_fragment', `${luz ? 'totalEmissiveRadiance += vLuz * diffuseColor.rgb * uLamparas;' : ''} ${emi ? 'totalEmissiveRadiance += vEmi;' : ''}\n${p.emision || ''}
       ${sol ? 'gSol *= mix(1., max(vSol.x, uDia), smoothstep(uSombra.w * .62, uSombra.w, distance(cameraPosition + vCalima, uSombra.xyz))) * vSol.z; gAO *= vSol.y;' : ''}`);
-    if (DIBUJO && luz) tras('fragmentShader', 'emissivemap_fragment', `if (length(vCalima) < 70.) { vec3 ps = cameraPosition + vCalima; float so = 0.; for (int i = 0; i < 6; i++) { vec3 e = ps - uCoches[i].xyz; if (abs(e.y) < .7) { float s = sin(uCoches[i].w), c = cos(uCoches[i].w); vec2 l = abs(vec2(e.x * c - e.z * s, e.x * s + e.z * c)) - vec2(.62, 1.85); so = max(so, smoothstep(.42, .18, length(max(l, 0.)))); } } diffuseColor.rgb *= 1. - .72 * so; }`);
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', luces(trasluz));
     s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', `
       ${tipo === 'lam' ? 'reflectedLight.indirectDiffuse += cieloDifuso(transpose(mat3(viewMatrix)) * normal) * diffuseColor.rgb * gAO;' : `reflectedLight.indirectDiffuse *= gAO; reflectedLight.indirectSpecular *= gAO * gAO;${tipo === 'fis' ? ' clearcoatSpecularIndirect *= .35 + .65 * gAO;' : ''}`}
@@ -149,7 +138,7 @@ export function material(opciones, { tipo = 'std', sol = true, luz = false, emi 
           if (uv.y < .42) {
           float foco = (exp(-dot(uv, uv) * 2.4) + .42 * exp(-dot(uv, uv) * .44)) * (1. - smoothstep(.08, .42, uv.y));
           vec3 n = transpose(mat3(viewMatrix)) * normal;
-          float luz = uFaros * foco * smoothstep(.5, ${DIBUJO ? '3.8' : '6.'}, z) * (1. - smoothstep(60., 94., z)) * ${DIBUJO ? '132. / (dot(q, q) * .55 + 23.)' : '(150. + 420. * max(n.y, 0.)) / (dot(q, q) * .17 + 46.)'};
+          float luz = uFaros * foco * smoothstep(.5, 6., z) * (1. - smoothstep(60., 94., z)) * (150. + 420. * max(n.y, 0.)) / (dot(q, q) * .17 + 46.);
           reflectedLight.directDiffuse += diffuseColor.rgb * vec3(.91,.97,1.) * luz * (.38 + .62 * max(dot(n, -normalize(q)), 0.));
           }
         }

@@ -12,7 +12,7 @@ La historia del proyecto, versión a versión, está en [`APUNTES.md`](./APUNTES
 
 ## Gráficos y conducción
 
-El HTML portátil funciona en navegadores modernos con WebGL 2, aceleración gráfica y soporte de mapas de importación. Esta rama (`realista`) usa materiales físicos, cielos fotografiados y personas realistas; en `main` el juego tiene aspecto de tebeo. Las calidades (**Baja**, **Media**, **Alta** y **Máxima**) cambian la resolución, las sombras, la distancia y el resplandor, no el estilo.
+El HTML portátil funciona en navegadores modernos con WebGL 2, aceleración gráfica y soporte de mapas de importación. Hay un solo aspecto, el realista: materiales físicos, cielos fotografiados y personas con piel, pelo y ropa de verdad. Las calidades (**Baja**, **Media**, **Alta** y **Máxima**) cambian la resolución, las sombras, la distancia y el resplandor, no el estilo.
 
 La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla, centro de gravedad y reparto de par. Frenar en plena curva deja menos agarre para girar. Con lluvia, las rodadas acumulan agua y el coche pierde adherencia a alta velocidad. En tierra, la tracción integral ayuda a salir de las curvas. Al saltar se conserva el impulso y el nitro queda suspendido hasta tocar el suelo.
 
@@ -50,13 +50,12 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/ritmo.js`: fluidez. Baja la resolución lo justo para llegar a las imágenes por segundo elegidas, la recupera cuando sobra y solo cambia el nivel de calidad si el jugador no lo ha fijado.
   - `js/ayudas.js`: ayuda para frenar (no, suave, completa).
 - **Dibujo** (lee la partida, nunca la modifica):
-  - `js/dibujo.js`: suelos, fachadas, cielos y palmas pintados al arrancar.
-  - `js/personas.js`: los personajes en 3D, sus gestos y sus retratos en vivo. `js/persona-malla.js`: su malla, pieza a pieza. `js/aspecto.js`: lo que se puede elegir de quien juega y cómo entra su nombre en los diálogos. `js/editor.js`: la hoja de inscripción. `js/careo.js`: los pone de pie en la calle y lleva la cámara. `js/vinetas.js`: viñetas en vectores. `js/charla.js`: quien habla, desde su coche. `js/cine.js`: tomas de cámara. `js/sitios-malla.js`: cómo se ve cada sitio de la calle.
+  - `js/personas.js`: los personajes en 3D, sus gestos y sus retratos en vivo. `js/persona-malla.js`: su malla, pieza a pieza. `js/aspecto.js`: lo que se puede elegir de quien juega y cómo entra su nombre en los diálogos. `js/editor.js`: la hoja de inscripción. `js/careo.js`: los pone de pie en la calle y lleva la cámara. `js/charla.js`: quien habla, desde su coche. `js/cine.js`: tomas de cámara. `js/sitios-malla.js`: cómo se ve cada sitio de la calle.
   - `js/gente.js`: cuerpo, pelo y ropa realistas de cada persona, y la lámina con sus texturas.
   - `js/senas.js`: las marcas que delatan un atajo.
   - `js/quieto.js`: lo que no se mueve no se recalcula.
   - `js/tapados.js`: lo que tapan los edificios no se dibuja.
-  - `js/postes.js`: farolas, con su luz, que caen al golpearlas. `js/arcos.js`: arcos de radares y puertas. `js/arbolado.js`: árboles y matas pintados.
+  - `js/postes.js`: farolas, con su luz, que caen al golpearlas. `js/arcos.js`: arcos de radares y puertas.
   - `js/escena.js`: monta y desmonta cada circuito (`montar`), coches, sol, sombras y calidades (baja, media, alta y máxima).
   - `js/ambientes.js`: hora y tiempo (`AMBIENTES`): tarde, ocaso, bruma, noche, lluvia y calima.
   - `js/recursos.js`: carga lo común, el paisaje de cada circuito y los coches cuando hacen falta.
@@ -71,7 +70,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/vinilos.js`, `js/llantas.js`: vinilos y llantas, dibujados por código.
   - `js/destrozos-malla.js`: aspecto de los objetos, por lotes alrededor de la cámara.
   - `js/materiales.js`, `js/sol.js`, `js/luces.js`, `js/texturas.js`: cielo, calima, materiales, sombra lejana y lámparas horneadas por vértice, rótulos.
-  - `js/posproceso.js`: contorno de tinta, resplandor, exposición, desenfoque por velocidad y tono.
+  - `js/posproceso.js`: oclusión, reflejos, resplandor, exposición, desenfoque por velocidad y tono.
   - `js/efectos.js`, `js/camara.js`: humo, huellas, chispas, polvo y cámaras.
 - **Partida**: `js/principal.js` (primera noche, calle, carreras y bucle; no hay menú), `js/entrada.js` (teclado, mando y táctil), `js/sonido.js` (motores por capas de régimen, choques y roturas grabados), `js/musica.js` (secuenciador que toca los temas y sube de intensidad), `js/marcador.js`, `js/minimapa.js` (redondo, gira con el coche), `js/iconos.js` (iconos del mapa), `js/mapa-isla.js` (pantalla de la conquista) y `js/garaje-panel.js` (pantalla del garaje).
 - `js/mallas.js`: abre las mallas comprimidas de los coches con `js/meshopt_decoder.js` (meshoptimizer 1.3, WebAssembly) o, si no se permite, con `js/meshopt_decoder_reference.js` (JavaScript puro).
@@ -127,3 +126,4 @@ Los materiales, cielos y plantas parten de fotografías y escaneos libres. Las p
 - [x] Aspecto dibujado, historia, escuela, mapa conjunto de la isla y setenta y dos pruebas.
 - [x] Música propia, voces en carrera, jefes en dos partes, La Caldera y el rival final.
 - [x] Un solo aspecto de tebeo, menús a juego y viñetas de la historia.
+- [x] Un solo aspecto, el realista: fuera el de tebeo.

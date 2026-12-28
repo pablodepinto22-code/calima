@@ -4,7 +4,6 @@ import {
 } from './three.min.js';
 import { GLSL_CIELO, uniformes } from './materiales.js';
 import { texturaHumo } from './texturas.js';
-import { DIBUJO } from './estilo.js';
 
 const mezclaAlfa = { transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };
 const suma = { ...mezclaAlfa, blendDst: OneFactor };
@@ -25,7 +24,7 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
       vec4 llama(){ vec2 q = vU * 2. - 1.; float y = vU.y, r = texture2D(uRuido, vec2(vU.x * .35 + vG.x, y * .30 - uTiempo * .9 + vG.x)).r - .5, r2 = texture2D(uRuido, vec2(vU.x * 1.1 + vG.x * 3., y * .8 - uTiempo * 1.7)).g; q.x += r * 1.7 * y + (r2 - .5) * .5; float a = max(0., 1. - abs(q.x) / max(.02, .75 * (1. - y) * sqrt(max(y, 0.) * 3.2))); a = smoothstep(0., .62, a - .25 * y - (1. - r2) * .55 * y) * (1. - vC.r); if (a < .01) discard;
         return vec4(mix(vec3(1.6,.22,.03), vec3(4.6,2.7,.95), a * (1.10 - y)), a * mix(.80, .35, y)); }
       void main(){ float cerca = smoothstep(.8, 3.2, vL); if (vC.b < 0.) { gl_FragColor = llama() * vec4(1.,1.,1.,cerca); return; }
-        float a = texture2D(t, vU).a * vA * cerca; ${DIBUJO ? '' : 'float r = texture2D(uRuido, vU * .55 + vG.x + uTiempo * .03).g; a *= smoothstep(.18, .62, r + a * .9); /* se deshilacha */'} if (a < .004) discard; gl_FragColor = vec4(vC.rgb * (cieloDifuso(vec3(0.,1.,0.)) + vec3(1.05,.95,.78) * (.45 + .5 * vU.y) * .6) * (1. - .85 * uTunel), a); }`,
+        float a = texture2D(t, vU).a * vA * cerca; float r = texture2D(uRuido, vU * .55 + vG.x + uTiempo * .03).g; a *= smoothstep(.18, .62, r + a * .9); /* se deshilacha */ if (a < .004) discard; gl_FragColor = vec4(vC.rgb * (cieloDifuso(vec3(0.,1.,0.)) + vec3(1.05,.95,.78) * (.45 + .5 * vU.y) * .6) * (1. - .85 * uTunel), a); }`,
   }));
   mh.frustumCulled = false; mh.renderOrder = 8; escena.add(mh);
   // tam: diámetro en metros. suelo: altura que no debe atravesar
@@ -34,7 +33,7 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
   const llama = (x, y, z, vx, vy, vz, tam, vida) => bolita(x, y, z, vx, vy, vz, tam, vida, [1, 0, -1], { peso: -2.2 });
 
   // --- Chispas: tiras estiradas en la dirección de su velocidad ---
-  const C = Array.from({ length: chispas }, () => ({ v: 0 })); let ci = 0, brasas = 0, estrellas = 0;
+  const C = Array.from({ length: chispas }, () => ({ v: 0 })); let ci = 0, brasas = 0;
   const gc = new BufferGeometry(), cp = new BufferAttribute(new Float32Array(chispas * 12), 3).setUsage(DynamicDrawUsage), ca = new BufferAttribute(new Float32Array(chispas * 4), 1).setUsage(DynamicDrawUsage), ck = [];
   for (let i = 0; i < chispas; i++) ck.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
   gc.setAttribute('position', cp); gc.setAttribute('aV', ca); gc.setIndex(ck);
@@ -44,16 +43,6 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
   }));
   mc.frustumCulled = false; mc.renderOrder = 9; escena.add(mc);
   const echarChispa = (x, y, z, vx, vy, vz) => { const p = C[ci = (ci + 1) % chispas]; Object.assign(p, { x, y, z, vx, vy, vz, v: .35 + Math.random() * .45 }); brasas = 2; };
-
-  // --- Estallidos de tebeo: una estrella que se abre de golpe y desaparece ---
-  const E = Array.from({ length: 10 }, () => ({ v: 0 })); let ei = 0, me = null, ep = null;
-  if (DIBUJO) {
-    const g = new InstancedBufferGeometry(); g.index = pl.index; g.setAttribute('position', pl.attributes.position); g.setAttribute('uv', pl.attributes.uv); ep = new InstancedBufferAttribute(new Float32Array(40), 4).setUsage(DynamicDrawUsage); g.setAttribute('aP', ep); const ev = new InstancedBufferAttribute(new Float32Array(10).map((_, i) => i * 1.7), 1); g.setAttribute('aG', ev);
-    me = new Mesh(g, new ShaderMaterial({ ...mezclaAlfa, depthTest: false, vertexShader: 'attribute vec4 aP; attribute float aG; varying vec2 vU; varying float vG; void main(){ vec4 p = viewMatrix * vec4(aP.xyz, 1.); p.xy += position.xy * aP.w; vU = uv * 2. - 1.; vG = aG; gl_Position = projectionMatrix * p; if (aP.w < .01) gl_Position = vec4(2.,2.,2.,1.); }',
-      fragmentShader: 'varying vec2 vU; varying float vG; void main(){ float a = atan(vU.y, vU.x) + vG, k = abs(fract(a * 1.7507) - .5) * 2., r = .46 + .50 * k * (.72 + .28 * sin(a * 3. + vG)), d = length(vU) / r; if (d > 1.) discard; vec3 c = d < .42 ? vec3(1.6,1.55,1.3) : d < .70 ? vec3(1.6,1.05,.12) : d < .90 ? vec3(1.5,.34,.05) : vec3(.02,.015,.04); gl_FragColor = vec4(c, 1.); }' }));
-    me.frustumCulled = false; me.renderOrder = 10; escena.add(me);
-  }
-  const estallar = (x, y, z, tam) => { Object.assign(E[ei = (ei + 1) % 10], { x, y, z, tam, v: .3 }); estrellas = 2; };
 
   // --- Calcomanías: grietas donde se golpea una pared y tiznajo donde revienta una bombona ---
   const NC = 20, mk = new InstancedMesh(new PlaneGeometry(1, 1), new ShaderMaterial({
@@ -120,7 +109,7 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
       }
       gh.instanceCount = n; mh.visible = n > 0; if (n) for (const a of [hp, hc]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; }
     }
-    // Sin chispas ni estallidos no se dibuja ni se sube nada
+    // Sin chispas no se dibuja ni se sube nada
     mc.visible = brasas > 0; if (brasas) { brasas--; for (let i = 0; i < chispas; i++) {
       const p = C[i];
       if (p.v <= 0) { for (let q = 0; q < 4; q++) ca.setX(i * 4 + q, 0); continue; }
@@ -130,10 +119,9 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
       for (let q = 0; q < 4; q++) ca.setX(i * 4 + q, Math.max(0, p.v));
     }
     cp.needsUpdate = ca.needsUpdate = true; }
-    if (me) me.visible = estrellas > 0; if (me && estrellas) { estrellas--; E.forEach((p, i) => { if (p.v <= 0) return ep.setW(i, 0); estrellas = 2; p.v -= dt; const f = 1 - Math.max(0, p.v) / .3; ep.setXYZW(i, p.x, p.y + f * .5, p.z, p.v <= 0 ? 0 : p.tam * (f < .3 ? .5 + f * 2.2 : f > .72 ? (1 - f) * 4 : 1.12)); }); ep.needsUpdate = true; }
   }
-  function limpiar() { borrar(); for (const p of E) p.v = 0; for (const p of H) p.v = 0; vivas = gh.instanceCount = 0; for (const p of C) p.v = 0; brasas = estrellas = 2; sa.array.fill(0); sa.needsUpdate = true; }
-  return { bolita, llama, echarChispa, estallar, marcar, borrar, huella, actualizar, limpiar };
+  function limpiar() { borrar(); for (const p of H) p.v = 0; vivas = gh.instanceCount = 0; for (const p of C) p.v = 0; brasas = 2; sa.array.fill(0); sa.needsUpdate = true; }
+  return { bolita, llama, echarChispa, marcar, borrar, huella, actualizar, limpiar };
 }
 
 export function crearLlama() {

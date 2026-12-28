@@ -2,7 +2,6 @@
 import { senasDeAtajo } from './senas.js';
 import { BufferAttribute, BufferGeometry, Color, DataTexture, DoubleSide, LinearFilter, Mesh, PlaneGeometry, RedFormat, ShaderMaterial, SphereGeometry, Vector4 } from './three.min.js';
 import { GLSL_CIELO, GLSL_FOTO, GLSL_REFLEJO, material, uniformes } from './materiales.js';
-import { DIBUJO } from './estilo.js';
 import { Malla } from './malla.js';
 import { localizar } from './trazado.js';
 import { crearCiudad, crearTranvia, ESTILOS } from './ciudad.js';
@@ -49,7 +48,7 @@ export function materialesEntorno(T, urbe) {
         float humedo = uMojado * (1. - gMet) * vSol.z;
         diffuseColor.rgb *= 1. - .25 * humedo; gDes -= humedo * .27;`,
       rugosidad: 'roughnessFactor = mix(clamp(gDes + .05, .45, .95), .30 + .25 * gDes, gMet);', metal: 'metalnessFactor = gMet;',
-      normal: 'normal = normalize(normal + mat3(viewMatrix) * gHorm);', dibujo: { albedo: 'vec3 an = abs(vNorM); vec2 ug = (an.y > max(an.x, an.z) ? vMundo.xz : an.x > an.z ? vMundo.zy : vMundo.xy) / 5.; diffuseColor.rgb *= mix(dot(texture2D(tH, ug).rgb, vec3(.333)) / .36, 1., (1. - vSol.w) * .7);' },
+      normal: 'normal = normalize(normal + mat3(viewMatrix) * gHorm);', 
     } }),
     // Fachadas: el alfa separa pared y carpintería; donde la textura es cristal se ve una habitación y el cielo reflejado
     fac: material({ vertexColors: true, roughness: .8, map: T.fachadas_c }, { clave: 'fac', luz: true, uniforms: { tN: { value: T.fachadas_n }, tR: { value: T.revoco.c }, tRn: { value: T.revoco.n } }, parches: {
@@ -84,7 +83,7 @@ export function materialesEntorno(T, urbe) {
     tej: material({ map: T.tejas.c, roughness: .85 }, { clave: 'tej', luz: true, uniforms: { tTeja: { value: T.tejas.n } }, parches: { ...mundo, fPars: 'varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D uRuido, tTeja;', normal: 'vec3 nTeja = texture2D(tTeja, vMapUv).rgb; normal = normalize(normal + mat3(viewMatrix) * vec3(nTeja.x - .5, 0., nTeja.y - .5));', rugosidad: 'roughnessFactor = texture2D(tTeja, vMapUv).b * (1. - .42 * uMojado);', albedo: 'diffuseColor.rgb *= vec3(1.05,.92,.84) * (.75 + .5 * texture2D(uRuido, vMundo.xz * .04).g);' } }),
     ace: material({ roughness: .9 }, { clave: 'ace', luz: true, uniforms: { tA: { value: T.acera.c }, tAn: { value: T.acera.n } }, parches: { vPars: 'varying vec2 vU2;', vFin: 'vU2 = uv;', fPars: 'varying vec2 vU2; uniform sampler2D tA, tAn, uRuido; float gLosa, gAgua;' + GLSL_REFLEJO, albedo: 'diffuseColor.rgb = texture2D(tA, vU2 / 2.6).rgb * (.72 + .5 * texture2D(uRuido, vU2 * .05).r) * (1. - .35 * smoothstep(1.2, .3, vU2.y)); { vec2 lo = vU2 / 2.6 * vec2(3., 6.); lo.y = floor(lo.y); lo.x = floor(lo.x + .5 + .5 * mod(lo.y, 2.)); vec4 so = texture2D(uRuido, vU2 * .21 + .4); float lejos = smoothstep(.10, .45, fwidth(vU2.x) + fwidth(vU2.y)); /* cada losa de la fotografía con su tono; chicles, goteos y polvo por encima */ gLosa = mix(fract(sin(dot(lo, vec2(12.99, 78.23))) * 437.58), .5, lejos); float mota = smoothstep(.71, .74, texture2D(uRuido, vU2 * .83).b) * (1. - lejos); diffuseColor.rgb *= (.84 + .32 * gLosa) * (.80 + .36 * smoothstep(.30, .62, so.g)) * (1. - .42 * mota); /* en lo hondo se queda el agua */ gAgua = uMojado * smoothstep(.50, .66, so.r * .45 + texture2D(uRuido, vU2 * .057).g * .55 + (gLosa - .5) * .08); }', rugosidad: 'roughnessFactor = texture2D(tAn, vU2 / 2.6).z * (1. - (.50 + .30 * gLosa) * uMojado); roughnessFactor = mix(roughnessFactor, .085, gAgua); diffuseColor.rgb *= 1. - .42 * uMojado - .16 * gAgua;', reflejo: REFLEJO_SUELO, normal: 'vec2 da = texture2D(tAn, vU2 / 2.6).xy - .5; normal = normalize(normal + mat3(viewMatrix) * vec3(da.x,0.,da.y) * (1. - .92 * gAgua));' } }),
     rot: material({ map: texturaRotulos(), roughness: .6 }, { clave: 'rot', luz: true }), val: material({ map: texturaVallas(), roughness: .55 }, { clave: 'val', emi: true, parches: { emision: 'totalEmissiveRadiance *= diffuseColor.rgb;' } }),
-    hoja: material({ map: T.hoja, alphaTest: .23, side: DoubleSide, vertexColors: true }, { tipo: 'lam', trasluz: .24, clave: 'palma', luz: true, faros: false, parches: { vFin: 'transformed.xz += sin(uTiempo * 1.7 + position.x * .4 + position.z * .3) * .10 * uv.x;', albedo: DIBUJO ? '' : 'diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), diffuseColor.rgb, .66) * .88;', normal: 'normal = normalize(vNormal);' } }),
+    hoja: material({ map: T.hoja, alphaTest: .23, side: DoubleSide, vertexColors: true }, { tipo: 'lam', trasluz: .24, clave: 'palma', luz: true, faros: false, parches: { vFin: 'transformed.xz += sin(uTiempo * 1.7 + position.x * .4 + position.z * .3) * .10 * uv.x;', albedo: 'diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), diffuseColor.rgb, .66) * .88;', normal: 'normal = normalize(vNormal);' } }),
     tro: material({ map: T.palma }, { tipo: 'lam', clave: 'tro', luz: true, faros: false }), ...(urbe ? { edi: materialFachada(T), neo: materialLetreros() } : {}),
   };
   return M;
@@ -185,7 +184,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
 
   // --- Pueblo y puerto ---------------------------------------------------
   const PINTURA = blanco ? [[.80, .79, .76], [.84, .82, .78], [.78, .76, .71], [.82, .78, .70]] : [[.80, .74, .62], [.74, .42, .24], [.80, .60, .27], [.42, .56, .60], [.74, .46, .38], [.82, .80, .75], [.55, .62, .48], [.68, .28, .18], [.85, .78, .66]];
-  if (!DIBUJO) for (const c of PINTURA) { const l = c[0] * .3 + c[1] * .6 + c[2] * .1; for (let k = 0; k < 3; k++) c[k] = c[k] * .70 + l * .30; } // al sol, la cal y la pintura pierden color
+  for (const c of PINTURA) { const l = c[0] * .3 + c[1] * .6 + c[2] * .1; for (let k = 0; k < 3; k++) c[k] = c[k] * .70 + l * .30; } // al sol, la cal y la pintura pierden color
   const VANO = 3.3, PLANTA = 3.2, MODULOS = [[0, 1, 2, 3, 4, 5, 6, 7], [0, 1, 2, 3, 4, 5, 7], [0, 1, 2, 3, 4, 5, 6, 7], [1, 2, 3, 4, 5, 6, 7]];
   function edificio(i, x, z, giro, nx, nz, plantas, est, { tienda = false, base: b0 = null } = {}) {
     const S = sec(i), sx = nx * VANO, sz = nz * VANO, col = est === 2 ? [.62, .63, .62] : PINTURA[Math.floor(r() * PINTURA.length)], y = (b0 ?? suelo.altura(x, z)) - .1, co = Math.cos(giro), se = Math.sin(giro);
@@ -206,7 +205,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
       });
       alto = yb + (n1 - n0) * PLANTA;
     };
-    if (!DIBUJO && est < 2 && plantas > 2) for (const [cx, cz, w, d] of [[0, az / 2, ax + .14, .14], [0, -az / 2, ax + .14, .14], [ax / 2, 0, .14, az], [-ax / 2, 0, .14, az]]) { const q = P(cx, 0, cz); S.gen.caja(q[0], y + PLANTA - .12, q[2], w, .20, d, giro, por(col, 1.06), { base: true }); } // imposta: separa el bajo de las viviendas
+    if (est < 2 && plantas > 2) for (const [cx, cz, w, d] of [[0, az / 2, ax + .14, .14], [0, -az / 2, ax + .14, .14], [ax / 2, 0, .14, az], [-ax / 2, 0, .14, az]]) { const q = P(cx, 0, cz); S.gen.caja(q[0], y + PLANTA - .12, q[2], w, .20, d, giro, por(col, 1.06), { base: true }); } // imposta: separa el bajo de las viviendas
     const parte = plantas > 7 ? Math.ceil(plantas * .65) : plantas; cuerpo(0, parte);
     const cornisa = () => { for (const [cx, cz, w, d] of [[0, az / 2, ax + .5, .28], [0, -az / 2, ax + .5, .28], [ax / 2, 0, .28, az + .5], [-ax / 2, 0, .28, az + .5]]) { const q = P(cx, 0, cz); S.gen.caja(q[0], alto - .18, q[2], w, .95, d, giro, por(col, .9), { base: true }); } S.gen.cara(P(-ax / 2, alto, az / 2), P(ax / 2, alto, az / 2), P(ax / 2, alto, -az / 2), P(-ax / 2, alto, -az / 2), [.42, .30, .23]); };
     if (est === 0 && plantas < 4 && r() < .75) { // tejado a cuatro aguas

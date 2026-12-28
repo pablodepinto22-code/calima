@@ -78,7 +78,7 @@ export const ESCENAS_NUEVAS = {
     [D, 'serio', 'Entonces la carta era de Polvo. Te llama, te lo quita todo y te vuelve a llamar. No lo entiendo.'],
     [N, 'normal', 'Subimos contigo. Cada cual te pondrá la prueba que mejor se le da, y nadie va a levantar el pie.'],
     [Y, 'risa', 'Si puedes con los seis, no quedará en la isla quien te gane. Bueno, quedará Polvo.'] ] },
-  calima: { titulo: 'Se levanta la calima', capitulo: 8, cuando: 'menu', si: (e, q) => q.polvo, vinetas: [['polvo', 'En La Caldera, un coche color arena espera con el motor en marcha.']], lineas: [
+  calima: { titulo: 'Se levanta la calima', capitulo: 8, cuando: 'menu', si: (e, q) => q.polvo, recuerdos: ['En La Caldera, un coche color arena espera con el motor en marcha.'], lineas: [
     [G, 'serio', 'Mira el cielo. Se está levantando la calima, como aquella noche.'],
     [C, 'serio', 'Son dos vueltas a la isla: la que se cortó y la que falta. Guarda algo para la segunda.'],
     [X, 'normal', '¿Y si en el viaducto hay luces?'], [C, 'normal', 'Tú ya sabes lo que hay que hacer. Lo sabías antes de llegar.'],
@@ -86,7 +86,7 @@ export const ESCENAS_NUEVAS = {
   'vuelta:antes': antes('Polvo', [P, 'serio', 'Te lo quité todo, {n}. Coche, dinero y nombre. ¿Qué haces aquí?'], [X, 'serio', 'Me llamaste tú. «Se busca a alguien que corra y que sepa parar».'], [P, 'furia', '¡Escribo esa carta todos los años! ¡Vienen, pierden y cogen el ferri! ¡Nadie vuelve! ¡Nadie!'], [X, 'normal', 'Pues ya ves.'], [P, 'serio', 'No te voy a regalar ni un metro. Si lo hiciera, no serviría de nada.'], [X, 'serio', 'Mejor. Candelaria dice que el café sigue en el mismo sitio.'], [P, 'pena', '… Arranca.']),
   'vuelta:pierde': despues('La calima vuelve', [P, 'pena', 'No basta. … Creí que esta vez sí.'], [G, 'sorpresa', '¿Habéis oído eso? ¡Quería perder!'], [C, 'risa', 'Has llegado a la meta, {n}. Yo no puedo decir lo mismo. Descansa y otra vez.']),
   'vuelta:pierde2': despues('Mira la carretera', [P, 'furia', '¡Miras mi coche y no la carretera! ¡Es lo que hice yo! ¡No hagas lo que hice yo!'], [G, 'normal', 'En la segunda vuelta gasta el turbo antes que tú. Pégate a su rebufo y sal en la última recta.']),
-  'vuelta:gana': { vinetas: [['meta', 'Veinticinco años después, alguien rompe el hilo.']], ...despues('El hilo se rompe', [G, 'risa', '¡El hilo! ¡{n} ha roto el hilo!'], [N, 'pena', 'Quítate el casco, papá. Hace veinticinco años que lo llevas puesto.'],
+  'vuelta:gana': { recuerdos: ['Veinticinco años después, alguien rompe el hilo.'], ...despues('El hilo se rompe', [G, 'risa', '¡El hilo! ¡{n} ha roto el hilo!'], [N, 'pena', 'Quítate el casco, papá. Hace veinticinco años que lo llevas puesto.'],
     [B, 'pena', 'Vi las luces del barranco. Reduje. Y pensé: «Ya parará alguien». Paró ella. Yo gané.'],
     [B, 'pena', 'Desde entonces, cada año cruzo el mar, dejo el coche en una cuneta con las luces puestas y espero.'],
     [B, 'normal', 'Casi todos pasan de largo. A quien para, le escribo.'],

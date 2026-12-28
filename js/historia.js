@@ -6,7 +6,6 @@ import { guiando, toca } from './primeros.js';
 import { BANDAS, CALDERA, campeon, dueloListo, dueno, ganadas, PIDE, polvoListo, porGanar, PRUEBAS, retoDe, terminada, vencidos, ZONAS_MAPA, zonasDe } from './conquista.js';
 import { ESCENAS_NUEVAS } from './escenas.js';
 import { CUANTOS } from './atajos.js';
-import { NOCHE } from './vinetas.js';
 
 export const GENTE = {
   tu: { nombre: 'Tú', oficio: 'Quien conduce', color: '#ffc92e', casa: true }, // el nombre lo pone la hoja de inscripción
@@ -18,8 +17,13 @@ export const GENTE = {
 const X = 'tu', C = 'candelaria', G = 'guaci', Y = 'yaiza', D = 'doramas', T = 'tino', N = 'nira', U = 'ubay', A = 'arminda', PO = 'polvo';
 
 // La noche de la Vuelta, tal y como la cuenta cada banda al dar su trozo
-const recuerdo = b => NOCHE.filter(n => n[0] === b);
-// vinetas: página dibujada que se ve antes de hablar. capitulo: la escena abre capítulo. cuando: en qué momento puede salir. si: además, qué tiene que haber pasado. lineas: quién, con qué gesto y qué dice
+// La noche de la última Vuelta, contada en orden con el recuerdo de cada banda
+const NOCHE = [
+  ['brezo', 'Unos faros se salieron en el viaducto.'], ['bajamar', 'El Cernícalo avisó por radio.'], ['risco', 'Y paró a doscientos metros de la meta.'],
+  ['picon', 'Candelaria bajó con un cable.'], ['cero', 'Sacó a Arminda del barranco.'], ['alisios', 'Ganó otro, y escondió la copa.'],
+];
+const recuerdo = b => NOCHE.filter(n => n[0] === b).map(n => n[1]);
+// recuerdos: lo que se cuenta antes de hablar, con la escena en tono de foto antigua. capitulo: la escena abre capítulo. cuando: en qué momento puede salir. si: además, qué tiene que haber pasado. lineas: quién, con qué gesto y qué dice
 export const ESCENAS = {
   // La primera noche. Lo que se quedan aquí es lo que se recupera, banda a banda (SE_QUEDA, en noche.js)
   // {n} es el nombre de quien juega, y {a}, sus apellidos
@@ -63,9 +67,9 @@ export const ESCENAS = {
     [D, 'serio', 'El dinero. Las ruedas. El turbo. Hasta el volante. Todo.'],
     [X, 'furia', 'Volveré a por todo. Pieza a pieza.'],
     [PO, 'normal', 'Eso dicen siempre. Coge el ferri. … Y toma tu carta.'] ] },
-  'prologo:taller': { titulo: 'El coche de la lona', cuando: 'cine', vinetas: [
-    ['salida', 'La última Vuelta de Calima. La isla entera en una noche.'], ['primero', 'Candelaria iba en cabeza, con este mismo coche.'], ['calima', 'Entonces se levantó la calima.'],
-    ['roto', 'Nadie vio la llegada. El hilo de la meta acabó en seis trozos, uno por banda.'], ['lona', 'Y el coche, bajo una lona. Hasta hoy.']], lineas: [
+  'prologo:taller': { titulo: 'El coche de la lona', cuando: 'cine', recuerdos: [
+    'La última Vuelta de Calima. La isla entera en una noche.', 'Candelaria iba en cabeza, con este mismo coche.', 'Entonces se levantó la calima.',
+    'Nadie vio la llegada. El hilo de la meta acabó en seis trozos, uno por banda.', 'Y el coche, bajo una lona. Hasta hoy.'], lineas: [
     [C, 'serio', 'Siéntate, que tiemblas. ¿Te lo han quitado todo? A mí también, una noche. Me llamo Candelaria.'],
     [X, 'pena', '{n}. Vine por una carta. No sé ni de quién.'],
     [C, 'sorpresa', '«Que corra y que sepa parar»… ¿Quién te ha dado a ti esto?'],
@@ -154,38 +158,38 @@ export const ESCENAS = {
     [A, 'furia', 'Gáname y hablo. Pero no me vas a ganar. ¡Arranca!'] ] },
 
   // --- Cada trozo trae un recuerdo de aquella noche
-  'hilo:risco': { titulo: 'La foto', cuando: 'despues', vinetas: recuerdo('risco'), lineas: [
+  'hilo:risco': { titulo: 'La foto', cuando: 'despues', recuerdos: recuerdo('risco'), lineas: [
     [Y, 'serio', 'Vale. VALE. Has ganado. Tu trozo de hilo, y esto, que venía con él: una foto.'],
     [X, 'sorpresa', 'Es el Cernícalo. Parado, con la puerta abierta. ¡A doscientos metros de la meta!'],
     [Y, 'serio', 'La hizo mi abuela. Aquí siempre se dijo que Candelaria se asustó. Pero quien se asusta no deja el motor en marcha.'],
     [X, 'normal', '¿Tu abuela se lo ha dicho a alguien?'],
     [Y, 'pena', 'A mí. Mil veces. Y yo le decía: «Sí, abuela, sí». Tengo que llamarla.'],
     [Y, 'risa', 'Toma tus ruedas, pesadilla. Y me voy contigo. A Polvo le tengo yo más ganas que tú.'] ] },
-  'hilo:bajamar': { titulo: 'La radio del puerto', cuando: 'despues', vinetas: recuerdo('bajamar'), lineas: [
+  'hilo:bajamar': { titulo: 'La radio del puerto', cuando: 'despues', recuerdos: recuerdo('bajamar'), lineas: [
     [D, 'normal', 'Tenía quince años y me dejaban la radio del puerto. Lo último que dijo el Cernícalo fue: «Paro. Hay luces abajo».'],
     [X, 'serio', '¿Y nunca lo contaste?'],
     [D, 'pena', 'Nadie me preguntó. Luego pasó un año. Luego diez. Cuanto más tardas en decir algo, más pesa.'],
     [X, 'normal', 'Acabas de decirlo.'],
     [D, 'risa', 'Y no se ha hundido el muelle. Tu dinero: la grúa la pago yo. Y cuenta conmigo, que se me da bien cerrar puertas.'] ] },
-  'hilo:picon': { titulo: 'El cable', cuando: 'despues', vinetas: recuerdo('picon'), lineas: [
+  'hilo:picon': { titulo: 'El cable', cuando: 'despues', recuerdos: recuerdo('picon'), lineas: [
     [T, 'normal', 'Al día siguiente subí con mi padre y la grúa. En el barranco había un coche blanco con un cable atado.'],
     [T, 'serio', 'El cable era del Cernícalo. Alguien tiró de aquel coche hasta quemar el embrague. A pulso. De noche.'],
     [X, 'normal', '¿Quién te pidió que te callaras?'],
     [T, 'pena', 'Candelaria. Llorando. Yo tenía ocho años y me dio un caramelo. ¡Llevo gritando desde entonces para no contarlo!'],
     [T, 'risa', '¡Pues ya está! ¡Qué a gusto! Toma tu motor. Lo he dejado mejor que antes. Ha sido sin querer.'] ] },
-  'hilo:brezo': { titulo: 'Lo que se vio desde arriba', cuando: 'despues', vinetas: recuerdo('brezo'), lineas: [
+  'hilo:brezo': { titulo: 'Lo que se vio desde arriba', cuando: 'despues', recuerdos: recuerdo('brezo'), lineas: [
     [U, 'normal', 'Mi madre lo vio desde el pinar. Unos faros se salieron en el viaducto y se apagaron abajo.'],
     [U, 'serio', 'El coche que iba primero frenó. El segundo pasó por el mismo sitio, aflojó… y siguió.'],
     [X, 'sorpresa', '¿El segundo también lo vio?'],
     [U, 'pena', 'A quien paró lo llamaron cobarde. A quien siguió le dieron la copa. Por eso vivo en el monte. Los pinos no dan copas.'],
     [U, 'normal', 'Ten tu turbo. Cantaba mejor aquí, pero es tuyo. Te enseñaré los atajos.'] ] },
-  'hilo:alisios': { titulo: 'La copa del armario', cuando: 'despues', vinetas: recuerdo('alisios'), lineas: [
+  'hilo:alisios': { titulo: 'La copa del armario', cuando: 'despues', recuerdos: recuerdo('alisios'), lineas: [
     [N, 'normal', 'Ha mirado hasta el final. He perdido, y ha dicho: «Bien frenado». Dos palabras. Es un récord.'],
     [N, 'pena', 'Aquella noche cruzó la meta primero y no celebró nada. Metió la copa en un armario y cerró con llave.'],
     [N, 'normal', 'Decía que esa Vuelta la había ganado otra persona. Yo creía que era modestia.'],
     [X, 'normal', '¿Y ahora qué crees?'],
     [N, 'serio', 'Que nunca le he preguntado. Las llaves del Alisio: siempre fue tuyo. Y corro contigo, {n}. Si me haces hueco.'] ] },
-  'hilo:cero': { titulo: 'Las luces de abajo', cuando: 'despues', vinetas: recuerdo('cero'), lineas: [
+  'hilo:cero': { titulo: 'Las luces de abajo', cuando: 'despues', recuerdos: recuerdo('cero'), lineas: [
     [A, 'pena', 'Las luces de abajo eran las mías. Mandaron parar por el polvo, y yo no paré.'],
     [A, 'pena', 'Oí un motor que se iba. Y luego otro que se apagaba. Era ella, bajando con un cable y cantando para que no me durmiera.'],
     [A, 'pena', 'Perdió la Vuelta por mí. Y cuando la isla la llamó cobarde, yo estaba delante. Y me callé.'],
@@ -215,7 +219,7 @@ export const ESCENAS = {
     [C, 'pena', 'Pues te digo lo que a mí no me dijo nadie: hiciste bien. … Lo que me dolió no fue perder. Fue quién no paró.'],
     [G, 'sorpresa', '¿Quién?'],
     [C, 'serio', 'Mi mejor amigo. Y no se hable más, que falta un trozo.'] ] },
-  isla: { titulo: 'Seis trozos, un hilo', capitulo: 7, cuando: 'menu', si: e => terminada(e), vinetas: NOCHE, lineas: [
+  isla: { titulo: 'Seis trozos, un hilo', capitulo: 7, cuando: 'menu', si: e => terminada(e), recuerdos: NOCHE.map(n => n[1]), lineas: [
     [A, 'serio', 'He llamado a la radio, al puerto y al periódico. Que lo oiga todo el mundo: Candelaria no huyó.'],
     [A, 'pena', 'Paró para sacarme del barranco. Me salvó la vida. Y yo la dejé sola veinticinco años.'],
     [C, 'pena', 'Eras una cría con la pierna rota. Y estabas muerta de miedo. No me debías nada.'],

@@ -270,7 +270,6 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; -webkit-tap-
 .cuenta { color: var(--oro); text-shadow: 0 1px 3px rgba(8, 6, 14, .85), 0 2px 16px rgba(8, 6, 14, .7); }
 @media (max-height: 560px) { :root { --tinta: 0 4px 16px rgba(8, 6, 14, .42); } .prueba, .correr { border-width: 2px; } .pruebas { gap: 7px; } .isla { box-shadow: var(--tinta); } }
 /* Viñetas de la historia */
-@keyframes vineta { from { opacity: 0; scale: .9; } }
 
 /* --- Lo que se elige con el coche: tiendas, pausa y fin de carrera. Todo abajo y en el centro, entre los mandos --- */
 h1, h2 { margin: 0; font: italic 800 64px/.85 var(--letra); text-transform: uppercase; color: var(--brasa); text-shadow: 0 1px 3px rgba(8, 6, 14, .85), 0 2px 16px rgba(8, 6, 14, .7); }
@@ -295,7 +294,7 @@ input.placa { width: 260px; min-height: 48px; padding: 2px 12px; border: 1px sol
 /* Quien habla: en marcha, una tarjeta arriba; con el coche parado, abajo y en grande */
 .radio { position: fixed; z-index: 3; pointer-events: none; } .radio.ver { pointer-events: auto; cursor: pointer; }
 .cine .radio { top: auto; left: 50%; bottom: calc(20px + var(--sb)); width: min(780px, 86vw); max-width: none; grid-template-columns: 116px 1fr; column-gap: 18px; padding-right: 24px; transform: translate(-50%, 24px); } .cine .radio.ver { transform: translateX(-50%); } .cine .radio i { width: 116px; height: 116px; } .cine .radio b { font-size: 28px; } .cine .radio span { font-size: 27px; line-height: 1.1; padding-bottom: 6px; }
-.cine .radio.foto { width: min(720px, 80vw, 112vh); grid-template-columns: 1fr; padding: 0; } .cine .radio.foto i { width: 100%; height: auto; aspect-ratio: 1.75; grid-row: auto; } .cine .radio.foto i svg { width: 100%; height: 100%; margin: 0; } .cine .radio.foto b { padding: 8px 16px 0; font-size: 20px; } .cine .radio.foto span { padding: 0 16px 10px; } .radio:not(.foto) svg { display: block; }
+.radio svg { display: block; }
 .cine #marcador { visibility: hidden; } .cine::before, .cine::after { content: ""; position: fixed; z-index: 1; left: 0; right: 0; height: 7vh; background: var(--noche); pointer-events: none; } .cine::before { top: 0; } .cine::after { bottom: 0; } .cine.eligiendo::before, .cine.eligiendo::after { display: none; } .cine.eligiendo #marcador { visibility: visible; } .eligiendo .radio { top: calc(16px + var(--sa)); bottom: auto; }
 #polvareda { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, rgba(226, 164, 92, .62), rgba(205, 134, 66, .97) 82%); }
 /* Resultado */
@@ -312,7 +311,7 @@ input.placa { width: 260px; min-height: 48px; padding: 2px 12px; border: 1px sol
 
 /* Los bustos en 3D se pintan en el lienzo, debajo de la página: en su hueco la tarjeta no lleva fondo, y el resto lo rellena la sombra del propio hueco */
 .radio, .leccion { background: none; overflow: hidden; } .radio i, .leccion .cara { position: relative; z-index: 0; background: none; box-shadow: 0 0 0 1200px var(--fondo, var(--arena)); } .radio b, .radio span, .leccion > div, .leccion .pasar { position: relative; z-index: 1; }
-.radio.foto i { background: var(--c); } .leccion.bien { --fondo: #c8f5dd; background: none; }
+.leccion.bien { --fondo: #c8f5dd; background: none; }
 .radio.solo { background: var(--arena); } .radio.solo i { display: none; } .cine .radio.solo { grid-template-columns: 1fr; width: min(680px, 80vw); padding: 10px 22px 14px; border-left: 14px solid var(--c); }
 #saltar { position: fixed; z-index: 4; top: calc(9vh + var(--st, 0px)); right: calc(18px + var(--sd)); min-height: 44px; padding: 4px 16px 6px; font: 700 18px/1 var(--letra); background: var(--arena); color: var(--noche); border: 1px solid var(--canto); }
 .rueda img, .mostrador img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -321,7 +320,8 @@ input.placa { width: 260px; min-height: 48px; padding: 2px 12px; border: 1px sol
 .eligiendo .radio { left: calc(150px + var(--si)); }
 /* Con el móvil tumbado, la clasificación entera cabe encima del joystick */
 @media (max-height: 560px) { .dedo.tactil .parte { width: min(330px, 40vw); max-height: calc(100vh - 21vh - 92px); padding: 8px 12px 6px; } .dedo.tactil .parte h2 { font-size: 30px; margin-bottom: 3px; } .parte p { margin-bottom: 3px; font-size: 16px; } .parte .paga b { font-size: 24px; } .parte ol { margin-bottom: 2px; } .parte li { padding: 0 6px; font-size: 16px; line-height: 1.16; } .parte .nota { display: block; font-size: 14px; min-height: 0; } .parte ol.larga { columns: 2; column-gap: 8px; } .parte .larga li { gap: 5px; padding: 0 3px; font-size: 15px; break-inside: avoid; } }
-.radio.foto { background: var(--arena); } .radio.foto i { box-shadow: none; } .cine .radio.foto { box-shadow: 0 0 0 100vmax rgba(23, 19, 31, .74); overflow: visible; } .radio:not(.foto):not(.solo) { padding-top: 2px; padding-bottom: 3px; }
+/* Un recuerdo: la escena que hay detrás se queda en el tono de una foto vieja */
+.radio.recuerdo { grid-template-columns: 1fr; padding: 6px 14px 8px; background: #f3e3c4; } .radio.recuerdo i { display: none; } .radio.recuerdo b { color: #7a5520; } .cine .radio.recuerdo { width: min(680px, 80vw); padding: 10px 22px 14px; overflow: visible; box-shadow: 0 0 0 100vmax rgba(74, 46, 18, .52); } .radio:not(.recuerdo):not(.solo) { padding-top: 2px; padding-bottom: 3px; }
 
 /* La hoja de inscripción. A la izquierda se ve el lienzo, con el personaje */
 #editor { position: fixed; z-index: 7; inset: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); color: var(--noche); --polvo: #5c5263; } .editando #marcador, .editando .radio { visibility: hidden; }

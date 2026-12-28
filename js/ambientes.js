@@ -1,4 +1,3 @@
-import { DIBUJO } from './estilo.js';
 // Hora y tiempo de cada circuito. Colores lineales.
 // sol: elevación y azimut (este, sur). u: dónde está el sol en la fotografía del cielo. lejos/cerca: color del horizonte de espaldas y de cara al sol.
 // suelo/cielo: luz que rebota y luz que cae. foto: multiplicador del cielo. sat: saturación. dens: niebla. expo: exposición. faros, mojado, farolas y noche (ventanas encendidas) y neon (luz bajo los coches): de 0 a 1.
@@ -35,7 +34,7 @@ export const AMBIENTES = {
   },
 };
 // Luz de la versión realista: una luz principal fuerte y con dirección, relleno frío del cielo y sombras que siguen teniendo detalle
-if (!DIBUJO) for (const [k, v] of Object.entries({
+for (const [k, v] of Object.entries({
   tarde: { fuerza: 9.6, color: [1, .87, .68], cenit: [.36, .47, .68], suelo: [.25, .215, .165], lejos: [.46, .56, .70], cerca: [1.02, .92, .78], foto: [1.0, 1.02, 1.06], sat: 1.08, dens: .00013, expo: .98 },
   ocaso: { fuerza: 9.0, color: [1, .55, .25], cenit: [.27, .32, .54], suelo: [.24, .15, .105], lejos: [.32, .30, .44], cerca: [2.1, 1.05, .44], foto: [.70, .64, .70], sat: 1.2, dens: .00018, expo: .94, tono: [1.02, .995, .97] },
   bruma: { fuerza: 1.5, cenit: [.54, .62, .70], suelo: [.15, .17, .14], dens: .0030, expo: 1.04, sat: 1 },
@@ -43,16 +42,6 @@ if (!DIBUJO) for (const [k, v] of Object.entries({
   lluvia: { fuerza: .7, color: [.50, .68, 1], cenit: [.050, .068, .120], suelo: [.042, .038, .042], lejos: [.060, .058, .086], cerca: [.125, .085, .088], foto: [.030, .042, .078], dens: .00070, expo: 1.40, neon: .42 },
   calima: { expo: 1.05, dens: .0034, fuerza: 2.4 },
   sierra: { fuerza: 3.4, color: [.52, .70, 1], cenit: [.095, .140, .270], suelo: [.038, .044, .060], lejos: [.058, .086, .160], foto: [.040, .062, .125], expo: 1.42, neon: .4 },
-})) Object.assign(AMBIENTES[k], v);
-// Paleta de cada ambiente: noches de verdad, en las que manda la luz de las farolas, los rótulos y los faros; de día, cielos vivos
-if (DIBUJO) for (const [k, v] of Object.entries({
-  tarde: { lejos: [.50, .72, .92], cerca: [.92, .94, .92], suelo: [.42, .39, .33], cenit: [.50, .55, .62], foto: [1, 1, 1], sat: 1.05, dens: .00016, fuerza: 5.8, color: [1, .93, .78], expo: 1.12, tono: [1, 1, 1], contraste: 1 },
-  ocaso: { lejos: [.62, .34, .52], cerca: [1.7, .86, .42], suelo: [.40, .24, .26], cenit: [.52, .40, .72], foto: [.8, .8, .8], sat: 1.05, fuerza: 5.2, expo: 1.15, tono: [1, 1, 1], contraste: 1 },
-  bruma: { lejos: [.56, .68, .70], cerca: [.72, .80, .80], suelo: [.28, .33, .28], cenit: [.66, .78, .84], foto: [.75, .8, .8], dens: .0026, fuerza: 1.5, expo: 1.12, tono: [1, 1, 1], contraste: 1 },
-  calima: { lejos: [.62, .36, .20], cerca: [1.05, .64, .32], suelo: [.40, .26, .18], cenit: [.62, .44, .34], foto: [.78, .70, .62], sat: 1, dens: .0032, fuerza: 1.8, expo: 1.15, tono: [1, 1, 1], contraste: 1 },
-  noche: { lejos: [.040, .036, .110], cerca: [.120, .055, .125], suelo: [.050, .036, .070], cenit: [.078, .092, .205], foto: [.085, .100, .190], sat: .95, fuerza: .5, mojado: .9, neon: 1, expo: 1.62, tono: [1, 1, 1], contraste: 1.05 },
-  lluvia: { lejos: [.050, .048, .115], cerca: [.130, .065, .135], suelo: [.050, .040, .072], cenit: [.080, .090, .195], foto: [.075, .088, .165], sat: .95, fuerza: .35, dens: .0008, expo: 1.62, tono: [1, 1, 1], contraste: 1.05 },
-  sierra: { lejos: [.050, .080, .200], cerca: [.130, .115, .230], suelo: [.044, .054, .092], cenit: [.105, .150, .350], foto: [.110, .150, .280], sat: 1, fuerza: 1.7, expo: 1.45, tono: [1, 1, 1], contraste: 1.03 },
 })) Object.assign(AMBIENTES[k], v);
 // Mezcla dos ambientes: k 0 el primero, 1 el segundo. Escribe en `sal` para no crear nada en cada fotograma
 export function mezclar(a, b, k, sal) {

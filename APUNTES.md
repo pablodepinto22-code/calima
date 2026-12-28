@@ -8,6 +8,15 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.37: solo el aspecto realista
+
+En la rama `solo-realista`. El aspecto de tebeo se ha quitado entero, a petición del jugador, y `main` pasa a ser esta versión. La última de tebeo es la 0.27 (commit `586e6f6`).
+
+- **Fuera:** el interruptor `DIBUJO` (`js/estilo.js`) y todo lo que dependía de él: suelos, cielos y palmas pintados (`js/dibujo.js`), árboles pintados (`js/arbolado.js`), contorno de tinta, brillo en dos tonos y estallidos. `scripts/recursos/mapa.mjs` solo hace el mapa visto desde el aire.
+- **Recuerdos de la historia:** ya no son viñetas (`js/vinetas.js`). Se cuentan con texto (`recuerdos` en `js/historia.js`) y, en las cinemáticas, la escena se queda en tono de foto antigua.
+- **La imagen no cambia:** los sombreadores que compila el juego son los mismos que en la 0.36, salvo el bloque de tinta, que ya no se usaba.
+- **Android:** conserva el identificador `juego.calima.realista`, para que las partidas sigan. Se llama «Rebufo», igual que la aplicación de tebeo (`juego.calima.app`), que se puede desinstalar.
+
 ### 0.36 realista: seis ciudades y atajos que suben
 
 En la rama `ciudades`, que sale de `arreglos`. Las partidas anteriores empiezan de cero: han cambiado los territorios y los nombres de las pruebas.
@@ -359,7 +368,7 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 
 ## Decisiones
 
-- **Un solo aspecto, el de tebeo.** No se añaden fotografías ni materiales realistas.
+- **Un solo aspecto, el realista.** No se añaden dibujos de tebeo ni contornos de tinta.
 - **Sin ayudas al empezar.** Quien las quiera las enciende en Ajustes, no al revés. Una ayuda nueva nace apagada.
 - **La música se escribe, no se graba.** Así pesa poco, cambia con la carrera y no necesita recursos ajenos.
 - **Sin proceso de build.** El navegador carga los módulos tal cual y la aplicación de Android lleva dentro los mismos archivos.
@@ -469,6 +478,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.37:** 200 pruebas automáticas; sombreadores iguales a los de la 0.36 en Media de noche y en Alta de tarde; paseo, carrera y recuerdos en un móvil simulado.
 - **Comprobado en la 0.36 realista:** 200 pruebas automáticas; los 25 tableros cruzados en los dos sentidos y por debajo; las pruebas del juego simuladas enteras, con cinco parones de unos dos segundos tras un choque; la dirección, idéntica a la 0.35 en dos coches; y en un móvil simulado, el arranque de la historia, las tiendas, tres carreras y el premio de los atajos.
 - **Comprobado en la 0.35 realista:** 195 pruebas automáticas, cuatro de ellas nuevas de estos fallos; las 91 pruebas del juego simuladas enteras, con un solo parón de 2,1 s (Ancor en `volcan.4`, se recupera solo); primera noche, tiendas, final de la historia y varias pruebas en un móvil simulado.
 - **Comprobado en la 0.34 realista:** 191 pruebas automáticas; isla, Pinar, Niebla, Lava y Paseo de Cristal en Media; fotogramas seguidos a 50 m/s en el monte; dos carreras en el navegador sin errores.

@@ -1,6 +1,5 @@
 // La malla de cada persona, hecha por piezas: cara esculpida en una sola superficie, peinados, gorros, gafas, barbas y ropa.
 // x: su izquierda, y: arriba, z: hacia donde mira. En metros, de pie y con los brazos caídos. Sin pantalla: lo usan el juego, el editor y las pruebas.
-import { DIBUJO } from './estilo.js';
 import { BufferAttribute, BufferGeometry, Euler, Matrix4, Vector3 } from './three.min.js';
 
 export const lin = h => [1, 3, 5].map(k => (parseInt(h.slice(k, k + 2), 16) / 255) ** 2.2);
@@ -98,7 +97,7 @@ function cabeza(o, G) {
   if (G.barba) BARBAS[G.barba[0]]?.(O, C, barbaC, enCara); if (G.gorro) GORROS[G.gorro[0]]?.(O, C, lin(G.gorro[1]), lin(G.gorro[2] || '#17131f')); if (G.gafas) GAFAS[G.gafas[0]]?.(O, enCara, lin(G.gafas[1] || '#17131f'), G); if (G.pendiente) PENDIENTES[G.pendiente]?.(O, C);
 }
 function ojos(o, G, enCara) { // cada parte se distingue por su color, así que la tinta las perfila sola
-  const P = lin(G.piel), iris = lin(G.ojos || '#3b2a1a'), r = .0415 * (G.ojo || 1) * (DIBUJO ? 1 : .86), Z = enCara(OJO_X, .018)[2] - r + .0105, eje = [0, NUCA + OJO_Y, Z], parpado = G.sombraOjos ? mez(osc(P, .74), lin(G.sombraOjos), .7) : osc(P, .74), ceja = lin(G.cejas || '#2a1a14'), g = G.gordaCeja || 1; o.ejeOjos = eje;
+  const P = lin(G.piel), iris = lin(G.ojos || '#3b2a1a'), r = .0415 * (G.ojo || 1) * .86, Z = enCara(OJO_X, .018)[2] - r + .0105, eje = [0, NUCA + OJO_Y, Z], parpado = G.sombraOjos ? mez(osc(P, .74), lin(G.sombraOjos), .7) : osc(P, .74), ceja = lin(G.cejas || '#2a1a14'), g = G.gordaCeja || 1; o.ejeOjos = eje;
   // Párpado: media cáscara alrededor del ojo que gira sobre un eje horizontal
   const tapa = (l, e0, e1, R, c) => piel(o, 18, 8, (u, w) => { const x = (u - .5) * 2.9, t = e0 + (e1 - e0) * w, k = Math.cos(x); return [l * OJO_X + R * Math.sin(x), R * k * Math.sin(t), R * k * Math.cos(t)]; }, c, { abierta: true });
   for (const l of [-1, 1]) {
@@ -128,7 +127,7 @@ export const PELOS = {
   calvo() {},
   rapado: (o, C, A) => casquete(o, C, A, frente(.56, .02, -.45), () => 1.016),
   corto(o, C, A, B, q) { /* los lados cortos y arriba peinado hacia atrás */ casquete(o, C, osc(A, .72), frente(.58, -.05, -.50), (a, b) => 1.022 + .055 * sua(.35, .8, b)); if (q.gorro) return; for (let k = 0; k < 8; k++) { const x = -.088 + k * .0252, s = Math.sin(k * 2.1), q0 = C(x * 7.2, .60, 1.0); tubo(o, curva([[q0[0], q0[1] - .004, q0[2] - .010, .014, .010], [x * 1.04, q0[1] + .044 + .006 * s, q0[2] + .010, .021, .019], [x * .98 + .008, CY + .192 + .008 * s - x * x * 3, .070, .025, .021], [x * .92 + .012, CY + .200 + .004 * s - x * x * 3.4, -.010, .024, .019], [x * .84 + .010, CY + .172 - x * x * 3, -.090, .011, .008]], 4), k % 3 === 1 ? B : k % 2 ? A : osc(A, .84), { nu: 9, eje: [1, 0, 0] }); } },
-  rizado(o, C, A, B, q) { casquete(o, C, A, frente(.55, .02, -.45), () => 1.06); if (q.gorro) return; for (let k = 0; k < 64; k++) { const h = 1 - (k + .5) / 64 * 1.05, b = Math.asin(acotar(h, -1, 1)), a = k * 2.39996, d = Math.atan2(Math.sin(a), Math.cos(a)); if (b < frente(.62, .20, -.30)(d)) continue; const r = (.030 + (k * 7 % 5) * .0028) * (DIBUJO ? 1 : .82); bola(o, C(d, b, 1.12), [r, r, r], k % 3 ? A : osc(A, 1.7), { nu: 8, nv: 6 }); } },
+  rizado(o, C, A, B, q) { casquete(o, C, A, frente(.55, .02, -.45), () => 1.06); if (q.gorro) return; for (let k = 0; k < 64; k++) { const h = 1 - (k + .5) / 64 * 1.05, b = Math.asin(acotar(h, -1, 1)), a = k * 2.39996, d = Math.atan2(Math.sin(a), Math.cos(a)); if (b < frente(.62, .20, -.30)(d)) continue; const r = (.030 + (k * 7 % 5) * .0028) * .82; bola(o, C(d, b, 1.12), [r, r, r], k % 3 ? A : osc(A, 1.7), { nu: 8, nv: 6 }); } },
   afro(o, C, A, B, q) { casquete(o, C, A, frente(.52, .02, -.55), (a, b) => q.gorro ? 1.10 : 1.36 + .02 * Math.sin(a * 13) * Math.sin(b * 11) - .16 * sua(1.0, .5, b) * sua(1.1, .5, Math.abs(a)) - .10 * sua(-.1, -.7, b), 56, 36); },
   trenzas(o, C, A, B) { casquete(o, C, osc(A, .8), frente(.56, .02, -.50), () => 1.012); for (let k = 0; k < 7; k++) { const a = -.95 + k * .3167, L = []; for (let j = 0; j <= 7; j++) { const t = j / 7, b = .58 + t * 1.9 - Math.abs(a) * .28 * (1 - t); L.push([...C(b > PI / 2 ? PI - a * (1 - t * .3) * -1 : a, b > PI / 2 ? PI - b : b, 1.045), .0135 + (j % 2) * .0025]); } const f = L[L.length - 1]; for (let j = 1; j < 7; j++) L.push([f[0] * (1.02 + j * .03), f[1] - j * .042, f[2] - .022 - j * .003, .0135 + (j % 2) * .003]); tubo(o, L, k % 3 === 1 ? B : A, { nu: 8 }); } },
   coleta(o, C, A, B) { casquete(o, C, veta(A, osc(A, 1.45), 13), frente(.60, -.02, -.42), (a, b) => 1.045 + .035 * sua(.5, 1.3, b)); tubo(o, curva([[0, CY + .125, -.135, .030], [0, CY + .150, -.195, .044], [0, CY + .070, -.255, .056, .046], [.01, CY - .070, -.262, .052, .042], [.02, CY - .200, -.225, .036, .030], [.03, CY - .280, -.205, .008]], 4), A, { nu: 12 }); tubo(o, curva([[.02, CY + .150, -.190, .020], [.040, CY + .070, -.268, .030], [.045, CY - .080, -.272, .028], [.04, CY - .235, -.222, .009]], 4), B, { nu: 9 }); aro(o, [0, CY + .140, -.168], .030, .012, NEGRO, { gx: .75, n: 14 }); mechon(o, C, [[.22, .98, 1.05, .016], [.58, .72, 1.10, .024, .016], [.98, .28, 1.12, .022, .014], [1.12, -.16, 1.08, .006]], B); mechon(o, C, [[-.18, .98, 1.05, .014], [-.60, .70, 1.09, .020, .014], [-1.0, .30, 1.10, .016, .012], [-1.14, -.02, 1.07, .005]], A); },
@@ -244,7 +243,7 @@ function mano(o, l, G, P, A, en) {
 // --- Molde --------------------------------------------------------------------------
 /** De una ficha, su malla y dónde está cada hueso */
 export function hacerMalla(G, fino = 1) {
-  const o = nuevo(); o.fino = fino; o.cejas = [[0, 0, 0], [0, 0, 0]]; o.boca = [0, NUCA + CY - .094, .15]; o.ejeOjos = [0, NUCA + OJO_Y, .12]; o.dedo = [0, 0, 0]; o.yema = [0, 0, 0]; cabeza(o, G); agrandar(o, (G.testa || 1.09) * (DIBUJO ? 1 : .845)); vestir(o, G); const hx = HOMBRO[0] * (G.ancho || 1), y0 = HOMBRO[1];
+  const o = nuevo(); o.fino = fino; o.cejas = [[0, 0, 0], [0, 0, 0]]; o.boca = [0, NUCA + CY - .094, .15]; o.ejeOjos = [0, NUCA + OJO_Y, .12]; o.dedo = [0, 0, 0]; o.yema = [0, 0, 0]; cabeza(o, G); agrandar(o, (G.testa || 1.09) * .845); vestir(o, G); const hx = HOMBRO[0] * (G.ancho || 1), y0 = HOMBRO[1];
   const g = new BufferGeometry(); for (const [k, v, n] of [['position', o.p, 3], ['normal', o.n, 3], ['color', o.c, 3], ['aH', o.h, 3], ['aQ', o.q, 2]]) g.setAttribute(k, new BufferAttribute(new Float32Array(v), n)); g.setIndex(o.i); g.computeBoundingSphere();
   return { g, G, nx: hx, boca: o.boca, cejas: o.cejas, ojos: o.ejeOjos, sitios: [[0, 0, 0], [0, CINTURA, 0], [0, NUCA, -.004], [hx, y0, 0], [-hx, y0, 0], [hx, y0 + CODO, 0], [-hx, y0 + CODO, 0], o.ejeOjos, o.ejeOjos, o.cejas[0], o.cejas[1], o.boca, o.boca, o.boca, o.dedo, [0, 1.42, -.13], o.yema] };
 }

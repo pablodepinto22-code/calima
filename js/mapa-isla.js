@@ -2,7 +2,6 @@
 import { ATAJOS, CUANTOS, lineaDe, TROFEO } from './atajos.js';
 import { VOLCAN } from './afueras.js';
 import { crearCallejero } from './callejero.js';
-import { DIBUJO } from './estilo.js';
 import { guiando, PRIMERA } from './primeros.js';
 import { bosquejo } from './trazado.js';
 import { premio } from './economia.js';
@@ -29,7 +28,7 @@ function como(P) { // cómo se gana, en una frase
 const CIMA = (() => { const { x, z } = VOLCAN, n = 26; let d = ''; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, r = 300 + 46 * Math.sin(a * 3 + 1) + 30 * Math.sin(a * 7) + (k % 2 ? 26 : 0); d += `${k ? 'L' : 'M'}${(x + Math.cos(a) * r * 1.25).toFixed(0)} ${(z + Math.sin(a) * r).toFixed(0)}`; } return { x, z, d: d + 'Z' }; })();
 // Un solo mapa para toda la isla: se acerca con la rueda o pellizcando y se mueve arrastrando.
 // Se pinta en un lienzo del tamaño del hueco y solo lo que se ve: ampliar no gasta más memoria, así que la gráfica del móvil nunca lo tira
-const MAR = DIBUJO ? '#1f93ad' : '#0b2433', TINTA = '#1d1a2b', camino = new Map(), trazo = d => { let q = camino.get(d); if (!q) camino.set(d, q = new Path2D(d)); return q; };
+const MAR = '#0b2433', TINTA = '#1d1a2b', camino = new Map(), trazo = d => { let q = camino.get(d); if (!q) camino.set(d, q = new Path2D(d)); return q; };
 function crearLamina(raiz, { alTocar }) {
   const L = LAMINA, marco = nodo('div', undefined, 'isla'), lienzo = nodo('canvas'), chapas = nodo('div', undefined, 'chapas'), mandos = nodo('div', undefined, 'zoom'), g = lienzo.getContext('2d', { alpha: false }), fondo = new Image(), laminas = [];
   // El dibujo de la isla y dos copias más pequeñas: de lejos se usa la que toca, que sale más limpia y cuesta menos
