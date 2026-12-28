@@ -5,6 +5,7 @@ import { crearDestrozos } from './destruccion.js';
 import { caja } from './callejero.js';
 import { rejilla } from './cierre.js';
 import { obrasDeSitios } from './obras.js';
+import { tapiasDe } from './tapias.js';
 import { crearDano, pasarDano, remendar } from './danos.js';
 import { GOTEO, rellenar } from './turbo.js';
 import { afinar } from './garaje.js';
@@ -36,7 +37,7 @@ export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = n
   };
   const suceso = (tipo, datos) => e.sucesos.push({ tipo, ...datos }); e.trato.olvidar(jugador, sitios);
   // Lo de los sitios también está ahí de verdad: lo ligero se cae y vuelve a su sitio cuando te alejas
-  const obras = obrasDeSitios(P, sitios, caja); t.cerca = obras.macizos.length ? rejilla(obras.macizos) : null; e.destrozos.sumar(obras.grupos.map(o => o.G)); let tObras = 0;
+  const obras = obrasDeSitios(P, sitios, caja); t.cerca = obras.macizos.length ? rejilla(obras.macizos) : null; e.destrozos.sumar(obras.grupos.map(o => o.G)); for (const o of tapiasDe(P)) obras.grupos.push({ G: o.grupo, x: o.x, z: o.z }); /* ya las suma obrasDe */ let tObras = 0;
   const levantar = dt => { if ((tObras += dt) < 1) return; tObras = 0; for (const o of obras.grupos) if (o.G.roto && (o.x - jugador.x) ** 2 + (o.z - jugador.z) ** 2 > 230 ** 2) e.destrozos.restaurar(o.G); };
 
   // --- Gente con nombre: quien espera en su sitio ('quieto'), quien va a tu lado mientras habla ('escolta') y quien se marcha ('trafico') ---

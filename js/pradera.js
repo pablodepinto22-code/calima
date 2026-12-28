@@ -55,7 +55,7 @@ export function crearPradera({ sitio, luces = null }) {
         // El mismo manchado del suelo, para que la hierba salga de él y no parezca puesta encima
         vec4 mr = texture2D(uRuido, aP.xz * .0065); float seco = clamp(smoothstep(.42, .68, mr.r) * .6 + aD.z, 0., 1.); vec3 suelo = aC.rgb * .5 * (.72 + .56 * mr.g), punta = suelo * mix(vec3(.62, .96, .46), vec3(1.30, 1.10, .68), seco) * (.85 + .5 * fract(gz * 3.7));
         vTono = aB.w > 2.5 ? suelo * mix(vec3(.42, .80, .34), vec3(.74, .86, .46), seco) * (.42 + .85 * aB.z) * (.8 + .5 * fract(gz * 5.1)) : mix(suelo * .62, punta, smoothstep(.0, .75, aB.z));
-        if (aB.w > .5 && aB.w < 1.5) vTono = fl < .5 ? suelo * vec3(2.1, 1.75, 1.1) : fl < 1.5 ? vec3(.62, .40, .03) : fl < 2.5 ? vec3(.30, .13, .46) : vec3(.62, .60, .55);`,
+        if (aB.w > .5 && aB.w < 1.5) vTono = fl < .5 ? suelo * vec3(2.1, 1.75, 1.1) : fl < 1.5 ? vec3(.62, .40, .03) : fl < 2.5 ? vec3(.52, .30, .74) : vec3(.62, .60, .55);`,
       fPars: 'varying vec3 vTono, vNor; varying float vAlto, vLu;',
       albedo: 'diffuseColor.rgb = vTono; gAO *= .30 + .70 * smoothstep(0., .7, vAlto);', emision: 'totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .68, .38) * vLu * 1.1;',
       normal: 'normal = normalize((viewMatrix * vec4(normalize(vNor), 0.)).xyz);',
@@ -114,7 +114,7 @@ export function crearPradera({ sitio, luces = null }) {
         const { N, lado, de } = K, a = K.R * .62, X = c.x + fx * a, Z = c.z + fz * a, i0 = Math.floor(X / lado) - (N >> 1), j0 = Math.floor(Z / lado) - (N >> 1); K.centro.set(X, Z);
         if (K.faltan || i0 !== K.i0 || j0 !== K.j0) {
           K.i0 = i0; K.j0 = j0; pend.length = 0; for (let i = i0; i < i0 + N; i++) for (let j = j0; j < j0 + N; j++) { const h = ((i % N) + N) % N * N + ((j % N) + N) % N; if (de[h * 2] !== i || de[h * 2 + 1] !== j) pend.push([(i * lado - X) ** 2 + (j * lado - Z) ** 2, i, j, h]); }
-          const todo = pend.length > N * N * .5; pend.sort((p, r) => p[0] - r[0]); K.faltan = false; for (const [, i, j, h] of pend) { if (!todo && hechas >= 7) { K.faltan = true; break; } de[h * 2] = i; de[h * 2 + 1] = j; llenar(K, i, j, h); hechas++; }
+          const todo = pend.length > N * N * .5; pend.sort((p, r) => p[0] - r[0]); K.faltan = false; for (const [, i, j, h] of pend) { if (!todo && hechas >= 4) { K.faltan = true; break; } de[h * 2] = i; de[h * 2 + 1] = j; llenar(K, i, j, h); hechas++; }
         }
         if (!K.total) { for (const { m } of K.vistas) m.visible = false; continue; }
         for (let h = 0; h < N * N; h++) if (!K.sube[h] && (K.vivas[h] ? asoma(K, de[h * 2], de[h * 2 + 1], c, fx, fz, tan, 0) : (K.sube[h] = 1, false))) { subir(K, c, fx, fz, tan); break; }

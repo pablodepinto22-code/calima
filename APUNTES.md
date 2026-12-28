@@ -8,6 +8,14 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.40: hierba de verdad y atajos escondidos
+
+En la rama `vegetacion`, que sale de `fisicas-calle`. Las partidas siguen valiendo.
+
+- **Pradera** (`js/pradera.js`): el campo tenía láminas cruzadas solo en los primeros 15 m junto a la carretera; más allá, nada. Ahora hay cuatro clases de planta con briznas y hojas propias (hierba corta, hierba alta con espigas o flores, matorral y helecho) en cualquier sitio con tierra. El terreno se reparte en losetas alrededor de la cámara que se rellenan al avanzar, y a la gráfica solo suben las que se ven, con una forma más simple a lo lejos. La hierba toma el color del suelo donde nace, la mueve el viento y se tumba bajo los coches. Dónde crece lo decide `sitioDeHierba` (`js/monte.js`), con la misma mezcla de suelos que se pinta.
+- **Atajos escondidos** (`js/tapias.js`): 13 de los 43 tienen las dos bocas tapadas con tablas, planchas de obra, un contenedor, cajas, bultos, bloques, piedra volcánica, barriles o troncos. Se abren embistiendo, por fuera o por dentro, y casi no frenan. No llevan farolillo ni flechas: los delatan las rodadas y la luz por las rendijas. En la calle vuelven a estar enteros a 230 m; en cada carrera empiezan enteros. Los rivales también los atraviesan.
+- **Piezas sueltas**: caen sobre el tablero o el fondo del atajo, no a la altura de la calle; las que quedan entre la cámara y el coche no se dibujan; y las que se hacen astillas en el primer golpe ya no se quedan pintadas en su sitio (`E.partidas`).
+
 ### 0.39: un atajo como mucho, y todo lo que se ve se puede golpear
 
 En la rama `fisicas-calle`, que sale de `realista`. Las partidas siguen valiendo.
@@ -428,6 +436,8 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 
 ## Rendimiento
 
+La 0.40 frente a la 0.39, en Media, sin tarjeta gráfica y con imágenes alternas: igual en la ciudad (muelle, 0,0 %), entre +4 y +4,5 % en el pinar y entre +7 y +8 % en la costa. La pradera gasta de media 0,16 ms de procesador por imagen a 30 m/s o más y sube unos 9 KB.
+
 La 0.39 frente a la 0.38, en Media, sin tarjeta gráfica y con imágenes alternas: −0,1 % en Paseo de Cristal.
 
 La 0.38 frente a la 0.37, en Media, sin tarjeta gráfica y con imágenes alternas: +0,2 % en Paseo de Cristal y +4,3 % en Cuesta de las Flores.
@@ -503,6 +513,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.40:** 218 pruebas automáticas; las pruebas del juego corridas de principio a fin; la dirección, idéntica a la 0.39 en dos coches; y en un móvil simulado, el campo en las tres calidades y las tapias enteras y rotas.
 - **Comprobado en la 0.39:** 213 pruebas automáticas; las 97 pruebas del juego corridas de principio a fin; la dirección, idéntica a la 0.38 en dos coches; y en un móvil simulado, choques contra cada clase de arco, poste y sitio, y todas las tiendas.
 - **Comprobado en la 0.38:** 206 pruebas automáticas; la dirección, idéntica a la 0.37 en dos coches; todas las pruebas de Puertas y Caza, ganables con el coche que toca; y en un móvil simulado, el arranque de la historia, la verja con dos y con seis llaves, las seis finales y la Vuelta.
 - **Comprobado en la 0.37:** 200 pruebas automáticas; sombreadores iguales a los de la 0.36 en Media de noche y en Alta de tarde; paseo, carrera y recuerdos en un móvil simulado.

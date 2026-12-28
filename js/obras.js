@@ -3,14 +3,15 @@
 import { azar, ruido } from './ruido.js';
 import { ZONAS } from './zonas.js';
 import { obraDe } from './sitios-formas.js';
+import { tapado, tapiasDe } from './tapias.js';
 
 export const C = (r, alto, masa, clase, poste = false) => ({ cil: true, r, medio: alto / 2, hx: r, hy: alto / 2, hz: r, masa, clase, aire: 0, mota: false, rueda: false, poste });
 export const B = (x, y, z, masa, clase) => ({ cil: false, r: 0, medio: 0, hx: x / 2, hy: y / 2, hz: z / 2, masa, clase, aire: 0, mota: false, rueda: false, poste: false }); // todas con los mismos campos, que así el motor va más rápido
 
 const hip = Math.hypot, q0 = g => [0, Math.sin(g / 2), 0, Math.cos(g / 2)];
-const grupo = (x, y, z, mudo = false) => ({ id: -1, piezas: [], x, y, z, derrumbe: null, hacia: [0, 0], suelta: true, mudo });
+export const grupo = (x, y, z, mudo = false) => ({ id: -1, piezas: [], x, y, z, derrumbe: null, hacia: [0, 0], suelta: true, mudo });
 /** Pieza suelta: centro, medidas y giro. Su dibujo lo apunta Malla.parte */
-const pieza = (G, tipo, T, x, y, z, q) => { const p = { tipo, T, g: G, via: null, i: 0, x0: x, y0: y, z0: z, q0: q, tinte: .5, k: -1, dibujo: null }; G.piezas.push(p); return p; };
+export const pieza = (G, tipo, T, x, y, z, q) => { const p = { tipo, T, g: G, via: null, i: 0, x0: x, y0: y, z0: z, q0: q, tinte: .5, k: -1, dibujo: null }; G.piezas.push(p); return p; };
 
 /** Arco: dos postes y una viga en trozos. `en(d, h)`: punto a d metros del eje de la calle y a h del suelo */
 function arco(en, g, { sep, grueso, alto, viga, canto, fondo, masa = .05 }) {
@@ -36,7 +37,7 @@ export function arcosDeLuz(P) {
 }
 /** Hitos del arcén: { x, y, z, rumbo, lado, p } */
 export const hitosDe = P => P.hitosDe ||= P.hitos.map(h => { const y = P.altura(h.x, h.z), G = grupo(h.x, y, h.z, true); return { ...h, y, p: pieza(G, 'hito', C(.06, 1.1, .003, 'goma'), h.x, y + .35, h.z, q0(h.rumbo)) }; });
-const deCiudad = P => P.obras ||= [...arcosDeLuz(P).map(a => a.grupo), ...hitosDe(P).map(h => h.p.g)];
+const deCiudad = P => P.obras ||= [...arcosDeLuz(P).map(a => a.grupo), ...hitosDe(P).map(h => h.p.g), ...(P.altos ? tapiasDe(P).map(t => t.grupo) : [])];
 
 // --- Lo de cada carrera --------------------------------------------------------------------------------
 /** Pórtico de salida: m, el índice del trazado; w, media calzada */
@@ -44,9 +45,9 @@ export function portico(t) {
   if (t.portico) return t.portico; const P = t.plano, m = Math.round(60 / t.paso), w = t.ancho[m] / 2, giro = Math.atan2(t.tx[m], t.tz[m]), y = P.altura(t.x[m], t.z[m]), en = (d, v, h) => [t.x[m] - t.tz[m] * d + t.tx[m] * v, y + h, t.z[m] + t.tx[m] * d + t.tz[m] * v];
   return t.portico = { m, w, giro, en, ...arco((d, h) => en(d, 0, h), giro, { sep: w + .7, grueso: .9, alto: 8, viga: 5.19, canto: 2.75, fondo: 1.38, masa: .07 }) };
 }
-/** Farolillos de los atajos: { a, e, w, l, alto, p } por cada lado de la boca */
+/** Farolillos de los atajos con la boca abierta: { a, e, w, l, alto, p } por cada lado de la boca */
 export function farolillos(t) {
-  return t.farolillos ||= t.atajos.flatMap(a => { const e = Math.min(a.n - 4, a.entra + 2), w = a.ancho[e] / 2 + (a.tierra ? .5 : .75); return [-1, 1].map(l => {
+  return t.farolillos ||= t.atajos.filter(a => !(t.plano && tapado(a))).flatMap(a => { const e = Math.min(a.n - 4, a.entra + 2), w = a.ancho[e] / 2 + (a.tierra ? .5 : .75); return [-1, 1].map(l => {
     const alto = l === a.lado && !a.tierra ? 3.1 : 1.05, x = a.x[e] - a.tz[e] * l * w, z = a.z[e] + a.tx[e] * l * w, y = t.plano ? t.plano.altura(x, z) : a.y[e], G = grupo(x, y, z); return { a, l, alto, p: pieza(G, 'farolillo', C(.07, alto + .2, alto > 2 ? .012 : .005, alto > 2 ? 'metal' : 'madera', alto > 2), x, y + alto / 2, z, q0(Math.atan2(a.tx[e], a.tz[e]))) }; }); });
 }
 /** Arcos de los radares y las puertas. S: { x, y, z, tx, tz, ancho }. El último no se levanta: ya está el pórtico de meta */

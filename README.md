@@ -26,6 +26,8 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/atajos.js`: descubrir atajos, marcarlos en el mapa y el coche que se gana con todos.
   - `js/afueras.js`: la isla fuera de las ciudades: carreteras, pistas, relieve, pueblos y árboles.
   - `js/obras.js`, `js/sitios-formas.js`, `js/sueltas.js`: lo que se levanta al borde de la calle (arcos, pórtico, farolillos, hitos, rocas, tiendas): dónde está, en qué piezas se rompe y cómo se ve caer.
+  - `js/tapias.js`: los atajos escondidos: con qué está tapada cada boca, en qué piezas se rompe y su dibujo.
+  - `js/pradera.js`: hierba, matorral, helechos y flores del campo, solo alrededor de la cámara.
   - `js/zonas.js`: los tipos de zona de un circuito.
   - `js/turbo.js`, `js/danos.js`: depósito del turbo, y abolladuras y averías de los golpes.
   - `js/cierre.js`: barreras que cierran el circuito durante la carrera, bocas de los atajos y rampas.

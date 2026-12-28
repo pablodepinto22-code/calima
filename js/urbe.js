@@ -19,6 +19,7 @@ import { crearRocas } from './rocas.js';
 import { caja, dentroDe, BORDILLO } from './callejero.js';
 import { CIUDAD } from './ciudades.js';
 import { mallasDeAltos } from './altos-malla.js';
+import { dibujarTapias } from './tapias.js';
 import { ponerEmblemas } from './emblemas.js';
 import { hojaDeVerja, vestirAutodromo } from './autodromo.js';
 import { repartirCiudad } from './destruccion.js';
@@ -150,7 +151,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   }
 
   // --- El monumento de cada plaza, los atajos en alto y los arcos de luz sobre las avenidas -------------
-  ponerEmblemas(plano, { trozo, luzDe, halo }); const verja = vestirAutodromo(plano, { trozo, luzDe, halo, letrero: uvLetrero }); { const tonos = azar(77); mallasDeAltos(plano.altos, { trozo, luzDe, halo, letrero: uvLetrero, tono: b => { const L = ESTILOS[b].tonos; return L[Math.floor(tonos() * L.length)]; } }); }
+  ponerEmblemas(plano, { trozo, luzDe, halo }); dibujarTapias(plano, trozo); const verja = vestirAutodromo(plano, { trozo, luzDe, halo, letrero: uvLetrero }); { const tonos = azar(77); mallasDeAltos(plano.altos, { trozo, luzDe, halo, letrero: uvLetrero, tono: b => { const L = ESTILOS[b].tonos; return L[Math.floor(tonos() * L.length)]; } }); }
   for (const A of arcosDeLuz(plano)) {
     const { c, w, giro: g, en, grande, viga, n, largo } = A, { gen } = trozo(A.x, A.z), L = NEON[c.barrio] || NEON.picon, col = lin(grande ? Math.round(A.s) % 2 ? '#1fd8ff' : '#ff3d8a' : L[Math.round(c.largo) % L.length]), e = por(col, grande ? 7 : 6.5), oscuro = [0, 0, 0];
     // Un trozo de barra por cada trozo de viga: se parte por donde toca. De -m a m, en metros desde el eje de la calle

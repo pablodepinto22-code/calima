@@ -186,7 +186,8 @@ export const ESCENAS = {
     [U, 'serio', 'El coche que iba primero frenó. El segundo pasó por el mismo sitio, aflojó… y siguió.'],
     [X, 'sorpresa', '¿El segundo también lo vio?'],
     [U, 'pena', 'A quien paró lo llamaron cobarde. A quien siguió le dieron la copa. Por eso vivo en el monte. Los pinos no dan copas.'],
-    [U, 'normal', 'Ten tu turbo. Cantaba mejor aquí. Y la llave: en el monte no hay puertas, a mí no me sirve. Te enseñaré los atajos.'] ] },
+    [U, 'normal', 'Ten tu turbo. Cantaba mejor aquí. Y la llave: en el monte no hay puertas, a mí no me sirve.'],
+    [U, 'normal', 'Y un secreto: hay atajos tapados. Si una pared deja pasar luz por las rendijas, no frenes.'] ] },
   'hilo:alisios': { titulo: 'La copa del armario', cuando: 'despues', recuerdos: recuerdo('alisios'), lineas: [
     [N, 'normal', 'Ha mirado hasta el final. He perdido, y ha dicho: «Bien frenado». Dos palabras. Es un récord.'],
     [N, 'pena', 'Aquella noche cruzó la meta primero y no celebró nada. Metió la copa en un armario y cerró con llave.'],

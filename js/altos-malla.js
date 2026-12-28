@@ -3,6 +3,7 @@
 import { azar } from './ruido.js';
 import { MEDIO, TECHO } from './altos.js';
 import { SITIOS } from './altos-sitios.js';
+import { TAPADOS } from './tapias.js';
 
 export const por = (c, k) => [c[0] * k, c[1] * k, c[2] * k, c[3] || 0], W = MEDIO + .15, FUERA = MEDIO + 1.1;
 export const HORMIGON = [.36, .35, .33], ACERO = [.40, .41, .43, .75], TUBO = [.46, .44, .38, .6], TABLA = [.30, .20, .11], PIEDRA = [.30, .27, .23], NEGRO = [.035, .036, .04, .4], TEJA = [.42, .17, .09], CAL = [.62, .59, .53];
@@ -86,8 +87,8 @@ export function mallasDeAltos(altos, { trozo, luzDe, halo, tono, letrero }) {
       }
       if (!bajo) { const y = Y(c.s) - 1.2, p = en(c.s, 0, y); M(c.s).caja(...p, .3, .12, 2.6, giro(c.s), [0, 0, 0], { emi: luzS, base: true }); luzDe(p[0], p[1] - .4, p[2], T.luz, 260, 24); }
     }
-    // Bocas: dos pilares con una franja reflectante y una luz floja. Se ven si se mira
-    for (const [s, g] of [[A.s0, 1], [A.s1, -1]]) for (const l of [-1, 1]) { const p = en(s + g * 1.2, l * (MEDIO + 1.05), S0(s) - .3), S = M(s); S.caja(...p, .9, 1.55, .9, giro(s), por(HORMIGON, .8)); S.caja(p[0], p[1] + 1.0, p[2], .94, .3, .94, giro(s), [.55, .32, .04], { emi: [.5, .24, .04], base: true }); }
+    // Bocas: dos pilares con una franja reflectante y una luz floja. Se ven si se mira; en los escondidos, ni eso
+    for (const [s, g] of [[A.s0, 1], [A.s1, -1]]) for (const l of [-1, 1]) { const p = en(s + g * 1.2, l * (MEDIO + 1.05), S0(s) - .3), S = M(s); S.caja(...p, .9, 1.55, .9, giro(s), por(HORMIGON, .8)); S.caja(p[0], p[1] + 1.0, p[2], .94, .3, .94, giro(s), TAPADOS[A.id] ? por(HORMIGON, .6) : [.55, .32, .04], { emi: TAPADOS[A.id] ? null : [.5, .24, .04], base: true }); }
 
     // --- El sitio que cruza. En lo hondo, `sala` es el tramo con techo: su portada cierra el paso de la zanja al túnel ---
     const T2 = []; for (let s = A.s0; s <= A.s1; s += .5) if (A.tapado(s)) T2.push(s); if (T2.length) { K.sala = [T2[0], T2.at(-1)]; for (const [s, g] of [[K.sala[0], 1], [K.sala[1], -1]]) { const alto = S0(s) - Y(s); K.tapa(s, -W - .1, W + .1, T.alto || 4.2, alto + .95, por(F, .95), g); K.caja(s + g * .3, 0, alto + .85, W * 2 + 1.2, .2, .8, por(F, 1.2)); K.caja(s - g * .06, 0, (T.alto || 4.2) + .1, W * 2 - 1, .1, .06, [0, 0, 0], { emi: T.luz.map(v => v * 5) }); for (const l of [-1, 1]) if (T.medio > W) K.tapa(s, l * W, l * (T.medio + .1), -.4, T.alto || 4.2, por(F, .6), -g, { pie: .3, cima: .3 }); } }
