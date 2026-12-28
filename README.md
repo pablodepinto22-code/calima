@@ -42,11 +42,12 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/fisica.js` contiene las fichas de los coches, la adherencia por eje, saltos, derrape, nitro y choques.
   - `js/piloto.js`: rivales. Conducen con los mismos mandos y la misma física que el jugador.
   - `js/carrera.js`: modos, salida, vueltas, posiciones, eliminación, caza, tropel, duelo del hilo y ayuda del compañero.
-  - `js/conquista.js`: bandas, territorios, pulsos, compañeros y premios. Cada territorio tiene cuatro pruebas y es tuyo al ganar tres; con los tres de una banda su jefe acepta el reto, y con las seis rendidas se abre la verja de Ciudad Circuito. `js/marcas.js` guarda los tiempos de las medallas, y lo escribe `scripts/marcas.mjs`.
+  - `js/conquista.js`: bandas, territorios, pulsos, compañeros y premios. Cada territorio es de un teniente y tres de los suyos: al vencer a dos sale el teniente, y al ganarle es tuyo. Con los tres tenientes de una banda su jefe acepta el reto, y con las seis rendidas se abre la verja de Ciudad Circuito. `js/marcas.js` guarda los tiempos de las medallas, y lo escribe `scripts/marcas.mjs`.
   - `js/formatos.js`: dónde van los radares, las puertas y las salidas a mitad de ruta. `js/territorios.js`: contornos del mapa.
   - `js/radio.js`: voces durante la carrera. `js/escenas.js`: diálogos de territorios, jefes y zona final.
   - `js/temas.js`: las canciones, nota a nota, y cuál suena en cada carrera.
   - `js/lugares.js`: qué hay en cada esquina y con qué maniobra se entra. `js/mostrador.js`, `js/opciones.js`: elegir con el volante, y lo que ofrece cada tienda. `js/jefes.js`: coche y estilo de cada personaje.
+  - `js/escalera.js`, `js/caras.js`, `js/tenientes.js`: la Escalera: los 72 personajes que hay por debajo de los jefes (oficio, coche y frases), su aspecto y las escenas de los dieciocho tenientes.
   - `js/historia.js`: escenas, personajes, cuándo sale cada diálogo y qué conviene correr después.
   - `js/primeros.js`: la guía del primer territorio: los siete pasos hasta vencer a Yaiza, los consejos y la flecha de la tarjeta.
   - `js/noche.js`: la primera noche, la carrera que no se puede ganar.

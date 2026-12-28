@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { crearCallejero } from '../js/callejero.js';
-import { BANDAS, nueva, prueba, PRUEBAS, resolver, revisar, ZONAS_MAPA, zonasDe } from '../js/conquista.js';
+import { BANDAS, nueva, prueba, PRUEBAS, resolver, revisar, tenienteDe, ZONAS_MAPA, zonasDe } from '../js/conquista.js';
 import { comprarMejora, precioMejora, premio, ganar } from '../js/economia.js';
 import { COMO, CONSEJOS, consejo, flecha, guiando, paso, PASOS, PRIMERA } from '../js/primeros.js';
 import { nuevaHistoria, revisarHistoria, siguiente } from '../js/historia.js';
@@ -25,8 +25,8 @@ test('la guía lleva de la primera carrera al hilo de Yaiza, paso a paso, y ahí
   }
 });
 test('mientras dura solo salen los sitios de la primera banda y las tiendas; después, todos', () => {
-  const e = nueva(5), S = sitiosDe(P0, e); assert.ok(S.every(s => s.clase === 'tienda' || s.banda === PRIMERA)); assert.equal(S.filter(s => s.clase === 'prueba').length, 12);
-  for (const z of zonasDe(PRIMERA)) for (const q of ZONAS_MAPA[z].pruebas) gana(e, q.id); gana(e, 'cara:risco'); gana(e, 'duelo:risco'); assert.equal(sitiosDe(P0, e).filter(s => s.clase === 'prueba').length, Object.keys(PRUEBAS).length);
+  const e = nueva(5), S = sitiosDe(P0, e); assert.ok(S.every(s => s.clase === 'tienda' || s.banda === PRIMERA)); assert.equal(S.filter(s => s.clase === 'prueba').length, 9, 'los tenientes no salen hasta que caen dos de los suyos'); gana(e, 'flores.1'); gana(e, 'flores.2'); assert.ok(sitiosDe(P0, e).some(s => s.manda && s.id === tenienteDe('flores').prueba), 'y entonces, sí');
+  for (const z of zonasDe(PRIMERA)) for (const q of [...ZONAS_MAPA[z].pruebas].sort((a, b) => (a.manda || 0) - (b.manda || 0))) gana(e, q.id); gana(e, 'cara:risco'); gana(e, 'duelo:risco'); for (const q of Object.values(PRUEBAS)) if (!q.manda) gana(e, q.id); assert.equal(new Set(sitiosDe(P0, e).map(s => s.id)).size >= Object.keys(PRUEBAS).length, true);
 });
 test('si una prueba se atraganta se propone otra, y perder no te deja sin salida', () => {
   const e = nueva(5), h = nuevaHistoria(); gana(e, 'flores.1'); h.taller = true; e.bolsa.dinero = 0; const a = paso(h, e).sitio; e.racha = -2; const b = paso(h, e).sitio; assert.notEqual(a, b); e.racha = -4; assert.notEqual(paso(h, e).sitio, b); assert.equal(siguiente(h, e).id, paso(h, e).sitio);

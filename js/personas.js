@@ -4,6 +4,7 @@ import { BufferAttribute, BufferGeometry, Color, DepthTexture, Euler, Group, Dat
 import { material } from './materiales.js';
 import { CINTURA, CODO, CY, H, hacerMalla, HOMBRO, HUESOS as NOMBRES, lin, NUCA, pieza } from './persona-malla.js';
 import { fichaDe, NUEVA } from './aspecto.js';
+import { aspectoDe } from './caras.js';
 import { hacerGente, hayGente, leerGente, pedirLamina, prepararGente } from './gente.js';
 
 const HUESOS = NOMBRES.length, { bola, tubo, curva, torno, aro, con, osc, METAL, NEGRO } = pieza, TAU = Math.PI * 2;
@@ -51,8 +52,14 @@ const REALES = { normal: [0, .06, 0, .06, 0, .22], risa: [.24, .95, 0, .22, 0, .
 const POSTURA = { risa: 'abre', serio: 'cruza', furia: 'senala', burla: 'caderas', pena: 'pena', sorpresa: 'firme' };
 
 // --- Moldes: la malla de cada cual se hace una vez -------------------------------------------------
-const moldes = new Map();
-const molde = (quien, ligera = false) => { if (!GENTE3[quien]) quien = 'tu'; const id = quien + (ligera ? '.' : ''); let m = moldes.get(id); if (!m) moldes.set(id, m = hayGente() && GENTE3[quien].real ? hacerGente(GENTE3[quien], ligera) : hacerMalla(GENTE3[quien], ligera ? .58 : 1)); return m; };
+const moldes = new Map(), usan = new Map(); // usan: cuántos actores hay de cada persona
+// La gente de la Escalera son muchos y salen de uno en uno: se visten cuando hacen falta y se guardan solo los últimos
+const deEscalera = [], GUARDA = 5;
+function vestir(quien) {
+  if (GENTE3[quien]) { const k = deEscalera.indexOf(quien); if (k >= 0 && k < deEscalera.length - 1) { deEscalera.splice(k, 1); deEscalera.push(quien); } return quien; } const a = aspectoDe(quien); if (!a) return 'tu'; GENTE3[quien] = fichaDe(a); deEscalera.push(quien);
+  for (let k = 0; deEscalera.length > GUARDA && k < deEscalera.length - 1;) { const q = deEscalera[k]; if (usan.get(q)) { k++; continue; } for (const id of [q, q + '.']) { const m = moldes.get(id); m?.g.dispose(); m?.gestos?.dispose?.(); moldes.delete(id); } delete GENTE3[q]; deEscalera.splice(k, 1); } return quien;
+}
+const molde = (quien, ligera = false) => { quien = vestir(quien); const id = quien + (ligera ? '.' : ''); let m = moldes.get(id); if (!m) moldes.set(id, m = hayGente() && GENTE3[quien].real ? hacerGente(GENTE3[quien], ligera) : hacerMalla(GENTE3[quien], ligera ? .58 : 1)); return m; };
 /** Trae los cuerpos de verdad. Hasta entonces valen los de siempre. crudo: el archivo ya leído, para las pruebas */
 export async function traerGente(bajar, grande = false, crudo = null) { if (hayGente()) return; prepararGente(bajar, grande); await leerGente(crudo || await (await bajar('gente/gente.bin')).arrayBuffer()); for (const m of moldes.values()) m.g.dispose(); moldes.clear(); for (const k of Object.keys(fotos)) delete fotos[k]; version++; }
 export const PERSONAS = Object.keys(GENTE3), triangulos = (quien, ligera = false) => molde(quien, ligera).g.index.count / 3;
@@ -97,7 +104,7 @@ const poner = (m, x, y, z, a = 0, b = 0, c = 0, orden = 'XYZ', s = UNO) => m.com
 
 /** Un actor: la malla de alguien con sus huesos. Se le dice qué postura y qué gesto tiene, y si está hablando */
 export function crearPersona(quien, { directo = false, filo = '#4fd8ff' } = {}) {
-  let K = molde(quien), hecha = version, lig = false; const raiz = new Group(), F = lin(filo), m = directo ? new ShaderMaterial({ vertexShader: VS, fragmentShader: FS, vertexColors: true, uniforms: uniformes(F) }) : tejido(F), u = directo ? m.uniforms : m.u, malla = new Mesh(K.g, m); raiz.add(malla); malla.frustumCulled = malla.castShadow = malla.receiveShadow = false; raiz.scale.setScalar(K.G.alto || 1);
+  usan.set(quien, (usan.get(quien) || 0) + 1); let K = molde(quien), hecha = version, lig = false, viva = true; const raiz = new Group(), F = lin(filo), m = directo ? new ShaderMaterial({ vertexShader: VS, fragmentShader: FS, vertexColors: true, uniforms: uniformes(F) }) : tejido(F), u = directo ? m.uniforms : m.u, malla = new Mesh(K.g, m); raiz.add(malla); malla.frustumCulled = malla.castShadow = malla.receiveShadow = false; raiz.scale.setScalar(K.G.alto || 1);
   // Lo que depende de si es un cuerpo de verdad: la lámina y la textura de gestos
   let suelta = null; const vestida = () => { const s = suelta; suelta = null; if (K.real) { u.uReal.value = 1; e.lista = false; const id = quien === 'tu' ? 'tu' + version : quien; malla.visible = u.tLam.value !== UNO1; suelta = pedirLamina(id, K.G, t => { u.tLam.value = t; malla.visible = true; e.lista = true; for (const f of e.avisos.splice(0)) f(); }); gestual(); } else { u.uReal.value = 0; malla.visible = e.lista = true; } s?.(); }, gestual = () => { const m = molde(quien, lig); if (m.real) { u.tGes.value = m.gestos; u.uFilas.value = m.filas; } };
   const base = () => POSES[K.G.pose || 'firme'], copia = P => ({ i: [...P.i], d: [...P.d], t: [...P.t], c: [...P.c], dedo: P.dedo || 0 }), REL = Array.from({ length: HUESOS }, () => new Matrix4()); let fase = quien.length * 1.7 + quien.charCodeAt(0), pestaneo = 1 + fase % 3, abre = 0, salto = 0, sx = 0, sy = 0, vx = 0, vy = 0, pos = copia(base()); const cara = { ce: .16, al: 0, an: 1, cu: .3, la: 0, oj: .92 };
@@ -133,7 +140,7 @@ export function crearPersona(quien, { directo = false, filo = '#4fd8ff' } = {}) 
     },
     /** Dónde tiene los ojos, en el mundo */
     ojos(v) { return v.set(0, K.ojosY || 1.67, 0).multiplyScalar(raiz.scale.x).applyAxisAngle(ARRIBA, raiz.rotation.y).add(raiz.position); },
-    soltar() { raiz.removeFromParent(); suelta?.(); suelta = null; m.dispose(); },
+    soltar() { if (viva) { viva = false; usan.set(quien, usan.get(quien) - 1); } raiz.removeFromParent(); suelta?.(); suelta = null; m.dispose(); },
   };
   vestida(); e.paso(0, true); return e;
 }
@@ -158,7 +165,7 @@ export function crearReparto(escena) {
 const COPIA = `uniform sampler2D t; uniform vec2 px; varying vec2 vU; void main(){ vec2 e = px * .5; vec4 a = texture2D(t, vU + e), b = texture2D(t, vU - e), c = texture2D(t, vU + vec2(e.x, -e.y)), g = texture2D(t, vU + vec2(-e.x, e.y)); gl_FragColor = vec4((a.rgb + b.rgb + c.rgb + g.rgb) * .25, dot(step(.01, vec4(a.a, b.a, c.a, g.a)), vec4(.25))); }`;
 export function crearBustos(renderer) {
   const esc = new Scene(), cam = new PerspectiveCamera(24, 1, .5, 7), actores = new Map(), M = [], ant = new Color(), fondo = new Color();
-  const actor = quien => { let a = actores.get(quien); if (!a) actores.set(quien, a = crearPersona(quien, { directo: true, filo: '#ffffff' })); return a; };
+  const actor = quien => { let a = actores.get(quien); if (a) { actores.delete(quien); actores.set(quien, a); } else { let n = 0; for (const [q, o] of [...actores].reverse()) if (aspectoDe(q) && !M.some(m => m.a === o) && ++n > 2) { o.soltar(); actores.delete(q); } } if (!a) actores.set(quien, a = crearPersona(quien, { directo: true, filo: '#ffffff' })); return a; };
   // plano: 'cara' para las tarjetas, 'busto' y 'cuerpo' para el editor. vira: cuánto se gira
   const PLANOS = { cara: [-.36, 1.68, 1.625, 1.72, 1, 1.05], busto: [-.2, 1.52, 1.50, 2.9, 1, 1.05], cuerpo: [-.35, 1.25, .95, 5.0, .75, 2.1] }; // x, altura, a qué altura mira, distancia, cuánto le cuenta la estatura y ancho mínimo
   const encuadrar = (a, asp, v) => { let [x, y, m, d, w, an] = v; const k = 1 + (a.raiz.scale.x - 1) * w; if (a.K.real && w === 1) { /* la cabeza de verdad es menor y está a su altura */ const s = (a.K.ojosY - 1.665) * a.raiz.scale.x; d *= .80; y += s + .02; m += s + (m > 1.6 ? .010 : .03); } const le = d * k / Math.min(1, asp * an); cam.aspect = asp; cam.near = Math.max(.3, le - 2); cam.far = le + 3; cam.updateProjectionMatrix(); cam.position.set(x, y * k, le); cam.lookAt(0, m * k, 0); cam.updateMatrixWorld(); };
@@ -185,7 +192,7 @@ export function crearBustos(renderer) {
       renderer.autoClear = auto;
     },
     get hay() { return M.length > 0; },
-    preparar() { const a = actor('guaci'); a.paso(0, true); retratar(a, 0, 0, 2, 2, '#17131f'); },
+    preparar(quien = 'guaci') { const a = actor(quien); a.paso(0, true); retratar(a, 0, 0, 2, 2, '#17131f'); },
     /** Foto fija para las listas de las tiendas, con el fondo transparente */
     foto(quien, gesto = 'normal') {
       const id = quien + gesto; if (fotos[id]) return fotos[id]; const a = crearPersona(quien, { directo: true, filo: '#ffffff' }); if (a.lista) return revela(a, id, gesto);

@@ -15,6 +15,7 @@ export const crearPiloto = (destreza, carril = 0, arrojo = .5) =>
 export const FIRMAS = {
   yaiza: { cuesta: 1.05, defiende: .8, empuja: .5, rebufo: .6 }, doramas: { defiende: 1, empuja: .8, temple: true }, tino: { frena: 11.5, empuja: 1, defiende: .5 }, nira: { fino: .35, rebufo: 1, defiende: 1, temple: true },
   ubay: { atajos: true, rebufo: .5, defiende: .6, empuja: .4, temple: true }, arminda: { recta: 1.045, defiende: .9, empuja: .6, rebufo: .8, temple: true }, polvo: { fino: .5, recta: 1.02, defiende: 1, empuja: .8, rebufo: 1, cuesta: 1.03, atajos: true, frena: 9.5, temple: true },
+  maton: { defiende: .9, empuja: 1, rebufo: .4, temple: true }, // el guardaespaldas de un teniente: no quiere ganar, quiere que no ganes tú
 };
 const NADIE = {};
 // ¿Coge el próximo atajo? Lo decide una vez por vuelta, unos metros antes; los más lanzados lo hacen más a menudo.

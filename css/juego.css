@@ -367,3 +367,10 @@ input.placa { width: 260px; min-height: 48px; padding: 2px 12px; border: 1px sol
 /* Tabletas: el panel cabe entre el volante y los pedales, y se sale con el pedal */
 .dedo.tactil .sale { display: none; }
 @media (min-height: 561px) and (min-aspect-ratio: 1/1) { .dedo.tactil .mostrador { width: min(760px, calc(100vw - 640px)); min-width: 360px; } .dedo.tactil .mostrador .vecina { display: none; } .dedo.tactil .mostrador .rueda { grid-template-columns: 52px minmax(0, 1fr) 52px; } }
+/* La Escalera de un territorio: el teniente arriba, y los suyos colgando de él con su oficio */
+.ficha .ley { font-size: 18px; line-height: 1.2; }
+.pruebas.escalera { grid-template-columns: 1fr; gap: 7px; } .escalera .prueba { position: relative; grid-template-columns: 58px 24px 1fr auto; min-height: 66px; padding: 3px 10px 3px 3px; } .escalera .prueba.pulso { grid-template-columns: 30px 1fr auto; padding-left: 12px; }
+.escalera .suyo { margin-left: 26px; } .escalera .suyo::before { content: ""; position: absolute; left: -17px; top: -9px; width: 16px; height: calc(50% + 9px); border: solid var(--c); border-width: 0 0 3px 3px; } .escalera .suyo + .suyo::before { top: -42px; height: calc(50% + 42px); }
+.escalera .manda { border-width: 2px; border-color: var(--c); } .cara-p { width: 58px; height: 58px; object-fit: cover; background: var(--c); } .escalera .prueba > svg { width: 24px; }
+.escalera .hecha .cara-p { filter: grayscale(1) brightness(.75); } .escalera .oficio { display: flex; align-items: center; gap: 5px; font-weight: 600; } .escalera .oficio svg { width: 17px; height: 17px; flex: none; color: inherit; } .escalera .suyo.hecha .oficio { text-decoration: line-through; opacity: .7; } .escalera .prueba:disabled { opacity: .85; }
+@media (max-height: 560px) { .escalera .prueba { grid-template-columns: 48px 20px 1fr auto; min-height: 54px; } .cara-p { width: 48px; height: 48px; } .escalera .prueba > svg { width: 20px; } }

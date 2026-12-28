@@ -1,6 +1,7 @@
 // La guía del principio: lleva de la mano por el primer territorio, un paso detrás de otro, hasta que se rinde el primer jefe.
 // Solo reglas y textos, sin pantalla. Con una banda rendida se acaba para siempre y la isla entera queda abierta.
-import { BANDAS, dueloListo, dueno, ganadas, PIDE, retoDe, ZONAS_MAPA, zonasDe } from './conquista.js';
+import { abierta, BANDAS, dueloListo, dueno, ganadas, PIDE, retoDe, sale, tenienteDe, ZONAS_MAPA, zonasDe } from './conquista.js';
+import { OFICIOS, PELDANOS } from './escalera.js';
 import { MEJORAS, precioMejora } from './economia.js';
 
 export const PRIMERA = 'risco', PASOS = 7;
@@ -24,8 +25,8 @@ export const consejo = (modo, n = 0) => { const L = CONSEJOS[modo] || CONSEJOS.c
 const QUE = { circuito: 'una carrera a vueltas: gana quien llega primero', puertas: 'contra el reloj: cada puerta te da segundos', travesia: 'una carrera de un sitio a otro, sin vueltas', tropel: 'ocho coches a la vez: gana quien llega primero', caza: 'alcanzar a quien huye', radares: 'pasar por los radares más rápido que nadie', crono: 'a solas contra el reloj: oro o plata', eliminacion: 'cada poco cae quien va en cola' };
 
 export const barata = (e, B = e.bolsa) => Math.min(...Object.keys(MEJORAS).map(k => precioMejora(B, e.coche, k) ?? Infinity));
-/** La prueba que toca en un territorio. Tras dos derrotas seguidas se propone otra: con tres de cuatro basta */
-export function toca(e, z) { const L = ZONAS_MAPA[z].pruebas.filter(q => !e.hechas[q.id]); return L.length ? L[Math.floor(Math.max(0, -(e.racha || 0)) / 2) % L.length] : ZONAS_MAPA[z].pruebas[0]; }
+/** La prueba que toca en un territorio: los de abajo y, en cuanto sale, el teniente. Tras dos derrotas seguidas se propone otra */
+export function toca(e, z) { const L = ZONAS_MAPA[z].pruebas.filter(q => !e.hechas[q.id] && abierta(e, q.id)); if (sale(e, z)) L.sort((a, b) => (b.manda || 0) - (a.manda || 0)); return L.length ? L[Math.floor(Math.max(0, -(e.racha || 0)) / 2) % L.length] : ZONAS_MAPA[z].pruebas[0]; }
 
 /**
  * El paso en el que va la partida, o null si ya vas por libre.
@@ -33,18 +34,21 @@ export function toca(e, z) { const L = ZONAS_MAPA[z].pruebas.filter(q => !e.hech
  */
 export function paso(h, e) {
   if (!guiando(e)) return null; const B = BANDAS[PRIMERA], Z = zonasDe(PRIMERA), mias = Z.filter(z => dueno(e, z) === 'tu').length, pon = (id, n, titulo, txt, sitio, voz, mas = {}) => ({ id, n, de: PASOS, titulo, txt, sitio, voz, ...mas });
-  if (!e.pruebas) return pon('estreno', 1, 'Tu primera carrera', 'Sigue la flecha hasta la salida. Son dos vueltas contra Yaiza y los suyos.', 'flores.1', ['guaci', 'risa', 'Sigue la flecha hasta la parrilla. Yo corro contigo.'], { modo: 'circuito' });
+  if (!e.pruebas) return pon('estreno', 1, 'Tu primera carrera', 'Sigue la flecha hasta la salida. Te espera Fayna, la primera de la Escalera. Son dos vueltas.', 'flores.1', ['guaci', 'risa', 'Sigue la flecha hasta la parrilla. Yo corro contigo.'], { modo: 'circuito' });
   if (!h.taller) return pon('taller', 2, 'Pon a punto el coche', 'Entra en el taller de Candelaria: compra una mejora y déjalo a tu gusto.', 'taller', ['candelaria', 'normal', 'Con lo que has cobrado te monto algo. Pásate por el taller.']);
   if (dueloListo(e, PRIMERA)) {
-    const id = retoDe(e, PRIMERA); return id.startsWith('cara:') ? pon('cara', 6, 'Cara a cara con Yaiza', 'Sus tres territorios son tuyos. Gánale a solas y se jugará su trozo del hilo.', id, ['guaci', 'serio', 'Yaiza te espera. A solas, sin nadie más. Lleva el coche a tope.'], { modo: 'circuito' })
+    const id = retoDe(e, PRIMERA); return id.startsWith('cara:') ? pon('cara', 6, 'Cara a cara con Yaiza', 'Tienes las chapas de sus tres tenientes. Gánale a solas y se jugará su trozo del hilo.', id, ['guaci', 'serio', 'Yaiza te espera. A solas, sin nadie más. Lleva el coche a tope.'], { modo: 'circuito' })
       : pon('hilo', 7, 'El duelo del hilo', 'Quien va delante tira del hilo. Llévatelo entero y Yaiza se rinde.', id, ['candelaria', 'serio', 'Ahora, el hilo. Ponte delante pronto y no la dejes volver.'], { modo: 'duelo' });
   }
-  const z = Z.find(q => dueno(e, q) !== 'tu'), q = toca(e, z), k = ganadas(e, z), N = ZONAS_MAPA[z].nombre, n = 3 + mias, falta = PIDE - k;
+  const z = Z.find(q => dueno(e, q) !== 'tu'), q = toca(e, z), k = ganadas(e, z), N = ZONAS_MAPA[z].nombre, n = 3 + mias;
   if ((e.racha || 0) <= -2 && e.bolsa.dinero >= barata(e)) return pon('mejora', n, 'Vuelve al taller', 'Tienes dinero para otra mejora. Con el coche mejor, esa carrera cambia.', 'taller', ['candelaria', 'normal', 'Se te resiste, ¿eh? Tráeme el coche, que tienes para otra mejora.'], { llevas: k, pide: PIDE, zona: z });
-  return pon(z, n, N, `${falta === PIDE ? `Gana ${PIDE} de sus 4 pruebas y es tuyo` : falta === 1 ? 'Te falta una prueba' : `Te faltan ${falta} pruebas`}. Ahora, ${QUE[q.modo]}.`, q.id, VOZ[z], { modo: q.modo, llevas: k, pide: PIDE, zona: z });
+  const jefa = tenienteDe(z), Q = PELDANOS[q.quien]; if (q.manda) return pon(z, n, `A por ${jefa.nombre}`, `Gánale y el territorio es tuyo. Toca ${QUE[q.modo]}.`, q.id, ['guaci', 'serio', `Ya sale ${jefa.nombre}. ${ayudan(e, z)}`], { modo: q.modo, llevas: k, pide: PIDE, zona: z });
+  return pon(z, n, N, [`Reta a ${Q.nombre}. A ${jefa.nombre} ${OFICIOS[Q.oficio].corto}. Toca ${QUE[q.modo]}.`, `Reta a ${Q.nombre}, de la gente de ${jefa.nombre}. Toca ${QUE[q.modo]}.`].find((x, i) => i || x.length <= 95), q.id, VOZ[z], { modo: q.modo, llevas: k, pide: PIDE, zona: z });
 }
+/** Con qué ayuda sale el teniente, dicho por la radio */
+export const ayudan = (e, z) => { const L = ZONAS_MAPA[z].pruebas.filter(q => !q.manda && !e.hechas[q.id]).map(q => PELDANOS[q.quien]); return L.length ? `Le queda ${L.map(q => `${q.nombre}, que ${OFICIOS[q.oficio].corto}`).join('; y ')}.` : 'No le queda nadie: va a cuerpo limpio.'; };
 const VOZ = {
-  flores: ['guaci', 'normal', 'La Cuesta de las Flores tiene cuatro pruebas. Con tres ganadas, la calle es tuya.'], mirador: ['guaci', 'risa', '¡Una menos! Ahora, el Mirador Alto. Empieza por cazar a uno de los suyos.'], costa: ['guaci', 'serio', 'Solo le queda la Costa del Viento. Sal de Los Riscos por la carretera de los molinos: ahí se corre deprisa.'],
+  flores: ['guaci', 'normal', 'En la Cuesta manda Aday. Vence a dos de los suyos y tendrá que salir a dar la cara.'], mirador: ['guaci', 'risa', '¡Una chapa! Ahora, el Mirador Alto: lo lleva Gara, la prima de Yaiza. Primero, los suyos.'], costa: ['guaci', 'serio', 'La última chapa la tiene Nauzet, en la Costa del Viento. Sal por la carretera de los molinos.'],
 };
 /** Lo que pasa al volver a la calle justo después de vencer al primer jefe */
 export const LIBRE = { titulo: 'Vas por libre', txt: 'Se acabó la guía. Las otras cinco bandas ya salen en el mapa: elige por dónde seguir.' };

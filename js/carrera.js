@@ -74,14 +74,14 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
   const otros = elenco ? gente.map(q => q.coche) : cochesDe(modo, modelo); let r = 0;
   for (let p = 0; p < total; p++) {
     const esJugador = p === puestoJugador, ficha = esJugador ? null : gente[r++];
-    const sale = inicio - 9 - p * 8.5 + (M.ventaja && !esJugador ? M.ventaja : 0), c = crearCoche(esJugador ? modelo : otros[r - 1], t, sale, total === 1 ? 0 : (p % 2 ? 3 : -3));
+    const sale = inicio - 9 - p * 8.5 + (M.ventaja && !esJugador ? M.ventaja : 0) + (ficha?.delante || 0) /* a un teniente, su vigía le abre la salida */, c = crearCoche(esJugador ? modelo : otros[r - 1], t, sale, total === 1 ? 0 : (p % 2 ? 3 : -3));
     c.modelo = esJugador ? afinar(mejorar(c.modelo, mejoras), puesta) : brioso(mejorar(c.modelo, ficha.mejoras), ficha.brio); if (!esJugador && !piloto) c.modelo = bregar(c.modelo); c.nombre = esJugador ? 'Tú' : ficha.nombre; c.esJugador = esJugador; c.equipo = esJugador || !!ficha.equipo; c.pintura = ficha?.pintura; c.fuera = 0;
     c.fragil = esJugador ? 1 : .6; c.soloChapa = soloChapa; c.dano.tregua = CUENTA + 2; // en el lío de la salida la chapa aguanta
     c.vuelta = 0; c.progreso = 0; c.tiempoFin = 0; c.mejorVuelta = 0; c.inicioVuelta = 0; c.puesto = p + 1;
     c.sPrev = c.s; c.recorrido = sale - META;
     if (M.baja) c.recorrido -= L;
     coches.push(c);
-    pilotos.push(esJugador ? piloto : crearPiloto(ficha.destreza, p % 2 ? .8 : -.8, ficha.arrojo)); if (!esJugador) { pilotos[p].firma = FIRMAS[ficha.firma] || null; c.firma = ficha.firma || null; pilotos[p].calma = ficha.calma ?? 1; if (ficha.implacable) pilotos[p].implacable = true; if (ficha.firma === 'doramas') c.modelo = { ...c.modelo, masa: c.modelo.masa * 1.35 }; }
+    pilotos.push(esJugador ? piloto : crearPiloto(ficha.destreza, p % 2 ? .8 : -.8, ficha.arrojo)); if (!esJugador) { pilotos[p].firma = FIRMAS[ficha.firma] || null; c.firma = ficha.firma || null; pilotos[p].calma = ficha.calma ?? 1; if (ficha.implacable) pilotos[p].implacable = true; if (ficha.firma === 'maton') { pilotos[p].pegado = true; c.modelo = { ...c.modelo, masa: c.modelo.masa * 1.2 }; } if (ficha.firma === 'doramas') c.modelo = { ...c.modelo, masa: c.modelo.masa * 1.35 }; }
   }
   const dura = DUREZA; for (const p of pilotos) if (p && p !== piloto) { p.nervios = dura.nervios; p.puerta = dura.puerta; if (!piloto) p.brega = BREGA.ritmo; p.dura = p.implacable ? { ...dura, espera: dura.espera * .985, vuela: dura.vuela + .02 } : dura; if (M.hilo) p.elastico = true; if (M.ventaja) p.presa = true; }
   const jugador = coches[puestoJugador], amigo = coches.find(c => c.equipo && !c.esJugador) || null, suPiloto = amigo && pilotos[coches.indexOf(amigo)];
@@ -109,9 +109,9 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
     if ((tAcoso -= dt) > 0) return; tAcoso = .1; const f = M.cortes ? Math.min(1, e.tiempo / 90) : M.hilo ? .5 : Math.max(0, Math.min(1, (jugador.recorrido - sale0) / (e.meta - sale0))), fuelle = M.cortes || M.hilo || f < .9 ? 1 : .75;
     acosan.forEach((g, i) => {
       if (g.p.calma === 0) return; // a este lo lleva otro: la primera noche
-      const solo = aSolas, [a, z] = solo ? M.hilo ? AL_HILO : A_SOLAS : QUIERE[Math.min(i, QUIERE.length - 1)], va = g.c.recorrido - jugador.recorrido;
+      const solo = aSolas || g.p.pegado, [a, z] = g.p.pegado ? [5, 2] : solo ? M.hilo ? AL_HILO : A_SOLAS : QUIERE[Math.min(i, QUIERE.length - 1)], va = g.c.recorrido - jugador.recorrido;
       const falta = M.ventaja ? M.ventaja * .7 * Math.min(1, 1.25 - f * 1.35) - va : M.radares ? (16 - i * 9 - (e.cuentaRadar(g.c) - e.cuentaRadar(jugador))) * 1.6 : a + (z - a) * f - va;
-      const corto = M.hilo ? 12 : 34, q = solo && falta < -corto ? Math.max(-1.2, (falta + corto) / 60) : falta < -90 ? Math.max(-.6, (falta + 90) / 250) : /* con media calle de ventaja, levanta un poco */ Math.max(0, Math.min(1, falta / 45) + Math.max(0, Math.min(.7, (falta - 50) / 80))) * dura.acoso * (g.p.calma ?? 1) * (i > 2 ? .7 : 1) * fuelle; g.k += Math.max(-.04, Math.min(.08, q - g.k)); g.p.acoso = g.k; g.c.modelo = conBrio(g.base, g.k);
+      const corto = g.p.pegado ? 6 : M.hilo ? 12 : 34, q = solo && falta < -corto ? Math.max(-1.2, (falta + corto) / 60) : falta < -90 ? Math.max(-.6, (falta + 90) / 250) : /* con media calle de ventaja, levanta un poco */ Math.max(0, Math.min(1, falta / 45) + Math.max(0, Math.min(.7, (falta - 50) / 80))) * dura.acoso * (g.p.calma ?? 1) * (i > 2 ? .7 : 1) * fuelle; g.k += Math.max(-.04, Math.min(.08, q - g.k)); g.p.acoso = g.k; g.c.modelo = conBrio(g.base, g.k);
     });
   }
 
@@ -198,7 +198,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
           p.salida = { d: c.d, desde: c.recorrido }; p.atasco = 0;
         } else {
           m = decidir(p, c, coches, t, linea, c.esJugador ? 0 : c.recorrido - jugador.recorrido, dt);
-          if (p.hace && c.firma && e.tiempo > (p.aviso ?? 0)) { p.aviso = e.tiempo + 5; suceso('firma', { coche: c, que: p.hace }); } if (c.dano.roto) p.atasco = 0; if ((p.atasco > 2 || c.tPerdido > 1.5) && !c.fuera) { reponer(c); p.atasco = c.tPerdido = 0; }
+          if (p.hace && c.firma && e.tiempo > (p.aviso ?? 0)) { p.aviso = e.tiempo + 5; suceso('firma', { coche: c, que: p.hace }); } if (c.dano.roto) p.atasco = 0; if ((p.atasco > 1.2 || c.tPerdido > 1.5) && !c.fuera) { reponer(c); p.atasco = c.tPerdido = 0; }
           if (c.fuera) { m.gas = 0; m.nitro = false; m.freno = .7; }
         }
       }

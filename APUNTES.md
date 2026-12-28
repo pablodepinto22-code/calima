@@ -8,6 +8,18 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.41: la Escalera
+
+En la rama `jerarquia`, que sale de `main`. Las partidas siguen valiendo: un territorio ya ganado se conserva, y si solo habías ganado la prueba del teniente, esa victoria pasa a uno de los suyos.
+
+- **La Ley de la Escalera** (`js/escalera.js`, `js/conquista.js`): se acabó sumar tres pruebas de cuatro. En cada territorio manda un teniente y tiene a tres por debajo. Hay que vencer a dos para que salga, y ganarle a él para quedarse el territorio. Con los tres tenientes de una banda en el suelo sale el jefe. Son 72 personajes nuevos, cada uno con nombre, apodo, coche, cara y frases.
+- **A quién dejas en pie importa**: quien le prepara el motor hace que el teniente corra más; quien vigila le da 26 m en la salida; quien le guarda las espaldas corre a tu lado y te embiste (`FIRMAS.maton` en `js/piloto.js`).
+- **Perdonar o cobrar**: al ganar a un teniente eliges. Perdonado, nadie vuelve a por ese territorio, su jefe pierde ventaja y él te cuenta por radio por dónde flojea. Cobrado, da dinero, pero hay más pulsos y el jefe sale más fuerte. Con nueve o más perdonados o cobrados cambia la escena de antes de la última carrera (`cena` o `deudas`).
+- **Historia** (`js/tenientes.js`): una escena por teniente antes de jugarse su territorio, cada uno con su versión de la noche de la última Vuelta. Quien te espera te suelta lo suyo por la radio al acercarte, y en carrera habla según su oficio.
+- **Mapa**: la ficha del territorio enseña la Escalera con las caras. En la calle, los tenientes van en rombo.
+- **Rivales clavados**: tras un golpe contra un muro tardaban 2 s en volver a la pista; ahora, 1,2 s.
+- **Memoria**: las 72 caras no se guardan todas. `js/personas.js` las hace cuando hacen falta y conserva las cinco últimas.
+
 ### 0.40: hierba de verdad y atajos escondidos
 
 En la rama `vegetacion`, que sale de `fisicas-calle`. Las partidas siguen valiendo.
@@ -436,6 +448,8 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 
 ## Rendimiento
 
+La 0.41 frente a la 0.40, en Media, en la ciudad (muelle): el mismo dibujo (297 229 triángulos) y −4 % de tiempo, dentro del ruido.
+
 La 0.40 frente a la 0.39, en Media, sin tarjeta gráfica y con imágenes alternas: igual en la ciudad (muelle, 0,0 %), entre +4 y +4,5 % en el pinar y entre +7 y +8 % en la costa. La pradera gasta de media 0,16 ms de procesador por imagen a 30 m/s o más y sube unos 9 KB.
 
 La 0.39 frente a la 0.38, en Media, sin tarjeta gráfica y con imágenes alternas: −0,1 % en Paseo de Cristal.
@@ -513,6 +527,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.41:** 226 pruebas automáticas; las 91 pruebas del juego corridas de principio a fin, con el mismo puesto medio que en la 0.40 (3,8) para el mismo piloto automático; la dirección, idéntica en dos coches; y en un móvil simulado, el mapa con las 72 caras, un teniente vencido, perdonar, cobrar y su frase al volver a la calle.
 - **Comprobado en la 0.40:** 218 pruebas automáticas; las pruebas del juego corridas de principio a fin; la dirección, idéntica a la 0.39 en dos coches; y en un móvil simulado, el campo en las tres calidades y las tapias enteras y rotas.
 - **Comprobado en la 0.39:** 213 pruebas automáticas; las 97 pruebas del juego corridas de principio a fin; la dirección, idéntica a la 0.38 en dos coches; y en un móvil simulado, choques contra cada clase de arco, poste y sitio, y todas las tiendas.
 - **Comprobado en la 0.38:** 206 pruebas automáticas; la dirección, idéntica a la 0.37 en dos coches; todas las pruebas de Puertas y Caza, ganables con el coche que toca; y en un móvil simulado, el arranque de la historia, la verja con dos y con seis llaves, las seis finales y la Vuelta.

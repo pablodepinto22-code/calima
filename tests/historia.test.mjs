@@ -12,9 +12,10 @@ import { BANDA, preparar, temaDe, TEMAS } from '../js/temas.js';
 import { readFileSync } from 'node:fs';
 import { crearPiloto, decidir } from '../js/piloto.js';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
+import { PELDANOS } from '../js/escalera.js';
 
 test('cada escena tiene quien la diga, con retrato, gesto y un texto que cabe', () => {
-  for (const [k, S] of Object.entries(ESCENAS)) { assert.ok(S.titulo && S.lineas.length, k); for (const [p, g, txt] of S.lineas) { assert.ok(GENTE[p] && PERSONAS.includes(p), `${k}: ${p}`); assert.ok(GESTOS3[g], `${k}: ${g}`); assert.ok(txt.length > 3 && txt.length <= 160, `${k}: ${txt.length} letras`); } }
+  for (const [k, S] of Object.entries(ESCENAS)) { assert.ok(S.titulo && S.lineas.length, k); for (const [p, g, txt] of S.lineas) { assert.ok(GENTE[p] && (PERSONAS.includes(p) || PELDANOS[p]), `${k}: ${p}`); assert.ok(GESTOS3[g], `${k}: ${g}`); assert.ok(txt.length > 3 && txt.length <= 160, `${k}: ${txt.length} letras`); } }
   for (const b of Object.keys(BANDAS)) for (const q of ['banda', 'reto', 'tirar', 'pierde', 'hilo', 'final', 'fin']) assert.ok(ESCENAS[`${q}:${b}`], q + b);
   for (const z of Object.keys(ZONAS_MAPA)) assert.ok(ESCENAS['zona:' + z], z); for (const q of [...Object.values(ZONAS_MAPA).flatMap(Z => Z.pruebas), ...FINALISIMA.pruebas]) assert.ok(q.modo === 'circuito' || ESCENAS['modo:' + q.modo], q.modo);
 });
@@ -93,7 +94,7 @@ test('por radio se habla poco, sin repetir, y la última carrera sigue su guion'
 test('quien ya va contigo te habla una vez por carrera, y nunca el jefe contra el que corres', () => {
   const t = crearTrazado('flores'), linea = crearTrazada(t), e = nueva(), P = prueba(e, 'flores.1'), suyo = BANDAS[P.banda].jefe.toLowerCase();
   for (const [amigos, veces] of [[[suyo], 0], [[suyo, 'ubay'], 1], [Object.keys(FRASES.AMIGOS), 1]]) { const k = crearCarrera(t, { linea, modo: P.modo, modelo: 'cernicalo', elenco: P.elenco, piloto: crearPiloto(.95) }), R = crearRadio(P, k, () => .6, amigos), yo = k.jugador, r0 = yo.recorrido, L = []; k.estado = 'carrera';
-    for (let i = 0; i < 1500; i++) { k.tiempo = i / 15; yo.recorrido = r0 + (k.meta - r0) * i / 1500; const q = R.paso(1 / 15, []); if (q) L.push(q.quien); } const m = L.filter(q => q !== suyo && q !== 'guaci'); assert.equal(m.length, veces, `${amigos}: ${L}`); }
+    for (let i = 0; i < 1500; i++) { k.tiempo = i / 15; yo.recorrido = r0 + (k.meta - r0) * i / 1500; const q = R.paso(1 / 15, []); if (q) L.push(q.quien); } const m = L.filter(q => q !== suyo && q !== P.quien && q !== 'guaci'); assert.ok(!L.includes(suyo)); assert.equal(m.length, veces, `${amigos}: ${L}`); }
 });
 test('la historia de la carta no se destripa antes de tiempo, y lo que se promete se cumple', () => {
   const dice = k => ESCENAS[k].lineas.map(l => l[2]).join(' '), { L } = jugar(7), va = k => L.indexOf(k); assert.ok(va('hilos3') < va('arena') && va('visita') < va('arena') && va('arena') < va('verja'), 'pistas en orden');

@@ -1,7 +1,8 @@
 // Los sitios de la isla y cómo se entra en cada uno: siempre conduciendo, y cada clase con su propia maniobra. Solo reglas, sin pantalla.
 import { MODOS } from './carrera.js';
-import { BANDAS, FINALISIMA, dueloListo, dueno, polvoListo, prueba, retoDe, terminada, ZONAS_MAPA } from './conquista.js';
+import { abierta, BANDAS, FINALISIMA, dueloListo, dueno, polvoListo, prueba, tenienteDe, retoDe, terminada, ZONAS_MAPA } from './conquista.js';
 import { alcance } from './primeros.js';
+import { PELDANOS } from './escalera.js';
 import { bosquejo } from './trazado.js';
 
 const acotar = (v, a, b) => Math.min(b, Math.max(a, v)), kmh = c => c.vel * 3.6;
@@ -65,8 +66,8 @@ export function sitiosDe(P, e) {
   };
   const deModo = m => ({ modo: m, gesto: DE_MODO[m] });
   for (const [z, Z] of Object.entries(ZONAS_MAPA)) {
-    const d = dueno(e, z); for (const q of Z.pruebas) pon(q.id, q.circuito, q.desde || 0, { ...deModo(q.modo), zona: z, banda: Z.banda, nombre: Z.nombre, que: MODOS[q.modo].nombre, hecha: !!e.hechas[q.id], color: e.hechas[q.id] ? HECHA : BANDAS[Z.banda].color, dueno: d });
-    if (e.pulso?.zona === z) { const p = prueba(e, z); pon(p.id, p.circuito, .02, { modo: 'circuito', gesto: 'cruzado', zona: z, banda: Z.banda, nombre: Z.nombre, que: 'Defensa', color: ALARMA, urge: true }); }
+    const d = dueno(e, z); for (const q of Z.pruebas) if (abierta(e, q.id)) pon(q.id, q.circuito, q.desde || 0, { ...deModo(q.modo), zona: z, banda: Z.banda, nombre: PELDANOS[q.quien].nombre, donde: Z.nombre, quien: q.quien, manda: q.manda, que: MODOS[q.modo].nombre, hecha: !!e.hechas[q.id], color: e.hechas[q.id] ? HECHA : BANDAS[Z.banda].color, dueno: d });
+    if (e.pulso?.zona === z) { const p = prueba(e, z); pon(p.id, p.circuito, .02, { modo: 'circuito', gesto: 'cruzado', zona: z, banda: Z.banda, nombre: Z.nombre, quien: tenienteDe(z).id, que: 'Defensa', color: ALARMA, urge: true }); }
   }
   for (const b in BANDAS) if (dueloListo(e, b)) { const p = prueba(e, retoDe(e, b)), hilo = p.modo === 'duelo'; pon(p.id, p.circuito, .5, { modo: p.modo, gesto: hilo ? 'hilo' : 'lado', banda: b, nombre: BANDAS[b].jefe, que: hilo ? 'El hilo' : 'Cara a cara', color: '#ffffff', jefe: true }); }
   if (terminada(e)) {
@@ -75,8 +76,8 @@ export function sitiosDe(P, e) {
   }
   return alcance(L, e);
 }
-/** Quién espera en un sitio con su coche, o null si está vacío */
-export const anfitrion = (s, e) => { if (!s || s.clase !== 'prueba') return null; if (s.id === 'vuelta') return 'polvo'; const B = BANDAS[s.banda]; return e.rendidas.includes(s.banda) && !s.jefe ? null : B.jefe.toLowerCase(); };
+/** Quién espera en un sitio con su coche, o null si está vacío. A quien ya has vencido no le quedan ganas de esperarte, salvo donde hay que tocarle el coche para empezar */
+export const anfitrion = (s, e) => { if (!s || s.clase !== 'prueba') return null; if (s.id === 'vuelta') return 'polvo'; if (s.jefe) return BANDAS[s.banda].jefe.toLowerCase(); return s.urge || s.gesto === 'toque' ? s.quien : s.hecha || e.rendidas.includes(s.banda) ? null : s.quien; };
 
 /** Dónde aparca quien espera, en metros desde el sitio: [a lo largo, a la izquierda]. Junto a la acera, salvo si hay que tocarle */
 export function plazas(s) {

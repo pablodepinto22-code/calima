@@ -28,9 +28,16 @@ const PRUEBAS = {
   puertas: ['M3 3.5h18v6H3z', 'M4.5 5v16.5M19.5 5v16.5M12 21.5v-8M8.8 16.3l3.2-3.2 3.2 3.2'], // arco de paso
   duelo: [bola(12, 12, 3.6), 'M2 12h5.5M16.5 12H22M5.5 8L1.8 12l3.7 4M18.5 8l3.7 4-3.7 4'], // el hilo, de lado a lado
   cara: ['M3 18.3h18v3.2H3zM2.5 6.5l5 4L12 3l4.5 7.5 5-4-1.9 9.8H4.4z', ''], // corona: un jefe
+  mando: ['M5 1.5h4.4L12 7l2.6-5.5H19l-4 8.6a7 7 0 1 1-6 0zM12 12l-1.3 2.6-2.9.4 2.1 2-.5 2.9 2.6-1.4 2.6 1.4-.5-2.9 2.1-2-2.9-.4z', ''], // la chapa de un teniente
   defensa: ['M12 1.8l8.8 3v6.7c0 5.2-3.4 8.7-8.8 10.7-5.4-2-8.8-5.5-8.8-10.7V4.8zM10.6 6.5v7h2.8v-7zM10.6 15.3v2.7h2.8v-2.7z', ''], // escudo
   final: ['M7.5 6.8a5.2 5.2 0 1 0 4.9 6.9h3.1v3.4h3v-3.4h1.2v2.7h2.8v-6H12.4A5.2 5.2 0 0 0 7.5 6.8zM7.4 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4z', ''], // la llave de la verja
   cierre: ['M4 10.5h16V22H4zM10.8 14v4.5h2.4V14z', 'M7.5 10.5V7.5a4.5 4.5 0 0 1 9 0v3'], // candado
+};
+/** Lo que hace cada cual por su teniente */
+const OFICIOS = {
+  mecanico: ['M12 2.2l2 .3.7 2.6 1.6.9 2.6-.8 1.3 1.6-1.2 2.4.5 1.8 2.3 1.2-.2 2.1-2.5.9-.9 1.6.6 2.6-1.7 1.2-2.3-1.2-1.9.5-1.3 2.3-2-.3-.7-2.6-1.6-.9-2.6.8L3.4 17.6l1.2-2.4-.5-1.8-2.3-1.2.2-2.1 2.5-.9.9-1.6-.6-2.6 1.7-1.2 2.3 1.2 1.9-.5z' + bola(12, 12, 3.4), ''], // engranaje
+  vigia: ['M1.5 12C4 7.6 7.7 5.2 12 5.2S20 7.6 22.5 12C20 16.4 16.3 18.8 12 18.8S4 16.4 1.5 12z' + bola(12, 12, 4.4) + bola(12, 12, 1.8), ''], // ojo
+  maton: ['M3 9.5h3.6V7.6c0-1 .8-1.8 1.8-1.8s1.8.8 1.8 1.8c0-1 .8-1.8 1.8-1.8s1.8.8 1.8 1.8c0-1 .8-1.8 1.8-1.8s1.8.8 1.8 1.8v.6c0-1 .8-1.6 1.7-1.6s1.7.7 1.7 1.6V14c0 4.2-2.7 6.8-7 6.8-3.6 0-6-1.6-7.3-4.6L3 12.6z', ''], // puño
 };
 /** Emblema de cada banda: escudo */
 const BANDAS = {
@@ -42,11 +49,11 @@ const BANDAS = {
   cero: ['M8.3 2h7.4L21 22H3zM11 4.5v3.5h2V4.5zM10.7 10.5v4h2.6v-4zM10.4 17v3.5h3.2V17z', ''], // autopista
   tu: ['M12 1.5l3.2 6.7 7.3 1-5.3 5.1 1.3 7.3L12 18.1l-6.5 3.5 1.3-7.3L1.5 9.2l7.3-1z', ''], // estrella: es tuyo
 };
-export const ICONOS = { tienda: TIENDAS, prueba: PRUEBAS, banda: BANDAS };
-const TODOS = { ...TIENDAS, ...PRUEBAS, ...BANDAS, atajo: [bola(5, 19, 2.6) + bola(19, 5, 2.6), 'M7.5 18c5.5-1.5 1.5-6.5 5-9.2 1.6-1.2 2.8-1.6 4-2M10.5 4.5L14 8M4 10.5L7.5 14'] };
+export const ICONOS = { tienda: TIENDAS, prueba: PRUEBAS, banda: BANDAS, oficio: OFICIOS };
+const TODOS = { ...TIENDAS, ...PRUEBAS, ...BANDAS, ...OFICIOS, atajo: [bola(5, 19, 2.6) + bola(19, 5, 2.6), 'M7.5 18c5.5-1.5 1.5-6.5 5-9.2 1.6-1.2 2.8-1.6 4-2M10.5 4.5L14 8M4 10.5L7.5 14'] };
 
 /** Qué icono le toca a un sitio de la calle */
-export const iconoDe = s => s.clase === 'tienda' ? s.tienda : s.urge ? 'defensa' : s.jefe ? s.gesto === 'hilo' ? 'duelo' : s.id.startsWith('final.') || s.id === 'vuelta' ? 'final' : 'cara' : s.modo;
+export const iconoDe = s => s.clase === 'tienda' ? s.tienda : s.urge ? 'defensa' : s.jefe ? s.gesto === 'hilo' ? 'duelo' : s.id.startsWith('final.') || s.id === 'vuelta' ? 'final' : 'cara' : s.manda ? 'mando' : s.modo;
 /** Como texto SVG, del color de la letra */
 export const svg = id => { const [r, t] = TODOS[id] || TODOS.circuito; return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${r ? `<path d="${r}" fill="currentColor" fill-rule="evenodd" stroke="none"/>` : ''}${t ? `<path d="${t}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` : ''}</svg>`; };
 

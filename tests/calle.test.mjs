@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { crearCallejero } from '../js/callejero.js';
 import { crearCarrera } from '../js/carrera.js';
 import { frasesDe, leer } from '../js/charla.js';
-import { BANDAS, nueva, prueba, ZONAS_MAPA } from '../js/conquista.js';
+import { BANDAS, nueva, prueba, PRUEBAS, ZONAS_MAPA } from '../js/conquista.js';
 import { iguales } from '../js/economia.js';
 import { crearEscuela } from '../js/escuela.js';
 import { COCHES } from '../js/fisica.js';
@@ -20,7 +20,7 @@ import { FRASES } from '../js/radio.js';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
 import { revisarGaraje } from '../js/garaje.js';
 
-const plano = crearCallejero(), e0 = Object.assign(nueva(), { hechas: { 'muelle.1': 1 } }), sitios = sitiosDe(plano, e0); // con la guía del principio ya pasada: salen todos
+const plano = crearCallejero(), e0 = Object.assign(nueva(), { hechas: Object.fromEntries(Object.values(PRUEBAS).filter(q => !q.manda).map(q => [q.id, 1])) }), sitios = sitiosDe(plano, e0); // con la guía del principio ya pasada y los de abajo vencidos: salen todos
 
 test('cada sitio cae en una calle, separado de los demás, y todas las pruebas y tiendas tienen el suyo', () => {
   for (const s of sitios) { assert.ok(plano.en(s.x, s.z) === 1, `${s.id} no está en la calzada`); assert.ok(GESTOS[s.gesto], s.id); assert.ok(s.nombre && /^#/.test(s.color)); for (const o of sitios) if (o !== s) assert.ok(Math.hypot(o.x - s.x, o.z - s.z) > 33, `${s.id} y ${o.id}, encima`); }
