@@ -1,6 +1,6 @@
 // Cómo se ve cada sitio de la calle: la parrilla pintada, la barrera, el semáforo, el arco, el toldo de cada tienda… Un dibujo distinto por maniobra.
 // Ejes de cada obra: z hacia donde va la calle, x a la izquierda. El pie derecho siempre cae en la acera, y sobre el carril contrario no hay nada en las tiendas.
-import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial } from './three.min.js';
+import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, Vector4 } from './three.min.js';
 import { crearFaro } from './urbe.js';
 import { DIBUJO } from './estilo.js';
 import { material } from './materiales.js';
@@ -64,10 +64,11 @@ function rotulo(n, w, x, y, z) {
 const cerrar = o => { const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(o.p), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(o.c), 3)); g.setIndex(o.i); if (!DIBUJO) g.computeVertexNormals(); g.computeBoundingSphere(); return g; };
 const VISTA = 260; // metros a los que se levantan
 
+const VISTO = { value: new Vector4() };
 export function crearSitios(escena) {
-  const pinta = DIBUJO ? new MeshBasicMaterial({ vertexColors: true }) : material({ vertexColors: true, roughness: .55, metalness: .15 }, { sol: false, clave: 'sitios', parches: { // chapa pintada con roña abajo; lo que pasa de blanco es luz
-    vPars: 'varying vec3 vP, vO;', vFin: 'vP = (modelMatrix * vec4(position, 1.)).xyz; vO = position;', fPars: 'varying vec3 vP, vO; uniform sampler2D uRuido; float gLuz = 0., gRo;',
-    albedo: 'float mx = max(vColor.r, max(vColor.g, vColor.b)); gLuz = step(1.12, mx); vec3 r1 = texture2D(uRuido, vec2(vP.x + vP.z, vP.y) * .23).rgb, r2 = texture2D(uRuido, vec2(vP.x + vP.z, vP.y * .35) * .9).rgb; gRo = smoothstep(.50, .74, r1.r * .6 + r2.g * .5 + .14 * smoothstep(1.2, 0., vO.y)); vec3 pin = mix(vec3(dot(vColor.rgb, vec3(.333))), vColor.rgb, .82) * .60 * (.80 + .4 * r2.r); diffuseColor.rgb = mix(mix(pin, vec3(.060, .040, .028), gRo * .72), vec3(.02), gLuz);',
+  const pinta = DIBUJO ? new MeshBasicMaterial({ vertexColors: true }) : material({ vertexColors: true, roughness: .55, metalness: .15 }, { sol: false, clave: 'sitios', uniforms: { uVista: VISTO }, parches: { // chapa pintada con roña abajo; lo que pasa de blanco es luz
+    vPars: 'varying vec3 vP, vO;', vFin: 'vP = (modelMatrix * vec4(position, 1.)).xyz; vO = position;', fPars: 'varying vec3 vP, vO; uniform sampler2D uRuido; uniform vec4 uVista; float gLuz = 0., gRo;',
+    albedo: 'if (uVista.w > 0. && vO.y > .2 && dot(vP - cameraPosition, normalize(uVista.xyz - cameraPosition)) < distance(uVista.xyz, cameraPosition) - 2.3) discard; /* en la tienda, lo que queda delante del coche no se dibuja */ float mx = max(vColor.r, max(vColor.g, vColor.b)); gLuz = step(1.12, mx); vec3 r1 = texture2D(uRuido, vec2(vP.x + vP.z, vP.y) * .23).rgb, r2 = texture2D(uRuido, vec2(vP.x + vP.z, vP.y * .35) * .9).rgb; gRo = smoothstep(.50, .74, r1.r * .6 + r2.g * .5 + .14 * smoothstep(1.2, 0., vO.y)); vec3 pin = mix(vec3(dot(vColor.rgb, vec3(.333))), vColor.rgb, .82) * .60 * (.80 + .4 * r2.r); diffuseColor.rgb = mix(mix(pin, vec3(.060, .040, .028), gRo * .72), vec3(.02), gLuz);',
     rugosidad: 'roughnessFactor = mix(.46, .92, gRo);', metal: 'metalnessFactor = .18 * (1. - gRo);', emision: 'totalEmissiveRadiance += vColor.rgb * gLuz * 1.5 + diffuseColor.rgb * uFarolas * .16 * smoothstep(-.5, 4., vO.y);' } }); let letra = null, grupo = null, L = [], faro = null, meta = null;
   // La obra se levanta la primera vez que te acercas: casi todas quedan lejos
   function levantar(q) {
@@ -87,11 +88,13 @@ export function crearSitios(escena) {
     },
     /** Lo que se rompe al pasar: la barrera sale volando y el hilo se suelta */
     romper(id) { const q = L.find(o => o.s.id === id); if (q?.movil) q.vuela = .001; },
+    /** El coche que se está enseñando, o null */
+    enseñar(p) { if (p) VISTO.value.set(p.x, p.y + .6, p.z, 1); else VISTO.value.w = 0; },
     actualizar(e, camara, dt) {
       if (!grupo) return; const { x, z } = camara.position, d = e.destino || null; let nuevas = 0;
       for (const q of L) { const l = (q.s.x - x) ** 2 + (q.s.z - z) ** 2, ve = l < VISTA * VISTA; if (ve && !q.hecho && nuevas < 1) { nuevas++; levantar(q); } q.g.visible = ve && q.hecho; if (q.vuela) { q.vuela += dt; const v = q.vuela, m = q.movil; if (q.s.gesto === 'barrera') { m.position.set(0, 1 + 7 * v - 5 * v * v, 6 + 16 * v); m.rotation.set(v * 9, v * 2, v * 3); } else m.scale.x = Math.max(.02, 1 - v * 4); if (v > 1.6) m.visible = false; } }
       const s = e.trato?.sitio; if (s?.gesto === 'semaforo') { const q = L.find(o => o.s === s); if (q?.luces) { const v = e.trato.avance >= .6; q.luces[0].visible = !v; q.luces[1].visible = v; } }
-      if (d !== meta) { if (faro) { escena.remove(faro); faro.geometry.dispose(); faro.material.dispose(); faro = null; } meta = d; if (d) { faro = crearFaro(d.color, { alto: 90, radio: 2.2 }); faro.position.set(d.x, L.find(q => q.s === d)?.g.position.y || 0, d.z); escena.add(faro); } } // el haz solo señala adónde vas
+      if (d !== meta) { if (faro) { escena.remove(faro); faro.geometry.dispose(); faro.material.dispose(); faro = null; } meta = d; if (d) { faro = crearFaro(d.color, { alto: 90, radio: 2.2 }); faro.position.set(d.x, L.find(q => q.s === d)?.g.position.y || 0, d.z); escena.add(faro); } } if (faro) faro.visible = e.abierto !== false; // ya has llegado: no hace falta. El haz solo señala adónde vas
     },
   };
 }

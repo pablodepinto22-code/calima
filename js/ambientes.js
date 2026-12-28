@@ -57,5 +57,5 @@ if (DIBUJO) for (const [k, v] of Object.entries({
 // Mezcla dos ambientes: k 0 el primero, 1 el segundo. Escribe en `sal` para no crear nada en cada fotograma
 export function mezclar(a, b, k, sal) {
   for (const c in b) { const u = a[c] ?? 0, v = b[c]; if (typeof v === 'number') sal[c] = u + (v - u) * k; else if (Array.isArray(v)) { sal[c] ||= []; for (let i = 0; i < v.length; i++) sal[c][i] = u[i] + (v[i] - u[i]) * k; } else sal[c] = u; }
-  sal.lluvia = (a.lluvia || 0) * (1 - k); sal.polvo = a.polvo || 0; return sal;
+  sal.lluvia = a.lluvia || 0; if (a.lluvia) { sal.mojado = a.mojado; sal.dens = Math.max(a.dens, sal.dens); } /* si llueve, llueve en toda la isla: el coche resbala igual */ sal.polvo = a.polvo || 0; return sal;
 }

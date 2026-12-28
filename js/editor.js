@@ -38,6 +38,6 @@ export function crearEditor(caja, { bustos, alSonar = () => {} }) {
     /** Abre la hoja con el aspecto que se le dé. primera: hay que firmarla sí o sí. Devuelve una promesa con el aspecto nuevo, o null */
     abrir(aspecto, primera = false) { antes = revisarAspecto(aspecto); a = { ...antes }; nom.value = a.nombre; ape.value = a.apellidos; falta.textContent = ''; dejar.hidden = primera; parte = 0; quiere = giro = 0; vestirYo(a); caja.hidden = false; document.body.classList.add('editando'); encuadrar(); actor.raiz.rotation.y = 0; saluda('risa'); pintar(); return new Promise(si => { fin = si; }); },
     dejar() { if (!dejar.hidden) dejar.click(); },
-    paso(dt) { if (!actor) return; giro += (quiere - giro) * (1 - Math.exp(-dt * 12)); actor.raiz.rotation.y = giro; if (reloj > 0 && (reloj -= dt) <= 0) actor.actua('normal', PLANO[APARTADOS[parte].id] === 'cuerpo' ? 'caderas' : null); },
+    paso(dt) { if (!actor) return; const q = actor.lista === false ? 'Vistiendo a tu personaje…' : 'Arrastra para girarlo'; if (pista.textContent !== q) pista.textContent = q; giro += (quiere - giro) * (1 - Math.exp(-dt * 12)); actor.raiz.rotation.y = giro; if (reloj > 0 && (reloj -= dt) <= 0) actor.actua('normal', PLANO[APARTADOS[parte].id] === 'cuerpo' ? 'caderas' : null); },
   };
 }

@@ -23,6 +23,7 @@ function elegirAtajo(p, c, t, ventaja) {
   if (p.atajo && !c.via) { const r = lejos(t, c.s, p.atajo.sm[p.atajo.n - 1]); if (r > -4) { p.salida = { d: p.atajo.d1, desde: c.recorrido - 35 }; p.atajo = null; } else if (t.plano && lejos(t, c.s, p.atajo.de) > p.atajo.entra * p.atajo.paso + 16) p.atajo = null; } // se le ha pasado la entrada
   // Si llega pasado de velocidad o ya se ha dado contra la esquina, renuncia y sigue por la pista: insistir era embestir la pared una y otra vez
   if (p.atajo && !c.via) { const A = p.atajo, f = -lejos(t, c.s, A.de); if (f < 14 && f > 0 && c.vel > Math.sqrt((A.v[0] * 1.3) ** 2 + 24 * f) || f < 6 && (c.golpe > 2.5 || c.roce > .8)) p.atajo = null; }
+  if (c.via) { p.atajo = c.via; return; } // mientras está dentro de uno, ese es el que sigue: el siguiente ya lo pensará al salir
   for (const a of t.atajos) {
     const falta = -lejos(t, c.s, a.de); if (falta < 70 || falta > 190) continue;
     const clave = a.indice + ':' + Math.floor((c.recorrido + falta) / t.largo); if (p.visto === clave) continue;

@@ -39,6 +39,8 @@ export function crearMostrador(caja, { alSonar = () => {}, alCerrar = () => {}, 
   }
   antes.onclick = otra1.onclick = () => mover(-1); mas.onclick = otra2.onclick = () => mover(1); hoy.onclick = aceptar; sale.onclick = salir;
   return {
+    /** A qué altura cae el centro de lo que deja libre: 0, el medio de la pantalla; 1, arriba */
+    hueco() { return Math.min(.52, Math.max(.12, 1 - cab.getBoundingClientRect().top / innerHeight - .06)); },
     /** hacer(): los apartados, tal y como están ahora */
     abrir({ titulo, color, hacer, alSalir, parte = null, salida = 'Salir' }) { D = { titulo, color, hacer, alSalir, partes: hacer() }; puesto = ''; sale.textContent = salida; k = Math.max(0, D.partes.findIndex(p => p.nombre === parte)); i = Math.max(0, A().opciones.findIndex(o => o.id === A().actual)); V.olvidar(); caja.hidden = false; document.body.classList.add('eligiendo'); mirar(); },
     get abierto() { return !!D; }, salir,

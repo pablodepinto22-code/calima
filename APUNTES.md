@@ -8,6 +8,21 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.35 realista: coches que se ven de noche y repaso de fallos
+
+En la rama `arreglos`, que sale de `escenario`. No hay recursos nuevos.
+
+**Coches de noche** (`js/coche-malla.js`): `RELLENO` es una luz suave, más fuerte en lo que mira a la cámara y en el canto, multiplicada por `uNoche` y por la oclusión; de día vale cero. `REFLEJO` añade el resplandor de la calzada y de la ciudad.
+
+**Fallos corregidos:**
+- El final de la historia: Bentor hablaba sin estar en escena. Ahora llega con el casco y se lo quita.
+- Los rivales metidos en un atajo buscaban ya el siguiente y se clavaban en la pared (`elegirAtajo`).
+- Las pruebas con lluvia, fuera del centro, ni llovían ni mojaban: `mezclar` lo cambiaba por el tiempo de la sierra.
+- Una tienda elegida en el mapa no se abría si ya estabas en su puerta. Al salir de una tienda, el destino pasa a la siguiente prueba.
+- En tiendas, resultados y diálogos ya no tapan el coche o a quien habla los postes, otros coches, los aparcados ni otros personajes.
+- Las luces blancas y heladas salían como una caja blanca.
+- Pantallas: lista de resultados cortada, avisos debajo de los paneles, botón del mapa encima de las fichas y panel encima de los pedales en tabletas.
+
 ### 0.34 realista: árboles de hojas y fachadas con fondo
 
 En la rama `escenario`, que sale de `realista`. No hay recursos nuevos: todo va en los materiales y la descarga no cambia.
@@ -372,6 +387,8 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 
 ## Rendimiento
 
+La 0.35 realista frente a la 0.34, en Media, sin tarjeta gráfica y con 32 imágenes alternas: sin diferencia medible (+0,4 % en Paseo de Cristal y −0,4 % en Cuesta de las Flores).
+
 La 0.34 realista frente a la 0.33, en Media, sin tarjeta gráfica y con 32 imágenes alternas: un 1,9 % más en Pinar, un 2,2 % en la avenida de la isla, un 3,2 % en su monte y un 1,6 % en Paseo de Cristal.
 
 La 0.33 realista frente a la 0.32, en Media, sin tarjeta gráfica, en Paseo de Cristal con seis coches y 44 imágenes alternas: un 6 % más por imagen, casi todo de la oclusión y la sombra de contacto. Los ocho coches pesan 5,4 MB, 0,3 más.
@@ -439,6 +456,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.35 realista:** 195 pruebas automáticas, cuatro de ellas nuevas de estos fallos; las 91 pruebas del juego simuladas enteras, con un solo parón de 2,1 s (Ancor en `volcan.4`, se recupera solo); primera noche, tiendas, final de la historia y varias pruebas en un móvil simulado.
 - **Comprobado en la 0.34 realista:** 191 pruebas automáticas; isla, Pinar, Niebla, Lava y Paseo de Cristal en Media; fotogramas seguidos a 50 m/s en el monte; dos carreras en el navegador sin errores.
 - **Comprobado en la 0.33 realista:** 191 pruebas automáticas; los ocho coches en Media o Alta, de día, de noche o con lluvia, con piezas del garaje y con la chapa hundida; fotogramas seguidos a 50 m/s; dos carreras en el navegador sin errores.
 - **Comprobado en la 0.32 realista:** 191 pruebas automáticas; los ocho coches de cerca, de día y de noche, con piezas del garaje y con la chapa hundida.

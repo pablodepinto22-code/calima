@@ -15,12 +15,12 @@ export function crearAparcados(R, sitios) {
   return {
     mallas: g.flatMap(q => [q.chapa, q.resto]),
     // ve(x, y, z, r): si una esfera entra en pantalla. El margen deja sitio a las sombras de los que quedan justo fuera
-    actualizar(camara, radio, ve, E) {
+    actualizar(camara, radio, ve, E, luce = null) { // luce: el coche que se enseña; lo que quede entre él y la cámara no se dibuja
       // Los que alguien ha empujado siguen a su pieza
       if (E !== deE) { deE = E; antes = ''; const P = E?.piezas.filter(p => p.tipo === 'coche') || []; for (const a of lista) { a.p = P[a.k] || null; if (a.movido) { a.m.makeRotationY(a.s.giro).setPosition(a.s.x, a.s.y, a.s.z); a.x = a.s.x; a.z = a.s.z; a.movido = false; } } }
       if (E) for (const p of E.activas) if (p.tipo === 'coche') { const a = lista[p.k - (deE.base ??= E.piezas.find(q => q.tipo === 'coche').k)]; if (a) { a.movido = true; a.m.compose(V.set(0, -p.T.hy, 0).applyQuaternion(Q4.set(...p.q)).add({ x: p.x, y: p.y, z: p.z }), Q4, UNO); a.x = p.x; a.y = p.y; a.z = p.z; antes = ''; } }
       const { x, z } = camara.position, R2 = radio * radio, cerca = []; let clave = '';
-      for (const a of lista) { const X = a.movido ? a.x : a.s.x, Z = a.movido ? a.z : a.s.z; a.d = (X - x) ** 2 + (Z - z) ** 2; if (a.d < R2 && ve(X, a.movido ? a.y : a.s.y, Z, 7)) cerca.push(a); } cerca.sort((a, b) => a.d - b.d); for (const a of cerca) clave += a.k + ','; if (clave === antes) return; antes = clave;
+      for (const a of lista) { const X = a.movido ? a.x : a.s.x, Z = a.movido ? a.z : a.s.z; a.d = (X - x) ** 2 + (Z - z) ** 2; if (luce && a.d < 81) { const ex = luce.x - x, ez = luce.z - z, u = Math.min(.8, Math.max(0, ((X - x) * ex + (Z - z) * ez) / (ex * ex + ez * ez || 1))); if (Math.hypot(X - x - ex * u, Z - z - ez * u) < 3.4) continue; } if (a.d < R2 && ve(X, a.movido ? a.y : a.s.y, Z, 7)) cerca.push(a); } cerca.sort((a, b) => a.d - b.d); for (const a of cerca) clave += a.k + ','; if (clave === antes) return; antes = clave;
       for (const q of g) q.n = 0; for (const a of cerca) { const q = a.q; if (q.n >= MAX) continue; q.chapa.setMatrixAt(q.n, a.m); q.resto.setMatrixAt(q.n, a.m); q.chapa.setColorAt(q.n, a.c); q.n++; }
       for (const q of g) { for (const o of [q.chapa, q.resto]) { o.count = q.n; o.visible = q.n > 0; o.instanceMatrix.needsUpdate = true; } if (q.chapa.instanceColor) q.chapa.instanceColor.needsUpdate = true; }
     },
