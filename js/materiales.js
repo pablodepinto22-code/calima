@@ -42,9 +42,10 @@ export const GLSL_FOTO = /* glsl */`
 // Sigue el rayo reflejado por la imagen del fotograma anterior. Devuelve color y cuánto fiarse de él.
 export const GLSL_REFLEJO = /* glsl */`
   uniform sampler2D uPrevC; uniform mat4 uPrevVP; uniform vec4 uPrevI; uniform vec2 uPrevV;
-  float prevDist(vec2 u){ return texelFetch(uPrevC, ivec2(u * uPrevV * vec2(textureSize(uPrevC, 0))), 0).a; }
+  vec2 gTiembla = vec2(0.); // la copia es pequeña: se lee con un temblor de un píxel suyo y la acumulación temporal funde los escalones de las siluetas
+  float prevDist(vec2 u){ vec2 S = vec2(textureSize(uPrevC, 0)); return texelFetch(uPrevC, ivec2(clamp(u * uPrevV * S + gTiembla, vec2(0.), S - 1.)), 0).a; }
   vec4 reflejoPantalla(vec3 P, vec3 R, float rugoso){
-    float az = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uFase, vec2(.06711056, .00583715)))), t = .49 + .07 * az, ant = 0., paso = .55; vec4 q; vec2 u = vec2(0.); bool toca = false;
+    float az = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uFase, vec2(.06711056, .00583715)))), t = .49 + .07 * az, ant = 0., paso = .55; gTiembla = (vec2(az, fract(az * 57.31)) - .5) * 1.4; vec4 q; vec2 u = vec2(0.); bool toca = false;
     for (int i = 0; i < 26; i++) {
       if (float(i) >= uPrevI.z) break; q = uPrevVP * vec4(P + R * t, 1.); if (q.w < uPrevI.x) break; u = q.xy / q.w * .5 + .5; if (u.x < 0. || u.x > 1. || u.y > 1. || u.y < 0.) break;
       float d = q.w - prevDist(u); if (d > 0. && d < paso * 1.6 + .5) { toca = true; break; } ant = t; paso = max(.55, t * uPrevI.w); t += paso;

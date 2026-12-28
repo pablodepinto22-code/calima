@@ -92,7 +92,7 @@ const O = { vPars: 'attribute float aO; varying float vO2; varying vec3 vPos;' +
 // La laca y las lunas reflejan también el circuito real. Si el rayo sale
 // del encuadre se conserva el cielo, el perfil lejano y la iluminación local.
 const ESPEJO = REFLEJO + /* glsl */`
-  if (uPrevI.z >= 16. && roughness < .2 && length(vCalima) < 15.) {
+  if (uPrevI.z >= 8. && roughness < .2 && length(vCalima) < 15.) {
     vec4 rp = reflejoPantalla(cameraPosition + vCalima + R * .23, R, max(.085, roughness));
     float confianza = rp.a * (1. - smoothstep(.08, .20, roughness));
     C = mix(C, rp.rgb, confianza * .68 * (1. - smoothstep(10., 15., length(vCalima))));
@@ -134,11 +134,11 @@ const DIBUJOS = /* glsl */`
     } else if (vPzD.z > 5.5) { // piloto: nervios del plástico y un hilo de luz detrás
       float an = fwidth(q.x * 70.), nervio = mix(.5 + .5 * cos(q.x * 440.), .5, smoothstep(.25, .8, an)), modulo = smoothstep(.0, .10, abs(fract(q.x * 9. + q.y * 3.) - .5) * 2.);
       gOptica = (.45 + .95 * nervio) * (.35 + .65 * modulo) * mix(.55, 1., max(-Vv.z, 0.));
-    } else { // faro: módulos con su lente, separados por tabiques oscuros. De frente deslumbra; de lado se ve por dentro
-      float u = q.x * 15. + q.y * 5., an = fwidth(u), m = abs(fract(u) - .5) * 2., lente = 1. - smoothstep(.25, .80 + an, m), tabique = smoothstep(.86 - an, 1., m); float fr = max(Vv.z, 0.);
-      gOptica = mix(mix(.22, 1.5, lente) * (1. - .85 * tabique), .75, smoothstep(.5, 1.4, an)) * mix(.14, 1., fr * fr * fr); diffuseColor.rgb *= mix(1., .35, tabique);
+    } else { // faro: ledes redondos en su cazoleta, detrás de una guía de luz. De frente deslumbra; de lado se ve por dentro
+      vec2 h = vec2(q.x * 34. + .5 * step(1., mod(q.y * 40., 2.)), q.y * 40.); float an = max(fwidth(q.x * 34.), fwidth(q.y * 40.)), r = length(fract(h) - .5), fr = max(Vv.z, 0.), led = 1. - smoothstep(.16, .24 + an, r), aro = smoothstep(.30, .38, r) * (1. - smoothstep(.40, .50, r)), cerca = 1. - smoothstep(.35, .9, an);
+      gOptica = mix(.62, .34 + 1.9 * led + .25 * aro, cerca) * mix(.16, 1., fr * fr * fr); diffuseColor.rgb *= mix(.62, .22 + 1.1 * aro + led, cerca);
     }
-  } else if (vPzD.z > 3.5) { luzPropia = diffuseColor.rgb * (.06 + .08 * uNoche); }
+  } else if (vPzD.z > 3.5) { luzPropia = diffuseColor.rgb * (.13 + .17 * uNoche); }
   else if (vPzD.z > 2.5) { // disco: orificios y marcas del mecanizado
     float r = length(vPos.yz), fase = atan(vPos.y, vPos.z) * 3.8197; vec2 orificio = fract(vec2(fase + r * 9., r * 39.)) - .5;
     float hueco = (1. - smoothstep(.10,.22, length(orificio))) * smoothstep(.09,.13, r); diffuseColor.rgb *= (1. + .17 * sin(r * 700.)) * (1. - hueco * .94); gAO *= 1. - hueco;
@@ -164,8 +164,8 @@ const GRIETAS = /* glsl */` uniform float uRoto;
 
 // Materiales de la malla unida: color, [rugosidad, metal, dibujo] y luz propia. Dibujo 1: fibra; 2: goma; 3: disco; 4: llanta
 const COMUN = {
-  carbono: [0x202327, .29, .28, 1], negro: [0x17181a, .55, 0, 7], interior: [0x17181a, .8, 0, 0], cuero: [0x3a2016, .6, 0, 0], piloto: [0x5a0503, .10, 0, 6], ambar: [0xb35408, .25, 0, 0, 0xff7a10, .10], faro: [0x9aa1a8, .08, .45, 5, 0xeaf2ff, .55],
-  cromo: [0xc9ccd0, .14, 1, 0], ala: [0x202327, .29, .28, 1], goma: [DIBUJO ? 0x232528 : 0x141517, .82, 0, 2], llanta: [0x5b5f66, .26, .92, 4], disco: [0xaba9a4, .31, .83, 3],
+  carbono: [0x202327, .29, .28, 1], negro: [0x17181a, .55, 0, 7], interior: [0x17181a, .8, 0, 0], cuero: [0x3a2016, .6, 0, 0], piloto: [0x5a0503, .10, 0, 6], ambar: [0xb35408, .25, 0, 0, 0xff7a10, .10], faro: [0x70777f, .07, .85, 5, 0xeaf2ff, .55],
+  cromo: [0xc9ccd0, .14, 1, 0], ala: [0x202327, .29, .28, 1], goma: [DIBUJO ? 0x232528 : 0x141517, .82, 0, 2], llanta: [0x7b8089, .24, .92, 4], disco: [0xaba9a4, .31, .83, 3],
 };
 const SANO = { uGolpes: { value: 0 }, uAbo: { value: Array.from({ length: ABOLLADURAS }, () => new Vector4()) }, uHon: { value: Array.from({ length: ABOLLADURAS }, () => new Vector3()) }, uRoto: { value: 0 } };
 function conjunto(cambios = {}, golpes = SANO) {

@@ -103,7 +103,7 @@ La versión `debug` sirve para probar. Para publicarla hace falta `assembleRelea
 
 ## Recursos
 
-Lo que hay en `recursos/` ya está preparado; `scripts/recursos/` guarda cómo se hizo a partir de los originales. Los coches se dibujan en `modelos.mjs`, se construyen con `carrocero.mjs` y se generan, ya comprimidos, con `node propios.mjs <carpeta>`. Autores y licencias en [`CREDITOS.md`](./CREDITOS.md).
+Lo que hay en `recursos/` ya está preparado; `scripts/recursos/` guarda cómo se hizo a partir de los originales. Los coches se dibujan en `modelos.mjs`, se construyen con `carrocero.mjs`, `oclusion.mjs` les calcula la sombra propia y se generan, ya comprimidos, con `node propios.mjs <carpeta>`. Autores y licencias en [`CREDITOS.md`](./CREDITOS.md).
 
 `recursos/sonidos.bin` y `sonidos.json` son el banco de sonidos. Se generan con `scripts/recursos/sonidos.py` a partir de las grabaciones de `CREDITOS.md`. `recursos/musica.bin` y `musica.json` son los instrumentos de la música y se sintetizan con `python3 scripts/recursos/musica.py`. El icono sale de `scripts/recursos/icono.cjs`, que fotografía el Guirre GT del juego.
 

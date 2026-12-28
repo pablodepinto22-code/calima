@@ -8,6 +8,17 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.33 realista: luz con peso
+
+En la rama `coches`. No se usa Unreal, que es otro motor: se aplican aquí técnicas de imagen parecidas a las suyas.
+
+- **Sombra propia de los coches** (`scripts/recursos/oclusion.mjs`): 72 rayos por vértice calculan cuánta luz llega a cada punto de la carrocería, con las ruedas y el suelo puestos. Va en el atributo `o` de cada malla, así que al dibujar no cuesta nada. Tarda unos 25 s por coche.
+- **Oclusión y sombra de contacto en Media** (`mAO` en `js/posproceso.js`): antes solo en Alta y Máxima. En Media va a un tercio de tamaño, con 4 muestras y 5 pasos, y no pasa de 60 m. El ruido se repite cada 2×2 píxeles y el suavizado lee las cuatro esquinas a medio píxel, que lo cancela entero. Si se quita una esquina o se cambia `RADIO`, vuelven las rayas bajo el coche, y solo se ven en movimiento.
+- **Curva de cine**: mezcla de la curva anterior con ACES, un 90 % de día y la mitad de noche. Entera de noche se come la chapa oscura.
+- **Reflejos de la calle en la chapa** también en Media.
+- **Faros** con ledes en su cazoleta en lugar de rayas.
+- **Reflejo del suelo mojado**: la copia de la imagen se lee con un temblor de un píxel y desaparecen los escalones en las siluetas.
+
 ### 0.32 realista: coches que no parecen de plástico
 
 En la rama `coches`, que sale de `realista`. Los ocho coches se han vuelto a generar; las medidas que usa la física no cambian.
@@ -350,6 +361,8 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 
 ## Rendimiento
 
+La 0.33 realista frente a la 0.32, en Media, sin tarjeta gráfica, en Paseo de Cristal con seis coches y 44 imágenes alternas: un 6 % más por imagen, casi todo de la oclusión y la sombra de contacto. Los ocho coches pesan 5,4 MB, 0,3 más.
+
 La 0.32 realista frente a la 0.31, en Media, sin tarjeta gráfica, en Paseo de Cristal con seis coches a la vista y 60 imágenes alternas: entre un 2 y un 3 % menos por imagen, casi en el ruido. Los triángulos son los mismos y los ocho coches pesan 4,9 MB, 39 KB más.
 
 La 0.31 realista frente a la 0.30, en Media, sin tarjeta gráfica y con imágenes alternas: entre un 9 y un 15 % menos por imagen en carrera por la ciudad (Paseo de Cristal, Cuesta de las Flores y Muelle Viejo), un 3 % menos en la calle abierta y lo mismo en el monte. En Paseo de Cristal, las llamadas de dibujo de lo opaco pasan de 341 a 133 y los triángulos de 392.000 a 226.000. Calcular qué está tapado cuesta de 0,4 a 0,7 ms de procesador cada vez que se mira, y ahorra algo más en llamadas.
@@ -413,6 +426,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.33 realista:** 191 pruebas automáticas; los ocho coches en Media o Alta, de día, de noche o con lluvia, con piezas del garaje y con la chapa hundida; fotogramas seguidos a 50 m/s; dos carreras en el navegador sin errores.
 - **Comprobado en la 0.32 realista:** 191 pruebas automáticas; los ocho coches de cerca, de día y de noche, con piezas del garaje y con la chapa hundida.
 - **Comprobado en la 0.31 realista:** 191 pruebas automáticas, cuatro de ellas de lo tapado. En el navegador, 679 vistas al azar de la ciudad con 77.000 mallas escondidas: asomaban 13, con dos píxeles como mucho, en rendijas entre paredes.
 - **Comprobado en la 0.13:** 110 pruebas automáticas, entre ellas la historia entera con tres partidas distintas y la escuela aprobada por un piloto automático. En el navegador, en un móvil simulado: primera escena, escuela, saludo y final de un duelo, escena de la isla entera y salida de la Vuelta, además del cambio de aspecto.
