@@ -1,12 +1,13 @@
 // Convierte la lista de puntos de un circuito en una carretera y responde a consultas geométricas. Sin DOM ni 3D.
 // Ejes: x este, z sur, y arriba. `d` es el desplazamiento lateral, positivo a la derecha de la marcha.
 
+import { ZONAS } from './zonas.js';
 import { CIRCUITOS } from './circuitos.js';
 import { ruta } from './rutas.js';
 import { crearCallejero } from './callejero.js';
 import { cerrar, fichasDeAtajos, rampasDe, rejilla } from './cierre.js';
 
-export const ZONAS = ['puerto', 'ciudad', 'puente', 'montana', 'tunel', 'costa', 'lava'];
+export { ZONAS };
 const Z = Object.fromEntries(ZONAS.map((z, i) => [z, i]));
 
 export const PASO_OBJETIVO = 2;

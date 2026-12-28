@@ -185,9 +185,9 @@ function rodar(c0, l, s, seg, siempre) {
 }
 const trazados = Object.keys(CIRCUITOS).map(id => { const c = id === 'isla' ? t : crearTrazado(id); return [id, c, id === 'isla' ? linea : crearTrazada(c)]; });
 
-test('cada circuito tiene atajos que nacen y mueren en la pista, con el avance siempre creciente', () => {
+test('cada circuito tiene un atajo como mucho, y nace y muere en la pista, con el avance siempre creciente', () => {
   for (const [id, c] of trazados) {
-    assert.ok(c.atajos.length >= 2, id);
+    assert.ok(c.atajos.length <= 1, id);
     for (const a of c.atajos) {
       for (const i of [0, a.n - 1]) { const l = localizar(c, a.x[i], a.z[i]); assert.ok(Math.abs(l.d) < c.ancho[l.i] / 2, `${id} ${a.nombre}: la boca da a la pista`); }
       for (let i = 1; i < a.n; i++) assert.ok(a.sm[i] >= a.sm[i - 1], `${id} ${a.nombre}: avance`);
@@ -225,7 +225,7 @@ test('todo lo que se golpea se rompe, las estructuras caen y las piezas acaban p
 });
 
 test('en carrera los rivales usan algún atajo, terminan y no tiran las estructuras', () => {
-  const [, c, l] = trazados.at(-1), e = crearCarrera(c, { linea: l, piloto: crearPiloto(.93) }); let atajos = 0, caidas = 0;
+  const [, c, l] = trazados.findLast(([, c]) => c.atajos.length), e = crearCarrera(c, { linea: l, piloto: crearPiloto(.93) }); let atajos = 0, caidas = 0;
   for (let k = 0; k < 420 * 30 && e.coches.some(q => !q.tiempoFin); k++) { e.avanzar(1 / 30, {}); for (const x of e.sucesos) { if (x.tipo === 'atajo' && !x.coche.esJugador) atajos++; if (x.tipo === 'derrumbe') caidas++; } e.sucesos.length = 0; if (e.estado === 'fin') break; }
   assert.equal(e.estado, 'fin'); assert.ok(atajos >= 1, 'nadie toma atajos'); assert.ok(caidas <= 1, `${caidas} estructuras al suelo sin el jugador`);
 });

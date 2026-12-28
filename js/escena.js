@@ -1,6 +1,7 @@
 // Une el mundo, los coches, los efectos y el posproceso. Solo dibuja: la partida vive en carrera.js.
 import { calcasDeAtajos } from './senas.js';
 import { crearArcos } from './arcos.js';
+import { crearSueltas } from './sueltas.js';
 import {
   DirectionalLight, FogExp2, Group, LinearSRGBColorSpace, Matrix4, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, BackSide, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from './three.min.js';
@@ -286,7 +287,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     lejos3.fill(1e12); for (const q of lamparas) { const d = (q[0] - p.x) ** 2 + (q[2] - p.z) ** 2; if (d >= lejos3[2] || q[3]) continue; let i = 2; while (i > 0 && d < lejos3[i - 1]) { lejos3[i] = lejos3[i - 1]; cerca3[i] = cerca3[i - 1]; i--; } lejos3[i] = d; cerca3[i] = q; }
     uniformes.uLamp.value.forEach((v, i) => { if (lejos3[i] < 1e12) v.set(...cerca3[i], A.farolas * Math.max(0, 1 - lejos3[i] / 4900)); else v.w = 0; });
   }
-  const cajas = [], arcos = crearArcos(escena), sitios = crearSitios(escena);
+  const cajas = [], arcos = crearArcos(escena), sitios = crearSitios(escena), sueltas = crearSueltas(escena);
   const api = {
     ponerSitios: l => sitios.poner(l, t.plano), romperSitio: id => sitios.romper(id), ponerVerja: (abierta, llaves) => urbe?.ponerVerja(abierta, llaves), sumar, restar, renderer, camara, escena, despeja: 4.1, camaraJuego, pos, uniformes, tamano, ponerCalidad, ponerCoches, vestir, luzTaller: 0, traerCoches, montar, efectos,
     get circuito() { return t; }, get urbe() { return urbe; }, get ambiente() { return A; },
@@ -333,7 +334,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       uniformes.uSombra.value.set(cx, p.y, cz, S * .98);
       const dentro = t.zona[c.i] === 4 || bajoCalle(t.plano, c) ? 1 : 0, tu = uniformes.uTunel, bo = uniformes.uBosque, f = Math.min(1, dt * 4); tu.value += (dentro - tu.value) * f; uniformes.uFaros.value = Math.max(tu.value, A.faros); bo.value += (MONTE[t.zona[c.i]] * (t.ficha.paisaje === 'malpais' ? .15 : 1) - bo.value) * f * .5;
       alumbrarCon(p);
-      regar(carrera.destrozos, movimiento ? dt : 0); arder(movimiento ? dt : 0); trastos.actualizar(carrera.destrozos, camara, Q.trastos); postes?.actualizar(carrera.destrozos); aparcados?.actualizar(camara, Q.trastos * .68, ve, carrera.destrozos, presentacion && !api.camaraLibre ? quien.pos : null); entorno?.actualizar(tiempo); lluvia.actualizar(tiempo, v3.set(c.vx, 0, c.vz).multiplyScalar(presentacion ? 0 : 1), p, (A.polvo || A.lluvia || 0) * (1 - tu.value), A.polvo || 0); if (urbe) { urbe.actualizar(camara, carrera.destrozos, Q); urbe.mover(tiempo); } else { vegetacion.tumbar(carrera.destrozos, carrera.destrozos?.arrancados); vegetacion.actualizar(camara, Q.cerca); vegetacion.visibles(camara); } efectos.actualizar(dt, [c.vx, c.vy, c.vz]);
+      regar(carrera.destrozos, movimiento ? dt : 0); arder(movimiento ? dt : 0); trastos.actualizar(carrera.destrozos, camara, Q.trastos); postes?.actualizar(carrera.destrozos); sueltas.actualizar(carrera.destrozos); aparcados?.actualizar(camara, Q.trastos * .68, ve, carrera.destrozos, presentacion && !api.camaraLibre ? quien.pos : null); entorno?.actualizar(tiempo); lluvia.actualizar(tiempo, v3.set(c.vx, 0, c.vz).multiplyScalar(presentacion ? 0 : 1), p, (A.polvo || A.lluvia || 0) * (1 - tu.value), A.polvo || 0); if (urbe) { urbe.actualizar(camara, carrera.destrozos, Q); urbe.mover(tiempo); } else { vegetacion.tumbar(carrera.destrozos, carrera.destrozos?.arrancados); vegetacion.actualizar(camara, Q.cerca); vegetacion.visibles(camara); } efectos.actualizar(dt, [c.vx, c.vy, c.vz]);
       guia.actualizar(c, p, t, api.sinGuia ? null : trazada, carrera.alfa || 0, A.noche ? .8 : 1.5, dt);
       const u = pos.u; u.uExp.value += (A.expo * (1 + (A.noche ? .1 : .55) * tu.value) - u.uExp.value) * Math.min(1, dt * 1.6 + (dt ? 0 : 1)); u.uVel.value = Math.min(1, c.vel / 80) * (presentacion ? 0 : 1); if (u.uRafaga) u.uRafaga.value += ((presentacion || api.camaraLibre ? 0 : Math.min(1, Math.max(0, (c.vel - 52) / 26) * .7 + (c.usandoNitro ? .55 : 0))) - u.uRafaga.value) * Math.min(1, dt * 5); u.uNitro.value += ((c.usandoNitro && !presentacion ? 1 : 0) - u.uNitro.value) * Math.min(1, dt * 6); u.uGolpe.value = Math.max(0, u.uGolpe.value - dt * 2.5);
       renderer.info.reset(); cajas.length = 0; for (const k of coches) if (k.m.raiz.visible) { cajas.push(k.caja); k.caja.yo = k === yo && !capo; } else k.caja.antes = null;

@@ -6,13 +6,13 @@ const PINTURA = [.62, .37, .07], GOMA = [.006, .006, .007], BARRO = [.05, .032, 
 const mod = (a, n) => ((a % n) + n) % n;
 
 /** La esquina: un poste viejo con reflectantes a cada lado y, en la calle, un farolillo sobre uno de ellos. P(vía, i, d, h): punto a `d` metros a la derecha del eje y `h` sobre el suelo */
-export function senasDeAtajo(g, a, P) {
+export function senasDeAtajo(g, a, P, palos = null) {
   const l = a.lado, tierra = a.tierra, e = Math.min(a.n - 4, a.entra + 2), w = a.ancho[e] / 2 + (tierra ? .5 : .75), rumbo = Math.atan2(a.tx[e], a.tz[e]), luz = a.salto ? ROJA : BRASA;
-  for (const s of [-1, 1]) {
+  for (const s of [-1, 1]) { const palo = palos?.find(f => f.l === s)?.p, dibuja = () => {
     const p = P(a, e, s * w, -.2), alto = s === l && !tierra ? 3.1 : 1.05; g.tubo(p, [p[0], p[1] + alto + .2, p[2]], .055, .05, 6, tierra ? [.16, .11, .07] : HIERRO);
     const q = P(a, Math.max(0, e - 1), s * w, .72); g.caja(q[0], q[1], q[2], .10, .16, .07, rumbo, luz.map(v => v * .16), { emi: luz.map(v => v * .30), base: true });
     if (alto > 2) { const c = P(a, e, s * (w - .28), 2.92); g.tubo([p[0], p[1] + alto + .1, p[2]], [c[0], p[1] + alto + .1, c[2]], .03, .03, 5, HIERRO); g.caja(c[0], p[1] + alto - .16, c[2], .17, .24, .17, rumbo, [.05, .03, .01], { emi: luz, base: true }); }
-  }
+  }; if (palo) g.parte(palo, dibuja); else dibuja(); }
 }
 
 let calca = null;

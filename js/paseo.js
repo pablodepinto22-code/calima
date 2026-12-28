@@ -2,6 +2,9 @@
 // Se maneja igual que una carrera (coches, jugador, avanzar, sucesos), así que el dibujo y el sonido no notan la diferencia.
 import { avanzarCoche, chocar, crearCoche } from './fisica.js';
 import { crearDestrozos } from './destruccion.js';
+import { caja } from './callejero.js';
+import { rejilla } from './cierre.js';
+import { obrasDeSitios } from './obras.js';
 import { crearDano, pasarDano, remendar } from './danos.js';
 import { GOTEO, rellenar } from './turbo.js';
 import { afinar } from './garaje.js';
@@ -32,6 +35,9 @@ export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = n
     amigo: null, apoyo: null, hilo: 0, corte: 0, derrape: { total: 0, cadena: 0, mult: 1, activo: false, pausa: 0, mejor: 0, tiempo: 0 }, destrozos: crearDestrozos(t, null), sitios, trato: crearTrato(), abierto: true, destino: null, guia: [], falta: 0,
   };
   const suceso = (tipo, datos) => e.sucesos.push({ tipo, ...datos }); e.trato.olvidar(jugador, sitios);
+  // Lo de los sitios también está ahí de verdad: lo ligero se cae y vuelve a su sitio cuando te alejas
+  const obras = obrasDeSitios(P, sitios, caja); t.cerca = obras.macizos.length ? rejilla(obras.macizos) : null; e.destrozos.sumar(obras.grupos.map(o => o.G)); let tObras = 0;
+  const levantar = dt => { if ((tObras += dt) < 1) return; tObras = 0; for (const o of obras.grupos) if (o.G.roto && (o.x - jugador.x) ** 2 + (o.z - jugador.z) ** 2 > 230 ** 2) e.destrozos.restaurar(o.G); };
 
   // --- Gente con nombre: quien espera en su sitio ('quieto'), quien va a tu lado mientras habla ('escolta') y quien se marcha ('trafico') ---
   const gente = e.gente = [];
@@ -118,7 +124,7 @@ export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = n
       if (c.golpe > 1.2) suceso('muro', { coche: c, fuerza: c.golpe, lado: c.golpeLado }); if (c.aterriza > 2) suceso('aterriza', { coche: c, fuerza: c.aterriza });
     }
     for (let a = 0; a < coches.length; a++) for (let b = a + 1; b < coches.length; b++) { if (Math.abs(coches[a].x - coches[b].x) > 8 || Math.abs(coches[a].z - coches[b].z) > 8) continue; if (coches[a] === jugador && jugador.vel < 5 && gente.some(g => g.c === coches[b] && g.papel === 'escolta')) continue; const f = chocar(coches[a], coches[b]); if (f > 1) suceso('choque', { a: coches[a], b: coches[b], fuerza: f }); }
-    e.destrozos.paso(coches, dt, suceso); derrapar(dt); desencajar(mandos, dt);
+    e.destrozos.paso(coches, dt, suceso); levantar(dt); derrapar(dt); desencajar(mandos, dt);
     const s = e.trato.sitio, h = e.trato.paso(dt, jugador, sitios, e.destino, mandos, s && deSitio(s), e.abierto && !jugador.dano.roto); if (h) suceso('entra', { sitio: h });
   }
   e.avanzar = (dt, mandos) => { e.resto += Math.min(dt, .1); while (e.resto >= PASO) { coches.forEach(fijar); paso(mandos); e.resto -= PASO; } e.alfa = e.resto / PASO; };

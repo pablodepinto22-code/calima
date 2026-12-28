@@ -8,6 +8,17 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.39: un atajo como mucho, y todo lo que se ve se puede golpear
+
+En la rama `fisicas-calle`, que sale de `realista`. Las partidas siguen valiendo.
+
+- **Atajos** (`js/rutas.js`, `js/circuitos.js`): cada carrera tiene uno como mucho, y 13 de los 44 recorridos de las ciudades y la isla, ninguno. Ciudad Circuito sigue sin atajos. Los 43 siguen en la calle, y el Drago se gana igual. Las marcas de las contrarreloj están calculadas de nuevo.
+- **Física de lo que hay junto a la calle** (`js/obras.js`): 107 arcos de luz, el pórtico de salida, los arcos de radares y puertas, los farolillos de los atajos, 2.229 hitos y todo lo de las pruebas de la calle (barreras, semáforos, radares, conos, bidones, rótulos) se rompen. Al caer un poste, cae con él lo que sujeta. Son macizos los postes y mostradores de las tiendas, los pilares de las bocas de los atajos, las patas de las grúas, las avionetas aparcadas y las rocas grandes que quedan junto a la carretera.
+- **Cómo se dibuja** (`js/sueltas.js`): cada pieza es un tramo de una malla grande. Solo cuando se suelta se borra de ahí y pasa a una malla propia. Quieta no cuesta nada.
+- **En la calle** (`js/paseo.js`): lo derribado vuelve a su sitio cuando estás a más de 230 m.
+- **Postes que se atravesaban** (`js/destruccion.js`): los altos se comprobaban en cinco puntos, y el coche cabía entre dos. Afectaba también a los objetos que ya se rompían.
+- **Cruces** (`js/afueras.js`): dos carreteras salían casi en paralelo a La Circunvalación y obligaban a girar unos 150 grados. Ahora se abren algo más, y los rivales ya no se paran ahí. Ojo al mover puntos de carretera: si uno entra en la caja de una ciudad, toma su altura y sale una cuesta imposible.
+
 ### 0.38: Ciudad Circuito y atajos sin temblor
 
 En la rama `ciudad-circuito`, que sale de `realista`. Las partidas siguen valiendo.
@@ -417,6 +428,8 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 
 ## Rendimiento
 
+La 0.39 frente a la 0.38, en Media, sin tarjeta gráfica y con imágenes alternas: −0,1 % en Paseo de Cristal.
+
 La 0.38 frente a la 0.37, en Media, sin tarjeta gráfica y con imágenes alternas: +0,2 % en Paseo de Cristal y +4,3 % en Cuesta de las Flores.
 
 La 0.36 realista frente a la 0.35, en Media, sin tarjeta gráfica y con imágenes alternas: un 3 % menos por imagen en Paseo de Cristal y un 4 % menos en Ronda del Faro. Son circuitos distintos con el mismo nombre, así que es orientativo.
@@ -490,6 +503,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.39:** 213 pruebas automáticas; las 97 pruebas del juego corridas de principio a fin; la dirección, idéntica a la 0.38 en dos coches; y en un móvil simulado, choques contra cada clase de arco, poste y sitio, y todas las tiendas.
 - **Comprobado en la 0.38:** 206 pruebas automáticas; la dirección, idéntica a la 0.37 en dos coches; todas las pruebas de Puertas y Caza, ganables con el coche que toca; y en un móvil simulado, el arranque de la historia, la verja con dos y con seis llaves, las seis finales y la Vuelta.
 - **Comprobado en la 0.37:** 200 pruebas automáticas; sombreadores iguales a los de la 0.36 en Media de noche y en Alta de tarde; paseo, carrera y recuerdos en un móvil simulado.
 - **Comprobado en la 0.36 realista:** 200 pruebas automáticas; los 25 tableros cruzados en los dos sentidos y por debajo; las pruebas del juego simuladas enteras, con cinco parones de unos dos segundos tras un choque; la dirección, idéntica a la 0.35 en dos coches; y en un móvil simulado, el arranque de la historia, las tiendas, tres carreras y el premio de los atajos.

@@ -1,5 +1,6 @@
 // Objetos que se rompen y estructuras que caen a la calzada. Sin gráficos y determinista: metros, segundos y radianes.
 import { arbolEn, arbolesDeOrilla } from './orilla.js';
+import { B, C, obrasDe } from './obras.js';
 import { azar } from './ruido.js';
 import { danar } from './danos.js';
 import { rellenar } from './turbo.js';
@@ -7,11 +8,9 @@ import { DURA_CHORRO, ESCUPE, EXPLOTA, PARTE, RESERVA, RESTOS } from './roturas.
 import { alturaEn, indiceDe, localizar, posicionEn, valor, ZONAS } from './trazado.js';
 
 const acotar = (v, a, b) => Math.min(b, Math.max(a, v));
-const C = (r, alto, masa, clase) => ({ cil: true, r, medio: alto / 2, hx: r, hy: alto / 2, hz: r, masa, clase, aire: 0, mota: false, rueda: false });
-const B = (x, y, z, masa, clase) => ({ cil: false, r: 0, medio: 0, hx: x / 2, hy: y / 2, hz: z / 2, masa, clase, aire: 0, mota: false, rueda: false }); // todas con los mismos campos, que así el motor va más rápido
 // Medidas de cada pieza (los restos están en roturas.js). Los cilindros tienen el eje en vertical (y). masa: parte de la velocidad que quita a un coche
 export const PIEZAS = {
-  farola: C(.11, 8.6, .060, 'metal'), coche: B(1.76, 1.36, 4.1, .30, 'metal'), papelera: C(.24, .92, .012, 'metal'), senal: C(.05, 2.5, .016, 'metal'), buzon: B(.52, 1.25, .46, .034, 'metal'), macetero: B(1.5, .74, .56, .045, 'piedra'), cono: C(.20, .70, .003, 'goma'), cable: C(.02, 1, 0, 'metal'), ancla: B(.78, .62, .78, .028, 'piedra'), bidon: C(.30, .92, .020, 'metal'), deposito: C(1.35, 2.3, .22, 'metal'), tronco: C(.27, 4.6, .085, 'madera'), poste: C(.055, 2.3, .006, 'madera'), tubo: C(.045, 3, .010, 'metal'), fruta: C(.085, .16, 0, 'fruta'), sombrilla: C(1.25, .5, .006, 'tela'),
+  farola: C(.11, 8.6, .060, 'metal', true), coche: B(1.76, 1.36, 4.1, .30, 'metal'), papelera: C(.24, .92, .012, 'metal'), senal: C(.05, 2.5, .016, 'metal'), buzon: B(.52, 1.25, .46, .034, 'metal'), macetero: B(1.5, .74, .56, .045, 'piedra'), cono: C(.20, .70, .003, 'goma'), cable: C(.02, 1, 0, 'metal'), ancla: B(.78, .62, .78, .028, 'piedra'), bidon: C(.30, .92, .020, 'metal'), deposito: C(1.35, 2.3, .22, 'metal'), tronco: C(.27, 4.6, .085, 'madera'), poste: C(.055, 2.3, .006, 'madera'), tubo: C(.045, 3, .010, 'metal'), fruta: C(.085, .16, 0, 'fruta'), sombrilla: C(1.25, .5, .006, 'tela'),
   bombona: C(.17, .62, .012, 'metal'), hidrante: C(.17, .82, .030, 'metal'), bolardo: C(.10, .92, .030, 'metal'), moto: B(.62, 1.08, 1.78, .060, 'metal'), cubo: B(.60, 1.06, .72, .020, 'goma'), banco: B(1.75, .82, .56, .022, 'madera'), cartel: B(.66, 1.05, .52, .008, 'madera'), sandia: { ...C(.16, .30, .003, 'fruta') }, arbol: C(.70, 7, .30, 'madera'),
   luna: B(1.45, 1.75, .05, .004, 'cristal'), montante: C(.045, 2.4, .010, 'metal'), techo: B(3.3, .14, 1.5, .035, 'metal'), tejadillo: B(2.3, .16, 2.1, .030, 'madera'), panel: B(1.9, 1.0, .06, .012, 'madera'), valla: B(5.4, 2.5, .14, .070, 'madera'), rejilla: B(1.5, .06, .8, .020, 'metal'),
   tablon: B(2.4, .24, .05, .006, 'madera'), viejo: B(4.4, .22, .05, .010, 'madera'), pata: B(.09, 1.05, .55, .005, 'madera'), caja: B(.82, .72, .82, .016, 'madera'), cesta: B(.62, .30, .44, .005, 'madera'), pale: B(1.2, .15, 1.0, .012, 'madera'), toldo: B(2.7, .07, 2.0, .008, 'tela'), mostrador: B(2.4, .08, .8, .012, 'madera'),
@@ -171,10 +170,16 @@ export function crearDestrozos(t, linea) {
   const plano = t.plano, { grupos, piezas } = plano ? repartirCiudad(plano) : repartir(t, linea), celdas = new Map(), activas = new Set(), loc = {};
   const clave = (x, z) => Math.floor(x / CELDA) * 8192 + Math.floor(z / CELDA);
   const entrar = p => { p.c = clave(p.x, p.z); let l = celdas.get(p.c); if (!l) celdas.set(p.c, l = new Set()); l.add(p); }, salir = p => celdas.get(p.c)?.delete(p);
-  const E = { grupos, piezas, grandes: grupos.filter(G => G.derrumbe && G.via), activas, cuenta: 0, caidas: 0, reloj: 0, mitad: 0, vuelta: 0, restos: crearRestos(piezas.length), chorros: [], mechas: [], racha: { n: 0, t: 0, mejor: 0 } };
+  const E = { grupos, piezas, grandes: grupos.filter(G => G.derrumbe && G.via), activas, cuenta: 0, caidas: 0, reloj: 0, mitad: 0, vuelta: 0, restos: crearRestos(piezas.length), chorros: [], mechas: [], racha: { n: 0, t: 0, mejor: 0 }, sueltas: [] };
   const reserva = {}; for (const p of E.restos) (reserva[p.tipo] ||= { L: [], n: 0 }).L.push(p); let coches = [], avisa = () => {};
   for (const G of grupos) { G.roto = false; G.cae = 0; } if (plano) { plano.empujados = []; plano.paredes = []; for (const b of plano.arrancados || []) b.suelto = false; plano.arrancados = []; } const orilla = plano ? [] : arbolesDeOrilla(t, postesDe(t)); for (const a of orilla) a.suelto = false; E.arrancados = plano ? plano.arrancados : []; // coches aparcados que alguien acaba de mover: los apunta la física
-  for (const p of [...piezas, ...E.restos]) { Object.assign(p, { x: p.x0, y: p.y0, z: p.z0, q: p.q0.slice(), vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, estado: QUIETA, espera: 0, tregua: 0, golpes: 0, vida: 0, quieta: 0, suelo: 0, pos: null, topa: 0, de: null, vez: 0, vacia: false, mecha: false }); if (p.resto) { p.estado = FUERA; p.caja = null; continue; } if (p.caja) p.caja.suelto = false; entrar(p); }
+  const preparar = p => Object.assign(p, { x: p.x0, y: p.y0, z: p.z0, q: p.q0.slice(), vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, estado: QUIETA, espera: 0, tregua: 0, golpes: 0, vida: 0, quieta: 0, suelo: 0, pos: null, topa: 0, de: null, vez: 0, vacia: false, mecha: false });
+  for (const p of [...piezas, ...E.restos]) { preparar(p); if (p.resto) { p.estado = FUERA; p.caja = null; continue; } if (p.caja) p.caja.suelto = false; entrar(p); }
+  /** Suma cosas de pie que no reparte nadie: arcos, hitos, lo de cada sitio (obras.js). Su dibujo va aparte, en sueltas.js */
+  E.sumar = L => { for (const G of L) { G.roto = false; G.cae = 0; for (const p of G.piezas) { p.k = piezas.length + E.restos.length + E.sueltas.length; E.sueltas.push(p); preparar(p); entrar(p); } } };
+  /** Vuelve a poner en pie un grupo */
+  E.restaurar = G => { for (const p of G.piezas) { salir(p); activas.delete(p); const { vez } = p; preparar(p); p.vez = vez + 1; entrar(p); } G.roto = false; };
+  E.sumar(obrasDe(t));
   // Azar propio de cada pieza: igual en todas las repeticiones
   const az = (p, n) => { const v = Math.sin(p.k * 78.233 + n * 37.719 + p.vez * 5.13) * 43758.5453; return v - Math.floor(v); };
 
@@ -197,7 +202,7 @@ export function crearDestrozos(t, linea) {
   const encender = (p, c, s = EXPLOTA.mecha) => { if (p.tipo === 'bombona' && !p.mecha) { p.mecha = true; E.mechas.push({ p, c, t: s }); } };
   // Suelta el resto de piezas de un grupo cuando se rompe la primera
   function desatar(G, p, c, vx, vz, x, z) {
-    const v = Math.hypot(vx, vz); G.roto = true; anotar(c); if (c.esJugador) E.cuenta++; avisa('rompe', { coche: c, clase: p.T.clase, tipo2: p.tipo, fuerza: v, x: p.x, y: p.y, z: p.z, piezas: G.piezas.length });
+    const v = Math.hypot(vx, vz); G.roto = true; if (!G.mudo) { anotar(c); if (c.esJugador) E.cuenta++; } avisa('rompe', { coche: c, clase: p.T.clase, tipo2: p.tipo, fuerza: v, x: p.x, y: p.y, z: p.z, piezas: G.piezas.length });
     for (const o of G.piezas) if (o !== p && o.estado === QUIETA) { const d = Math.hypot(o.x - p.x, o.z - p.z) + Math.abs(o.y - p.y) * .5, k = Math.max(.12, .8 - d * .22), sube = Math.min(4.5, v * .07); soltar(o, vx * k + (o.x - x) * .5 + (az(o, 7) - .5) * 2, sube * (.3 + az(o, 8)), vz * k + (o.z - z) * .5 + (az(o, 9) - .5) * 2, Math.min(16, 2 + v * .3) * k); o.de = c; if (PARTE[o.tipo] && k > .5 && v * k > PARTE[o.tipo].v) partir(o); else if (v > 13) encender(o, c, .12 + az(o, 3) * .5); }
   }
   // Lo que se cruza con una boca de riego o un depósito roto se moja: el chorro mana un rato
@@ -209,7 +214,7 @@ export function crearDestrozos(t, linea) {
     for (const q of alcance(x, z, R)) {
       if (q === p || q.largo || q.estado === FUERA) continue; const dx = q.x - x, dz = q.z - z, d = Math.hypot(dx, dz), G = q.g; if (d > R || q.T.mota && q.estado === QUIETA && d > 5) continue; const f = 1 - d / R, l = d || 1;
       if (q.tipo === 'bombona') { encender(q, c, .10 + d * .05); if (d > 4) continue; } if (G.derrumbe && !G.roto) { if (d < 6) caer(G, c); continue; } if (q.tipo === 'arbol') continue; if (q.caja) { if (d > 6) continue; q.caja.suelto = true; }
-      const pesa = 1 + q.T.masa * 14, k = 15 * f / pesa; if (k < 1.2) continue; if (PARTE[q.tipo] && k > PARTE[q.tipo].v * .8) { q.vx = dx / l * k; q.vz = dz / l * k; q.vy = 3; partir(q); } else { soltar(q, q.vx + dx / l * k, 2 + 6 * f / pesa, q.vz + dz / l * k, 18 / pesa); q.de = c; if (q.caja) escupir(q); if (q.tipo === 'farola') inclinar(q, dx / l, dz / l, 9); }
+      const pesa = 1 + q.T.masa * 14, k = 15 * f / pesa; if (k < 1.2) continue; if (PARTE[q.tipo] && k > PARTE[q.tipo].v * .8) { q.vx = dx / l * k; q.vz = dz / l * k; q.vy = 3; partir(q); } else { soltar(q, q.vx + dx / l * k, 2 + 6 * f / pesa, q.vz + dz / l * k, 18 / pesa); q.de = c; if (q.caja) escupir(q); if (q.T.poste) inclinar(q, dx / l, dz / l, 9); }
       if (!G.roto) { G.roto = true; if (c?.esJugador) E.cuenta++; for (const o of G.piezas) if (o.estado === QUIETA) soltar(o, dx / l * k * .5, 1.5, dz / l * k * .5, 6); }
     }
     for (const a of orilla) { const dx = a.x - x, dz = a.z - z, d = Math.hypot(dx, dz); if (d < 7 && !a.suelto && !a.fuera) talar(a, c, dx / (d || 1), dz / (d || 1), 12); }
@@ -227,7 +232,7 @@ export function crearDestrozos(t, linea) {
       if (q === p || q.estado !== QUIETA || q.T.mota || q.largo || q.g === p.g || q.topa > E.reloj) continue; const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || .01, ux = dx / d, uz = dz / d; if (d > 8) continue;
       if (d > sup(E0, E1, E2, T, ux, uz) + sup(eje(q.q, 0), eje(q.q, 1), eje(q.q, 2), q.T, ux, uz) || Math.abs(q.y - p.y) > altoDe(T, E0.map((_, k) => [E0, E1, E2][k][1])) + altoDe(q.T, arriba(q.q))) continue;
       const va = Math.max(p.vx * ux + p.vz * uz, w * .55), m1 = T.masa + .001, m2 = q.T.masa + .001; if (va < 1) continue; const c = p.de; q.topa = E.reloj + .35;
-      if (q.g.derrumbe && !q.g.roto) { if (m1 * va > .35) caer(q.g, c); continue; } if (m1 * va < m2 * (q.tipo === 'coche' ? 7 : q.tipo === 'farola' ? 5 : 1.1)) { p.vx *= -.25; p.vz *= -.25; continue; }
+      if (q.g.derrumbe && !q.g.roto) { if (m1 * va > .35) caer(q.g, c); continue; } if (m1 * va < m2 * (q.tipo === 'coche' ? 7 : q.T.poste ? 5 : 1.1)) { p.vx *= -.25; p.vz *= -.25; continue; }
       const k = Math.min(1.15, 1.5 * m1 / (m1 + m2)); soltar(q, ux * va * k + p.vx * .15, Math.min(3, va * .12), uz * va * k + p.vz * .15, Math.min(8, va * .5)); q.de = c; q.golpes = 1; if (q.T.hy > .4 && q.tipo !== 'coche') inclinar(q, ux, uz, va + 3); if (q.caja) q.caja.suelto = true; const pierde = 1 - .6 * m2 / (m1 + m2); p.vx *= pierde; p.vz *= pierde;
       if (!q.g.roto) desatar(q.g, q, c || { vx: 0, vz: 0 }, p.vx, p.vz, p.x, p.z); escupir(q); if (q.tipo === 'hidrante') manar(q); if (PARTE[q.tipo] && va > PARTE[q.tipo].v) partir(q); else if (va > 7) encender(q, c);
     }
@@ -246,7 +251,7 @@ export function crearDestrozos(t, linea) {
   function apartar(p) {
     poner3(0, p.q); const R = Math.hypot(p.T.hx, p.T.hy, p.T.hz); let n = 0, encima = false;
     for (const q of alcance(p.x, p.z, R)) {
-      if (q === p || q.estado === FUERA || q.largo || q.T.masa <= .004 || q.tipo === 'farola' || q.estado === QUIETA && !q.g.roto) continue; const dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z, S = R + Math.hypot(q.T.hx, q.T.hy, q.T.hz); if (dx * dx + dy * dy + dz * dz > S * S) continue;
+      if (q === p || q.estado === FUERA || q.largo || q.T.masa <= .004 || q.T.poste || q.estado === QUIETA && !q.g.roto) continue; const dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z, S = R + Math.hypot(q.T.hx, q.T.hy, q.T.hz); if (dx * dx + dy * dy + dz * dz > S * S) continue;
       const h = metida(p, q); if (h < .02) continue; const suelta = q.estado === SUELTA, f = Math.min(.25, (h - .01) * .6) * (suelta ? q.T.masa / (p.T.masa + q.T.masa) : 1); p.x += sx * f; p.y += sy * f; p.z += sz * f; const v = p.vx * sx + p.vy * sy + p.vz * sz; if (v < 0) { p.vx -= sx * v; p.vy -= sy * v; p.vz -= sz * v; } if (sy > .5) { encima ||= h < .08; p.wx *= .9; p.wz *= .9; } if (++n >= 3) break;
     }
     return encima;
@@ -285,15 +290,15 @@ export function crearDestrozos(t, linea) {
     for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) { const lista = celdas.get(i * 8192 + j); if (lista) for (const p of lista) {
       if (p.estado === FUERA || p.tregua > 0 || p.largo) continue; const T = p.T, dx = p.x - c.x, dz = p.z - c.z;
       if (T.mota) { if (T.aire && c.vel > 10 && p.estado === QUIETA && dx * dx + dz * dz < 6) { p.vez++; soltar(p, c.vx * .45 + (az(p, 1) - .5) * 5, 1.5 + az(p, 2) * 2.5, c.vz * .45 + (az(p, 3) - .5) * 5, 16); } continue; } /* los papeles vuelan al pasar */
-      if (dx * dx + dz * dz > 34 || p.y - T.hy - c.y > 1.8 && p.estado === QUIETA || p.y + T.hy < c.y - .6 /* por debajo del tablero */ || p.caja && p.estado === QUIETA && !p.caja.suelto) continue;
+      const mr = Math.max(T.hx, T.hy, T.hz); if (dx * dx + dz * dz > (mr > 5 ? (mr + 3.2) ** 2 : 34) || p.y - T.hy - c.y > 1.8 && p.estado === QUIETA || p.y + T.hy < c.y - .6 /* por debajo del tablero */ || p.caja && p.estado === QUIETA && !p.caja.suelto) continue;
       // Las piezas largas se prueban en varios puntos de su eje mayor
-      const mayor = T.cil ? 1 : T.hx >= T.hy && T.hx >= T.hz ? 0 : T.hy > T.hz ? 1 : 2, ml = [T.hx, T.hy, T.hz][mayor], gordo = T.cil ? Math.min(T.r, .7) : Math.min(.8, [T.hx, T.hy, T.hz].filter((_, k) => k !== mayor).sort((a, b) => b - a)[0]), u = eje(p.q, mayor), n = ml > gordo * 1.6 ? 2 : 0;
+      const mayor = T.cil ? 1 : T.hx >= T.hy && T.hx >= T.hz ? 0 : T.hy > T.hz ? 1 : 2, ml = [T.hx, T.hy, T.hz][mayor], gordo = T.cil ? Math.min(T.r, .7) : Math.min(.8, [T.hx, T.hy, T.hz].filter((_, k) => k !== mayor).sort((a, b) => b - a)[0]), u = eje(p.q, mayor), n = ml > gordo * 1.6 ? Math.max(2, Math.ceil(ml / 1.1)) : 0; /* más juntos que el alto de un coche: si no, pasa entre dos */
       for (let k = -n; k <= n; k++) {
         const f = n ? k / n * (ml - gordo * .5) : 0, X = dx + u[0] * f, Y = p.y + u[1] * f - c.y, Z = dz + u[2] * f, av = X * sn + Z * co, lat = -X * co + Z * sn;
         if (Math.abs(av) > c.modelo.largo * .5 + gordo || Math.abs(lat) > c.modelo.semi + gordo || Y - gordo > c.modelo.alto || Y + gordo < .02) continue;
         // Solo cuenta si se acercan
         const rv = (c.vx - p.vx) * (av > 0 ? sn : -sn) + (c.vz - p.vz) * (av > 0 ? co : -co); if (c.vel < 1.2 && p.estado === QUIETA || (rv < .6 && p.estado === SUELTA && Y < 1)) break;
-        const G = p.g, suelta = p.estado === SUELTA, dura = Math.min(1, .35 + c.vel / 45); quita = Math.max(quita, T.masa * dura) + Math.min(quita, T.masa * dura) * .35; choca ||= p; if (p.tipo === 'coche') { const l = Math.hypot(dx, dz) || 1, nx = -dx / l, nz = -dz / l, vn = Math.max(1, -(c.vx * nx + c.vz * nz)); p.estado = SUELTA; activas.add(p); p.quieta = 0; p.vida = Math.min(p.vida, 5); p.vx += (-nx * vn * .7 - p.vx) * .7; p.vz += (-nz * vn * .7 - p.vz) * .7; p.wy = acotar(p.wy + (az(p, 4) - .5) * 2, -4, 4); p.tregua = .3; } else golpear(p, c, lat); p.de = c; if (p.tipo === 'farola' && p.golpes === 1) tumbar(p, c); const antes = G.roto;
+        const G = p.g, suelta = p.estado === SUELTA, dura = Math.min(1, .35 + c.vel / 45); quita = Math.max(quita, T.masa * dura) + Math.min(quita, T.masa * dura) * .35; choca ||= p; if (p.tipo === 'coche') { const l = Math.hypot(dx, dz) || 1, nx = -dx / l, nz = -dz / l, vn = Math.max(1, -(c.vx * nx + c.vz * nz)); p.estado = SUELTA; activas.add(p); p.quieta = 0; p.vida = Math.min(p.vida, 5); p.vx += (-nx * vn * .7 - p.vx) * .7; p.vz += (-nz * vn * .7 - p.vz) * .7; p.wy = acotar(p.wy + (az(p, 4) - .5) * 2, -4, 4); p.tregua = .3; } else golpear(p, c, lat); p.de = c; if (T.poste && p.golpes === 1) tumbar(p, c); const antes = G.roto;
         if (!suelta && !G.roto) {
           if (G.derrumbe) caer(G, c); else desatar(G, p, c, c.vx, c.vz, c.x, c.z);
         } else if (T.masa > .015 && c.esJugador && c.vel > 4) suceso('roza', { coche: c, clase: T.clase, fuerza: c.vel * (.3 + T.masa) });
@@ -319,7 +324,7 @@ export function crearDestrozos(t, linea) {
       const tumbado = T.cil && !(T.rueda && Math.hypot(p.vx, p.vz) < 2.4) && Math.abs(u[1]) < (T.medio > 1.1 ? .999 : T.rueda ? .8 : .55), // lo largo y delgado no se queda de pie
         fr = Math.exp(-(tumbado ? .75 : 2.6) * dt), a = Math.exp(-(tumbado ? 1 : 3.4) * dt); p.vx *= fr; p.vz *= fr; p.wx *= a; p.wy *= a; p.wz *= a;
       // Se tumba sobre la cara más cercana al suelo; los cilindros, de lado, ruedan
-      let m = T.cil ? 1 : 0, k = 0; if (!T.cil) for (let q = 1; q < 3; q++) if (Math.abs(u[q]) > Math.abs(u[m])) m = q; const e = eje(p.q, m), sg = Math.sign(e[1]) || 1;
+      const tabla = T.hx > 2.4 * Math.max(T.hy, T.hz); let m = T.cil || tabla ? 1 : 0, k = 0; if (!T.cil) for (let q = m + 1; q < 3; q++) if (Math.abs(u[q]) > Math.abs(u[m])) m = q; /* una viga no se queda de pie sobre la punta */ const e = eje(p.q, m), sg = Math.sign(e[1]) || 1;
       if (tumbado) { // el eje va a la horizontal
         const l = Math.max(.18, Math.hypot(e[0], e[2])); k = (T.medio > 3 ? 9 : 26) * e[1] / l; p.wx += e[2] * k * dt; p.wz -= e[0] * k * dt;
         const wr = acotar((p.vz * e[0] - p.vx * e[2]) / l / T.r, -24, 24); p.wx += (e[0] / l * wr - p.wx) * Math.min(1, 6 * dt); p.wz += (e[2] / l * wr - p.wz) * Math.min(1, 6 * dt);
@@ -329,7 +334,7 @@ export function crearDestrozos(t, linea) {
       if (p.quieta > .35) { p.vx = p.vy = p.vz = p.wx = p.wy = p.wz = 0; p.estado = QUIETA; p.g.roto = true; activas.delete(p); }
     }
     if (p.y < suelo - 30 || !Number.isFinite(p.x + p.y + p.z)) { p.estado = FUERA; activas.delete(p); return; }
-    if (T.masa > .004 && p.vida > .25 && p.tipo !== 'farola' && p.tipo !== 'arbol' && p.tipo !== 'coche' && (E.vuelta + p.k) % 2 === 0 && apartar(p) && (p.vida > 7 || Math.hypot(p.vx, p.vy, p.vz) < .5)) { p.quieta += dt * 2; if (p.quieta > .35) { p.vx = p.vy = p.vz = p.wx = p.wy = p.wz = 0; p.estado = QUIETA; p.g.roto = true; activas.delete(p); } } // la que descansa sobre otra también se para
+    if (T.masa > .004 && p.vida > .25 && !T.poste && p.tipo !== 'arbol' && p.tipo !== 'coche' && (E.vuelta + p.k) % 2 === 0 && apartar(p) && (p.vida > 7 || Math.hypot(p.vx, p.vy, p.vz) < .5)) { p.quieta += dt * 2; if (p.quieta > .35) { p.vx = p.vy = p.vz = p.wx = p.wy = p.wz = 0; p.estado = QUIETA; p.g.roto = true; activas.delete(p); } } // la que descansa sobre otra también se para
     entrar(p); if (T.masa > 0 && !p.ancla) topar(p);
   }
 

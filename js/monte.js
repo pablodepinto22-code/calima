@@ -3,24 +3,16 @@ import { BufferAttribute, BufferGeometry, Mesh } from './three.min.js';
 import { Malla } from './malla.js';
 import { materialAtajo, materialSuelo, pesos } from './carretera.js';
 import { MUNDO, PUENTE, VOLCAN } from './afueras.js';
-import { ZONAS } from './trazado.js';
+import { FICHA_MONTE, hitosDe } from './obras.js';
 import { azar, ruido, suave } from './ruido.js';
 
-const LADO = 320, FINO = 8, MEDIO = 16, GRUESO = 53.3333, CUNETA = [0, .5, 1.5, 3.2, 5.6, 8.6, 12.4], TIPO = { cumbre: 'montana', pago: 'montana', pinar: 'montana', autopista: 'montana', norte: 'costa', costa: 'costa', sur: 'costa', aero: 'costa', lava: 'lava', circuito: 'costa' };
+const LADO = 320, FINO = 8, MEDIO = 16, GRUESO = 53.3333, CUNETA = [0, .5, 1.5, 3.2, 5.6, 8.6, 12.4];
 const HORMIGON = [.36, .35, .33], ACERO = [.42, .43, .45, .7], BLANCO = [.66, .65, .62], NEGRO = [.035, .036, .04, .4], ROJO = [.55, .07, .04];
-export const FICHA_MONTE = { mate: true, nombre: 'afueras', ciudad: true, paisaje: 'pinar', cebras: [] };
 import { apurado, respiro } from './ceder.js';
 const hip = Math.hypot;
 
 // La luna da de lleno fuera de la ciudad
 export const solMonte = { edificio() {}, arbol() {}, visible: () => .95, cielo: () => 1, hornear(p, n, { extra = null } = {}) { const nv = p.length / 3, o = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { o[i * 4] = 242; o[i * 4 + 1] = 250 * (extra ? extra(i) : 1); o[i * 4 + 2] = o[i * 4 + 3] = 255; } return o; } };
-
-// Las carreteras de fuera como si fueran un solo trazado abierto: sirve a la hierba y a las rocas
-export function hiloDeAfueras(plano, paso = 8) {
-  const A = plano.afueras, t = { ficha: FICHA_MONTE, paso, abierta: true, x: [], y: [], z: [], tx: [], tz: [], ancho: [], peralte: [], zona: [], atajos: [], junto: (x, z, m = 0) => A.borde(x, z) < m + .8 || plano.enCiudad(x, z) > 0 };
-  for (const c of A.calles) { if (c.tierra || c.via === 'pista') continue; for (let s = c.corte[0]; s < c.largo - c.corte[1]; s += paso) { const p = plano.puntoCalle(c, s); if (A.enPuente(c, [p.x, p.z])) continue; t.x.push(p.x); t.z.push(p.z); t.y.push(plano.altura(p.x, p.z)); t.tx.push(p.tx); t.tz.push(p.tz); t.ancho.push(c.w); t.peralte.push(0); t.zona.push(ZONAS.indexOf(c.zona === 'autopista' ? 'ciudad' : TIPO[c.zona])); } }
-  t.n = t.x.length; return t;
-}
 
 /** Devuelve las mallas de suelo con su distancia y lo que se mueve. `S`: acumuladores de la ciudad. */
 export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo, lamparas, M }) {
@@ -96,7 +88,7 @@ export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo
   }
 
   // --- Hitos de los arcenes: palos blancos que devuelven la luz ---------------------------------------
-  for (const h of plano.hitos) { const S = trozo(h.x, h.z).gen, y = plano.altura(h.x, h.z); S.caja(h.x, y - .2, h.z, .11, 1.1, .11, h.rumbo, BLANCO); S.caja(h.x, y + .62, h.z, .13, .15, .13, h.rumbo, [.02, .02, .02], { emi: h.lado > 0 ? [2.1, .9, .15] : [1.5, 1.5, 1.4] }); }
+  for (const h of hitosDe(plano)) { const { gen } = trozo(h.x, h.z); gen.parte(h.p, () => { gen.caja(h.x, h.y - .2, h.z, .11, 1.1, .11, h.rumbo, BLANCO); gen.caja(h.x, h.y + .62, h.z, .13, .15, .13, h.rumbo, [.02, .02, .02], { emi: h.lado > 0 ? [2.1, .9, .15] : [1.5, 1.5, 1.4] }); }); }
 
   viaducto(); faro(); observatorio(); aerodromo(); const giros = aspas(); volcan();
   function viaducto() {

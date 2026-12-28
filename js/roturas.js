@@ -1,9 +1,9 @@
 // En qué se deshace cada cosa. Los restos (astillas, cristales, papeles…) salen de una reserva fija que se reutiliza. Sin gráficos.
 // Medidas en metros; aire: cuánto los frena, así que planean. mota: no estorba a los coches
-const M = (x, y, z, clase, aire = 0) => ({ cil: false, r: 0, medio: 0, hx: x / 2, hy: y / 2, hz: z / 2, masa: 0, clase, aire, mota: true, rueda: false });
+const M = (x, y, z, clase, aire = 0) => ({ cil: false, r: 0, medio: 0, hx: x / 2, hy: y / 2, hz: z / 2, masa: 0, clase, aire, mota: true, rueda: false, poste: false });
 export const RESTOS = {
   astilla: M(.52, .05, .10, 'madera'), casco: M(.22, .13, .17, 'piedra'), vidrio: M(.20, .02, .15, 'cristal'), chapa: M(.52, .05, .30, 'metal'), pulpa: M(.17, .11, .13, 'fruta'),
-  papel: M(.24, .012, .17, 'tela', 2.6), hoja: M(.30, .03, .22, 'paja', 2.2), tapacubos: { cil: true, r: .21, medio: .03, hx: .21, hy: .03, hz: .21, masa: 0, clase: 'metal', aire: 0, mota: true, rueda: true },
+  papel: M(.24, .012, .17, 'tela', 2.6), hoja: M(.30, .03, .22, 'paja', 2.2), tapacubos: { cil: true, r: .21, medio: .03, hx: .21, hy: .03, hz: .21, masa: 0, clase: 'metal', aire: 0, mota: true, rueda: true, poste: false },
 };
 export const RESERVA = { astilla: 64, casco: 44, vidrio: 48, chapa: 18, pulpa: 24, papel: 40, hoja: 36, tapacubos: 6 };
 // Color de cada resto: puesto en su lista de tintes (destrozos-malla.js). -1: el de la pieza que se rompe

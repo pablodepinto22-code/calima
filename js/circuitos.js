@@ -13,8 +13,6 @@ export const CIRCUITOS = {
     volcan: { x: 60, z: -2650, radio: 1700, alto: 690, humo: true },
     derrumbes: [{ s: 1310, tipo: 'andamio' }, { s: 780, tipo: 'deposito' }, { s: 2160, tipo: 'troncos' }],
     atajos: [
-      { nombre: 'Callejón de la Marea', de: 960, a: 1240, lado: 1, ancho: 10, firme: 'cemento' },
-      { nombre: 'Vereda del Pinar', de: 2300, a: 2700, lado: -1, ancho: 10, firme: 'tierra' },
       { nombre: 'Barranco Hondo', de: 3600, a: 4140, lado: -1, ladoFin: 1, ancho: 10, firme: 'tierra' },
     ],
     puntos: [
@@ -39,7 +37,6 @@ export const CIRCUITOS = {
     rasgos: { montana: { sube: 0, d0: 150, d1: 330, roca: .62, dentro: .8 }, lava: { sube: .1, d0: 170, d1: 340, roca: .34, dentro: .32 }, tunel: { sube: 14, d0: 220, d1: 420, roca: .5, dentro: .7 }, ciudad: { sube: 0, d0: 90, d1: 200, roca: .1, dentro: .3 } },
     derrumbes: [{ s: 1500, tipo: 'tolva' }, { s: 4700, tipo: 'deposito' }],
     atajos: [
-      { nombre: 'Camino del Picón', de: 2040, a: 2520, lado: -1, ladoFin: 1, ancho: 11, firme: 'tierra' },
       { nombre: 'Paso de la Colada', de: 3060, a: 3660, lado: 1, ancho: 11, firme: 'tierra' },
     ],
     puntos: [
@@ -55,10 +52,7 @@ export const CIRCUITOS = {
     cebras: [], vallas: [[260, -1], [2700, 1]], bajada: 2420, caserio: 14,
     rasgos: { montana: { sube: 0, d0: 240, d1: 560, roca: 1.05, dentro: .75 }, puente: { fijo: 62, d0: 200, d1: 460, roca: .5, dentro: 0 }, ciudad: { sube: 0, d0: 160, d1: 420, roca: .2, dentro: .4 } },
     derrumbes: [{ s: 600, tipo: 'troncos' }, { s: 2400, tipo: 'troncos' }],
-    atajos: [
-      { nombre: 'Atajo del Leñador', de: 1100, a: 1440, lado: 1, ancho: 9, firme: 'tierra' },
-      { nombre: 'Pista Vieja', de: 3660, a: 4080, lado: -1, ancho: 9, firme: 'tierra' },
-    ],
+    atajos: [],
     puntos: [
       [-300, 92, 330, 15, 'montana'], [-130, 92, 345, 15, 'montana'], [50, 93, 325, 15, 'montana'], [230, 95, 335, 15, 'montana'], [395, 98, 290, 14, 'montana'], [440, 102, 165, 14, 'montana'],
       [350, 107, 85, 14, 'montana'], [215, 111, 95, 14, 'montana'], [115, 115, 30, 14, 'montana'], [170, 120, -70, 14, 'montana'], [300, 124, -75, 14, 'puente'], [430, 128, -95, 14, 'montana'],
@@ -73,8 +67,6 @@ export const CIRCUITOS = {
     rasgos: { tunel: { sube: 20, d0: 160, d1: 380, roca: .6, dentro: .9 }, ciudad: { sube: 0, d0: 190, d1: 420, roca: .02, dentro: .15 } },
     derrumbes: [{ s: 480, tipo: 'contenedores' }, { s: 1950, tipo: 'deposito' }, { s: 2700, tipo: 'andamio' }],
     atajos: [
-      { nombre: 'Calle de las Redes', de: 880, a: 1300, lado: -1, ancho: 10, firme: 'cemento' },
-      { nombre: 'Patio de Almacenes', de: 1700, a: 2100, lado: -1, ancho: 10, firme: 'cemento' },
       { nombre: 'Bajada del Farero', de: 3180, a: 3660, lado: -1, ancho: 10, firme: 'cemento' },
     ],
     puntos: [
@@ -90,11 +82,7 @@ export const CIRCUITOS = {
     cebras: [150, 470, 1010, 1480, 1900, 2450, 2900], vallas: [], bajada: 1500, caserio: 0, lejos: 5000, arcos: [[230, 440]], viaducto: [1650, 2180],
     rasgos: { ciudad: { sube: 0, d0: 230, d1: 470, roca: 0, dentro: .02 } },
     derrumbes: [{ s: 560, tipo: 'andamio' }, { s: 1300, tipo: 'contenedores' }, { s: 2860, tipo: 'andamio' }],
-    atajos: [
-      { nombre: 'Pasaje de los Espejos', de: 660, a: 1200, lado: -1, ancho: 11, firme: 'cemento' },
-      { nombre: 'Bajo la Línea', de: 1440, a: 1860, lado: -1, ancho: 11, firme: 'cemento' },
-      { nombre: 'Galería Norte', de: 2220, a: 2760, lado: -1, ancho: 11, firme: 'cemento' },
-    ],
+    atajos: [],
     puntos: [
       [-430, 6, 262, 20, 'ciudad'], [-220, 6, 264, 20, 'ciudad'], [0, 6, 262, 20, 'ciudad'], [220, 6, 258, 20, 'ciudad'], [390, 6, 236, 19, 'ciudad'], [452, 7, 150, 18, 'ciudad'], [452, 8, 20, 18, 'ciudad'], [440, 9, -90, 18, 'ciudad'],
       [355, 10, -152, 18, 'ciudad'], [235, 10, -156, 18, 'ciudad'], [152, 10, -212, 18, 'ciudad'], [140, 11, -320, 18, 'ciudad'], [62, 12, -398, 18, 'ciudad'], [-80, 12, -404, 19, 'ciudad'], [-230, 12, -398, 19, 'ciudad'], [-312, 11, -322, 18, 'ciudad'],
@@ -107,8 +95,6 @@ export const CIRCUITOS = {
     rasgos: { ciudad: { sube: 0, d0: 130, d1: 330, roca: .10, dentro: .55 } },
     derrumbes: [{ s: 380, tipo: 'deposito' }, { s: 1330, tipo: 'andamio' }, { s: 2210, tipo: 'deposito' }],
     atajos: [
-      { nombre: 'Callejón de la Buganvilla', de: 600, a: 1080, lado: -1, ancho: 9, firme: 'cemento' },
-      { nombre: 'Patio de Lavaderos', de: 1620, a: 2040, lado: 1, ancho: 9, firme: 'cemento' },
       { nombre: 'Bajada del Horno', de: 2400, a: 2760, lado: 1, ancho: 9, firme: 'cemento' },
     ],
     puntos: [

@@ -7,7 +7,9 @@ const f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer), media = v =>
 const brillos = v => { const n = v.length / 3, d = new Uint16Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) if (v[i * 3 + k]) d[i * 4 + k] = media(v[i * 3 + k]); const a = new BufferAttribute(d, 4); a.isFloat16BufferAttribute = true; return a; };
 
 export class Malla {
-  constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.e = []; this.k = []; this.m = []; this.o = []; this.oc = 1; }
+  constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.e = []; this.k = []; this.m = []; this.o = []; this.oc = 1; this.s = []; }
+  /** Lo que dibuja `f` es de la pieza p: cuando la física la suelte, se irá con ella (sueltas.js) */
+  parte(p, f) { const a = this.k.length; f(); this.s.push({ p, a, b: this.k.length }); }
   get vacia() { return !this.k.length; }
   vertice(x, y, z, nx, ny, nz, u, v, col, emi) {
     this.p.push(x, y, z); this.n.push(nx, ny, nz); this.uv.push(u, v);
@@ -59,7 +61,7 @@ export class Malla {
     a('position', this.p, 3); g.setAttribute('normal', normales(this.n)); a('uv', this.uv, 2); a('color', this.c, 3); if (emi) g.setAttribute('aEmi', brillos(this.e));
     const s = sol.hornear(this.p, this.n, { arboles, extra: i => this.o[i] }); for (let i = 0; i < this.m.length; i++) s[i * 4 + 3] = 255 * (1 - this.m[i]);
     g.setAttribute('aSol', new BufferAttribute(s, 4, true)); if (luces) g.setAttribute('aLuz', new BufferAttribute(luces.hornear(this.p, this.n), 3, true));
-    g.setIndex(this.k); g.computeBoundingSphere();
+    g.setIndex(this.k); g.computeBoundingSphere(); if (this.s.length) g.userData.sueltas = this.s;
     for (const k of ['p', 'n', 'uv', 'c', 'e', 'k', 'm', 'o']) this[k] = null; // ya no hacen falta, y ocupan varias veces más que la malla
     return g;
   }

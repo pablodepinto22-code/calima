@@ -1,6 +1,7 @@
 // Reglas de la carrera: parrilla, salida, vueltas, posiciones, derrape y llegada. Sin gráficos.
 import { avanzarCoche, chocar, crearCoche, recolocar } from './fisica.js';
 import { crearDestrozos } from './destruccion.js';
+import { arcosDePrueba } from './obras.js';
 import { pasarDano, remendar } from './danos.js';
 import { GOTEO, rellenar } from './turbo.js';
 import { afinar } from './garaje.js';
@@ -97,7 +98,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
   e.cuentaRadar = c => { const n = e.radares.length, media = c.radar ? c.suma / c.radar : 100; return c.suma + (n - c.radar) * media; };
   // Puertas: el reloj baja solo y cada una lo sube
   if (M.puertas) { e.puertas = ponerPuertas(t, linea, deInicio, e.meta, META, HOLGURA * (piloto ? 1 : .95) * (holgura ?? 1) * .715).map(q => ({ ...q, ...sitioEn(t, q.r, META) })); e.puerta = 0; e.queda = e.puertas[0].da; e.agotado = false; }
-  e.destrozos = crearDestrozos(t, linea);
+  e.destrozos = crearDestrozos(t, linea); if (t.plano && (e.radares || e.puertas)) e.destrozos.sumar(arcosDePrueba(e.radares || e.puertas).filter(Boolean).map(a => a.grupo));
   for (const p of pilotos) if (p) p.grandes = e.destrozos.grandes;
   const suceso = (tipo, datos) => e.sucesos.push({ tipo, ...datos });
 
