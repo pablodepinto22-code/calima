@@ -63,8 +63,9 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
   const L = t.largo, M = { ...MODOS[modo], vueltas: vueltas ?? MODOS[modo].vueltas ?? t.ficha.vueltas }; if (elenco) M.rivales = elenco.length + (aliado ? 1 : 0);
   const gente = elenco ? [...elenco, ...(aliado ? [{ ...aliado, equipo: true }] : [])] : RIVALES;
   if (t.plano && M.baja) { M.baja = false; M.vueltas = vueltas || t.ficha.largos || 1; } // en la ciudad se corre la vuelta entera
-  const corta = desde ?? M.tramo; if (corta && !M.baja) { M.baja = true; M.vueltas = 0; M.sale = salidaEn(t, corta); }
+  const corta = desde ?? M.tramo; if (corta && !M.baja) { M.baja = true; M.vueltas = 0; M.sale = salidaEn(t, corta); if (M.ventaja && L - M.sale < 1000) { M.baja = false; M.sale = null; M.vueltas = Math.ceil(2600 / L); } } /* si el único sitio para salir queda pegado a la meta, la persecución se corre a vueltas */
   const inicio = M.baja ? M.sale ?? t.ficha.bajada : META;
+  if (M.ventaja) M.ventaja = Math.max(65, Math.min(125, 40 + .030 * (M.baja ? L - inicio : L * M.vueltas))); /* cuanto más corta, menos ventaja */
   const coches = [], pilotos = [];
   const total = M.rivales + 1;
   // El jugador sale penúltimo: hay a quién adelantar desde el primer metro.
@@ -108,7 +109,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
     acosan.forEach((g, i) => {
       if (g.p.calma === 0) return; // a este lo lleva otro: la primera noche
       const solo = aSolas, [a, z] = solo ? M.hilo ? AL_HILO : A_SOLAS : QUIERE[Math.min(i, QUIERE.length - 1)], va = g.c.recorrido - jugador.recorrido;
-      const falta = M.ventaja ? 95 - va : M.radares ? (16 - i * 9 - (e.cuentaRadar(g.c) - e.cuentaRadar(jugador))) * 1.6 : a + (z - a) * f - va;
+      const falta = M.ventaja ? M.ventaja * .7 * Math.min(1, 1.25 - f * 1.35) - va : M.radares ? (16 - i * 9 - (e.cuentaRadar(g.c) - e.cuentaRadar(jugador))) * 1.6 : a + (z - a) * f - va;
       const corto = M.hilo ? 12 : 34, q = solo && falta < -corto ? Math.max(-1.2, (falta + corto) / 60) : falta < -90 ? Math.max(-.6, (falta + 90) / 250) : /* con media calle de ventaja, levanta un poco */ Math.max(0, Math.min(1, falta / 45) + Math.max(0, Math.min(.7, (falta - 50) / 80))) * dura.acoso * (g.p.calma ?? 1) * (i > 2 ? .7 : 1) * fuelle; g.k += Math.max(-.04, Math.min(.08, q - g.k)); g.p.acoso = g.k; g.c.modelo = conBrio(g.base, g.k);
     });
   }

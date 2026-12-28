@@ -20,7 +20,7 @@ export const ponerRadares = (t, linea, ini, fin, META) => repartir(t, ini, fin, 
 /** Puertas y segundos que da cada una. holgura: cuánto margen se deja sobre el tiempo de quien conduce muy bien */
 export function ponerPuertas(t, linea, ini, fin, META, holgura) {
   const R = repartir(t, ini, fin, META, Math.max(5, Math.min(14, Math.round((fin - ini) / 430))), s => -Math.abs(t.curva[Math.floor(s / t.paso) % t.n])), da = []; let a = ini;
-  for (const r of R) { let T = 0; for (let q = a; q < r; q += 4) T += 4 / linea.v[Math.floor(mod(q + META, t.largo) / t.paso) % t.n]; da.push(T * holgura + .85); a = r; } da[0] += 6; return R.map((r, k) => ({ r, da: da[k] }));
+  let v = 6; for (const r of R) { let T = 0; for (let q = a; q < r; q += 4) { /* nadie coge la punta de golpe: cuanto más deprisa se va, más cuesta */ v = Math.min(linea.v[Math.floor(mod(q + META, t.largo) / t.paso) % t.n], Math.sqrt(v * v + 8 * Math.max(.9, 11.5 * (1 - v / 88)))); T += 4 / v; } da.push(T * holgura + .85); a = r; } da[0] += 6; return R.map((r, k) => ({ r, da: da[k] }));
 }
 /** Punto de la pista a tantos metros de recorrido */
 export const sitioEn = (t, r, META) => { const s = mod(r + META, t.largo), i = Math.floor(s / t.paso) % t.n; return { s, i, x: t.x[i], y: t.y[i], z: t.z[i], tx: t.tx[i], tz: t.tz[i], ancho: t.ancho[i] }; };

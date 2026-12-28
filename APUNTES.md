@@ -8,6 +8,16 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.38: Ciudad Circuito y atajos sin temblor
+
+En la rama `ciudad-circuito`, que sale de `realista`. Las partidas siguen valiendo.
+
+- **Atajos** (`js/altos.js`, `js/altos-sitios.js`): los 25 de ciudad cruzan sitios distintos: estación de metro nueva, estación vieja abandonada, metro elevado, terminal, aserradero, bodega, campanario… Unos suben, otros se hunden bajo la calle. El temblor venía de las juntas entre tramos rectos del tablero: ahora la altura es una curva continua.
+- **Ciudad Circuito** (`js/autodromo.js`, `js/rutas.js`): islote al este con seis circuitos sin atajos (dos comparten parte de la pista), gradas con público, boxes, torre de control y verja. La verja solo se abre con las seis bandas rendidas (`terminada` en `js/conquista.js`); hasta entonces corta el paso y enciende una luz por llave.
+- **Historia:** la primera noche se corre allí, se pierde, y la verja se cierra con seis llaves, una por jefe. Las seis finales y la Vuelta contra Polvo también son allí. Sustituye a La Caldera.
+- **Puertas** (`js/formatos.js`): los segundos se calculaban como si el coche cogiera la punta al instante, y con los mejores coches salían imposibles. Ahora cuentan lo que cuesta acelerar.
+- **Caza** (`js/carrera.js`): la ventaja del rival depende de lo que dure la prueba (65 a 125 m; antes siempre 150), y si no hay desde dónde salir se corre a vueltas. En La Plataforma duraba 23 segundos y no se podía ganar.
+
 ### 0.37: solo el aspecto realista
 
 En la rama `solo-realista`. El aspecto de tebeo se ha quitado entero, a petición del jugador, y `main` pasa a ser esta versión. La última de tebeo es la 0.27 (commit `586e6f6`).
@@ -407,6 +417,8 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 
 ## Rendimiento
 
+La 0.38 frente a la 0.37, en Media, sin tarjeta gráfica y con imágenes alternas: +0,2 % en Paseo de Cristal y +4,3 % en Cuesta de las Flores.
+
 La 0.36 realista frente a la 0.35, en Media, sin tarjeta gráfica y con imágenes alternas: un 3 % menos por imagen en Paseo de Cristal y un 4 % menos en Ronda del Faro. Son circuitos distintos con el mismo nombre, así que es orientativo.
 
 La 0.35 realista frente a la 0.34, en Media, sin tarjeta gráfica y con 32 imágenes alternas: sin diferencia medible (+0,4 % en Paseo de Cristal y −0,4 % en Cuesta de las Flores).
@@ -478,6 +490,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.38:** 206 pruebas automáticas; la dirección, idéntica a la 0.37 en dos coches; todas las pruebas de Puertas y Caza, ganables con el coche que toca; y en un móvil simulado, el arranque de la historia, la verja con dos y con seis llaves, las seis finales y la Vuelta.
 - **Comprobado en la 0.37:** 200 pruebas automáticas; sombreadores iguales a los de la 0.36 en Media de noche y en Alta de tarde; paseo, carrera y recuerdos en un móvil simulado.
 - **Comprobado en la 0.36 realista:** 200 pruebas automáticas; los 25 tableros cruzados en los dos sentidos y por debajo; las pruebas del juego simuladas enteras, con cinco parones de unos dos segundos tras un choque; la dirección, idéntica a la 0.35 en dos coches; y en un móvil simulado, el arranque de la historia, las tiendas, tres carreras y el premio de los atajos.
 - **Comprobado en la 0.35 realista:** 195 pruebas automáticas, cuatro de ellas nuevas de estos fallos; las 91 pruebas del juego simuladas enteras, con un solo parón de 2,1 s (Ancor en `volcan.4`, se recupera solo); primera noche, tiendas, final de la historia y varias pruebas en un móvil simulado.

@@ -220,7 +220,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; -webkit-tap-
 /* Ciudad Circuito, cerrada */
 .chapa.cerrada { opacity: 1; cursor: default; }
 .chapa.cerrada b { background: #3c3850; color: #e9e2f2; box-shadow: none; }
-.chapa em { padding: 1px 7px 2px; background: #1d1a2b; color: #e9e2f2; font: 600 14px/1.1 var(--letra); }
+.chapa em { white-space: nowrap; padding: 1px 7px 2px; background: #1d1a2b; color: #e9e2f2; font: 600 14px/1.1 var(--letra); }
 .chapa.mini em { display: none; }
 .prueba:disabled { opacity: .62; cursor: default; }
 .prueba.cumbre:not(:disabled) { box-shadow: inset 5px 0 0 #ff6a5a; }

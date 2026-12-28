@@ -39,7 +39,7 @@ export const ZONAS_MAPA = {
   lagar: zona('El Lagar', 'brezo', ['crono', 'lagar', 'noche'], ['circuito', 'secadero_r', 'noche', 2], ['radares', 'aserradero_r', 'lluvia'], ['caza', 'lagar_r', 'noche', .1]),
   cumbre: zona('Subida a La Cumbre', 'brezo', ['circuito', 'cumbre', 'noche', 1], ['caza', 'cumbre_r', 'noche', .4], ['travesia', 'interior', 'noche', .45], ['radares', 'travesera', 'bruma']),
   terminal: zona('La Terminal', 'cero', ['circuito', 'terminal', 'noche', 2], ['radares', 'carga', 'noche'], ['puertas', 'terminal_r', 'lluvia'], ['tropel', 'radar_r', 'noche']),
-  plataforma: zona('La Plataforma', 'cero', ['eliminacion', 'plataforma', 'noche'], ['crono', 'radar', 'noche'], ['circuito', 'carga_r', 'noche', 2], ['caza', 'plataforma_r', 'lluvia', .1]),
+  plataforma: zona('La Plataforma', 'cero', ['eliminacion', 'plataforma', 'noche'], ['crono', 'radar', 'noche'], ['circuito', 'carga_r', 'noche', 2], ['caza', 'plataforma_r', 'lluvia', .02]),
   aero: zona('El Aeródromo', 'cero', ['circuito', 'llanura', 'noche', 1], ['radares', 'aero_r', 'noche'], ['travesia', 'fuego', 'noche', .35], ['puertas', 'aero', 'lluvia']),
 };
 // La zona final: cada jefe elige su prueba y va con todo. Se corren en el orden que quieras; cuando caen los seis, sale Polvo
@@ -134,7 +134,7 @@ export function prueba(e, id) {
   // Con el coche de la lona recién sacado, las primeras pruebas perdonan más. Después, nadie espera
   const verde = final || jefazo ? 0 : Math.max(0, 1 - Object.keys(e.hechas).length / 2);
   const rendija = Math.max(0, Math.min(.35, (-(e.racha || 0) - 2) * .09)); /* a la tercera derrota seguida aprietan un poco menos, para que nadie se quede atascado */ const elenco = sale.map(q => ({ ...q, coche: dar(q.coche), calma: 1 - rendija, ...(verde ? { destreza: q.destreza - .02 * verde, calma: 1 - verde * .35 } : {}) })), aliado = conAliado ? { nombre: A.nombre, coche: dar(A.coche, A.otro), pintura: A.pintura, destreza: A.destreza + (final ? .02 : 0), arrojo: .6, rol: A.rol, mejoras: iguales(taller) } : null;
-  return { id, zona: z, final: !!final, banda: b, modo, defensa, circuito: Q.circuito, hora: Q.hora ?? null, vueltas: Q.vueltas ?? (modo === 'duelo' ? ruta(Q.circuito).largos : null), desde: Q.desde ?? null, holgura: 1 + (.96 - B.nivel) * 1.3, bote: final ? 6000 : Math.round(B.bote * (jefazo ? 1 : .75)), elenco, aliado, marcas: z && !defensa ? marcas(id) : null, nombre: jefazo === 'cara' ? `Cara a cara con ${B.jefe}` : jefazo ? `El hilo de ${B.jefe}` : final ? `La prueba de ${B.jefe}` : defensa ? Z.nombre : Q.nombre };
+  return { id, zona: z, final: !!final, banda: b, modo, defensa, circuito: Q.circuito, hora: Q.hora ?? null, vueltas: Q.vueltas ?? (modo === 'duelo' ? ruta(Q.circuito).largos : null), desde: Q.desde ?? null, holgura: 1.065 + (.94 - B.nivel) * .94, bote: final ? 6000 : Math.round(B.bote * (jefazo ? 1 : .75)), elenco, aliado, marcas: z && !defensa ? marcas(id) : null, nombre: jefazo === 'cara' ? `Cara a cara con ${B.jefe}` : jefazo ? `El hilo de ${B.jefe}` : final ? `La prueba de ${B.jefe}` : defensa ? Z.nombre : Q.nombre };
 }
 // Medalla de una contrarreloj: 1 oro, 2 plata, 3 bronce, 0 nada. La prueba se gana con oro o plata
 export const medalla = (P, valor) => { if (!P.marcas) return 0; const i = P.marcas.findIndex(m => valor <= m); return i + 1; };

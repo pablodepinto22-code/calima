@@ -50,12 +50,17 @@ export function vestirAutodromo(plano, { trozo, luzDe, halo, letrero }) {
     }
   }
 
+  // Quien mira: piernas, torso, cabeza y pelo. De vez en cuando, alguien de pie o con los brazos en alto
+  const PIEL = [[.42, .25, .17], [.30, .16, .10], [.15, .08, .05], [.48, .31, .23]], PELO = [[.02, .016, .014], [.07, .04, .02], [.20, .13, .06], [.16, .16, .17]];
+  const persona = (M, Q, u, h, v, g) => { const t = .04 + r() ** 2 * .30, ropa = [t * (.6 + r()), t * (.6 + r() * .7), t * (.6 + r())], piel = PIEL[Math.floor(r() * 4)], pie = r() < .22, y = h + (pie ? .42 : .02), giro = g + (r() - .5) * .7; M.caja(...Q(u, h - (pie ? .3 : .02), v + (pie ? 0 : .2)), .34, pie ? .74 : .15, pie ? .22 : .44, giro, [.03, .035, .05]); M.caja(...Q(u, y, v), .37, .34, .23, giro, por(ropa, .8)); M.caja(...Q(u, y + .32, v), .44, .20, .24, giro, ropa); M.caja(...Q(u, y + .55, v + .015), .165, .20, .185, giro, piel); M.caja(...Q(u, y + .67, v - .02), .19, .115, .20, giro, PELO[Math.floor(r() * 4)]);
+    if (r() < .16) for (const l of [-1, 1]) M.caja(...Q(u + l * .27, y + .42, v + .05), .085, .50, .10, giro, ropa); };
+
   // Gradas: escalones, asientos de color, gente en sombra y una cubierta con sus tirantes
   for (const o of Z.gradas) {
     const M = S(o), y = Math.max(...[[-9, 0], [9, 0], [0, 0], [-9, o.fondo / 2], [9, o.fondo / 2]].map(([u, v]) => { const p = marco(o)(u, 0, v); return Y(p[0], p[2]); })), Q = marco(o, y), H = o.w / 2 - .2, F = o.fondo / 2, alto = f => 1.3 + f * .46, col = ASIENTO[(o.k * 2) % 3], otro = ASIENTO[(o.k * 2 + 1) % 3];
     M.cara(Q(-H, -2, F), Q(H, -2, F), Q(H, alto(0), F), Q(-H, alto(0), F), por(HORMIGON, .9));
     for (let f = 0; f < o.filas; f++) { const v = F - .3 - f * .92, h = alto(f); M.cara(Q(-H, h, v), Q(H, h, v), Q(H, h, v - .92), Q(-H, h, v - .92), por(HORMIGON, .7)); M.cara(Q(-H, h, v - .92), Q(H, h, v - .92), Q(H, h + .46, v - .92), Q(-H, h + .46, v - .92), por(HORMIGON, .55));
-      for (let q = 0; q < 3; q++) { const u = (q - 1) * (H * 2 / 3), w = H * 2 / 3 - 1.1; M.caja(...Q(u, h, v - .62), w, .40, .44, o.g, (f + q) % 5 === 2 ? otro : col); for (let j = 0; j < 5; j++) if (r() < .5) { const t = .05 + r() * .22; M.caja(...Q(u + (r() - .5) * (w - .6), h + .4, v - .6), .44, .62 + r() * .2, .34, o.g, [t * (.7 + r()), t * (.7 + r() * .6), t * (.7 + r())]); } } }
+      for (let q = 0; q < 3; q++) { const u = (q - 1) * (H * 2 / 3), w = H * 2 / 3 - 1.1; M.caja(...Q(u, h, v - .62), w, .40, .44, o.g, (f + q) % 5 === 2 ? otro : col); for (let j = 0; j < 5; j++) if (r() < .5) persona(M, Q, u + (j - 2 + (r() - .5) * .7) * (w - .6) / 5, h + .38, v - .6, o.g); } }
     const alta = alto(o.filas) + 3.3; for (const u of [-H, 0, H]) { M.tubo(Q(u, -2, -F), Q(u, alta + 1.7, -F), .17, .14, 6, ACERO); M.tubo(Q(u, alta + 1.6, -F), Q(u, alta + .25, F * .55), .08, .08, 4, ACERO); }
     M.cara(Q(-H - .3, -2, -F - .02), Q(-H - .3, alta, -F - .02), Q(H + .3, alta, -F - .02), Q(H + .3, -2, -F - .02), por(AZUL, .8)); M.cara(Q(-H, -2, -F), Q(-H, -2, F), Q(-H, alto(0), F), Q(-H, alto(o.filas), -F), por(HORMIGON, .6)); M.cara(Q(H, -2, F), Q(H, -2, -F), Q(H, alto(o.filas), -F), Q(H, alto(0), F), por(HORMIGON, .6));
     M.cara(Q(-H - .4, alta + .7, -F - .4), Q(-H - .4, alta - .1, F * .7), Q(H + .4, alta - .1, F * .7), Q(H + .4, alta + .7, -F - .4), BLANCO); M.cara(Q(-H - .4, alta - .3, F * .7), Q(-H - .4, alta + .5, -F - .4), Q(H + .4, alta + .5, -F - .4), Q(H + .4, alta - .3, F * .7), por(HORMIGON, .6)); M.cara(Q(-H - .4, alta - .3, F * .7), Q(H + .4, alta - .3, F * .7), Q(H + .4, alta - .1, F * .7), Q(-H - .4, alta - .1, F * .7), [0, 0, 0], { emi: [1.4, 2.4, 2.8] });

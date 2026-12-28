@@ -29,7 +29,7 @@ const PRUEBAS = {
   duelo: [bola(12, 12, 3.6), 'M2 12h5.5M16.5 12H22M5.5 8L1.8 12l3.7 4M18.5 8l3.7 4-3.7 4'], // el hilo, de lado a lado
   cara: ['M3 18.3h18v3.2H3zM2.5 6.5l5 4L12 3l4.5 7.5 5-4-1.9 9.8H4.4z', ''], // corona: un jefe
   defensa: ['M12 1.8l8.8 3v6.7c0 5.2-3.4 8.7-8.8 10.7-5.4-2-8.8-5.5-8.8-10.7V4.8zM10.6 6.5v7h2.8v-7zM10.6 15.3v2.7h2.8v-2.7z', ''], // escudo
-  final: ['M8.5 9.5h7L22.5 21h-21zM10 9.5l2 4 1.2-2.5 1.3 1.5V9.5z', 'M12 6.5V2.5M8 6L6.3 3M16 6l1.7-3'], // volcán
+  final: ['M7.5 6.8a5.2 5.2 0 1 0 4.9 6.9h3.1v3.4h3v-3.4h1.2v2.7h2.8v-6H12.4A5.2 5.2 0 0 0 7.5 6.8zM7.4 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4z', ''], // la llave de la verja
   cierre: ['M4 10.5h16V22H4zM10.8 14v4.5h2.4V14z', 'M7.5 10.5V7.5a4.5 4.5 0 0 1 9 0v3'], // candado
 };
 /** Emblema de cada banda: escudo */

@@ -21,7 +21,8 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
 - **Lógica, sin gráficos** (se prueba con Node):
   - `js/circuitos.js`: ficha de cada circuito (`CIRCUITOS`): puntos, vueltas, ambiente, paisaje, marcas, atajos (`atajos`) y estructuras que se derrumban (`derrumbes`). Se corren con el interior a la izquierda.
   - `js/callejero.js`, `js/rutas.js`: calles, cruces, manzanas y edificios de las ciudades, y las rutas de carrera que la recorren.
-  - `js/ciudades.js`, `js/altos.js`: las seis ciudades (una por banda) y los atajos que suben por encima de la calle.
+  - `js/ciudades.js`, `js/altos.js`, `js/altos-sitios.js`: las seis ciudades (una por banda), los atajos que suben o se hunden y los 25 sitios que cruzan.
+  - `js/autodromo.js`: Ciudad Circuito, con sus pistas, gradas, boxes y la verja de las seis llaves.
   - `js/atajos.js`: descubrir atajos, marcarlos en el mapa y el coche que se gana con todos.
   - `js/afueras.js`: la isla fuera de las ciudades: carreteras, pistas, relieve, pueblos y árboles.
   - `js/turbo.js`, `js/danos.js`: depósito del turbo, y abolladuras y averías de los golpes.
