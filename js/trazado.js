@@ -92,7 +92,7 @@ function serpentear(ficha, r) {
 
 // Ruta por las calles: el eje de cada una, con un arco en cada esquina
 function ejeDeRuta(ficha, plano) {
-  const T = ficha.nudos ? plano.vuelta(ficha.nudos) : plano.esquinas(ficha.esquinas), N = T.length, CORTE = 22, c = { x: [], z: [], ancho: [] };
+  const T = ficha.nudos ? plano.vuelta(ficha.nudos) : plano.esquinas(ficha.esquinas), N = T.length, CORTE = ficha.escape ? 28 : 22, c = { x: [], z: [], ancho: [] };
   const largo = P => { const a = [0]; for (let i = 1; i < P.length; i++) a.push(a[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return a; }, en = (P, a, s) => { let i = 0; while (i < P.length - 2 && a[i + 1] < s) i++; const f = (s - a[i]) / (a[i + 1] - a[i]); return [P[i][0] + (P[i + 1][0] - P[i][0]) * f, P[i][1] + (P[i + 1][1] - P[i][1]) * f]; };
   const poner = (p, w) => { c.x.push(p[0]); c.z.push(p[1]); c.ancho.push(w); };
   T.forEach((q, k) => {

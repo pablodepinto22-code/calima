@@ -217,7 +217,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; -webkit-tap-
 @media (max-width: 760px), (max-height: 560px) { .radio { top: calc(78px + var(--sa)); left: calc(16px + var(--si)); max-width: 44vw; grid-template-columns: 46px 1fr; column-gap: 9px; padding-right: 11px; } .radio i { width: 46px; height: 46px; } .radio b { font-size: 15px; } .radio span { font-size: 17px; } }
 @media (max-width: 760px) and (max-aspect-ratio: 1/1) { .radio { max-width: calc(100vw - 32px); } }
 @media (prefers-reduced-motion: reduce) { .radio { transition: none; transform: none; } }
-/* La Caldera */
+/* Ciudad Circuito, cerrada */
 .chapa.cerrada { opacity: 1; cursor: default; }
 .chapa.cerrada b { background: #3c3850; color: #e9e2f2; box-shadow: none; }
 .chapa em { padding: 1px 7px 2px; background: #1d1a2b; color: #e9e2f2; font: 600 14px/1.1 var(--letra); }

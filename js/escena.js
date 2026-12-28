@@ -288,7 +288,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   }
   const cajas = [], arcos = crearArcos(escena), sitios = crearSitios(escena);
   const api = {
-    ponerSitios: l => sitios.poner(l, t.plano), romperSitio: id => sitios.romper(id), sumar, restar, renderer, camara, escena, despeja: 4.1, camaraJuego, pos, uniformes, tamano, ponerCalidad, ponerCoches, vestir, luzTaller: 0, traerCoches, montar, efectos,
+    ponerSitios: l => sitios.poner(l, t.plano), romperSitio: id => sitios.romper(id), ponerVerja: (abierta, llaves) => urbe?.ponerVerja(abierta, llaves), sumar, restar, renderer, camara, escena, despeja: 4.1, camaraJuego, pos, uniformes, tamano, ponerCalidad, ponerCoches, vestir, luzTaller: 0, traerCoches, montar, efectos,
     get circuito() { return t; }, get urbe() { return urbe; }, get ambiente() { return A; },
     get calidad() { return calidad; }, get escala() { return escala; }, get coches() { return coches; },
     reescalar(e) { escala = e; pos.region(region()); }, ahorrar(n) { if (n !== ahorro) { ahorro = n; tamano(); } }, get medidas() { return pos.medidas; },

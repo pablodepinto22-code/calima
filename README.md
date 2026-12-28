@@ -37,7 +37,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/fisica.js` contiene las fichas de los coches, la adherencia por eje, saltos, derrape, nitro y choques.
   - `js/piloto.js`: rivales. Conducen con los mismos mandos y la misma física que el jugador.
   - `js/carrera.js`: modos, salida, vueltas, posiciones, eliminación, caza, tropel, duelo del hilo y ayuda del compañero.
-  - `js/conquista.js`: bandas, territorios, pulsos, compañeros y premios. Cada territorio tiene cuatro pruebas y es tuyo al ganar tres; con los tres de una banda su jefe acepta el reto, y con las seis rendidas se abre La Caldera. `js/marcas.js` guarda los tiempos de las medallas, y lo escribe `scripts/marcas.mjs`.
+  - `js/conquista.js`: bandas, territorios, pulsos, compañeros y premios. Cada territorio tiene cuatro pruebas y es tuyo al ganar tres; con los tres de una banda su jefe acepta el reto, y con las seis rendidas se abre la verja de Ciudad Circuito. `js/marcas.js` guarda los tiempos de las medallas, y lo escribe `scripts/marcas.mjs`.
   - `js/formatos.js`: dónde van los radares, las puertas y las salidas a mitad de ruta. `js/territorios.js`: contornos del mapa.
   - `js/radio.js`: voces durante la carrera. `js/escenas.js`: diálogos de territorios, jefes y zona final.
   - `js/temas.js`: las canciones, nota a nota, y cuál suena en cada carrera.
@@ -124,6 +124,6 @@ Los materiales, cielos y plantas parten de fotografías y escaneos libres. Las p
 - [x] Circuitos cerrados en carrera, atajos entre edificios con rampas, dirección suave a alta velocidad y texturas comprimidas para móvil.
 - [x] Turbo que se agota, coches que se abollan y se rompen, e isla entera con diez circuitos fuera de la ciudad.
 - [x] Aspecto dibujado, historia, escuela, mapa conjunto de la isla y setenta y dos pruebas.
-- [x] Música propia, voces en carrera, jefes en dos partes, La Caldera y el rival final.
+- [x] Música propia, voces en carrera, jefes en dos partes, Ciudad Circuito y el rival final.
 - [x] Un solo aspecto de tebeo, menús a juego y viñetas de la historia.
 - [x] Un solo aspecto, el realista: fuera el de tebeo.

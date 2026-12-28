@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BANDAS, CALDERA, campeon, dueloListo, nueva, polvoListo, prueba, resolver, retoDe, terminada, ZONAS_MAPA } from '../js/conquista.js';
+import { BANDAS, FINALISIMA, campeon, dueloListo, nueva, polvoListo, prueba, resolver, retoDe, terminada, ZONAS_MAPA } from '../js/conquista.js';
 import { capitulo, ESCENAS, GENTE, nuevaHistoria, pendientes, revisarHistoria, siguiente, vista } from '../js/historia.js';
 import { crearPersona, GESTOS3, PERSONAS, POSES, triangulos } from '../js/personas.js';
 import { crearNoche, ELENCO0, RUTA0, SALE0, VOCES0 } from '../js/noche.js';
@@ -16,7 +16,7 @@ import { crearTrazada, crearTrazado } from '../js/trazado.js';
 test('cada escena tiene quien la diga, con retrato, gesto y un texto que cabe', () => {
   for (const [k, S] of Object.entries(ESCENAS)) { assert.ok(S.titulo && S.lineas.length, k); for (const [p, g, txt] of S.lineas) { assert.ok(GENTE[p] && PERSONAS.includes(p), `${k}: ${p}`); assert.ok(GESTOS3[g], `${k}: ${g}`); assert.ok(txt.length > 3 && txt.length <= 160, `${k}: ${txt.length} letras`); } }
   for (const b of Object.keys(BANDAS)) for (const q of ['banda', 'reto', 'tirar', 'pierde', 'hilo', 'final', 'fin']) assert.ok(ESCENAS[`${q}:${b}`], q + b);
-  for (const z of Object.keys(ZONAS_MAPA)) assert.ok(ESCENAS['zona:' + z], z); for (const q of [...Object.values(ZONAS_MAPA).flatMap(Z => Z.pruebas), ...CALDERA.pruebas]) assert.ok(q.modo === 'circuito' || ESCENAS['modo:' + q.modo], q.modo);
+  for (const z of Object.keys(ZONAS_MAPA)) assert.ok(ESCENAS['zona:' + z], z); for (const q of [...Object.values(ZONAS_MAPA).flatMap(Z => Z.pruebas), ...FINALISIMA.pruebas]) assert.ok(q.modo === 'circuito' || ESCENAS['modo:' + q.modo], q.modo);
 });
 test('cada personaje es una malla sana, con sus huesos en cualquier gesto y postura', () => {
   for (const q of PERSONAS) { const a = crearPersona(q), g = a.raiz.children[0].geometry, P = g.attributes.position.array, n = P.length / 3; assert.ok(triangulos(q) < 36000 && triangulos(q, true) < 18000, `${q}: ${triangulos(q)} y ${triangulos(q, true)}`); assert.ok(P.every(Number.isFinite) && g.attributes.normal.array.every(Number.isFinite), q); assert.ok(g.index.array.every(i => i < n));
@@ -60,7 +60,7 @@ function jugar(semilla, falla = 0) {
 test('siguiendo la historia se llega al final y ninguna escena sale dos veces', () => {
   for (const [s, f] of [[7, 0], [3, 4], [91, 3]]) {
     const { e, L, n } = jugar(s, f); assert.ok(terminada(e), `semilla ${s}: ${n} pruebas`); assert.equal(L[0], 'prologo'); assert.equal(L[L.length - 2], 'vuelta:gana'); assert.equal(L[L.length - 1], 'epilogo'); assert.equal(new Set(L).size, L.length, L.join());
-    for (const b of Object.keys(BANDAS)) { const o = ['banda', 'reto', 'tirar', 'hilo', 'final', 'fin'].map(q => L.indexOf(`${q}:${b}`)); assert.ok(o[0] >= 0 && o.every((v, i) => !i || v > o[i - 1]), `${b} ${o}`); } for (const z of Object.keys(ZONAS_MAPA)) assert.ok(L.includes('zona:' + z), z); assert.ok(L.indexOf('isla') > L.indexOf('hilos5') && L.indexOf('caldera') > L.indexOf('isla') && L.indexOf('calima') > L.indexOf('caldera') && L.indexOf('vuelta:antes') > L.indexOf('calima'));
+    for (const b of Object.keys(BANDAS)) { const o = ['banda', 'reto', 'tirar', 'hilo', 'final', 'fin'].map(q => L.indexOf(`${q}:${b}`)); assert.ok(o[0] >= 0 && o.every((v, i) => !i || v > o[i - 1]), `${b} ${o}`); } for (const z of Object.keys(ZONAS_MAPA)) assert.ok(L.includes('zona:' + z), z); assert.ok(L.indexOf('isla') > L.indexOf('hilos5') && L.indexOf('verja') > L.indexOf('isla') && L.indexOf('calima') > L.indexOf('verja') && L.indexOf('vuelta:antes') > L.indexOf('calima'));
   }
 });
 test('lo próximo que propone se puede correr siempre', () => {
@@ -96,12 +96,12 @@ test('quien ya va contigo te habla una vez por carrera, y nunca el jefe contra e
     for (let i = 0; i < 1500; i++) { k.tiempo = i / 15; yo.recorrido = r0 + (k.meta - r0) * i / 1500; const q = R.paso(1 / 15, []); if (q) L.push(q.quien); } const m = L.filter(q => q !== suyo && q !== 'guaci'); assert.equal(m.length, veces, `${amigos}: ${L}`); }
 });
 test('la historia de la carta no se destripa antes de tiempo, y lo que se promete se cumple', () => {
-  const dice = k => ESCENAS[k].lineas.map(l => l[2]).join(' '), { L } = jugar(7), va = k => L.indexOf(k); assert.ok(va('hilos3') < va('arena') && va('visita') < va('arena') && va('arena') < va('caldera'), 'pistas en orden');
+  const dice = k => ESCENAS[k].lineas.map(l => l[2]).join(' '), { L } = jugar(7), va = k => L.indexOf(k); assert.ok(va('hilos3') < va('arena') && va('visita') < va('arena') && va('arena') < va('verja'), 'pistas en orden');
   assert.match(dice('hilos3'), /cuneta/); assert.match(dice('arena'), /arena/); assert.match(dice('vuelta:gana'), /cuneta/); assert.match(dice('calima'), /café/); assert.match(dice('vuelta:antes'), /café/);
   for (const [k, S] of Object.entries(ESCENAS)) if (k !== 'vuelta:gana' && k !== 'epilogo') assert.ok(S.lineas.every(l => l[0] !== 'bentor'), `${k}: Bentor aún no se ha quitado el casco`);
 });
 test('los temas están completos: compases enteros, acordes para cada parte e instrumentos que existen', () => {
-  const D = JSON.parse(readFileSync(new URL('../recursos/musica.json', import.meta.url))).pistas, hay = k => Object.keys(D).some(q => q.replace(/\d+$/, '') === k), usados = new Set([...Object.values(ZONAS_MAPA).flatMap(Z => Z.pruebas), ...CALDERA.pruebas].map(q => temaDe(prueba({ ...nueva(), rendidas: Object.keys(BANDAS) }, q.id))));
+  const D = JSON.parse(readFileSync(new URL('../recursos/musica.json', import.meta.url))).pistas, hay = k => Object.keys(D).some(q => q.replace(/\d+$/, '') === k), usados = new Set([...Object.values(ZONAS_MAPA).flatMap(Z => Z.pruebas), ...FINALISIMA.pruebas].map(q => temaDe(prueba({ ...nueva(), rendidas: Object.keys(BANDAS) }, q.id))));
   for (const [k, T] of Object.entries(TEMAS)) { const Q = preparar(T); for (const s of T.forma) assert.ok(Q.acordes[s], k + s); for (const [s, M] of Object.entries(Q.melodia)) assert.equal(M.pasos, Q.acordes[s].length * 16, k + s); for (const [r, p] of Object.entries(T.ritmo)) { assert.equal(p.length, 16, k + r); assert.ok(hay(r), r); } for (const r of ['bajo', 'riff', 'golpes', 'arpegio']) if (T[r]) { assert.equal(T[r][1].length, 16, k + r); assert.ok(hay(T[r][0]), T[r][0]); } assert.ok(hay(T.son) && hay(T.arm), k); }
   for (const u of [...usados, 'taller', 'paseo', 'duelo', 'polvo']) assert.ok(TEMAS[u], u); assert.ok(BANDA.every(b => BANDAS[b]) && TEMAS[temaDe(null, 'Paseo')]);
 });

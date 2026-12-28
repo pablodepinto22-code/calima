@@ -53,6 +53,6 @@ export const TEMAS = {
 const leeAcordes = s => s.split(' ').map(q => { const m = q.match(/^(\d+?)(m7|M7|[mMs5])$/); return { raiz: +m[1], notas: TIPOS[m[2]] }; });
 const leeMelodia = s => { let p = 0; const L = []; for (const q of s.split(' ')) { const [n, d] = q.split('/'); if (n !== '.') L.push([p, +n, +d]); p += +d; } return { L, pasos: p }; };
 export const preparar = T => ({ ...T, acordes: Object.fromEntries(Object.entries(T.acordes).map(([k, v]) => [k, leeAcordes(v)])), melodia: Object.fromEntries(Object.entries(T.melodia).map(([k, v]) => [k, leeMelodia(v)])) });
-// Qué suena en cada carrera: el tema de su banda, y los suyos para el hilo, La Caldera y Polvo
+// Qué suena en cada carrera: el tema de su banda, y los suyos para el hilo, Ciudad Circuito y Polvo
 export const BANDA = ['risco', 'bajamar', 'picon', 'brezo', 'alisios', 'cero'];
 export function temaDe(P, circuito = '') { if (!P) { let n = 0; for (const c of circuito) n += c.charCodeAt(0); return BANDA[n % BANDA.length]; } return P.id === 'vuelta' ? 'polvo' : P.final ? 'caldera' : P.modo === 'duelo' ? 'duelo' : P.banda; }

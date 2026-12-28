@@ -12,6 +12,7 @@ import { ESCENAS } from '../js/historia.js';
 import { CONDUCE, ESTILO_JEFE, vestirJefe } from '../js/jefes.js';
 import { anfitrion, crearTrato, GESTOS, plazas, sitiosDe, TIENDAS } from '../js/lugares.js';
 import { crearVolante } from '../js/mostrador.js';
+import { RUTA0 } from '../js/noche.js';
 import { crearTiendas } from '../js/opciones.js';
 import { crearPaseo, trazadoPaseo } from '../js/paseo.js';
 import { crearPiloto, FIRMAS } from '../js/piloto.js';
@@ -80,7 +81,7 @@ test('en cada tienda hay algo que hacer, y nada se lleva sin pagarlo', () => {
 });
 test('la primera noche: seis jefes, una clase que nunca se atasca y tres escenas que se leen a tiempo', () => {
   for (const k of ['prologo', 'prologo:cae', 'prologo:taller']) for (const q of frasesDe(ESCENAS[k])) assert.ok(leer(q.txt) >= 2.3 && leer(q.txt) <= 8);
-  const t = crearTrazado('central'), elenco = Object.values(BANDAS).map((B, k) => ({ nombre: B.jefe, coche: B.coche, destreza: .90 - k * .012, arrojo: .5, mejoras: iguales(1) })), e = crearCarrera(t, { linea: crearTrazada(t), modo: 'travesia', modelo: 'alisio', mejoras: iguales(3), desde: .06, elenco }); assert.equal(e.coches.length, 7);
+  const t = crearTrazado(RUTA0), elenco = Object.values(BANDAS).map((B, k) => ({ nombre: B.jefe, coche: B.coche, destreza: .90 - k * .012, arrojo: .5, mejoras: iguales(1) })), e = crearCarrera(t, { linea: crearTrazada(t), modo: 'travesia', modelo: 'alisio', mejoras: iguales(3), desde: .06, elenco }); assert.equal(e.coches.length, 7);
   const E = crearEscuela(e, { lista: ['gas', 'giro', 'freno', 'turbo', 'derrape'], plazo: 15 }); let q = '', T = 0; while (e.estado === 'cuenta') e.avanzar(1 / 60, {}); for (; T < 90 && q !== 'fin'; T += 1 / 60) { e.avanzar(1 / 60, {}); q = E.paso(1 / 60, {}, e.sucesos); e.sucesos.length = 0; } assert.equal(q, 'fin'); assert.ok(T < 80, 'sin tocar nada, la clase también acaba: ' + T);
 });
 test('los jefes se notan: Ubay no deja un atajo y Doramas cierra la puerta', () => {

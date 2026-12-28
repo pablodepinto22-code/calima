@@ -1,6 +1,6 @@
 // Los sitios de la isla y cómo se entra en cada uno: siempre conduciendo, y cada clase con su propia maniobra. Solo reglas, sin pantalla.
 import { MODOS } from './carrera.js';
-import { BANDAS, CALDERA, dueloListo, dueno, polvoListo, prueba, retoDe, terminada, ZONAS_MAPA } from './conquista.js';
+import { BANDAS, FINALISIMA, dueloListo, dueno, polvoListo, prueba, retoDe, terminada, ZONAS_MAPA } from './conquista.js';
 import { alcance } from './primeros.js';
 import { bosquejo } from './trazado.js';
 
@@ -70,8 +70,8 @@ export function sitiosDe(P, e) {
   }
   for (const b in BANDAS) if (dueloListo(e, b)) { const p = prueba(e, retoDe(e, b)), hilo = p.modo === 'duelo'; pon(p.id, p.circuito, .5, { modo: p.modo, gesto: hilo ? 'hilo' : 'lado', banda: b, nombre: BANDAS[b].jefe, que: hilo ? 'El hilo' : 'Cara a cara', color: '#ffffff', jefe: true }); }
   if (terminada(e)) {
-    for (const q of CALDERA.pruebas) pon(q.id, q.circuito, q.desde || 0, { ...deModo(q.modo), banda: q.banda, nombre: BANDAS[q.banda].jefe, que: 'La Caldera', hecha: !!e.hechas[q.id], color: e.hechas[q.id] ? HECHA : CUMBRE, jefe: true });
-    if (polvoListo(e)) pon('vuelta', 'anillo', 0, { modo: 'circuito', gesto: 'parrilla', nombre: 'Polvo', que: 'La Vuelta de Calima', color: '#ffffff', jefe: true });
+    for (const q of FINALISIMA.pruebas) pon(q.id, q.circuito, q.desde || 0, { ...deModo(q.modo), banda: q.banda, nombre: BANDAS[q.banda].jefe, que: FINALISIMA.nombre, hecha: !!e.hechas[q.id], color: e.hechas[q.id] ? HECHA : CUMBRE, jefe: true });
+    if (polvoListo(e)) pon('vuelta', 'gran', 0, { modo: 'circuito', gesto: 'parrilla', nombre: 'Polvo', que: 'La Vuelta de Calima', color: '#ffffff', jefe: true });
   }
   return alcance(L, e);
 }

@@ -1,6 +1,6 @@
 // La conquista de la isla: bandas, territorios, pruebas, pulsos y duelos. Solo reglas, sin pantalla.
 // Cada territorio tiene cuatro pruebas. Con tres ganadas es tuyo; con los tres territorios de una banda te enfrentas a su jefe:
-// primero cara a cara y luego al hilo. Con las seis bandas rendidas se abre La Caldera: los seis jefes otra vez, a tope, y al final Polvo.
+// primero cara a cara y luego al hilo. Con las seis bandas rendidas se juntan las seis llaves y se abre Ciudad Circuito: los seis jefes otra vez, a tope, y al final Polvo.
 
 import { BARRIOS, ruta } from './rutas.js';
 import { MARCAS } from './marcas.js';
@@ -43,9 +43,9 @@ export const ZONAS_MAPA = {
   aero: zona('El Aeródromo', 'cero', ['circuito', 'llanura', 'noche', 1], ['radares', 'aero_r', 'noche'], ['travesia', 'fuego', 'noche', .35], ['puertas', 'aero', 'lluvia']),
 };
 // La zona final: cada jefe elige su prueba y va con todo. Se corren en el orden que quieras; cuando caen los seis, sale Polvo
-const FINAL = { risco: ['caza', 'cresta', 'noche', .12], bajamar: ['tropel', 'marea', 'noche'], brezo: ['travesia', 'interior', 'bruma', .2], picon: ['eliminacion', 'fuego', 'lluvia'], cero: ['radares', 'llanura_r', 'noche'], alisios: ['duelo', 'travesera', 'noche'] };
-export const CALDERA = { nombre: 'La Caldera', color: '#ff6a5a', pruebas: Object.entries(FINAL).map(([banda, [modo, circuito, hora, desde = null]]) => ({ id: 'final.' + banda, banda, modo, circuito, hora, desde, nombre: ruta(circuito).nombre })) };
-const FINALES = Object.fromEntries(CALDERA.pruebas.map(q => [q.id, q]));
+const FINAL = { risco: ['caza', 'salitre_r', 'noche', .12], bajamar: ['tropel', 'corto', 'noche'], brezo: ['travesia', 'sur_r', 'bruma', .15], picon: ['eliminacion', 'ovalo', 'lluvia'], cero: ['radares', 'salitre', 'noche'], alisios: ['duelo', 'erizo', 'noche'] };
+export const FINALISIMA = { nombre: 'Ciudad Circuito', color: '#ff6a5a', pruebas: Object.entries(FINAL).map(([banda, [modo, circuito, hora, desde = null]]) => ({ id: 'final.' + banda, banda, modo, circuito, hora, desde, nombre: ruta(circuito).nombre })) };
+const FINALES = Object.fromEntries(FINALISIMA.pruebas.map(q => [q.id, q]));
 // Dónde se corre el cara a cara con cada jefe: [ruta, vueltas, hora]
 const CARAS = { risco: ['tejados', 2, 'noche'], bajamar: ['faro', 2, 'noche'], brezo: ['pinar', 1, 'bruma'], picon: ['fragua', 2, 'noche'], alisios: ['linea', 2, 'lluvia'], cero: ['radar', 2, 'noche'] };
 export const PIDE = 3; // pruebas que hay que ganar para quedarse un territorio
@@ -91,9 +91,9 @@ export const aliadosDe = e => Object.keys(ALIADOS).filter(a => !ALIADOS[a].de ||
 export const cochesDe = e => Object.keys(PRECIOS).filter(k => e.bolsa.coches.includes(k)); // los que has comprado o ganado
 export const dueloListo = (e, b) => !e.rendidas.includes(b) && zonasDe(b).every(z => e.mias.includes(z));
 export const retoDe = (e, b) => (e.caras.includes(b) ? 'duelo:' : 'cara:') + b; // la parte que toca del encuentro con un jefe
-export const terminada = e => e.rendidas.length === Object.keys(BANDAS).length; // la isla es tuya: se abre La Caldera
-export const vencidos = e => CALDERA.pruebas.filter(q => e.hechas[q.id]).length;
-export const polvoListo = e => terminada(e) && vencidos(e) === CALDERA.pruebas.length;
+export const terminada = e => e.rendidas.length === Object.keys(BANDAS).length; // la isla es tuya: se abre la verja de Ciudad Circuito
+export const vencidos = e => FINALISIMA.pruebas.filter(q => e.hechas[q.id]).length;
+export const polvoListo = e => terminada(e) && vencidos(e) === FINALISIMA.pruebas.length;
 export const campeon = e => !!e.hechas.vuelta;
 /** ¿Habías ganado ya esta prueba? Repetirla paga menos */
 export const repetida = (e, P) => !P.defensa && (P.id.startsWith('cara:') ? e.caras.includes(P.banda) : !!e.hechas[P.id]);
@@ -102,7 +102,7 @@ export const marcas = id => MARCAS[id] || null;
 
 // Nadie repite coche en la parrilla: si el suyo está cogido, sale con otro
 const reparto = e => { const usados = new Set([e.coche]); return (...l) => { const k = [...l, ...TODOS].find(q => !usados.has(q)); usados.add(k); return k; }; };
-// La última carrera: dos vueltas enteras a la isla, con la calima encima, los dos solos. brio: cuánto más anda su coche que uno mejorado al máximo
+// La última carrera: dos vueltas a los tres circuitos enlazados, con la calima encima, los dos solos. brio: cuánto más anda su coche que uno mejorado al máximo
 // Lo que se queda cada cual cuando pierdes. Al rendir a su banda, lo recuperas: { mejora } para el coche que lleves, { dinero } o { coche } con todo lo suyo
 export const SE_QUEDA = {
   yaiza: { que: 'tus ruedas', mejora: 'gomas' }, doramas: { que: 'tu dinero', dinero: 5000 }, tino: { que: 'tu motor', mejora: 'motor' },
@@ -116,7 +116,7 @@ function devolver(e, b) {
 }
 export const POLVO = { nombre: 'Polvo', color: '#e0b07a', coche: 'malpais', otro: 'alisio', pintura: 'jable', destreza: 1.10, brio: 1.12, arrojo: 1, firma: 'polvo' };
 function laVuelta(e) {
-  return { id: 'vuelta', zona: null, hora: 'calima', desde: null, banda: 'cero', modo: 'circuito', defensa: false, circuito: 'anillo', vueltas: 2, bote: 25000, elenco: [{ ...POLVO, coche: reparto(e)(POLVO.coche, POLVO.otro), mejoras: iguales(3), implacable: true }], aliado: null, marcas: null, nombre: 'La Vuelta de Calima' };
+  return { id: 'vuelta', zona: null, hora: 'calima', desde: null, banda: 'cero', modo: 'circuito', defensa: false, circuito: 'gran', vueltas: 2, bote: 25000, elenco: [{ ...POLVO, coche: reparto(e)(POLVO.coche, POLVO.otro), mejoras: iguales(3), implacable: true }], aliado: null, marcas: null, nombre: 'La Vuelta de Calima' };
 }
 // Lo que hay que correr: 'zona.número', una zona a secas (la defensa si la hay, o lo primero sin ganar), 'zona.d' para defenderla,
 // 'cara:banda' y 'duelo:banda' (las dos partes de cada jefe), 'final.banda' (la zona final) o 'vuelta' (la última carrera, contra Polvo)

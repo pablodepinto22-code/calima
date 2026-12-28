@@ -18,6 +18,8 @@ const CENTROS = {
   campanario: [[-960, -1400]], lagar: [[-560, -1390]], cumbre: [[-980, -1900], [-1560, -1260], [-420, -2060], [-140, -1560], [-880, -960]],
   terminal: [[1900, -220]], plataforma: [[1800, -500]], aero: [[1480, -520], [1760, 160], [1900, -900]],
 };
+// Ciudad Circuito no es de nadie: tiene su contorno, pero no es un territorio
+const ISLOTE = { x: 3240, z: -560 };
 if (Object.keys(CENTROS).length !== Object.keys(ZONAS_MAPA).length) throw new Error('falta algún territorio');
 
 // --- Contornos: se recorre el borde de cada mancha de una rejilla y se redondea --------------------------------------
@@ -31,9 +33,10 @@ function contornos(nx, nz, dentro, aMundo, vueltas = 3) {
 function aligerar(V, tol) { const S = [V[0]]; for (let i = 1; i < V.length - 1; i++) { const a = S.at(-1), b = V[i], c = V[i + 1], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; if (Math.abs((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / l > tol || Math.hypot(b[0] - a[0], b[1] - a[1]) > 70) S.push(b); } S.push(V.at(-1)); return S; }
 const trazo = L => L.map(V => V.map((p, i) => `${i ? 'L' : 'M'}${Math.round(p[0])} ${Math.round(p[1])}`).join('') + 'Z').join('');
 const G = 16, gx = Math.ceil((W.X1 - W.X0) / G), gz = Math.ceil((W.Z1 - W.Z0) / G), ids = Object.keys(CENTROS), manda = new Int8Array(gx * gz).fill(-1), centro = (i, j) => [W.X0 + (i + .5) * G, W.Z0 + (j + .5) * G];
-for (let i = 0; i < gx; i++) for (let j = 0; j < gz; j++) { const [x, z] = centro(i, j); if (!tierra(x, z)) continue; const dx = 60 * (ruido(x / 260, z / 260) - .5), dz = 60 * (ruido(x / 260 + 9, z / 260) - .5); let m = Infinity; ids.forEach((id, q) => { for (const c of CENTROS[id]) { const d = Math.hypot(x + dx - c[0], z + dz - c[1]); if (d < m) { m = d; manda[i * gz + j] = q; } } }); }
+for (let i = 0; i < gx; i++) for (let j = 0; j < gz; j++) { const [x, z] = centro(i, j); if (!tierra(x, z)) continue; if (P.autodromo && x > P.autodromo.verja.x) { manda[i * gz + j] = 99; continue; } const dx = 60 * (ruido(x / 260, z / 260) - .5), dz = 60 * (ruido(x / 260 + 9, z / 260) - .5); let m = Infinity; ids.forEach((id, q) => { for (const c of CENTROS[id]) { const d = Math.hypot(x + dx - c[0], z + dz - c[1]); if (d < m) { m = d; manda[i * gz + j] = q; } } }); }
 const aMundo = (i, j) => [W.X0 + i * G, W.Z0 + j * G], T = {}; ids.forEach((id, q) => { const L = contornos(gx, gz, (i, j) => i >= 0 && j >= 0 && i < gx && j < gz && manda[i * gz + j] === q, aMundo, 2).map(V => aligerar(V, 2.2)); let n = 0; for (const m of manda) if (m === q) n++; T[id] = { x: CENTROS[id][0][0], z: CENTROS[id][0][1], km2: +(n * G * G / 1e6).toFixed(2), d: trazo(L) }; });
-writeFileSync(new URL('js/territorios.js', raiz), `// Territorios de la conquista: dónde va su chapa y su contorno en metros. Lo escribe scripts/recursos/mapa.mjs\nexport const LAMINA = { x: ${W.X0}, z: ${W.Z0}, w: ${W.X1 - W.X0}, h: ${W.Z1 - W.Z0} };\nexport const TERRITORIOS = {\n${ids.map(id => `  ${id}: { x: ${T[id].x}, z: ${T[id].z}, d: '${T[id].d}' },`).join('\n')}\n};\n`);
+const suyo = trazo(contornos(gx, gz, (i, j) => i >= 0 && j >= 0 && i < gx && j < gz && manda[i * gz + j] === 99, aMundo, 2).map(V => aligerar(V, 2.2)));
+writeFileSync(new URL('js/territorios.js', raiz), `// Territorios de la conquista: dónde va su chapa y su contorno en metros. Lo escribe scripts/recursos/mapa.mjs\nexport const LAMINA = { x: ${W.X0}, z: ${W.Z0}, w: ${W.X1 - W.X0}, h: ${W.Z1 - W.Z0} };\n/** Ciudad Circuito, detrás de la verja */\nexport const ISLOTE = { x: ${ISLOTE.x}, z: ${ISLOTE.z}, d: '${suyo}' };\nexport const TERRITORIOS = {\n${ids.map(id => `  ${id}: { x: ${T[id].x}, z: ${T[id].z}, d: '${T[id].d}' },`).join('\n')}\n};\n`);
 console.log(ids.map(id => `${id} ${T[id].km2}`).join(', '), 'km²');
 
 // --- Terreno: un color por punto, con la sombra en tres tonos -----------------------------------------------------------
@@ -57,7 +60,7 @@ for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
 }
 const ALTO = { torres: [34, 110], darsena: [12, 30], riscos: [9, 20], picon: [12, 34], brezal: [7, 14], hangares: [9, 26] }, r = azar(77), datos = {
   NX, NZ, K, x0: W.X0, z0: W.Z0, costa: trazo(contornos(gx * 2, gz * 2, (i, j) => i >= 0 && j >= 0 && tierra(W.X0 + (i + .5) * 8, W.Z0 + (j + .5) * 8), (i, j) => [W.X0 + i * 8, W.Z0 + j * 8], 2)),
-  calles: P.calles.filter(c => !c.callejon && !c.tierra).map(c => ({ w: c.w, f: !!c.fuera, t: !!c.tierra, a: c.zona === 'autopista', p: c.zona === 'aero' && c.w > 17, P: c.P.map(q => q.map(Math.round)) })),
+  calles: P.calles.filter(c => !c.callejon && !c.tierra).map(c => ({ w: c.w, f: !!c.fuera, t: !!c.tierra, a: c.zona === 'autopista', c: c.zona === 'circuito' && !['dique', 'boxes'].includes(c.via), p: c.zona === 'aero' && c.w > 17, P: c.P.map(q => q.map(Math.round)) })),
   casas: P.edificios.map(b => { const [a, c] = ALTO[b.barrio] || [10, 24]; return [b.x, b.z, b.c, b.s, b.hx, b.hz, (b.fuera ? 8 + r() * 6 : a + (c - a) * r() ** 2) * .55, Math.floor(r() * 5), ['torres', 'darsena', 'riscos', 'picon', 'brezal'].indexOf(b.barrio)].map(v => +v.toFixed(2)); }).sort((a, b) => a[1] - b[1]),
   arboles: P.arboles.filter((a, i) => a.sp < 4 && i % 2 === 0).map(a => [Math.round(a.x), Math.round(a.z), a.sp, +a.s.toFixed(2)]).sort((a, b) => a[1] - b[1]), parques: P.manzanas.filter(m => m.uso === 'parque' || m.uso === 'plaza').map(m => ({ p: m.uso === 'parque', P: m.P.map(q => q.map(Math.round)) })), volcan: VOLCAN,
 };
@@ -74,8 +77,8 @@ const sale = await pg.evaluate(async D => {
   const V = D.volcan; for (const [R, col] of [[V.boca, 'rgba(18,12,12,.55)'], [V.boca * .8, 'rgba(18,12,12,.6)'], [V.boca * .5, '#6a1c0c'], [V.boca * .34, '#d2521c'], [V.boca * .18, '#ffb050']]) { g.beginPath(); for (let k = 0; k <= 40; k++) { const a = k / 40 * 6.2832, q = R * (1 + .07 * Math.sin(a * 5) + .05 * Math.sin(a * 3 + 1)); g.lineTo(V.x + Math.cos(a) * q, V.z + Math.sin(a) * q * .82); } g.fillStyle = col; g.fill(); }
   const linea = (P, w, col) => { g.beginPath(); for (const p of P) g.lineTo(p[0], p[1]); g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
   for (const m of D.parques) { g.beginPath(); for (const p of m.P) g.lineTo(p[0], p[1]); g.closePath(); g.fillStyle = (m.p ? '#4c5e34' : '#8f8676'); g.fill(); }
-  const tamano = q => q.p ? 34 : q.a ? 32 : q.f ? 24 : q.w > 15 ? 19 : 13; for (const q of D.calles) if (!q.t) linea(q.P, tamano(q) + (q.f ? 14 : 7), TINTA); for (const q of D.calles) if (q.t) { g.setLineDash([20, 22]); linea(q.P, 11, '#7a4a2c'); g.setLineDash([]); }
-  for (const q of D.calles) if (!q.t) linea(q.P, tamano(q), q.p ? '#55534f' : q.a ? '#c9a24c' : q.f ? '#b9b2a4' : '#a8a298'); for (const q of D.calles) if (q.a || q.p) { g.setLineDash([26, 26]); linea(q.P, 4, q.p ? '#e8e6e0' : '#6d5520'); g.setLineDash([]); }
+  const tamano = q => q.p ? 34 : q.a ? 32 : q.f ? 24 : q.w > 15 ? 19 : 13; for (const q of D.calles) if (!q.t) linea(q.P, tamano(q) + (q.f ? 14 : 7), q.c ? '#e8e4da' : TINTA); for (const q of D.calles) if (q.t) { g.setLineDash([20, 22]); linea(q.P, 11, '#7a4a2c'); g.setLineDash([]); }
+  for (const q of D.calles) if (!q.t) linea(q.P, tamano(q), q.c ? '#3a393b' : q.p ? '#55534f' : q.a ? '#c9a24c' : q.f ? '#b9b2a4' : '#a8a298'); for (const q of D.calles) if (q.a || q.p) { g.setLineDash([26, 26]); linea(q.P, 4, q.p ? '#e8e6e0' : '#6d5520'); g.setLineDash([]); }
   // Árboles y casas, de lejos a cerca
   const HOJA = ['#26351f', '#2d3e24', '#3a4a28', '#44532e'], verde = D.parques.filter(m => m.p).flatMap(m => { const cx = m.P.reduce((a, p) => a + p[0], 0) / m.P.length, cz = m.P.reduce((a, p) => a + p[1], 0) / m.P.length; return m.P.filter((_, k) => k % 6 === 0).flatMap(p => [.35, .72].map(f => [cx + (p[0] - cx) * f, cz + (p[1] - cz) * f, 2 + (az() < .5 ? 1 : 0), .8 + az() * .4])); }), cosas = [...[...D.arboles, ...verde].map(a => [a[1], a, 0]), ...D.casas.map(b => [b[1] + b[5], b, 1])].sort((a, b) => a[0] - b[0]), MURO = [['#7f8790', '#6b737c', '#959aa0', '#565f69', '#a9adb0'], ['#8a6a56', '#7a6050', '#86807a', '#94785f', '#6f6c6a'], ['#a87a66', '#ab9268', '#7d928e', '#a08088', '#b0a48c'], ['#8c7460', '#7c7168', '#958a7c', '#6e665f', '#a39482'], ['#8d8272', '#a0937e', '#7c786f', '#94826c', '#afa594']];
   for (const [, q, casa] of cosas) {

@@ -13,8 +13,9 @@ const PASO = 1 / 120, hecho = {}, ruta = id => hecho[id] ||= crearTrazado(id);
 const fuera = (t, x, z) => { let m = Infinity; for (const v of [t, ...t.atajos]) for (let i = 0; i < v.n; i++) m = Math.min(m, Math.hypot(v.x[i] - x, v.z[i] - z) - v.ancho[i] / 2); return m; };
 
 test('cada carrera de la ciudad tiene dos o tres atajos, y casi todas las ciudades alguno con salto', () => {
-  for (const id of Object.keys(RUTAS)) { const t = ruta(id), n = t.atajos.length, r = t.rampas.length; assert.ok(n === 2 || n === 3, `${id}: ${n}`); assert.equal(r, t.atajos.filter(a => a.salto && !a.alto).length); }
-  for (const C of CIUDADES) { const L = Object.values(PASOS).filter(p => p.ciudad === C.id); assert.ok(L.length >= 4, C.id); assert.ok(L.some(p => p.salto) && L.some(p => !p.salto), C.id); }
+  for (const id of Object.keys(RUTAS)) { const t = ruta(id), n = t.atajos.length, r = t.rampas.length; if (RUTAS[id].barrio === 'circuito') { assert.equal(n, 0, `${id}: en Ciudad Circuito no hay atajos`); continue; } assert.ok(n === 2 || n === 3, `${id}: ${n}`); assert.equal(r, t.atajos.filter(a => a.salto && !a.alto).length); }
+  for (const C of CIUDADES) { const L = Object.values(PASOS).filter(p => p.ciudad === C.id); assert.ok(L.length >= 4, C.id); assert.ok(L.some(p => !p.salto), C.id); }
+  assert.ok(CIUDADES.filter(C => Object.values(PASOS).some(p => p.ciudad === C.id && p.salto)).length >= 5);
 });
 test('el circuito está cerrado: ningún coche se sale de la ruta por mucho que empuje', () => {
   for (const id of ['cristal', 'flores', 'naves']) { const t = ruta(id); let peor = 0, donde = '';

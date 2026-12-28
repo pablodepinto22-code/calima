@@ -5,7 +5,8 @@ import { iguales } from './economia.js';
 import { recolocar } from './fisica.js';
 
 const acotar = (v, a, b) => Math.min(b, Math.max(a, v));
-export const RUTA0 = 'central', SALE0 = .06;
+// Se corre en Ciudad Circuito, la única noche del año en que se abre la verja
+export const RUTA0 = 'salitre', SALE0 = .06;
 /** Polvo sale delante y los seis jefes, contigo. Ellos empujan; quien gana es él */
 export const ELENCO0 = [
   { ...POLVO, destreza: 1.06, brio: 1.16, mejoras: iguales(3), implacable: true },

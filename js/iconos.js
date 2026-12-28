@@ -46,7 +46,7 @@ export const ICONOS = { tienda: TIENDAS, prueba: PRUEBAS, banda: BANDAS };
 const TODOS = { ...TIENDAS, ...PRUEBAS, ...BANDAS, atajo: [bola(5, 19, 2.6) + bola(19, 5, 2.6), 'M7.5 18c5.5-1.5 1.5-6.5 5-9.2 1.6-1.2 2.8-1.6 4-2M10.5 4.5L14 8M4 10.5L7.5 14'] };
 
 /** Qué icono le toca a un sitio de la calle */
-export const iconoDe = s => s.clase === 'tienda' ? s.tienda : s.urge ? 'defensa' : s.jefe ? s.gesto === 'hilo' ? 'duelo' : s.que === 'La Caldera' || s.id === 'vuelta' ? 'final' : 'cara' : s.modo;
+export const iconoDe = s => s.clase === 'tienda' ? s.tienda : s.urge ? 'defensa' : s.jefe ? s.gesto === 'hilo' ? 'duelo' : s.id.startsWith('final.') || s.id === 'vuelta' ? 'final' : 'cara' : s.modo;
 /** Como texto SVG, del color de la letra */
 export const svg = id => { const [r, t] = TODOS[id] || TODOS.circuito; return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${r ? `<path d="${r}" fill="currentColor" fill-rule="evenodd" stroke="none"/>` : ''}${t ? `<path d="${t}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` : ''}</svg>`; };
 

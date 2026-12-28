@@ -12,7 +12,7 @@ import { crearEntrada } from './entrada.js';
 import { crearSonido } from './sonido.js';
 import { crearMarcador, miles, plano, tiempo } from './marcador.js';
 import { VISTAS } from './camara.js';
-import { ALIADOS, BANDAS, dueloListo, medalla, nueva, POLVO, prueba, repetida, resolver, revisar, ROLES, superada } from './conquista.js';
+import { ALIADOS, BANDAS, dueloListo, medalla, nueva, POLVO, prueba, repetida, resolver, revisar, ROLES, superada, terminada } from './conquista.js';
 import { contar, crearMapaIsla } from './mapa-isla.js';
 import { CUANTOS, descubrir, pisando, TROFEO } from './atajos.js';
 import { svg as icono } from './iconos.js';
@@ -87,7 +87,7 @@ function estilosDe(coches, mio) {
 }
 function montarCarrera(modo, { coche = miCoche(), estilo = miEstilo(coche), mejoras = bolsa.mejoras[coche], ...extra } = {}) {
   const comun = { modelo: coche, puesta: estilo.puesta, mejoras, soloChapa: op.danos === 'chapa' }; carrera = modo === PASEO ? crearPaseo(t, { ...comun, ...extra }) : crearCarrera(t, { modo, linea, ...comun, ...extra }); carrera.hallados = op.conquista.atajos; carrera.mirada = 0;
-  escena.ponerSitios(modo === PASEO ? extra.sitios : null); careo.quitar(); escena.camaraLibre = null; escena.despeja = 4.1; $('#saltar').hidden = true; escena.camaraJuego.orbita = null; escena.luzTaller = 0; hueste = null; idos.length = 0;
+  escena.ponerSitios(modo === PASEO ? extra.sitios : null); escena.ponerVerja(terminada(op.conquista), Object.entries(BANDAS).map(([b, B]) => op.conquista.rendidas.includes(b) ? B.color : null)); careo.quitar(); escena.camaraLibre = null; escena.despeja = 4.1; $('#saltar').hidden = true; escena.camaraJuego.orbita = null; escena.luzTaller = 0; hueste = null; idos.length = 0;
   escena.ponerCoches(carrera, estilosDe(carrera.coches, estilo)); carrera.avanzar(1 / 120, {}); escena.camaraJuego.saltar(carrera.jugador); escena.camaraJuego.mira = dedo && innerHeight < innerWidth ? .5 : .92; // con el móvil tumbado, el velocímetro va bajo el coche
 }
 // Levanta el circuito elegido si no es el que ya está en pantalla
@@ -269,6 +269,11 @@ function orientar(dt) {
   marcador.guia({ ...G, txt: !bien && d ? `Vas hacia ${d.nombre}. Toca aquí para volver a la guía.` : s && s.id === G.sitio ? COMO[s.gesto] || G.txt : G.txt, cerca: bien && s?.id === G.sitio });
 }
 $('#guia').onclick = () => { if (!pasoYa || estado !== 'juego' || !enCalle()) return; ponerRumbo(sitioDe(pasoYa.sitio)); orientar(0); };
+/** Ciudad Circuito está cerrada hasta que tengas las seis llaves: se dice una vez al llegar a la verja */
+let avisada = false; function anteLaVerja(yo) {
+  const v = t.plano.autodromo.verja, d = lejos(v, yo); if (d > 240) avisada = false; if (v.abierta || avisada || d > 75 || contando) return; avisada = true; const n = op.conquista.rendidas.length, f = 6 - n;
+  marcador.avisar(`Verja cerrada: ${n} de 6 llaves`, '', 3600); if (!charla.habla) charla.decir({ quien: 'guaci', gesto: 'serio', txt: n ? `Cada luz es un cerrojo. ${f === 1 ? 'Solo queda uno' : `Nos quedan ${f}`}, {n}.`.replace('{n}', op.yo?.nombre || 'venga') : 'Aquí te lo quitaron todo. Seis cerrojos, seis jefes. Volveremos con las llaves.' });
+}
 function callejear(dt) {
   if ((giraFlecha -= dt) <= 0) { giraFlecha = .06; marcador.flecha(carrera.falta > 14 ? flecha(carrera.guia, carrera.jugador) : 0); }
   // Quien espera en el sitio más cercano sale cuando te acercas, y lo que haya que contar se cuenta en marcha
@@ -276,7 +281,7 @@ function callejear(dt) {
     mirando = .4; const yo = carrera.jugador, d = carrera.destino, cuenta = q => q === carrera.trato.sitio ? -1 : q === d ? 0 : lejos(q, yo), s = carrera.sitios.filter(q => q.clase === 'prueba' && lejos(q, yo) < 135 && plazas(q).length && anfitrion(q, op.conquista)).sort((a, b) => cuenta(a) - cuenta(b))[0];
     const quiere = carrera.trato.sitio || d; if (hueste && hueste.s !== s && (lejos(hueste.s, yo) > 60 || s === quiere)) { if (hueste.c) quitarCoche(hueste.c); hueste = null; }
     if (!hueste && s) { const H = hueste = { s, c: null }, quien = anfitrion(s, op.conquista); traerCoche(quien, F => { const c = carrera.traer(F, plazas(s)[0]); carrera.anfitrion(c, s); return c; }).then(c => { if (hueste !== H) { if (c) quitarCoche(c); } else if (c) H.c = c; else hueste = null; /* no ha podido salir: se vuelve a intentar */ }).catch(q => { if (hueste === H) hueste = null; fallo(q); }); }
-    orientar(.4);
+    orientar(.4); anteLaVerja(yo);
     for (let i = idos.length; i--;) { const q = idos[i]; q.t += .4; if (q.t > 9 || lejos(q.c, yo) > 90) { idos.splice(i, 1); quitarCoche(q.c); } }
   }
   // Quien venga a contarte algo espera a que estés rodando

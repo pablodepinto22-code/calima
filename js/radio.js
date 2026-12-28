@@ -22,7 +22,7 @@ const AMIGOS = {
 // La última carrera lleva su guion: a qué parte del recorrido habla cada cual
 const FINAL = [
   [.03, 'guaci', 'Tranquilidad, {n}. Son dos vueltas.'], [.10, 'polvo', '¿Has vuelto para esto? ¡Pues corre!'], [.17, 'doramas', 'Ni caso. Aquí seguimos todos.'], [.25, 'nira', 'Frena tarde y abre la salida. Es él. Es su manera.'], [.34, 'tino', '¿Llevas el cable? ¡Bien! ¡Y que no haga falta!'],
-  [.42, 'arminda', 'El viaducto. Fue aquí. Mira abajo… Nada. Sigue.'], [.47, 'polvo', '¿Has mirado? … Has mirado.'], [.52, 'candelaria', 'Una vuelta. Hasta aquí llegué yo.'], [.60, 'polvo', '¿Por qué no te rindes? ¡Todos cogieron el ferri!'], [.68, 'ubay', 'La calima también le ciega a él. Espera su fallo.'],
+  [.42, 'arminda', 'La última curva. Fue aquí. Mira las rocas… Nada. Sigue.'], [.47, 'polvo', '¿Has mirado? … Has mirado.'], [.52, 'candelaria', 'Una vuelta. Hasta aquí llegué yo.'], [.60, 'polvo', '¿Por qué no te rindes? ¡Todos cogieron el ferri!'], [.68, 'ubay', 'La calima también le ciega a él. Espera su fallo.'],
   [.76, 'yaiza', 'Mi abuela está de pie. ¡Encima de la silla!'], [.84, 'nira', 'Papá, sé que me oyes. Corre de verdad. Y luego vuelve a casa.'], [.90, 'polvo', 'Te oigo.'], [.955, 'candelaria', '¡Doscientos metros, {n}! ¡No pares ahora!'],
 ];
 export const FRASES = { JEFES, MIOS, AMIGOS, FINAL, TRUCOS };
