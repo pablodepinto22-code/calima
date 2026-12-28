@@ -59,33 +59,38 @@ export const ciudadDeColumna = i => CIUDADES[Math.floor(i / TRAMA)];
 /** Nombre global de un cruce de una ciudad: 'torres:3,0' → '3,0' más lo que suma su sitio */
 export const global = n => { const [c, p] = n.split(':'), [i, j] = p.split(',').map(Number); return FICHAS[c].i0 + i + ',' + j; };
 
-// Los atajos de ciudad suben: por un andamio, por una azotea, por un puente… celdas: manzanas que atraviesa, en fila.
-// forma: v, de fila a fila; h, de columna a columna. h: metros que sube. salto: el tablero acaba en un canto que hace volar. tipo: de qué está hecho
-const P = (ciudad, nombre, tipo, forma, celdas, h, salto = false) => ({ ciudad, nombre, tipo, forma, celdas, h, salto });
+// Los atajos de ciudad: unos suben por encima de la calle y otros pasan por debajo. No hay dos iguales: cada uno cruza un sitio distinto.
+// celdas: manzanas que atraviesa, en fila. forma: v, de fila a fila; h, de columna a columna. sitio: qué es, y cómo se dibuja (altos-malla.js).
+// perfil: «dónde:metros» sobre la calle, o por debajo si es negativo. Dónde: % de lo que mide, o x, la calle que cruza, y x-12, doce metros antes.
+// salto: alguna de sus bajadas hace volar al coche
+const SALTOS = 'cristal obra cinta varadero acueducto fragua colada campanario aserradero'.split(' ');
+const P = (ciudad, nombre, sitio, forma, celdas, perfil) => ({ ciudad, nombre, sitio, forma, celdas, perfil });
+
 export const PASOS = {
-  cristal: P('torres', 'Salto de Cristal', 'pasarela', 'v', ['3,1', '3,2'], 6.4, true),
-  reloj: P('torres', 'Azotea del Reloj', 'azotea', 'v', ['1,2', '1,3'], 6.6),
-  obra: P('torres', 'La Obra Alta', 'obra', 'h', ['1,0', '2,0'], 7),
-  espejos: P('torres', 'Andamio de los Espejos', 'andamio', 'v', ['4,2', '4,3'], 6.2),
-  estanco: P('torres', 'Salto del Estanco', 'andamio', 'h', ['2,4', '3,4'], 5.6, true),
-  contenedores: P('darsena', 'Los Contenedores', 'contenedores', 'h', ['0,1', '1,1'], 5.4, true),
-  lonja: P('darsena', 'Azotea de la Lonja', 'azotea', 'v', ['3,1', '3,2'], 6),
-  cinta: P('darsena', 'Cinta del Carbón', 'pasarela', 'h', ['4,0', '5,0'], 6.4),
-  varadero: P('darsena', 'Salto del Varadero', 'andamio', 'h', ['1,2', '2,2'], 5.4, true),
-  flores: P('riscos', 'Tejados de las Flores', 'azotea', 'v', ['1,1', '1,2'], 5.6),
-  mirador: P('riscos', 'Andamio del Mirador', 'andamio', 'h', ['2,0', '3,0'], 5.8),
-  acueducto: P('riscos', 'El Acueducto', 'piedra', 'v', ['3,1', '3,2'], 6, true),
-  tapia: P('riscos', 'Azoteas de la Tapia', 'azotea', 'h', ['2,3', '3,3'], 5.4),
-  horno: P('picon', 'Pasarela del Horno', 'pasarela', 'v', ['1,0', '1,1'], 5.4),
-  fragua: P('picon', 'Tejado de la Fragua', 'azotea', 'h', ['3,1', '4,1'], 6.6, true),
-  ceniza: P('picon', 'Andamio de la Ceniza', 'andamio', 'v', ['4,0'], 5),
-  colada: P('picon', 'Puente de la Colada', 'piedra', 'h', ['1,2', '2,2'], 6.6),
-  campanario: P('brezal', 'Puente del Campanario', 'madera', 'h', ['0,0', '1,0'], 5.6),
-  aserradero: P('brezal', 'Rampa del Aserradero', 'madera', 'v', ['4,0', '4,1'], 5.4, true),
-  lagar: P('brezal', 'Tejado del Lagar', 'azotea', 'h', ['1,1', '2,1'], 5.6),
-  secadero: P('brezal', 'El Secadero', 'andamio', 'h', ['3,2', '4,2'], 5.4),
-  terminal: P('hangares', 'Azotea de la Terminal', 'azotea', 'h', ['1,1', '2,1'], 7),
-  hangar: P('hangares', 'Salto del Hangar', 'obra', 'v', ['0,1', '0,2'], 6.6, true),
-  radar: P('hangares', 'Pasarela del Radar', 'pasarela', 'v', ['3,1', '3,2'], 6.6),
-  carga: P('hangares', 'Muelle de Carga', 'contenedores', 'h', ['1,3', '2,3'], 5.6, true),
+  cristal: P('torres', 'Tubo de Cristal', 'cristal', 'v', ['3,1', '3,2'], '0:0 26:5.4 x-13:5.6 x:5.8 x+13:6.6 72:7.6 78:6.2 100:0'),
+  reloj: P('torres', 'La Maquinaria del Reloj', 'reloj', 'v', ['1,2', '1,3'], '0:0 17:4 25:4.1 x-12:6.2 x+11:7 70:7.6 100:0'),
+  obra: P('torres', 'La Obra Alta', 'obra', 'h', ['1,0', '2,0'], '0:0 17:4.2 24:4.2 x-12:6 x+11:6 69:9.4 74:9.4 79:7.6 100:0'),
+  espejos: P('torres', 'Estación Espejos', 'metro', 'v', ['4,2', '4,3'], '0:0 32:-6 x:-6.1 66:-5.7 100:0'),
+  estanco: P('torres', 'Estación Estanco', 'metroviejo', 'h', ['2,4', '3,4'], '0:0 11:-1.9 17:-2 36:-6 x:-6.2 63:-6 78:-2.9 84:-2.8 100:0'),
+  contenedores: P('darsena', 'Los Contenedores', 'contenedores', 'h', ['0,1', '1,1'], '0:0 14:3 21:2.5 34:5.7 x:5.8 64:5.8 74:3 84:4.4 100:0'),
+  lonja: P('darsena', 'Mercado de la Lonja', 'mercado', 'v', ['3,1', '3,2'], '0:0 24:4.6 32:4.6 x-11:6 x+11:6 72:4.4 80:4.2 100:0'),
+  cinta: P('darsena', 'Cinta del Carbón', 'cinta', 'h', ['4,0', '5,0'], '0:0 x-11:5.8 x+11:6.6 68:9.4 74:9.2 100:0'),
+  varadero: P('darsena', 'El Barco del Varadero', 'barco', 'h', ['1,2', '2,2'], '0:0 9:-1.8 16:-1.9 x-11:5.6 x+11:5.8 70:6.8 76:5.6 100:0'),
+  flores: P('riscos', 'Patios de las Flores', 'patios', 'v', ['1,1', '1,2'], '0:0 18:3.6 27:2.8 x-10:5.8 x+10:6 70:4.6 78:5 100:0'),
+  mirador: P('riscos', 'Aparcamiento del Mirador', 'aparcamiento', 'h', ['2,0', '3,0'], '0:0 13:2.8 19:2.8 x-10:5.8 x+10:6 64:9 76:8.6 100:0'),
+  acueducto: P('riscos', 'El Acueducto', 'acueducto', 'v', ['3,1', '3,2'], '0:0 18:4.6 33:7.4 40:7.4 46:6 x-10:5.8 x+10:5.8 100:0'),
+  tapia: P('riscos', 'Azoteas de la Tapia', 'azoteas', 'h', ['2,3', '3,3'], '0:0 18:4.4 27:3 38:5.8 x-10:5.7 x+10:5.9 76:5.4 100:0'),
+  horno: P('picon', 'El Tubo de Lava', 'lava', 'v', ['1,0', '1,1'], '0:0 32:-6.2 x:-6.3 68:-5.8 100:0'),
+  fragua: P('picon', 'La Fragua', 'fragua', 'h', ['3,1', '4,1'], '0:0 13:4.2 22:3 35:7.6 x-10:6.4 x+10:6.6 64:8.4 72:5.2 84:2.6 90:2.4 100:0'),
+  ceniza: P('picon', 'Tolva de la Ceniza', 'tolva', 'v', ['4,0'], '0:0 14:.35 47:4 53:4 86:.35 100:0'),
+  colada: P('picon', 'Los Tres Puentes', 'puentes', 'h', ['1,2', '2,2'], '0:0 9:4.6 17:2 27:7 36:3.6 x-10:6 x+10:6 62:9.4 72:4 78:3 88:5.4 100:0'),
+  campanario: P('brezal', 'Bajo el Campanario', 'campanario', 'h', ['0,0', '1,0'], '0:0 17:4.2 25:3.6 x-10:5.8 x+10:6 70:8.4 76:7.2 100:0'),
+  aserradero: P('brezal', 'Canal del Aserradero', 'aserradero', 'v', ['4,0', '4,1'], '0:0 x-10:5.7 x+10:5.9 68:6 100:0'),
+  lagar: P('brezal', 'La Bodega del Lagar', 'bodega', 'h', ['1,1', '2,1'], '0:0 32:-6 x:-6.1 66:-5.8 100:0'),
+  secadero: P('brezal', 'El Secadero', 'secadero', 'h', ['3,2', '4,2'], '0:0 13:3 20:2 34:5.6 x-10:5.8 x+10:5.9 68:7.8 82:3.4 100:0'),
+  terminal: P('hangares', 'La Terminal', 'terminal', 'h', ['1,1', '2,1'], '0:0 22:6.2 x:6.4 60:6.6 71:8.8 77:8.8 100:0'),
+  hangar: P('hangares', 'El Avión de Carga', 'avion', 'v', ['0,1', '0,2'], '0:0 18:3.4 24:3.4 x-13:6.2 x+13:6.6 68:7.8 74:6.6 100:0'),
+  radar: P('hangares', 'Estación Radar', 'metroalto', 'v', ['3,1', '3,2'], '0:0 24:6.2 x:7.2 76:6.2 100:0'),
+  carga: P('hangares', 'Túnel de Equipajes', 'equipajes', 'h', ['1,3', '2,3'], '0:0 13:-2.6 19:-2.5 36:-6.2 x:-6.2 60:-6 72:-4.4 80:-4.2 100:0'),
 };
+for (const id of SALTOS) PASOS[id].salto = true;

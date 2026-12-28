@@ -88,7 +88,7 @@ const NADA = [];
 // Lo que cuesta un golpe y cuánto gira el morro en ese instante. Sin tope, la imagen daba un latigazo
 const pierde = vn => Math.max(.6, 1 - Math.max(0, vn - 2) * .02), endereza = (dif, vn, tope = .035) => acotar(dif * (.06 + vn * .03), -tope, tope);
 function muros(c, P, t) {
-  const m = c.modelo, a = m.largo / 2 - m.semi, alto = c.tabla && c.y - P.altura(c.x, c.z) > 2.2;
+  const m = c.modelo, a = m.largo / 2 - m.semi, alto = c.tabla && Math.abs(c.y - P.altura(c.x, c.z)) > 2.2;
   for (const k of [1, -1, 0]) {
     const sn = Math.sin(c.rumbo), co = Math.cos(c.rumbo), px = c.x + sn * a * k, pz = c.z + co * a * k, unas = P.cerca(px, pz) || NADA, otras = t.cerca && t.cerca(px, pz) || NADA, n = unas.length + otras.length;
     for (let q = 0; q < n; q++) {

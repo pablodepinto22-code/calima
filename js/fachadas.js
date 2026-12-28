@@ -119,8 +119,10 @@ const HOR = [['Salitre', '#ff5a3c'], ['Bar La Marea', '#38e6d0'], ['Timple Club'
 const VER = [['HOTEL', '#ff5a3c'], ['CLUB', '#ff3f8e'], ['CINE', '#ffd24a'], ['MOJO', '#6dff8a'], ['RADIO', '#48dcff'], ['BILLAR', '#b48aff'], ['TALLER', '#ff9430'], ['PULPO', '#38e6d0']];
 const CARTEL = [['Vino de ceniza', 'Bodega Malpaís Alto', '#3a0c14', '#ff6a3a'], ['Radio Calima', 'Toda la isla en el 98.7', '#04303a', '#48f0dc'], ['Sal de las Eras', 'Recogida a mano', '#0d2a52', '#ff8fb0'], ['Esta noche se corre', 'Barrio contra barrio', '#120a22', '#ff3d6e'], ['Queso Tabaiba', 'De cabra y de aquí', '#40280a', '#ffd257'], ['Refresco Tuno', 'Pica un poco', '#2c0634', '#ff4fd0'], ['Timple en directo', 'Sala Obsidiana', '#0a1a3e', '#7aa8ff'], ['Llantas Basalto', 'Negras como la isla', '#17181c', '#ffb02e']];
 export const COLORES = { h: HOR.map(q => q[1]), v: VER.map(q => q[1]), c: CARTEL.map(q => q[3]) };
+// Rótulos de los atajos y de los circuitos: van en el hueco que dejan los locales
+const SITIO = [['ESTACIÓN ESPEJOS', '#e8f4ff', '#0a4a7a'], ['ESTANCO · LÍNEA 2', '#f3e2b8', '#123a2c'], ['RADAR · MONORRAÍL', '#ffffff', '#0b3f78'], ['MERCADO DE LA LONJA', '#ffe9c4', '#7a1f14'], ['BODEGA DEL LAGAR', '#ffd9a0', '#3a1408'], ['EQUIPAJES', '#14120c', '#e8b010'], ['TUBO DE LAVA', '#ffb45a', '#1a0d08'], ['SALIDA', '#ffffff', '#0d6a3a']];
 const N = 2048, uvDe = (x, y, w, h) => [(x + 2) / N, 1 - (y + h - 2) / N, (x + w - 2) / N, 1 - (y + 2) / N];
-export const uvLetrero = { h: k => uvDe(0, (k % 12) * 128, 1024, 128), v: k => uvDe(1024 + (k % 8) * 128, 0, 128, 1024), c: k => uvDe(1024 + (k % 2) * 512, 1024 + Math.floor(k % 8 / 2) * 256, 512, 256) };
+export const uvLetrero = { e: k => uvDe((k % 2) * 512, 1536 + Math.floor(k % 8 / 2) * 128, 512, 128), h: k => uvDe(0, (k % 12) * 128, 1024, 128), v: k => uvDe(1024 + (k % 8) * 128, 0, 128, 1024), c: k => uvDe(1024 + (k % 2) * 512, 1024 + Math.floor(k % 8 / 2) * 256, 512, 256) };
 
 function texturaLetreros() {
   const [c, g] = lienzo(N, N); g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -132,6 +134,7 @@ function texturaLetreros() {
     if (i % 3 === 2) { g.fillStyle = col; g.fillRect(10, y + 12, 1004, 104); g.fillStyle = '#0c0a0c'; g.font = '800 84px "Saira", "Arial Narrow", sans-serif'; g.fillText(txt, 512, y + 68, 940); } else { tubo(txt, 512, y + 68, `${i % 2 ? '700' : 'italic 800'} 86px "Saira", "Arial Narrow", sans-serif`, col, 920); if (i % 2) { g.shadowColor = col; g.shadowBlur = 14; g.strokeStyle = col; g.lineWidth = 5; g.strokeRect(18, y + 14, 988, 100); } }
     g.restore();
   });
+  SITIO.forEach(([txt, col, f], i) => { const x = (i % 2) * 512, y = 1536 + Math.floor(i / 2) * 128; g.save(); g.shadowBlur = 0; g.fillStyle = f; g.fillRect(x, y, 512, 128); g.strokeStyle = col; g.lineWidth = 5; g.strokeRect(x + 9, y + 9, 494, 110); g.fillStyle = col; g.font = '700 62px "Saira", "Arial Narrow", sans-serif'; g.fillText(txt, x + 256, y + 68, 460); g.restore(); });
   VER.forEach(([txt, col], i) => {
     const x = 1024 + i * 128, paso = 1024 / (txt.length + .6); g.save(); g.beginPath(); g.rect(x, 0, 128, 1024); g.clip(); if (i % 2) { g.fillStyle = col; g.globalAlpha = .16; g.fillRect(x + 6, 6, 116, 1012); g.globalAlpha = 1; } g.shadowColor = col; g.shadowBlur = 12; g.strokeStyle = col; g.lineWidth = 6; g.strokeRect(x + 10, 10, 108, 1004); g.shadowBlur = 0;
     [...txt].forEach((l, k) => tubo(l, x + 64, paso * (k + .82), '800 118px "Saira", "Arial Narrow", sans-serif', col, 92)); g.restore();

@@ -6,7 +6,7 @@ import { material, uniformes } from './materiales.js';
 import { Malla } from './malla.js';
 import { crearTapados } from './tapados.js';
 import { Luces } from './luces.js';
-import { FACHADA as F, crearResplandores } from './fachadas.js';
+import { FACHADA as F, crearResplandores, uvLetrero } from './fachadas.js';
 import { crearObra, ESTILOS } from './ciudad.js';
 import { crearMar, materialesEntorno, materialSalida } from './entorno.js';
 import { materialCalzada } from './carretera.js';
@@ -32,10 +32,12 @@ import { apurado, respiro } from './ceder.js';
 
 // Sol y cielo de noche: entre casas la luna apenas llega. Sirve al acumulador de geometría
 const MIRA = new Vector3();
+let hondos = null; // atajos que bajan: allí dentro no llega el cielo
+const bajoTierra = (x, y, z) => { if (hondos) for (const H of hondos.L) if ((x - H.x) ** 2 + (z - H.z) ** 2 < H.r) return y < hondos.altura(x, z) - 1.3; return false; };
 let ciudadEn = null; // qué ciudad hay en un punto: fuera, la luna da de lleno
 const solNoche = {
   edificio() {}, arbol() {}, visible: () => .3, cielo: () => .8,
-  hornear(p, n, { extra = null } = {}) { const nv = p.length / 3, o = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { const f = ciudadEn && !ciudadEn(p[i * 3], p[i * 3 + 2]); o[i * 4] = f ? 235 : 78; o[i * 4 + 1] = (f ? 248 : 215) * (extra ? extra(i) : 1); o[i * 4 + 2] = o[i * 4 + 3] = 255; } return o; },
+  hornear(p, n, { extra = null } = {}) { const nv = p.length / 3, o = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { const x = p[i * 3], z = p[i * 3 + 2], f = ciudadEn && !ciudadEn(x, z), b = !f && bajoTierra(x, p[i * 3 + 1], z); o[i * 4] = b ? 0 : f ? 235 : 78; o[i * 4 + 1] = (b ? 34 : f ? 248 : 215) * (extra ? extra(i) : 1); o[i * 4 + 2] = o[i * 4 + 3] = 255; } return o; },
 };
 
 // El color de las farolas de cada ciudad: de noche se sabe en cuál estás por la luz
@@ -43,6 +45,7 @@ const SODIO = [1, .656, .352], LUZ = { torres: [.80, .72, .68], darsena: SODIO, 
 export async function crearUrbe(plano, P, Q, avance = () => {}) {
   const T = P.T, r = azar(909), grupo = new Group(), luces = new Luces(), halos = [], lamparas = [], trozos = new Map(), partes = [];
   const G = {}, normal = (x, z) => { plano.gradiente(x, z, G); const l = Math.hypot(G.x, 1, G.z); return [-G.x / l, 1 / l, -G.z / l]; }, Y = (x, z, h = 0) => [x, plano.altura(x, z) + h, z];
+  hondos = { altura: plano.altura, L: plano.altos.lista.filter(A => A.tapado(A.cruces[0]?.s ?? A.L / 2)).map(A => ({ x: A.x[A.n >> 1], z: A.z[A.n >> 1], r: (A.L / 2 + 12) ** 2 })) };
   ciudadEn = plano.juntoA; const trozo = (x, z) => { const f = !plano.juntoA(x, z), k = f ? 'f' + Math.floor(x / 260) + ',' + Math.floor(z / 260) : Math.floor(x / TROZO) + ',' + Math.floor(z / TROZO); if (!trozos.has(k)) trozos.set(k, { edi: new Malla(), gen: new Malla(), neo: new Malla(), ace: new Malla(), verde: new Malla(), via: { p: [], n: [], ruta: [], dir: [], k: [] } }); return trozos.get(k); };
   const luzDe = (x, y, z, c, f, alcance = 26) => luces.poner(x, y, z, c[0] * f, c[1] * f, c[2] * f, { alcance }), halo = (x, y, z, rad, c, f, cae = 0) => halos.push([x, y, z, rad, c[0] * f, c[1] * f, c[2] * f, cae]);
 
@@ -51,12 +54,14 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
 
   // --- Calles: tiras con su pintura y sus rodadas, y un parche liso en cada cruce --------
   const vert = (V, x, y, z, ruta, dir) => { V.p.push(x, y, z); V.n.push(...normal(x, z)); V.ruta.push(...ruta); V.dir.push(...dir); return V.p.length / 3 - 1; };
+  // Donde un atajo baja al descubierto no hay calle: se ve la zanja
+  const abierta = (x, z) => { const q = plano.altos.en(x, z); return !!q && q.y < plano.altura(x, z) - .06 && !q.A.tapado(q.s); };
   plano.calles.forEach((c, nc) => {
     if (c.tierra) return;
     const a = c.callejon ? c.corte[0] - 1 : c.corte[0], b = c.largo - (c.callejon ? c.corte[1] - 1 : c.corte[1]), n = Math.max(2, Math.ceil((b - a) / (c.fuera ? 4 : 3))), C = c.w > 30 ? 12 : c.w > 15 ? 8 : 6, w = c.w / 2 + .1, base = 64 * (nc % 40); let ant = null, V = null;
     for (let i = 0; i <= n; i++) {
       const s = a + (b - a) * i / n, p = plano.puntoCalle(c, s), W = trozo(p.x, p.z).via, fila = V2 => Array.from({ length: C + 1 }, (_, k) => { const d = (k / C * 2 - 1) * w, x = p.x - p.tz * d, z = p.z + p.tx * d; return vert(V2, ...Y(x, z), [d, base + s - c.corte[0], c.w, c.callejon ? 99 : Math.min(c.corte[0] ? s - a : 99, c.corte[1] ? b - s : 99)], [p.tx, p.tz, 0]); });
-      const f = fila(V || W); if (ant) for (let k = 0; k < C; k++) V.k.push(ant[k], ant[k + 1], f[k + 1], ant[k], f[k + 1], f[k]); ant = f; if (!V || W !== V && i < n) { if (V) ant = fila(W); V = W; }
+      const f = fila(V || W), zanja = c.callejon && abierta(p.x, p.z); if (ant && !zanja) for (let k = 0; k < C; k++) V.k.push(ant[k], ant[k + 1], f[k + 1], ant[k], f[k + 1], f[k]); ant = f; if (!V || W !== V && i < n) { if (V) ant = fila(W); V = W; }
     }
   });
   for (const N of plano.nodos.values()) {
@@ -141,7 +146,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   }
 
   // --- El monumento de cada plaza, los atajos en alto y los arcos de luz sobre las avenidas -------------
-  ponerEmblemas(plano, { trozo, luzDe, halo }); { const tonos = azar(77); mallasDeAltos(plano.altos, { trozo, luzDe, halo, tono: b => { const L = ESTILOS[b].tonos; return L[Math.floor(tonos() * L.length)]; } }); }
+  ponerEmblemas(plano, { trozo, luzDe, halo }); { const tonos = azar(77); mallasDeAltos(plano.altos, { trozo, luzDe, halo, letrero: uvLetrero, tono: b => { const L = ESTILOS[b].tonos; return L[Math.floor(tonos() * L.length)]; } }); }
   for (const c of plano.calles) if (c.barrio === 'torres' && !c.fuera && !c.callejon && c.w > 18 && !c.medio) for (const s of [c.largo * .33, c.largo * .67]) {
     const p = plano.puntoCalle(c, s), g = p.rumbo, w = c.w / 2 + .6, S = trozo(p.x, p.z).gen, col = lin(Math.round(s) % 2 ? '#1fd8ff' : '#ff3d8a'), e = por(col, 7), y = plano.altura(p.x, p.z), en = (d, h) => { const o = plano.puntoCalle(c, s, d); return [o.x, y + h, o.z]; };
     for (const l of [-1, 1]) { S.caja(...en(l * w, 0), .4, 7.6, .4, g, NEGRO); S.caja(...en(l * (w - .23), .5), .05, 6.8, .14, g, [0, 0, 0], { emi: e }); luzDe(...en(l * (w - 1.6), 3.6), col, 190, 24); } S.caja(...en(0, 7.3), w * 2 + .4, .4, .4, g, NEGRO, { base: true }); S.caja(...en(0, 7.24), w * 2 - .6, .05, .16, g, [0, 0, 0], { emi: e, base: true });

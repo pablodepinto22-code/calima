@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ATAJOS, CUANTOS, descubrir, hallados, lineaDe, pisando, TROFEO } from '../js/atajos.js';
+import { SITIOS } from '../js/altos-sitios.js';
 import { crearCallejero } from '../js/callejero.js';
 import { CIUDADES, PASOS } from '../js/ciudades.js';
 import { nueva, revisar } from '../js/conquista.js';
@@ -16,17 +17,24 @@ function cruzar(A, ida, v = 18) {
   const n = A.n, k = i => ida ? i : n - 1 - i, c = poner(A.x[k(1)], A.z[k(1)], Math.atan2(A.x[k(4)] - A.x[k(1)], A.z[k(4)] - A.z[k(1)]), v); let alto = 0, visto = null, i = 1, golpe = 0;
   for (let T = 0; T < 30 && i < n - 3; T += PASO) {
     while (i < n - 1 && Math.hypot(A.x[k(i)] - c.x, A.z[k(i)] - c.z) < 7) i++; const g = env(Math.atan2(A.x[k(i)] - c.x, A.z[k(i)] - c.z) - c.rumbo); avanzarCoche(c, { giro: Math.max(-1, Math.min(1, -g * 3)), gas: c.vel < v ? 1 : 0, freno: c.vel > v + 3 ? .5 : 0, firme: true }, PASO, t);
-    alto = Math.max(alto, c.y - P.altura(c.x, c.z)); golpe = Math.max(golpe, c.golpe || 0); visto ||= pisando(P, c);
+    alto = Math.max(alto, Math.abs(c.y - P.altura(c.x, c.z))); golpe = Math.max(golpe, c.golpe || 0); visto ||= pisando(P, c);
   }
   return { llega: i >= n - 3, alto, visto, golpe };
 }
 
-test('hay 43 atajos: en cada ciudad los hay que suben por encima de la calle', () => {
+test('hay 43 atajos, y los de ciudad son 25 sitios distintos: unos por encima de la calle y otros por debajo', () => {
   assert.equal(CUANTOS, 43); assert.equal(CUANTOS, new Set(Object.values(ATAJOS).map(a => a.nombre)).size); for (const C of CIUDADES) assert.ok(P.altos.lista.filter(A => A.ciudad === C.id).length >= 4, C.id);
-  assert.ok(new Set(Object.values(PASOS).map(p => p.tipo)).size >= 6, 'están hechos de cosas distintas'); for (const A of P.altos.lista) { let m = 0; for (let i = 0; i < A.n; i++) m = Math.max(m, A.y[i] - A.suelo[i]); assert.ok(m > 4.8, `${A.nombre}: ${m.toFixed(1)} m`); }
+  const sitios = Object.values(PASOS).map(p => p.sitio); assert.equal(new Set(sitios).size, 25, 'no hay dos sitios iguales'); for (const s of sitios) assert.equal(typeof SITIOS[s]?.hace, 'function', s); assert.equal(sitios.filter(s => s.startsWith('metro')).length, 3, 'tres estaciones');
+  let suben = 0, bajan = 0; for (const A of P.altos.lista) { let a = 0, b = 0; for (let i = 0; i < A.n; i++) { a = Math.max(a, A.y[i] - A.suelo[i]); b = Math.min(b, A.y[i] - A.suelo[i]); } assert.ok(a > 3.5 || b < -5, `${A.nombre}: ${a.toFixed(1)} / ${b.toFixed(1)} m`); if (a > 3.5) suben++; if (b < -5) bajan++; } assert.ok(suben >= 19 && bajan >= 5, `${suben} suben, ${bajan} bajan`);
+  assert.equal(new Set(Object.values(PASOS).map(p => p.perfil)).size, 25, 'no hay dos perfiles iguales');
 });
-test('todos se cruzan en los dos sentidos por arriba, y al pasar se descubren', () => {
-  for (const A of P.altos.lista) for (const ida of [true, false]) { const R = cruzar(A, ida); assert.ok(R.llega, `${A.nombre} ${ida ? 'de ida' : 'de vuelta'}: no llega`); assert.ok(R.alto > 4.4, `${A.nombre}: solo sube ${R.alto.toFixed(1)} m`); assert.ok(R.golpe < 9, `${A.nombre}: choca con ${R.golpe.toFixed(1)}`); assert.equal(R.visto, A.id); }
+test('todos se cruzan en los dos sentidos por su sitio, y al pasar se descubren', () => {
+  for (const A of P.altos.lista) for (const ida of [true, false]) { const R = cruzar(A, ida); assert.ok(R.llega, `${A.nombre} ${ida ? 'de ida' : 'de vuelta'}: no llega`); assert.ok(R.alto > 3.3, `${A.nombre}: solo se separa ${R.alto.toFixed(1)} m`); assert.ok(R.golpe < 9, `${A.nombre}: choca con ${R.golpe.toFixed(1)}`); assert.equal(R.visto, A.id); }
+});
+test('subido a un atajo, el coche no tiembla', () => {
+  for (const A of P.altos.lista) { const c = poner(A.x[1], A.z[1], Math.atan2(A.tx[1], A.tz[1]), 12), L = []; let i = 1; for (let T = 0; T < 40 && i < A.n - 3; T += PASO) { while (i < A.n - 1 && Math.hypot(A.x[i] - c.x, A.z[i] - c.z) < 7) i++; avanzarCoche(c, { giro: Math.max(-1, Math.min(1, -env(Math.atan2(A.x[i] - c.x, A.z[i] - c.z) - c.rumbo) * 3)), gas: c.vel < 12 ? .7 : 0, firme: true }, PASO, t); if (c.tabla === A) L.push(c.cabeceo); }
+    // Lo que se aparta el morro de su propia media en un tercio de segundo: eso es lo que se ve como temblor
+    const M = 20; let e = 0, k = 0; for (let q = M; q < L.length - M; q++) { let m = 0; for (let j = -M; j <= M; j++) m += L[q + j]; e += (L[q] - m / (2 * M + 1)) ** 2; k++; } const g = Math.sqrt(e / k) * 180 / Math.PI; assert.ok(g < .25, `${A.nombre}: ${g.toFixed(2)}°`); }
 });
 test('por la calle de debajo se pasa sin tocar el tablero y sin descubrir nada', () => {
   for (const A of P.altos.lista) for (const { s } of A.cruces) { const x = A.lee(A.x, s), z = A.lee(A.z, s), q = P.calleEn(x, z, {}), c = poner(x - q.tx * 16, z - q.tz * 16, Math.atan2(q.tx, q.tz), 18); let m = 0; for (let T = 0; T < 1.6; T += PASO) { avanzarCoche(c, { gas: .6, firme: true }, PASO, t); m = Math.max(m, c.y - P.altura(c.x, c.z)); assert.equal(pisando(P, c), null); } assert.ok(m < 2 && c.vel > 9, `${A.nombre}: ${m.toFixed(1)} m, ${c.vel.toFixed(0)} m/s`); }
