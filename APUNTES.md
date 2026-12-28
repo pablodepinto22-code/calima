@@ -8,6 +8,18 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.44: más imágenes por segundo
+
+- **Topes por calor** (`CALOR` y `crearFreno` en `js/ritmo.js`): un móvil templado pasaba a 30 imágenes en una pantalla de 60 Hz. Ahora baja la resolución y sigue a 60; a 30 solo se llega muy caliente. El nivel sube al momento y baja tras tres avisos seguidos, porque cambiarlo rehace la imagen.
+- **Mala racha:** ir a la mitad de imágenes duraba hasta cerrar el juego. Ahora se vuelve a probar a los 40 segundos, y más tarde si no sale bien. Un tirón suelto ya no baja la resolución.
+- **Android:** el ritmo contenido del sistema (`setSustainedPerformanceMode`) recorta la potencia. Solo se pide cuando el móvil empieza a calentarse.
+- **Pantallas de 144 Hz:** un tope de 60 da 72 imágenes iguales; antes 48.
+- **Mundo quieto:** la escena tenía `matrixAutoUpdate` activo y obligaba a recalcular en cada imagen las casi 2.500 piezas fijas, así que `js/quieto.js` no servía de nada desde la 0.27.
+- **Luz de ambiente** (`REFLEJOS` y `uAmb` en `js/materiales.js`): lo mate mezcla seis colores calculados al montar el escenario, en vez de leer dos veces el mapa de reflejos.
+- **Suavizado temporal** (`js/posproceso.js`): los coches se descartan por distancia antes de mirar su caja. En Baja y Media, los pesos no usan exponenciales y a más de 48 metros no se cuenta el movimiento propio de los coches ni la oclusión.
+- **Media** dibuja la escena al 70 % (antes 74 %) y mira tres farolas por punto del asfalto, no cinco.
+- **Probado y descartado:** quitar anisotropía (emborrona el asfalto) y acortar los pasos del reflejo (apenas ahorra).
+
 ### 0.43: sigues donde lo dejaste
 
 En la rama `seguir-donde`, que sale de `main`. Las partidas siguen valiendo.
@@ -469,6 +481,7 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 
 ## Rendimiento
 
+La 0.44 frente a la 0.43, en Media y con gráfica simulada: 436 a 374 ms por imagen en la calle, un 9 % menos en carrera de noche y un 8 % menos de día. Preparar las órdenes de dibujo pasa de 2,96 a 2,67 ms.
 La 0.42 frente a la 0.41, en Media, por la calle: el mismo tiempo de dibujo dentro del ruido (163 y 172 ms sin gráfica) y 0,05 ms más de reglas; con una patrulla detrás, 161 ms y 0,16 ms más.
 
 La 0.41 frente a la 0.40, en Media, en la ciudad (muelle): el mismo dibujo (297 229 triángulos) y −4 % de tiempo, dentro del ruido.
@@ -550,6 +563,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.44:** las posiciones de todos los objetos frente a las recalculadas (288.000 comparaciones, ninguna distinta) con el piloto automático en la calle, en carreras y en la primera noche; fotos de noche y de día frente a la 0.43. Sin probar en un móvil real.
 - **Comprobado en la 0.43:** 247 pruebas automáticas y, en un móvil simulado, cerrar y abrir el juego conduciendo, en plena carrera y con la carrera acabada. Sin probar en un móvil real.
 - **Comprobado en la 0.42:** 242 pruebas automáticas; las 91 pruebas del juego de principio a fin, con el mismo puesto medio que en la 0.41 (3,8); la dirección, idéntica en dos coches; en las vueltas siguientes a la isla, el mejor rival le saca al mismo piloto automático 288, 390, 412 y 445 m (vueltas 1, 2, 3 y 5); y en un móvil simulado, persecución, multa, reto, revancha, visita, apuesta ganada y empezar otra Calima. Sin probar en un móvil real.
 - **Comprobado en la 0.41:** 226 pruebas automáticas; las 91 pruebas del juego corridas de principio a fin, con el mismo puesto medio que en la 0.40 (3,8) para el mismo piloto automático; la dirección, idéntica en dos coches; y en un móvil simulado, el mapa con las 72 caras, un teniente vencido, perdonar, cobrar y su frase al volver a la calle.

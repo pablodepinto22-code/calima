@@ -31,6 +31,7 @@ public class Principal extends Activity {
     private static final long CADA = 8000; // milisegundos entre una toma de temperatura y otra
     private WebView vista;
     private PowerManager energia;
+    private boolean contenido;
     private final Handler reloj = new Handler(Looper.getMainLooper());
     private final Runnable termometro = this::tomarTemperatura;
 
@@ -41,9 +42,6 @@ public class Principal extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setVolumeControlStream(AudioManager.STREAM_MUSIC); // los botones de volumen mandan sobre el juego
         energia = getSystemService(PowerManager.class);
-        if (energia != null && energia.isSustainedPerformanceModeSupported()) {
-            getWindow().setSustainedPerformanceMode(true); // ritmo constante: sin arrancar rápido y frenarse al calentarse
-        }
         pedirPantallaTranquila();
         if (Build.VERSION.SDK_INT >= 28) {
             WindowManager.LayoutParams p = getWindow().getAttributes();
@@ -112,6 +110,12 @@ public class Principal extends Activity {
                 if (cerca >= .92f) calor = Math.max(calor, 2);
                 else if (cerca >= .80f) calor = Math.max(calor, 1);
             }
+        }
+        // En frío, toda la potencia. El ritmo contenido del sistema, que la recorta, solo cuando empieza a calentarse
+        boolean contener = calor > 0 && energia.isSustainedPerformanceModeSupported();
+        if (contener != contenido) {
+            contenido = contener;
+            getWindow().setSustainedPerformanceMode(contener);
         }
         vista.evaluateJavascript("globalThis.calimaCalor && calimaCalor(" + calor + ")", null);
         reloj.postDelayed(termometro, CADA);

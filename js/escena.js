@@ -4,7 +4,7 @@ import { calcasDeAtajos } from './senas.js';
 import { crearArcos } from './arcos.js';
 import { crearSueltas } from './sueltas.js';
 import {
-  DirectionalLight, FogExp2, Group, LinearSRGBColorSpace, Matrix4, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, BackSide, Vector3, WebGLRenderer, WebGLRenderTarget,
+  DirectionalLight, FogExp2, Group, HalfFloatType, NearestFilter, PlaneGeometry, LinearSRGBColorSpace, Matrix4, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, BackSide, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from './three.min.js';
 import { GLSL_CIELO, GLSL_FOTO, ponerAmbiente, SOL, uniformes } from './materiales.js';
 import { AMBIENTES, mezclar } from './ambientes.js';
@@ -38,7 +38,7 @@ import { alturaEn, crearTrazada, valor, ZONAS } from './trazado.js';
 // px: tope de densidad de pantalla; mp: millones de píxeles que se dibujan como mucho. cerca: metros con árboles completos. hierba: parte de las matas y hasta dónde.
 export const CALIDADES = {
   baja: { ligero: true, lejos: .55, temporal: .72, px: 1, mp: .6, muestras: 0, movimiento: 0, bloom: 4, reflejo: 0, oclusion: 0, nitidez: .35, rayos: false, sombra: 1024, zona: 34, cerca: 0, hierba: { hierba: .3, lejos: 38 }, detalle: false, coche: 0, trastos: 95 },
-  media: { ligero: true, lejos: .75, temporal: .74, px: 1.5, mp: 1.1, muestras: 0, movimiento: 0, bloom: 5, reflejo: 8, oclusion: 4, nitidez: .4, rayos: false, sombra: 1536, zona: 44, cerca: 22, hierba: { hierba: .6, lejos: 55 }, detalle: false, coche: 1, trastos: 120 },
+  media: { ligero: true, lejos: .75, temporal: .70, px: 1.5, mp: 1.1, muestras: 0, movimiento: 0, bloom: 5, reflejo: 8, oclusion: 4, nitidez: .4, rayos: false, sombra: 1536, zona: 44, cerca: 22, hierba: { hierba: .6, lejos: 55 }, detalle: false, coche: 1, trastos: 120 },
   alta: { ligero: false, lejos: 1, temporal: .77, px: 2, mp: 2.1, muestras: 0, movimiento: 6, bloom: 6, reflejo: 16, oclusion: 8, nitidez: .45, rayos: true, sombra: 2048, zona: 56, cerca: 40, hierba: { hierba: 1, lejos: 80 }, detalle: true, coche: 2, trastos: 150 },
   maxima: { ligero: false, lejos: 1, temporal: 1, nombre: 'Máxima', px: 2.5, mp: 3.7, muestras: 0, movimiento: 9, bloom: 6, reflejo: 26, oclusion: 16, nitidez: .5, rayos: true, sombra: 4096, zona: 80, cerca: 70, hierba: { hierba: 1, lejos: 120 }, detalle: true, coche: 2, trastos: 210 },
 };
@@ -49,7 +49,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   const marco = { alpha: false, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false }, renderer = new WebGLRenderer({ canvas: lienzo, context: lienzo.getContext('webgl2', marco) || undefined, ...marco }); // lienzo opaco: el sistema no lo mezcla con lo de detrás
   renderer.toneMapping = NoToneMapping; renderer.outputColorSpace = LinearSRGBColorSpace; renderer.info.autoReset = false;
   const escena = new Scene(), camara = new PerspectiveCamera(60, 1.6, .25, 9000);
-  escena.fog = new FogExp2(0xffffff, .0002); escena.background = null;
+  escena.matrixAutoUpdate = false; /* la escena no se mueve: si se recolocara, obligaría a recalcular todo lo que cuelga de ella */ escena.fog = new FogExp2(0xffffff, .0002); escena.background = null;
   let Q = CALIDADES[calidad], t = null, A = AMBIENTES.tarde, mundo = null, paisaje = null, vegetacion = null, lamparas = [], mats = {}, reflejos = null, trastos = null, postes = null, aparcados = null, entorno = null, urbe = null;
   usarComprimidas(!!renderer.extensions.get('WEBGL_compressed_texture_astc'));
   const R = await cargarComunes(f => progreso(f * (Q.detalle ? .20 : .30), 'Cargando el juego'), { reducidas });
@@ -106,9 +106,12 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     aparcados = null; if (entorno.ciudad) { await traerCoches(APARCADOS); aparcados = crearAparcados(R, entorno.ciudad.aparcados); if (aparcados) g.add(...aparcados.mallas); }
     vegetacion.calidad(Q.hierba); mundo = aquietar(g); escena.add(g); await rematar(avance);
   }
+  // Los seis colores de `ambiente`: el mapa de reflejos en su nivel más borroso, mirado de frente por cada lado
+  const lados = new WebGLRenderTarget(6, 1, { type: HalfFloatType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false }), caja6 = new Scene(), ojo6 = new PerspectiveCamera(), mLados = new ShaderMaterial({ uniforms: { uE: { value: null } }, depthTest: false, depthWrite: false, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform samplerCube uE; void main(){ int i = int(gl_FragCoord.x); vec3 d = vec3(0.); d[i / 2] = i % 2 == 0 ? 1. : -1.; gl_FragColor = vec4(textureLod(uE, d, 16.).rgb, 1.); }' }), hoja6 = new Mesh(new PlaneGeometry(2, 2), mLados); hoja6.frustumCulled = false; caja6.add(hoja6);
+  function promediar() { const gl = renderer.getContext(), v = new Float32Array(24); mLados.uniforms.uE.value = reflejos.texture; renderer.setRenderTarget(lados); renderer.render(caja6, ojo6); gl.readPixels(0, 0, 6, 1, gl.RGBA, gl.FLOAT, v); renderer.setRenderTarget(null); uniformes.uAmb.value.forEach((c, i) => c.set(v[i * 4], v[i * 4 + 1], v[i * 4 + 2])); }
   async function rematar(avance) {
     // El cielo fotografiado ilumina y se refleja; el disco del sol va aparte
-    { const pm = new PMREMGenerator(renderer), antes = reflejos; reflejos = pm.fromScene(env, 0, .1, 100); escena.environment = reflejos.texture; antes?.dispose(); pm.dispose(); }
+    { const pm = new PMREMGenerator(renderer), antes = reflejos; reflejos = pm.fromScene(env, 0, .1, 100); escena.environment = reflejos.texture; promediar(); antes?.dispose(); pm.dispose(); }
     pos.u.uTono.value.set(...A.tono); pos.u.uContraste.value = A.contraste; pos.u.uExp.value = A.expo; efectos.limpiar(); pos.olvidar(); uniformes.uTunel.value = 0;
     avance(.96, 'Calentando motores'); await respiro();
     // Prepara los materiales antes de correr para que no haya tirones al descubrir zonas

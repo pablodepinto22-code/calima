@@ -25,7 +25,7 @@ import { svg as icono } from './iconos.js';
 import { COMO, consejo, flecha, guiando, LIBRE, paso } from './primeros.js';
 import { afinar, conOxido, deLona, revisarEstilo, revisarGaraje, SERIE } from './garaje.js';
 import { apuro, asistir, FRENADAS } from './ayudas.js';
-import { CALOR, crearCompas, crearRitmo, refrescos, toca } from './ritmo.js';
+import { CALOR, crearCompas, crearFreno, crearRitmo, refrescos, toca } from './ritmo.js';
 import { ESCENAS, GENTE, nuevaHistoria, pendientes, revisarHistoria, siguiente, soploDe, vista } from './historia.js';
 import { crearCharla, frasesDe } from './charla.js';
 import { crearMostrador } from './mostrador.js';
@@ -487,16 +487,16 @@ function atender(x) {
 }
 
 // --- Fluidez: imágenes iguales entre sí, resolución que se adapta y menos gasto cuando el móvil se calienta ---
-let calor = CALOR[0], lento = false; const compas = crearCompas();
-const tope = () => { const T = compas.pantalla; let f = op.fluidez === 'max' ? 0 : +op.fluidez; if (lento) f = Math.min(f || 60, T < 9.5 ? 40 : 30); return calor.fps ? Math.min(f || 1e3, calor.fps) : f; }, metaDe = () => { const T = compas.pantalla, f = tope(); return Math.max(refrescos(T, f) * T, f ? 0 : 1000 / 62); };
+let calor = CALOR[0]; const freno = crearFreno(), compas = crearCompas();
+const tope = () => { const T = compas.pantalla; let f = op.fluidez === 'max' ? 0 : +op.fluidez; if (freno.lento) f = Math.min(f || 60, T < 9.5 ? 40 : 30); return calor.fps ? Math.min(f || 1e3, calor.fps) : f; }, metaDe = () => { const T = compas.pantalla, f = tope(); return Math.max(refrescos(T, f) * T, f ? 0 : 1000 / 62); };
 function nuevoRitmo() {
   if (!escena) return; const g = op.ritmo.calidad === op.calidad ? op.ritmo : {}; ritmo = crearRitmo({ meta: metaDe(), escala: Math.min(g.escala ?? 1, calor.escala), ahorro: g.ahorro || calor.ahorro, fijada: op.fijada, techo: calor.escala }); escena.reescalar(ritmo.escala); escena.ahorrar(ritmo.ahorro);
 }
 // La app de Android avisa de lo caliente que está el móvil: 0 frío, 3 mucho
-globalThis.calimaCalor = n => { const q = CALOR[Math.max(0, Math.min(3, n | 0))]; if (q === calor) return; calor = q; nuevoRitmo(); };
+globalThis.calimaCalor = n => { if (freno.aviso(n)) { calor = CALOR[freno.calor]; nuevoRitmo(); } };
 function vigilar(ms) {
-  if (Math.abs(ritmo.meta - metaDe()) > 1) { nuevoRitmo(); return; } const que = ritmo.paso(ms); if (ritmo.media && op.contador === 'si') { const x = `${Math.round(1000 / ritmo.media)} FPS, ${escena.medidas.join(' × ')}`; if ($('#fps').textContent !== x) $('#fps').textContent = x; } if (!que) return;
-  if (que === 'lento') { lento = true; nuevoRitmo(); return; }
+  if (freno.paso(ms / 1000) || Math.abs(ritmo.meta - metaDe()) > 1) { nuevoRitmo(); return; } const que = ritmo.paso(ms); if (ritmo.media && op.contador === 'si') { const x = `${Math.round(1000 / ritmo.media)} FPS, ${escena.medidas.join(' × ')}`; if ($('#fps').textContent !== x) $('#fps').textContent = x; } if (!que) return;
+  if (que === 'lento') { freno.frenar(); nuevoRitmo(); return; }
   if (que === 'baja') { if (escena.calidad === 'baja') return; op.calidad = { maxima: 'alta', alta: 'media' }[escena.calidad] || 'baja'; escena.ponerCalidad(op.calidad); }
   escena.reescalar(ritmo.escala); escena.ahorrar(ritmo.ahorro); if (calor === CALOR[0]) { op.ritmo = { calidad: op.calidad, escala: +ritmo.escala.toFixed(3), ahorro: ritmo.ahorro }; guardar(); }
 }

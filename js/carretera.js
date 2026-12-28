@@ -55,8 +55,8 @@ const LUZ_TRASERA = /* glsl */`
  * El asfalto llena media pantalla, así que manda en lo que cuesta cada imagen.
  * temporal: en vez de leer y mezclar dos o cuatro trozos de fotografía, cada píxel sortea uno en cada fotograma y la acumulación temporal los funde.
  */
-export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0 } = {}, t) {
-  const sorteo = detalle && temporal > 0 && temporal < 1, lamparas = oclusion ? 5 : 3;
+export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0, ligero = false } = {}, t) {
+  const sorteo = detalle && temporal > 0 && temporal < 1, lamparas = oclusion && !ligero ? 5 : 3;
   const entre = (Math.round(FAROLAS / t.paso) * t.paso).toFixed(3), ficha = t.ficha;
   const rayas = `float bl = linea(abs(q.x) - (medio - .62), .075), ej = linea(q.x, .065) * step(abs(fract(q.y / 12.) - .5) * 2., .42);
         ${ficha.ciudad ? '' : 'float meta = (abs(q.y - 60.) < 1.6 && abs(q.x) < medio - .8) ? step(.5, fract((floor(q.x / .8) + floor((q.y - 60.) / .8)) * .5)) : 0.;'}
@@ -147,7 +147,7 @@ export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0 
         diffuseColor.rgb = alb;`,
       rugosidad: 'roughnessFactor = clamp(gRug, .045, 1.);',
       // Brillo alargado de las farolas sobre el suelo
-      emision: LUZ_TRASERA + `if (uFarolas > .01) { vec3 V = -normalize(vCalima), F = normalize(vec3(vDir.x, 0., vDir.y)), D = vec3(-F.z, 0., F.x), v = vec3(dot(V, D), V.y, dot(V, F)), n = normalize(vec3(gNor.x * .35, 1., gNor.y * .35)); float k0 = floor(vRuta.y / ${entre}), g = mix(26., 420., 1. - smoothstep(.05, .75, gRug)), s = 0.;
+      emision: LUZ_TRASERA + `if (uFarolas > .01 && vLuz.r > .002) { vec3 V = -normalize(vCalima), F = normalize(vec3(vDir.x, 0., vDir.y)), D = vec3(-F.z, 0., F.x), v = vec3(dot(V, D), V.y, dot(V, F)), n = normalize(vec3(gNor.x * .35, 1., gNor.y * .35)); float k0 = floor(vRuta.y / ${entre}), g = mix(26., 420., 1. - smoothstep(.05, .75, gRug)), s = 0.;
         for (int i = ${lamparas > 3 ? -1 : 0}; i < ${lamparas > 3 ? 4 : 3}; i++) { float k = k0 + float(i) * sign(v.z + 1e-4) * -1.; vec3 l = vec3((mod(k, 2.) * 2. - 1.) * (vRuta.z * .5 - 1.5) - vRuta.x, 8.9, k * ${entre} - vRuta.y); float d = length(l); s += pow(max(dot(n, normalize(l / d + v)), 0.), g) * g / (d * d + 60.); }
         float re = .05 + .95 * pow(1. - max(V.y, 0.), 5.); totalEmissiveRadiance += vec3(1.,.66,.34) * s * re * 5.5 * clamp(dot(vLuz, vec3(4.)), 0., 1.) * uFarolas; }`,
       normal: detalle ? `{ vec3 F = normalize(vec3(vDir.x, 0., vDir.y)), D = vec3(-F.z, 0., F.x); normal = normalize(normal + (viewMatrix * vec4((D * gNor.x + F * gNor.y) * .85, 0.)).xyz); }` : '',

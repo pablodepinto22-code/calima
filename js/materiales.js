@@ -12,6 +12,7 @@ export const uniformes = {
   uFaroPos: v3(), uFaroDir: v3(0, 0, 1), uBosque: { value: 0 }, uYo: v3(),
   uAz: { value: new Vector2(1, 0) }, uGiro: { value: 0 }, uLejos: v3(), uCerca2: v3(), uSuelo: v3(), uCenit: v3(), uFoto: v3(1, 1, 1), uSat: { value: 1 }, uSolCol: v3(), uDisco: { value: 1 }, uMojado: { value: 0 }, uFarolas: { value: 0 }, uFaros: { value: 0 }, uNoche: { value: 0 }, uUrbe: { value: 0 },
   uPrevC: { value: null }, uPrevV: { value: new Vector2(1, 1) }, uPrevVP: { value: new Matrix4() }, uPrevI: { value: new Vector4(.25, 9000, 0, 0) }, // imagen anterior para los reflejos (distancia en alfa; uPrevV: parte ocupada): cerca, lejos, pasos (0: sin reflejos)
+  uAmb: { value: Array.from({ length: 6 }, () => new Vector3()) }, // luz que llega de cada lado (+x -x +y -y +z -z), sacada del mapa de reflejos al montar el escenario
   uDia: { value: 0 }, uLamparas: { value: 1 }, // mundo abierto: 1 de día (el sol llega a todas partes) y cuánto alumbran las farolas
   uFundidas: { value: Array.from({ length: 6 }, () => new Vector4()) }, // farolas tumbadas: su charco de luz se apaga
   uCoches: { value: Array.from({ length: 6 }, () => new Vector4()) }, // coches cercanos: x, y, z y rumbo; en el aspecto dibujado cada uno lleva su mancha de sombra
@@ -44,13 +45,14 @@ export const GLSL_REFLEJO = /* glsl */`
   vec2 gTiembla = vec2(0.); // la copia es pequeña: se lee con un temblor de un píxel suyo y la acumulación temporal funde los escalones de las siluetas
   float prevDist(vec2 u){ vec2 S = vec2(textureSize(uPrevC, 0)); return texelFetch(uPrevC, ivec2(clamp(u * uPrevV * S + gTiembla, vec2(0.), S - 1.)), 0).a; }
   vec4 reflejoPantalla(vec3 P, vec3 R, float rugoso){
+    vec4 qP = uPrevVP * vec4(P, 1.), qR = uPrevVP * vec4(R, 0.); // el rayo ya proyectado: cada paso es una suma, no una matriz
     float az = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uFase, vec2(.06711056, .00583715)))), t = .49 + .07 * az, ant = 0., paso = .55; gTiembla = (vec2(az, fract(az * 57.31)) - .5) * 1.4; vec4 q; vec2 u = vec2(0.); bool toca = false;
     for (int i = 0; i < 26; i++) {
-      if (float(i) >= uPrevI.z) break; q = uPrevVP * vec4(P + R * t, 1.); if (q.w < uPrevI.x) break; u = q.xy / q.w * .5 + .5; if (u.x < 0. || u.x > 1. || u.y > 1. || u.y < 0.) break;
+      if (float(i) >= uPrevI.z) break; q = qP + qR * t; if (q.w < uPrevI.x) break; u = q.xy / q.w * .5 + .5; if (u.x < 0. || u.x > 1. || u.y > 1. || u.y < 0.) break;
       float d = q.w - prevDist(u); if (d > 0. && d < paso * 1.6 + .5) { toca = true; break; } ant = t; paso = max(.55, t * uPrevI.w); t += paso;
     }
     if (!toca) return vec4(0.);
-    float a = ant, b = t; for (int i = 0; i < 5; i++) { float m = (a + b) * .5; q = uPrevVP * vec4(P + R * m, 1.); u = q.xy / q.w * .5 + .5; if (q.w > prevDist(u)) b = m; else a = m; }
+    float a = ant, b = t; for (int i = 0; i < 5; i++) { float m = (a + b) * .5; q = qP + qR * m; u = q.xy / q.w * .5 + .5; if (q.w > prevDist(u)) b = m; else a = m; }
     vec2 o = min(u, 1. - u); return vec4(min(textureLod(uPrevC, u * uPrevV, clamp(log2(1. + rugoso * b * 1.25) - .6, 0., 3.5)).rgb, vec3(14.)), smoothstep(0., .07, o.x) * smoothstep(0., .10, o.y) * smoothstep(170., 90., b));
   }`;
 
@@ -92,6 +94,13 @@ ShaderChunk.fog_fragment = `
 const luces = trasluz => ShaderChunk.lights_fragment_begin
   .replaceAll('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gSol;')
   .replaceAll('RE_Direct( directLight,', `${trasluz ? `reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * vec3(.86,1.04,.42) * ${trasluz.toFixed(2)} * (.35 + .65 * max(dot(-geometryNormal, directLight.direction), 0.)) * .3183;` : ''} RE_Direct( directLight,`);
+// Lo mate no refleja nada que se distinga: en vez de leer el mapa de reflejos dos veces por punto, mezcla seis colores ya promediados
+const GLSL_AMBIENTE = /* glsl */`
+  uniform vec3 uAmb[6];
+  vec3 ambiente(vec3 n){ vec3 k = n * n; return k.x * (n.x > 0. ? uAmb[0] : uAmb[1]) + k.y * (n.y > 0. ? uAmb[2] : uAmb[3]) + k.z * (n.z > 0. ? uAmb[4] : uAmb[5]); }`;
+const REFLEJOS = GLSL_AMBIENTE + '\n' + ShaderChunk.envmap_physical_pars_fragment
+  .replace('vec4 envMapColor = textureLod( envMap, envMapRotation * worldNormal, ENVMAP_MAX_LOD );', 'vec4 envMapColor = vec4(ambiente(worldNormal), 1.);')
+  .replace('vec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) );', 'vec4 envMapColor; if (roughness > .78) envMapColor = vec4(ambiente(reflectVec), 1.); else envMapColor = textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) );');
 const CLASES = { std: MeshStandardMaterial, fis: MeshPhysicalMaterial, lam: MeshLambertMaterial };
 
 /**
@@ -116,7 +125,7 @@ export function material(opciones, { tipo = 'std', sol = true, luz = false, emi 
       uniform float uDia, uLamparas, uDetalle, uLluvia, uFreno, uTiempo, uTunel, uBosque, uMojado, uFarolas, uFaros, uNoche, uUrbe; uniform sampler2D uArido, uPoro, uFisuras, uLaca; uniform vec4 uSombra; uniform vec3 uFaroPos, uFaroDir, uSol, uYo; float gSol = 1., gAO = 1.; 
       ${sol ? 'varying vec4 vSol;' : ''} ${luz ? 'varying vec3 vLuz;' : ''} ${emi ? 'varying vec3 vEmi;' : ''}
       ${p.fPars || ''}`);
-    if (p.reflejo) s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', ShaderChunk.envmap_physical_pars_fragment.replace('return envMapColor.rgb * envMapIntensity;', `vec3 R = reflectVec; vec3 C = envMapColor.rgb; ${p.reflejo} return C * envMapIntensity;`));
+    if (tipo === 'std') s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', !p.reflejo ? REFLEJOS : REFLEJOS.replace('return envMapColor.rgb * envMapIntensity;', `vec3 R = reflectVec; vec3 C = envMapColor.rgb; ${p.reflejo} return C * envMapIntensity;`));
     tras('fragmentShader', 'map_fragment', p.albedo);
     tras('fragmentShader', 'roughnessmap_fragment', p.rugosidad);
     tras('fragmentShader', 'metalnessmap_fragment', p.metal);

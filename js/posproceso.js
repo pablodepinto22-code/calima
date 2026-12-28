@@ -13,11 +13,11 @@ const PROF = `uniform sampler2D tProf; uniform vec2 uCerca, uReg, uTan;
   float hondo(vec2 u){ return texture2D(tProf, u * uReg).r; }
   vec3 vistaDe(vec2 u, float z){ float d = lineal(z); return vec3((u * 2. - 1.) * uTan * d, -d); }`;
 // Dónde estaba en el fotograma anterior lo que se ve en cada punto. Los coches llevan su propia caja, así que se mueven con ellos y no con el suelo
-const CAJAS = 8, VELOCIDAD = `uniform mat4 uReproy, uCajaI[${CAJAS}], uCajaP[${CAJAS}]; uniform vec3 uCajaM[${CAJAS}]; uniform int uCajas;
+const CAJAS = 8, VELOCIDAD = `uniform mat4 uReproy, uCajaI[${CAJAS}], uCajaP[${CAJAS}]; uniform vec3 uCajaM[${CAJAS}]; uniform vec4 uCajaC[${CAJAS}]; uniform int uCajas; uniform float uCajaZ;
   // La primera caja es la del coche propio, cuando se ve
   uniform float uYoC; float enYo(vec3 P){ if (uYoC < .5) return 0.; vec3 l = abs((uCajaI[0] * vec4(P, 1.)).xyz - vec3(0., uCajaM[0].y + .05, 0.)) - uCajaM[0]; return step(max(l.x, max(l.y, l.z)), .0); }
   vec2 antesDe(vec2 u, float z, vec3 P){ vec4 q = uReproy * vec4(vec3(u, z) * 2. - 1., 1.);
-    if (P.z > -90.) for (int i = 0; i < ${CAJAS}; i++) { if (i >= uCajas) break; vec3 l = (uCajaI[i] * vec4(P, 1.)).xyz; if (all(lessThan(abs(l - vec3(0., uCajaM[i].y + .07, 0.)), uCajaM[i]))) { q = uCajaP[i] * vec4(l, 1.); break; } }
+    if (P.z > uCajaZ) for (int i = 0; i < ${CAJAS}; i++) { if (i >= uCajas) break; vec3 dc = P - uCajaC[i].xyz; if (dot(dc, dc) > uCajaC[i].w) continue; /* casi ningún punto está cerca de un coche: se sabe con una resta */ vec3 l = (uCajaI[i] * vec4(P, 1.)).xyz; if (all(lessThan(abs(l - vec3(0., uCajaM[i].y + .07, 0.)), uCajaM[i]))) { q = uCajaP[i] * vec4(l, 1.); break; } }
     return q.xy / q.w * .5 + .5; }`;
 const halton = (i, b) => { let f = 1, v = 0; while (i > 0) { f /= b; v += f * (i % b); i = Math.floor(i / b); } return v; }, FASES = 16, TEMBLOR = Array.from({ length: FASES }, (_, i) => [halton(i + 1, 2) - .5, halton(i + 1, 3) - .5]);
 const R11G11B10 = 35899, RGB = 1022; // la mitad de memoria y de tráfico que RGBA de 16 bits
@@ -28,7 +28,7 @@ export function crearPosproceso(renderer) {
   const ligero = renderer.extensions.has('EXT_color_buffer_float') ? { type: R11G11B10, format: RGB } : {};
   const mat = (fragmentShader, uniforms, extra) => new ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, depthTest: false, depthWrite: false, blending: NoBlending, ...extra });
   let rt, copia, tAO, tRayos, niveles = [], historia = [], nivel = { movimiento: true, muestras: 4, bloom: 5, reflejo: 0, oclusion: 0, temporal: 0 };
-  const reg = new Vector2(1, 1), comun = { uCerca: { value: new Vector2() }, uReg: { value: reg }, uTan: { value: new Vector2(1, 1) }, tProf: { value: null } }, movil = { uReproy: { value: new Matrix4() }, uCajaI: { value: Array.from({ length: CAJAS }, () => new Matrix4()) }, uCajaP: { value: Array.from({ length: CAJAS }, () => new Matrix4()) }, uCajaM: { value: Array.from({ length: CAJAS }, () => new Vector3()) }, uCajas: { value: 0 }, uYoC: { value: 0 } }, fase = { uFase: uniformes.uFase };
+  const reg = new Vector2(1, 1), comun = { uCerca: { value: new Vector2() }, uReg: { value: reg }, uTan: { value: new Vector2(1, 1) }, tProf: { value: null } }, movil = { uReproy: { value: new Matrix4() }, uCajaI: { value: Array.from({ length: CAJAS }, () => new Matrix4()) }, uCajaP: { value: Array.from({ length: CAJAS }, () => new Matrix4()) }, uCajaM: { value: Array.from({ length: CAJAS }, () => new Vector3()) }, uCajaC: { value: Array.from({ length: CAJAS }, () => new Vector4()) }, uCajas: { value: 0 }, uCajaZ: { value: 0 }, uYoC: { value: 0 } }, fase = { uFase: uniformes.uFase };
 
   const mBaja = mat(`varying vec2 vU; uniform sampler2D t; uniform vec2 px, uRe; uniform float corte;
     vec3 m(vec2 o){ vec3 c = min(texture2D(t, clamp(vU + o * px, px * .5, 1. - px * .5) * uRe).rgb, vec3(40.)); return corte > 0. ? c / (1. + max(c.r, max(c.g, c.b)) * corte) : c; }
@@ -43,7 +43,7 @@ export function crearPosproceso(renderer) {
   const mAO = mat(`varying vec2 vU; uniform vec2 px; uniform float uEsc, uFase; uniform vec4 uLuzV; uniform float uContacto; ${PROF}
     void main(){
       // Se lee siempre en el centro de un píxel de la escena: en la frontera entre dos, el suelo liso sale escalonado y se raya
-      vec2 U = (floor(vU / px + .25) + .5) * px; float z = hondo(U); if (z > .9999) { gl_FragColor = vec4(1., 1., 0., 1.); return; } vec3 P = vistaDe(U, z); float d = -P.z; if (PASOS < 10 && d > 60.) { gl_FragColor = vec4(1., d / 400., 0., 1.); return; } // en el móvil, solo lo cercano
+      vec2 U = (floor(vU / px + .25) + .5) * px; float z = hondo(U); if (z > .9999) { gl_FragColor = vec4(1., 1., 0., 1.); return; } vec3 P = vistaDe(U, z); float d = -P.z; if (PASOS < 10 && d > 48.) { gl_FragColor = vec4(1., d / 400., 0., 1.); return; } // en el móvil, solo lo cercano
       vec2 hx = vec2(px.x, 0.), hy = vec2(0., px.y); vec3 a = vistaDe(U + hx, hondo(U + hx)) - P, a2 = P - vistaDe(U - hx, hondo(U - hx)), b = vistaDe(U + hy, hondo(U + hy)) - P, b2 = P - vistaDe(U - hy, hondo(U - hy));
       vec3 N = normalize(cross(abs(a.z) < abs(a2.z) ? a : a2, abs(b.z) < abs(b2.z) ? b : b2)); vec2 cu = mod(floor(gl_FragCoord.xy), 2.);
       // En el móvil el ruido se repite cada 2×2: el suavizado, que lee a medio píxel, lo cancela entero
@@ -54,14 +54,14 @@ export function crearPosproceso(renderer) {
       if (uContacto > .01 && d < (PASOS < 10 ? 32. : 80.) && nl > .02) { float largo = .38 + d * .022, paso = largo / float(PASOS); vec3 q = P + N * (.012 + d * .0022);
         for (int i = 0; i < PASOS; i++) { vec3 a3 = q + L * paso * (float(i) + gr); vec2 u = a3.xy / (-a3.z * uTan) * .5 + .5; if (u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) break; float h = -a3.z - lineal(hondo(u)); if (h > .008 + d * .0016 && h < .22 + d * .012) { k = 1. - float(i) * .55 / float(PASOS); break; } }
         k *= (PASOS < 10 ? smoothstep(32., 20., d) : smoothstep(80., 45., d)) * smoothstep(.02, .16, nl) * uContacto; }
-      gl_FragColor = vec4(clamp(1. - s * 1.7 / float(MUESTRAS) * (PASOS < 10 ? smoothstep(60., 35., d) : smoothstep(130., 60., d)), 0., 1.), d / 400., k, 1.);
+      gl_FragColor = vec4(clamp(1. - s * 1.7 / float(MUESTRAS) * (PASOS < 10 ? smoothstep(48., 28., d) : smoothstep(130., 60., d)), 0., 1.), d / 400., k, 1.);
     }`, { ...fase, uLuzV: { value: new Vector4(0, 1, 0, 0) }, uContacto: { value: 0 }, px: { value: new Vector2() }, uEsc: { value: 1 }, ...comun }, { defines: { MUESTRAS: 8, PASOS: 10 } });
 
   // Acumulación temporal: cada fotograma se dibuja con un temblor de menos de un píxel y se suma a los anteriores, llevados a su sitio.
   // Suaviza bordes, brillos y ruido, y reconstruye el tamaño completo desde menos píxeles
   const mTiempo = mat(`varying vec2 vU; uniform sampler2D tEsc, tHist, tAO; uniform vec2 px, uJit, uSal; uniform float uAlfa, uAfila; ${PROF} ${VELOCIDAD}
     vec3 aY(vec3 c){ return vec3(dot(c, vec3(.25, .5, .25)), dot(c, vec3(.5, 0., -.5)), dot(c, vec3(-.25, .5, -.25))); } vec3 deY(vec3 c){ float t = c.x - c.z; return vec3(t + c.y, c.x + c.z, t - c.y); }
-    vec3 baja(vec3 c){ return c / (1. + max(c.r, max(c.g, c.b))); } vec3 alza(vec3 c){ return c / max(1. - max(c.r, max(c.g, c.b)), .012); }
+    float pow2(float x){ return x * x; } float pow4(float x){ x *= x; return x * x; } vec3 baja(vec3 c){ return c / (1. + max(c.r, max(c.g, c.b))); } vec3 alza(vec3 c){ return c / max(1. - max(c.r, max(c.g, c.b)), .012); }
     vec3 hist(vec2 u){ // Catmull-Rom en cinco lecturas: no emborrona al releerse
       vec2 p = u * uSal, c = floor(p - .5) + .5, f = p - c, w0 = f * (-.5 + f * (1. - .5 * f)), w1 = 1. + f * f * (-2.5 + 1.5 * f), w2 = f * (.5 + f * (2. - 1.5 * f)), w3 = f * f * (-.5 + .5 * f), w12 = w1 + w2, a = (c - 1.) / uSal, b = (c + w2 / w12) / uSal, d = (c + 2.) / uSal;
       vec4 r = vec4(baja(texture2D(tHist, vec2(b.x, a.y)).rgb), 1.) * w12.x * w0.y + vec4(baja(texture2D(tHist, vec2(a.x, b.y)).rgb), 1.) * w0.x * w12.y + vec4(baja(texture2D(tHist, b).rgb), 1.) * w12.x * w12.y + vec4(baja(texture2D(tHist, vec2(d.x, b.y)).rgb), 1.) * w3.x * w12.y + vec4(baja(texture2D(tHist, vec2(b.x, d.y)).rgb), 1.) * w12.x * w3.y;
@@ -76,19 +76,24 @@ export function crearPosproceso(renderer) {
       const int N = 5; ivec2 cruz[5] = ivec2[5](ivec2(0), ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1));
       #define VECINO(i) cruz[i]
       #define HONDURA(i) true
+      // Dos campanas sin exponenciales: en el móvil se piden cinco por píxel de pantalla
+      #define PESO(x) pow4(max(0., 1. - (x) * .25))
+      #define ANCHO(x) pow2(max(0., 1. - (x) * .5))
       #else
       #define RADIO 1.4
       #define TOMAS 5
       const int N = 9;
       #define VECINO(i) ivec2(i % 3 - 1, i / 3 - 1)
       #define HONDURA(i) (i % 2 == 0)
+      #define PESO(x) exp(-(x))
+      #define ANCHO(x) exp(-(x) * 1.15)
       #endif
-      for (int i = 0; i < N; i++) { ivec2 q = clamp(c + VECINO(i), ivec2(0), M); vec3 v = aY(baja(clamp(texelFetch(tEsc, q, 0).rgb, 0., 60.))); vec2 d = vec2(q) + .5 - p; float w = exp(-dot(d, d) * uAfila); su += v * w; ws += w; w = exp(-dot(d, d) * 1.15); sb += v * w; wb += w; wm = max(wm, exp(-dot(d, d) * uAfila)); m1 += v; m2 += v * v; if (HONDURA(i)) { float z = texelFetch(tProf, q, 0).r; if (z < zc) { zc = z; cc = q; } } }
+      for (int i = 0; i < N; i++) { ivec2 q = clamp(c + VECINO(i), ivec2(0), M); vec3 v = aY(baja(clamp(texelFetch(tEsc, q, 0).rgb, 0., 60.))); vec2 d = vec2(q) + .5 - p; float d2 = dot(d, d), w = PESO(d2 * uAfila); su += v * w; ws += w; wm = max(wm, w); w = ANCHO(d2); sb += v * w; wb += w; m1 += v; m2 += v * v; if (HONDURA(i)) { float z = texelFetch(tProf, q, 0).r; if (z < zc) { zc = z; cc = q; } } }
       m1 /= float(N); vec3 sg = sqrt(max(m2 / float(N) - m1 * m1, 0.)), cur = su / ws; float f = 1.;
       #ifdef OCLUSION
       { float zl = lineal(hondo(vU)), ao = 0., co = 0., w = 0.;
         #ifdef LIGERO
-        if (zl > 60.) { ao = w = 1.; } else
+        if (zl > 48.) { ao = w = 1.; } else
         #endif
         for (int i = 0; i < TOMAS; i++) { vec2 q = i == 4 ? vec2(0.) : vec2(float(i % 2) * 2. - 1., float(i / 2) * 2. - 1.) * RADIO; vec3 m = texture2D(tAO, clamp(vU + q * px, px * 2., 1. - px * 2.) * uReg).rgb; float k = exp(-abs(m.y * 400. - zl) * (6. / (1. + zl * .3))) + 1e-4; ao += m.x * k; co += m.z * k; w += k; } f = ao / w * (1. - co / w); }
       #endif
@@ -211,7 +216,7 @@ export function crearPosproceso(renderer) {
       E[8] -= jx * 2 / rw; E[9] -= jy * 2 / rh; renderer.setRenderTarget(rt); renderer.render(escena, camara); E[8] += jx * 2 / rw; E[9] += jy * 2 / rh;
       comun.uCerca.value.set(camara.near, camara.far); comun.uTan.value.set(1 / E[0], 1 / E[5]);
       vp.multiplyMatrices(camara.projectionMatrix, camara.matrixWorldInverse); inv.copy(vp).invert(); movil.uReproy.value.multiplyMatrices(vpPrev, inv);
-      let n = 0; for (const k of moviles) { if (n < CAJAS && k.antes && hayPrev) { movil.uCajaI.value[n].multiplyMatrices(camara.matrixWorldInverse, k.raiz.matrixWorld).invert(); movil.uCajaP.value[n].multiplyMatrices(vpPrev, k.antes); movil.uCajaM.value[n].copy(k.medio); n++; } } movil.uCajas.value = n; movil.uYoC.value = n && moviles[0].yo ? 1 : 0;
+      let n = 0, hondas = 0; for (const k of moviles) { if (n < CAJAS && k.antes && hayPrev && (!nivel.ligero || k.raiz.position.distanceToSquared(camara.position) < 48 * 48)) { /* en el móvil, a un coche lejano le basta el movimiento del suelo */ movil.uCajaI.value[n].multiplyMatrices(camara.matrixWorldInverse, k.raiz.matrixWorld).invert(); movil.uCajaP.value[n].multiplyMatrices(vpPrev, k.antes); movil.uCajaM.value[n].copy(k.medio); { const m = k.medio; solP.set(0, m.y + .07, 0).applyMatrix4(k.raiz.matrixWorld).applyMatrix4(camara.matrixWorldInverse); movil.uCajaC.value[n].set(solP.x, solP.y, solP.z, (m.x * m.x + m.y * m.y + m.z * m.z) * 1.02 + .02); hondas = Math.min(hondas, solP.z - 3.5); } n++; } } movil.uCajas.value = n; movil.uCajaZ.value = hondas; movil.uYoC.value = n && moviles[0].yo ? 1 : 0;
       if (tAO) { const a = mAO.uniforms, l = U.uLamp.value[0], sol = U.uNoche.value < 1; a.px.value.set(1 / rw, 1 / rh); a.uEsc.value = E[5] * .5;
         // De día la luz que manda es el sol; de noche, la farola más cercana
         if (sol) { luzV.copy(U.uSol.value).transformDirection(camara.matrixWorldInverse); a.uLuzV.value.set(luzV.x, luzV.y, luzV.z, 0); a.uContacto.value = (.18 + .37 * U.uDisco.value) * (1 - U.uTunel.value); } else { luzV.set(l.x, l.y, l.z).applyMatrix4(camara.matrixWorldInverse); a.uLuzV.value.set(luzV.x, luzV.y, luzV.z, 1); a.uContacto.value = Math.min(.42, l.w * .5); }

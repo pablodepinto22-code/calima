@@ -8,7 +8,7 @@ import { TIPOS } from '../js/vinilos.js';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
 import { crearCarrera } from '../js/carrera.js';
 import { crearPiloto } from '../js/piloto.js';
-import { crearRitmo, toca } from '../js/ritmo.js';
+import { CALOR, crearFreno, crearRitmo, toca } from '../js/ritmo.js';
 
 test('lo guardado en el garaje se revisa y lo que no vale vuelve a como sale de serie', () => {
   for (const malo of [null, undefined, 7, 'x', [], { guirre: 3 }, { guirre: { color: '__proto__', vinilo: 'constructor', neon: 4, placa: {}, puesta: 'no' } }]) assert.deepEqual(revisarGaraje(malo).guirre, deSerie('guirre'));
@@ -53,7 +53,15 @@ test('con la calidad elegida por el jugador se ahorra, pero no se cambia de nive
   const f = probar(equipo(9, 30), { fijada: true }); assert.ok(!f.que.includes('baja')); assert.equal(f.e.ahorro, 1); assert.ok(probar(equipo(26, 20), {}, 30).que.includes('baja'));
   const cpu = probar(equipo(22, 1), { fijada: true }); assert.ok(cpu.e.escala >= .69, 'si el freno no son los píxeles, no emborrona la imagen: ' + cpu.e.escala);
 });
+test('un tirón suelto no cuesta resolución', () => { let k = 0; const { e } = probar(() => ++k % 40 ? 16.67 : 200); assert.equal(e.escala, 1); });
+test('el calor sube al momento y baja solo si se mantiene; templado se sigue a 60', () => {
+  const f = crearFreno(); assert.ok(f.aviso(2)); assert.equal(CALOR[f.calor].fps, 0); for (const n of [1, 2, 1, 1, 2, 0, 0]) assert.ok(!f.aviso(n)); assert.ok(f.aviso(0)); assert.equal(f.calor, 1); assert.ok(f.aviso(9)); assert.equal(f.calor, 3); assert.ok(CALOR[3].fps > 0);
+});
+test('ir a la mitad de imágenes no es para siempre, y si no sale bien se tarda más en volver a probar', () => {
+  const f = crearFreno({ rato: 10 }), aguanta = () => { let s = 0; while (!f.paso(1)) s++; return s + 1; }; f.frenar(); assert.equal(aguanta(), 10); assert.ok(!f.lento);
+  f.paso(4); f.frenar(); assert.equal(aguanta(), 20); f.paso(4); f.frenar(); assert.equal(aguanta(), 40); for (let i = 0; i < 60; i++) f.paso(1); f.frenar(); assert.equal(aguanta(), 10);
+});
 test('el tope de imágenes respeta pantallas rápidas', () => {
   const fps = (hz, tope) => { let u = 0, n = 0; for (let k = 1; k <= hz * 4; k++) { const a = k * 1000 / hz; if (toca(a - u, tope, 1000 / hz)) { u = a; n++; } } return n / 4; };
-  assert.equal(fps(60, 60), 60); assert.equal(fps(120, 60), 60); assert.equal(fps(90, 60), 45, 'imágenes iguales entre sí antes que más imágenes a tirones'); assert.equal(fps(144, 60), 48); assert.equal(fps(120, 40), 40); assert.equal(fps(60, 30), 30); assert.equal(fps(120, 0), 120);
+  assert.equal(fps(60, 60), 60); assert.equal(fps(120, 60), 60); assert.equal(fps(90, 60), 45, 'imágenes iguales entre sí antes que más imágenes a tirones'); assert.equal(fps(144, 60), 72); assert.equal(fps(120, 40), 40); assert.equal(fps(60, 30), 30); assert.equal(fps(120, 0), 120);
 });
