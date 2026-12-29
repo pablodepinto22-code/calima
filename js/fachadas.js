@@ -89,10 +89,10 @@ export function materialFachada(T, ligero = false) {
           if (tipo < 6.5 && !(tipo > 2.5 && tipo < 3.5)) { float ba = ofi > .5 ? step(.62, azC(id + S)) * .46 * azC(id * 1.3 + S) : h3 > .55 ? h2 * .95 : 0.; float fy = (f.y - Hu.z) / (Hu.w - Hu.z); cor = step(1. - ba, fy); if (ofi < .5 && h3 < .35) cor = max(cor, step(.62 - .3 * h2, abs(f.x - .5) / (Hu.y - Hu.x) * 2.)); }
           vec3 col = cu * caida * lz * (ofi > .5 ? .72 + .62 * h3 : 1.45); col = mix(col, lz * (.40 + .25 * sin(f.y * 60.) * (1. - lej)) * (ofi > .5 ? .34 : .62) * (.65 + .5 * p3.y), cor);
           if (tipo > 2.5 && tipo < 3.5) { // escaparate: estantes, color propio y cierre metálico
-            float cual = floor(azC(vec2(floor(id.x * .5), S)) * 8.); vec2 cel = vec2(mod(cual, 4.), floor(cual / 4.)), gx = dFdx(c) * .25, gy = dFdy(c) * .25; vec3 to = cual < .5 || cual > 5.5 && cual < 6.5 ? vec3(1., .80, .56) : cual > 1.5 && cual < 2.5 ? vec3(.70, .88, 1.) : cual > 3.5 && cual < 5.5 ? vec3(.92, .97, 1.) : vec3(1., .90, .72);
+            float cual = floor(azC(vec2(floor(id.x * .5), S)) * 8.); vec2 cel = vec2(mod(cual, 4.), floor(cual / 4.)), gx = dFdx(c) * .25, gy = dFdy(c) * .25; float nt = nivelDe(dot(gx, gx), dot(gy, gy)) + ladoDe(tTi); vec3 to = cual < .5 || cual > 5.5 && cual < 6.5 ? vec3(1., .80, .56) : cual > 1.5 && cual < 2.5 ? vec3(.70, .88, 1.) : cual > 3.5 && cual < 5.5 ? vec3(.92, .97, 1.) : vec3(1., .90, .72);
             vec2 q3 = clamp(p3.xy, .012, .988); if (!fondo && tm == qr.x) q3 = vec2(p3.z, p3.y); // la pared del costado repite el fondo, en penumbra
-            vec3 fo3 = techo ? vec3(.60) : tm == qr.y ? vec3(.30, .23, .17) * (.8 + .3 * step(.5, fract((floor(p3.x * 6.) + floor(p3.z * 6.)) * .5))) : textureGrad(tTi, vec2((cel.x + q3.x) * .25, 1. - (cel.y + 1. - q3.y) * .25), gx, gy).rgb * (fondo ? 1. : .55);
-            float t1 = .34 / rd.z; vec3 p1 = vec3(fr, 0.) + rd * t1; if (t1 < tm && p1.x > .01 && p1.x < .99 && p1.y > .005 && p1.y < .99) { vec4 pr = textureGrad(tTi, vec2((cel.x + p1.x) * .25, 1. - (cel.y + 3. - p1.y) * .25), gx, gy); fo3 = mix(fo3, pr.rgb / max(pr.a, .01) * 1.15, pr.a); }
+            vec3 fo3 = techo ? vec3(.60) : tm == qr.y ? vec3(.30, .23, .17) * (.8 + .3 * step(.5, fract((floor(p3.x * 6.) + floor(p3.z * 6.)) * .5))) : textureLod(tTi, vec2((cel.x + q3.x) * .25, 1. - (cel.y + 1. - q3.y) * .25), nt).rgb * (fondo ? 1. : .55);
+            float t1 = .34 / rd.z; vec3 p1 = vec3(fr, 0.) + rd * t1; if (t1 < tm && p1.x > .01 && p1.x < .99 && p1.y > .005 && p1.y < .99) { vec4 pr = textureLod(tTi, vec2((cel.x + p1.x) * .25, 1. - (cel.y + 3. - p1.y) * .25), nt); fo3 = mix(fo3, pr.rgb / max(pr.a, .01) * 1.15, pr.a); }
             col = fo3 * to * (.62 + .5 * p3.y) * 1.25 * (.75 + .5 * h3); col += to * .35 * smoothstep(.70, .755, f.y); cu = fo3 * 1.25 + col * .18 * en; caida = max(caida, .85); // de día también se ve lo que vende, con las luces de dentro
           }
           float ci = tipo > 2.5 && tipo < 3.5 && en < .5 ? 1. : 0.; col = mix(col, lz * vec3(.34, .27, .22) * 1.2, lej * (tipo > 2.5 && tipo < 3.5 ? 0. : .9)); en = mix(en, ofi > .5 ? .46 : .5, lej * .92);
@@ -102,9 +102,9 @@ export function materialFachada(T, ligero = false) {
           float marco = tipo < .5 ? 0. : (1. - franja(f.x, Hu.x + .022, Hu.y - .022, w.x) * franja(f.y, Hu.z + .02, Hu.w - .02, w.y)) * (1. - lej);
           if (tipo > 1.5 && tipo < 2.5 || tipo > 4.5 && tipo < 5.5) marco = max(marco, franja(f.x, .488, .512, w.x) * (1. - lej));
           if (tipo > 6.5) { cie *= 0.; rf = 0.; marco = 0.; }
-          vec3 chapa = vec3(.22, .23, .24) * textureGrad(uPbrC, vec3(vMe * .5, ${PBR.persiana}), dFdx(vMe) * .5, dFdy(vMe) * .5).rgb * 2.857;
+          vec2 mx = dFdx(vMe) * .5, my = dFdy(vMe) * .5; vec3 chapa = vec3(.035, .034, .033); if (ci > .5) chapa = vec3(.22, .23, .24) * textureLod(uPbrC, vec3(vMe * .5, ${PBR.persiana}), nivelDe(dot(mx, mx), dot(my, my)) + ladoDe(uPbrC)).rgb * 2.857;
           vec3 em = (col * en * uNoche * 1.25 + dia * (1. - uNoche * .96)) * (1. - rf) + cie * (rf + (tipo < .5 ? .16 : .05)) * vSol.y;
-          diffuseColor.rgb = mix(pared, mix(vec3(.006), ci > .5 ? chapa : vec3(.035, .034, .033), max(marco, ci)), hueco);
+          diffuseColor.rgb = mix(pared, mix(vec3(.006), chapa, max(marco, ci)), hueco);
           totalEmissiveRadiance += em * hueco * (1. - marco) * (1. - ci); gVid = hueco * (1. - ci); gNo *= 1. - hueco;
           // Biseles del hueco y perfil metálico visto de canto.
           vec2 bisel = exp(-abs(f - Hu.xz) * 62.) - exp(-abs(f - Hu.yw) * 62.);

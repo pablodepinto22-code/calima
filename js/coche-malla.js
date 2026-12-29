@@ -114,10 +114,10 @@ const LACA = OF + GLSL_FOTO + '\n#define CIELO_NITIDO\n' + GLSL_REFLEJO + /* gls
   vec3 capa(){
     vec3 p = vPos * .71, dx = dFdx(p), dy = dFdy(p); float f = uDetalle * (1. - smoothstep(12., 22., length(vCalima)));
     if (f < .01) return vec3(.5);
-    vec3 n = pow(abs(vLocal), vec3(4.)), c = vec3(0.); n /= max(dot(n, vec3(1.)), .001);
-    if (n.x > .03) c += textureGrad(uLaca, p.zy, dx.zy, dy.zy).rgb * n.x;
-    if (n.y > .03) c += textureGrad(uLaca, p.xz, dx.xz, dy.xz).rgb * n.y;
-    if (n.z > .03) c += textureGrad(uLaca, p.xy, dx.xy, dy.xy).rgb * n.z;
+    vec3 n = pow(abs(vLocal), vec3(4.)), c = vec3(0.); n /= max(dot(n, vec3(1.)), .001); float nl = nivelDe(dot(dx, dx), dot(dy, dy)) + ladoDe(uLaca);
+    if (n.x > .03) c += textureLod(uLaca, p.zy, nl).rgb * n.x;
+    if (n.y > .03) c += textureLod(uLaca, p.xz, nl).rgb * n.y;
+    if (n.z > .03) c += textureLod(uLaca, p.xy, nl).rgb * n.z;
     return mix(vec3(.5), c, f);
   }
   vec3 gotas(vec3 N, vec2 d){

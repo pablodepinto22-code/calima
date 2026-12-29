@@ -43,7 +43,7 @@ const CLASES = [
   { id: 'alta', lado: 12, por: 34, tira: 2, radio: 1, corte: 20, hunde: .06 },
   { id: 'mata', lado: 20, por: 6, tira: 3, radio: 1.35, corte: 26, hunde: .08 },
   { id: 'helecho', lado: 14, por: 10, tira: 2, radio: .85, corte: 20, hunde: .05 },
-  { id: 'flor', lado: 8, por: 74, tira: 1.15, radio: .72, corte: 14, hunde: -.13 },
+  { id: 'flor', lado: 8, por: 74, tira: 1.15, radio: .72, tope: 42, corte: 14, hunde: -.13 }, // más allá del tope ya las pinta el propio bancal
 ];
 
 /**
@@ -73,7 +73,7 @@ export function crearPradera({ sitio, luces = null }) {
   });
   const LEJOS = 1e9; let parte = 0, lejos = 0;
   function armar(C) {
-    const R = lejos * C.radio, lado = C.lado, N = Math.ceil(R / lado) * 2 + 1, por = Math.max(1, Math.round(C.por * parte)), n = N * N * por, centro = new Vector2(), M = mat({ value: R }, { value: centro });
+    const R = Math.min(lejos * C.radio, C.tope || 1e3), lado = C.lado, N = Math.ceil(R / lado) * 2 + 1, por = Math.max(1, Math.round(C.por * parte)), n = N * N * por, centro = new Vector2(), M = mat({ value: R }, { value: centro });
     // Los datos de todas las losetas están aquí; a la gráfica solo suben, seguidas, las que se ven: las de cerca con la forma entera y las demás con una más simple
     const vistas = [0, 1].map(cual => {
       const F = FORMAS[C.id](cual), g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(F.p), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(F.n), 3)); g.setAttribute('aB', new BufferAttribute(new Float32Array(F.b), 4)); g.setIndex(F.i);

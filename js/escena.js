@@ -37,7 +37,7 @@ import { alturaEn, crearTrazada, valor, ZONAS } from './trazado.js';
 
 // px: tope de densidad de pantalla; mp: millones de píxeles que se dibujan como mucho. cerca: metros con árboles completos. hierba: parte de las matas y hasta dónde.
 export const CALIDADES = {
-  baja: { ligero: true, lejos: .55, temporal: .56, px: 1.7, mp: 1.1, muestras: 0, movimiento: 0, bloom: 4, reflejo: 0, oclusion: 0, nitidez: .8, rayos: false, sombra: 1024, zona: 34, cerca: 0, hierba: { hierba: .3, lejos: 38 }, detalle: false, coche: 0, trastos: 95 },
+  baja: { ligero: true, lejos: .55, temporal: .56, px: 1.7, mp: 1.1, muestras: 0, movimiento: 0, bloom: 4, reflejo: 0, oclusion: 0, nitidez: .8, rayos: false, sombra: 1024, zona: 34, cerca: 0, hierba: { hierba: .24, lejos: 38 }, detalle: false, coche: 0, trastos: 95 },
   media: { ligero: true, lejos: .75, temporal: .62, px: 3, mp: 1.9, muestras: 0, movimiento: 0, bloom: 5, reflejo: 8, oclusion: 4, nitidez: .95, rayos: false, sombra: 1536, zona: 44, cerca: 22, hierba: { hierba: .6, lejos: 55 }, detalle: false, coche: 1, trastos: 120 },
   alta: { ligero: false, lejos: 1, temporal: .66, px: 3, mp: 2.9, muestras: 0, movimiento: 6, bloom: 6, reflejo: 16, oclusion: 8, nitidez: .45, rayos: true, sombra: 2048, zona: 56, cerca: 40, hierba: { hierba: 1, lejos: 80 }, detalle: true, coche: 2, trastos: 150 },
   maxima: { ligero: false, lejos: 1, temporal: .9, nombre: 'Máxima', px: 3, mp: 3.7, muestras: 0, movimiento: 9, bloom: 6, reflejo: 26, oclusion: 16, nitidez: .5, rayos: true, sombra: 4096, zona: 80, cerca: 70, hierba: { hierba: 1, lejos: 120 }, detalle: true, coche: 2, trastos: 210 },
@@ -45,7 +45,7 @@ export const CALIDADES = {
 // En el móvil no se mezclan imágenes anteriores: con la cámara a 100 km/h lavaban el detalle. Los bordes los suaviza la gráfica con cuatro muestras, que en un móvil salen casi gratis.
 // borra: lecturas del desenfoque de movimiento a media resolución. mp: lo más que se llega a dibujar si la gráfica va sobrada. inicio: parte de eso con la que se empieza. salida: puntos del lienzo
 const dedo = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-if (dedo) for (const [k, v] of Object.entries({ baja: { mp: 1.13, salida: 1.8, inicio: .8, nitidez: .75 }, media: { mp: 1.55, salida: 2.3, inicio: .7, nitidez: .75, borra: 7 }, alta: { mp: 2.1, salida: 3.1, inicio: .8, nitidez: .6, borra: 9 }, maxima: { mp: 2.85, salida: 3.7, inicio: .85, nitidez: .6, borra: 11 } })) Object.assign(CALIDADES[k], { px: 3.5, temporal: 0, muestras: 4, movimiento: 0 }, v);
+if (dedo) for (const [k, v] of Object.entries({ baja: { mp: 1.09, salida: 1.72, inicio: .8, nitidez: .75 }, media: { mp: 1.55, salida: 2.3, inicio: .7, nitidez: .75, borra: 7 }, alta: { mp: 2.1, salida: 3.1, inicio: .8, nitidez: .6, borra: 9 }, maxima: { mp: 2.85, salida: 3.7, inicio: .85, nitidez: .6, borra: 11 } })) Object.assign(CALIDADES[k], { px: 3.5, temporal: 0, muestras: 4, movimiento: 0 }, v);
 const bajoCalle = (plano, c) => { const q = c.tabla && plano?.altos.en(c.x, c.z); return !!q && q.A.tapado(q.s); }; // en la sala de un atajo: ni lluvia ni cielo
 const MONTE = [.25, .35, 0, 1, .2, .15, .05]; // cuánto bosque se refleja en la chapa, por zona
 

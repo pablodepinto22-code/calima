@@ -130,6 +130,10 @@ const NITIDAS = `uniform mediump float uSesgo, uSesgoG;
 #undef texture2D
 #define texture2D(s, u) texture(s, u, uSesgo)
 #define textureGrad(s, u, x, y) textureGrad(s, u, (x) * uSesgoG, (y) * uSesgoG)
+// Nivel de textura para textureLod, a falta de sumarle log2 del lado de la imagen. a y b: cuánto avanza la textura por píxel a lo ancho y a lo alto, al cuadrado.
+// Va a medio camino entre lo que pide el lado largo del píxel y el corto. Dentro de una rama cuesta la mitad que textureGrad
+float nivelDe(float a, float b){ return .5 * log2(max(sqrt(a * b), max(a, b) * .10) + 1e-12) + uSesgo; }
+#define ladoDe(s) log2(float(textureSize(s, 0).x))
 `;
 /** alto: píxeles de alto que se dibujan; final: los de la imagen que se ve; k: cuánto se pide. Sin acumulación, poco: lo que sobra chispea */
 export function afinarTexturas(alto, final, k = .8) { const b = Math.max(-1, Math.min(0, Math.log2(alto / final))) * k; uniformes.uSesgo.value = b; uniformes.uSesgoG.value = 2 ** b; }
@@ -161,7 +165,7 @@ export function material(opciones, { tipo = 'std', sol = true, luz = false, emi 
       ${sol ? `{ float lj = uRebK.x > .5 ? max(uRebK.y, smoothstep(-.9, .9, cameraPosition.y + vCalima.y - vReb.x)) : vSol.x; gSol *= mix(mix(lj, 1., uRebK.z), lj, smoothstep(uSombra.w * .62, uSombra.w, distance(cameraPosition + vCalima, uSombra.xyz))) * vSol.z; } gAO *= vSol.y;` : ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', luces(trasluz));
     s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', `
-      if (uRebK.x > .5) { vec3 nr = (vec4(normal, 0.) * viewMatrix).xyz; reflectedLight.indirectDiffuse += diffuseColor.rgb * uSolCol * vec3(1.06, 1., .90) * (vReb.y * uRebK.z * (.115 - .085 * nr.y)); } // el suelo y las fachadas al sol alumbran lo que está en sombra
+      if (uRebK.x > .5) { reflectedLight.indirectDiffuse += diffuseColor.rgb * uSolCol * vec3(1.06, 1., .90) * (vReb.y * uRebK.z * (.115 - .085 * dot(normal, viewMatrix[1].xyz))); } // el suelo y las fachadas al sol alumbran lo que está en sombra
       ${tipo === 'lam' ? 'reflectedLight.indirectDiffuse += cieloDifuso(transpose(mat3(viewMatrix)) * normal) * diffuseColor.rgb * gAO;' : `reflectedLight.indirectDiffuse *= gAO; reflectedLight.indirectSpecular *= gAO * gAO;${tipo === 'fis' ? ' clearcoatSpecularIndirect *= .35 + .65 * gAO;' : ''}`}
       ${faros ? `if (uFaros > .01) {
         vec3 q = cameraPosition + vCalima - uFaroPos;
