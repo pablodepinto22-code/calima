@@ -32,8 +32,8 @@ export function crearMarcador() {
     lance(L) { const n = el.lance, k = L ? L.titulo + '|' + L.txt + '|' + !!L.mal + !!L.bien : ''; if (previo.lance !== k) { previo.lance = k; n.hidden = !L; if (L) { n.className = `lance${L.mal ? ' mal' : ''}${L.bien ? ' bien' : ''}`; n.querySelector('b').textContent = L.titulo; n.querySelector('span').textContent = L.txt; } } if (L) { const f = Math.max(0, Math.min(1, L.f || 0)).toFixed(2); if (previo.lanceF !== f) { previo.lanceF = f; n.style.setProperty('--f', f); } } },
     /** La tarjeta de la guía: por qué paso vas y qué hay que hacer. Sin nada, se esconde */
     guia(G) {
-      const n = el.guia, k = G ? [G.id, G.titulo, G.txt, G.llevas, G.cerca].join('|') : ''; if (previo.guia === k) return; previo.guia = k; n.hidden = !G; if (!G) return;
-      n.classList.toggle('cerca', !!G.cerca); n.classList.toggle('fin', !!G.fin); n.querySelector('.cual').textContent = G.fin ? 'Risco Vivo se rinde' : `Paso ${G.n} de ${G.de}`; n.querySelector('b').textContent = G.titulo; n.querySelector('p').textContent = G.txt;
+      const n = el.guia, k = G ? [G.id, G.titulo, G.txt, G.llevas, G.cerca, G.cual].join('|') : ''; if (previo.guia === k) return; previo.guia = k; n.hidden = !G; if (!G) return;
+      n.classList.toggle('cerca', !!G.cerca); n.classList.toggle('fin', !!G.fin); n.classList.toggle('corta', !!G.corta); n.querySelector('.cual').textContent = G.cual ?? (G.fin ? 'Risco Vivo se rinde' : `Paso ${G.n} de ${G.de}`); n.querySelector('b').textContent = G.titulo; n.querySelector('p').textContent = G.txt;
       n.querySelector('.puntos').replaceChildren(...Array.from({ length: G.pide || 0 }, (_, i) => { const u = document.createElement('u'); if (i < G.llevas) u.className = 'si'; return u; }));
     },
     flecha(a) { if (el.guia.hidden || a === null) return; const q = Math.round(a * 57.3 / 4) * 4; if (previo.flecha !== q) { previo.flecha = q; el.guia.firstElementChild.style.transform = `rotate(${q}deg)`; } },

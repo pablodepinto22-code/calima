@@ -278,10 +278,10 @@ export const ESCENAS = {
 };
 
 
-export const nuevaHistoria = () => ({ v: 1, vistas: [], escuela: false, vueltas: 0, taller: false, dicho: '', libre: false }); // taller, dicho, libre: por dónde va la guía del primer territorio
+export const nuevaHistoria = () => ({ v: 1, vistas: [], escuela: false, vueltas: 0, taller: false, coche: false, dicho: '', libre: false }); // taller, coche (ya sabe cambiar de coche), dicho, libre: por dónde va la guía del primer territorio
 // Si la partida es de antes de la historia, lo ya vivido se da por visto y solo se cuenta el principio
 export function revisarHistoria(g, e) {
-  const h = nuevaHistoria(), B = e.bolsa; h.taller = g?.taller === true || B.restaurado || B.coches.length > 1 || Object.values(B.mejoras).some(M => Object.values(M).some(n => n > 0)); h.libre = typeof g?.libre === 'boolean' ? g.libre : !guiando(e); if (typeof g?.dicho === 'string') h.dicho = g.dicho.slice(0, 20);
+  const h = nuevaHistoria(), B = e.bolsa; h.taller = g?.taller === true || B.restaurado || B.coches.length > 1 || Object.values(B.mejoras).some(M => Object.values(M).some(n => n > 0)); h.coche = g?.coche === true; h.libre = typeof g?.libre === 'boolean' ? g.libre : !guiando(e); if (typeof g?.dicho === 'string') h.dicho = g.dicho.slice(0, 20);
   if (g && g.v === 1) { h.vistas = Object.keys(ESCENAS).filter(k => Array.isArray(g.vistas) && g.vistas.includes(k)); h.escuela = g.escuela === true; if (h.vistas.includes('prologo') || e.pruebas) for (const k of ['prologo', 'prologo:cae', 'prologo:taller']) vista(h, k); if (h.vistas.includes('prologo')) vista(h, 'prologo:apuesta'); h.vueltas = Number.isFinite(g.vueltas) ? Math.max(0, Math.floor(g.vueltas)) : 0; return h; }
   if (e.pruebas) h.vistas = Object.keys(ESCENAS).filter(k => k !== 'isla' && vivida(e, k)); return h;
 }

@@ -3,10 +3,13 @@
 import { abierta, BANDAS, dueloListo, dueno, ganadas, PIDE, retoDe, sale, tenienteDe, ZONAS_MAPA, zonasDe } from './conquista.js';
 import { OFICIOS, PELDANOS } from './escalera.js';
 import { MEJORAS, precioMejora } from './economia.js';
+import { COCHES } from './fisica.js';
 
-export const PRIMERA = 'risco', PASOS = 7;
+export const PRIMERA = 'risco', PASOS = 8;
 /** ¿Hay que guiar? Quien ya andaba por la isla de una versión anterior, con pruebas ganadas a otras bandas, sigue por libre */
 export const guiando = e => !(e.ronda > 1) && !e.rendidas.length && !e.mias.some(z => ZONAS_MAPA[z].banda !== PRIMERA) && !Object.keys(e.hechas).some(id => ZONAS_MAPA[id.split('.')[0]]?.banda !== PRIMERA);
+/** ¿Toca enseñar a cambiar de coche? Justo después de rendirse la primera líder, con su coche recién ganado y antes de meterse con otra banda */
+export const estrena = (h, e) => !h.coche && !(e.ronda > 1) && e.rendidas.length === 1 && e.rendidas[0] === PRIMERA && e.bolsa.coches.includes(BANDAS[PRIMERA].coche) && e.coche !== BANDAS[PRIMERA].coche && !e.mias.some(z => ZONAS_MAPA[z].banda !== PRIMERA) && !Object.keys(e.hechas).some(id => { const b = ZONAS_MAPA[id.split('.')[0]]?.banda; return b && b !== PRIMERA; });
 /** Los sitios que se enseñan mientras dura la guía: los de la primera banda y las tiendas */
 export const alcance = (sitios, e) => guiando(e) ? sitios.filter(s => s.clase === 'tienda' || s.banda === PRIMERA) : sitios;
 
@@ -35,6 +38,7 @@ export function toca(e, z) { const L = ZONAS_MAPA[z].pruebas.filter(q => !e.hech
  * { id, n, de, titulo, txt, sitio, modo?, llevas?, pide?, voz: [quien, gesto, txt] }. sitio: adónde hay que ir
  */
 export function paso(h, e) {
+  if (estrena(h, e)) return { id: 'coche', n: PASOS, de: PASOS, titulo: 'Cambia de coche', txt: `El coche de Yaiza, el ${COCHES[BANDAS[PRIMERA].coche].nombre}, ya es tuyo. Ve al taller y póntelo.`, sitio: 'taller', voz: ['guaci', 'risa', '¡Que Yaiza te ha dejado su coche! Vamos al taller de Candelaria y te lo llevas puesto.'] };
   if (!guiando(e)) return null; const B = BANDAS[PRIMERA], Z = zonasDe(PRIMERA), mias = Z.filter(z => dueno(e, z) === 'tu').length, pon = (id, n, titulo, txt, sitio, voz, mas = {}) => ({ id, n, de: PASOS, titulo, txt, sitio, voz, ...mas });
   if (!e.pruebas) return pon('estreno', 1, 'Tu primera carrera', 'Sigue la flecha hasta la salida. Te espera Fayna, la primera de la Escalera. Son dos vueltas.', 'flores.1', ['guaci', 'risa', 'Sigue la flecha hasta la parrilla. Yo corro contigo.'], { modo: 'circuito' });
   if (!h.taller) return pon('taller', 2, 'Pon a punto el coche', 'Entra en el taller de Candelaria: compra una mejora y déjalo a tu gusto.', 'taller', ['candelaria', 'normal', 'Con lo que has cobrado te monto algo. Pásate por el taller.']);
@@ -53,7 +57,7 @@ const VOZ = {
   flores: ['guaci', 'normal', 'En la Cuesta manda Aday. Vence a dos de los suyos y tendrá que salir a dar la cara.'], mirador: ['guaci', 'risa', '¡Una chapa! Ahora, el Mirador Alto: lo lleva Gara, la prima de Yaiza. Primero, los suyos.'], costa: ['guaci', 'serio', 'La última chapa la tiene Nauzet, en la Costa del Viento. Sal por la carretera de los molinos.'],
 };
 /** Lo que pasa al volver a la calle justo después de vencer al primer jefe */
-export const LIBRE = { titulo: 'Vas por libre', txt: 'Se acabó la guía. Las otras cinco bandas ya salen en el mapa: elige por dónde seguir.' };
+export const LIBRE = { titulo: 'Vas por libre', txt: 'Se acabó la guía. Abre el mapa: te dice qué toca y qué otras bandas puedes buscar.' };
 
 /** Hacia dónde queda el siguiente tramo del camino: ángulo en radianes desde el morro, positivo a la derecha */
 export function flecha(camino, c, lejos = 32) {

@@ -38,6 +38,11 @@ export function crearTiendas(J) {
   const eleccion = (nombre, clave, datos, nota) => ({ nombre, nota, actual: String(op[clave]), opciones: Object.entries(datos).map(([k, d]) => ({ id: k, nombre: d.nombre || mayus(k), hecho: String(op[clave]) === k, precio: String(op[clave]) === k ? 'Puesto' : '', nota: d.texto || nota })), alAceptar: o => { op[clave] = o.id; J.aplicar(clave); J.guardar(); } });
 
   // Los cuatro talleres de la calle hacen lo suyo; en el de Candelaria se puede hacer todo
+  // Tus coches, para cambiar de uno a otro en cualquier taller. Con `J.estrena()` se está enseñando a hacerlo: sale ya elegido el que te acaban de dar
+  const mios = () => { const nuevo = J.estrena?.(); return {
+    nombre: 'Mis coches', actual: nuevo || e.coche, opciones: bolsa.coches.map(k => { const M = mejorar(COCHES[k], bolsa.mejoras[k]), va = k === e.coche; return { id: k, nombre: COCHES[k].nombre, precio: va ? 'Lo llevas' : k === nuevo ? 'Nuevo' : 'Es tuyo', hecho: va, verbo: va ? 'Seguir con él' : 'Llevármelo', nota: nuevo ? va ? 'Este es el que llevas. Pasa al otro con las flechas.' : `Nivel ${rotulo(nota(M))}. En claro, lo que cambia. Toca su nombre o mantén el acelerador para llevártelo.` : `${COCHES[k].tipo}. Nivel ${rotulo(nota(M))}. Cada coche guarda sus propias mejoras.`, get extra() { return barras(mejorar(COCHES[e.coche], bolsa.mejoras[e.coche]), M); } }; }),
+    alMirar: o => { J.mirar(VISTAS.tres); J.traer(o.id); }, alDejar: () => J.traer(e.coche), alAceptar: o => { const otro = o.id !== e.coche; J.cambiar(o.id); if (otro) J.cambiado?.(o.id); },
+  }; };
   const MANOS = {
     pintura: { nombre: 'Pintura', nota: 'Color, acabado y vinilos.', vista: 'tres', hacer: () => viejo() ? [lijar()] : [pieza('Color', 'color', COLORES, 'tres', { color: true }), pieza('Acabado', 'acabado', ACABADOS, 'tres'), pieza('Dibujo', 'vinilo', VINILOS, 'lado', { titulo: 'Un vinilo comprado sirve para todos tus coches.' }), ...(J.estilo().vinilo === 'liso' ? [] : [pieza('Tono 1', 'va', COLORES, 'lado', { color: true }), pieza('Tono 2', 'vb', COLORES, 'lado', { color: true })])] },
     ruedas: { nombre: 'Ruedas', nota: 'Llantas, color, tamaño, pinzas, altura y caída.', vista: 'rueda', hacer: () => [pieza('Llanta', 'llanta', LLANTAS, 'rueda', { titulo: 'Una llanta comprada sirve para todos tus coches.' }), pieza('Color', 'tinte', TINTES, 'rueda', { color: true }), pieza('Tamaño', 'talla', TALLAS, 'rueda'), pieza('Pinza', 'pinza', PINZAS, 'rueda', { color: true }), pieza('Altura', 'altura', ALTURAS, 'rueda'), pieza('Caída', 'caida', CAIDAS, 'rueda')] },
@@ -63,7 +68,7 @@ export function crearTiendas(J) {
       const id = J.id(), q = bolsa.mejoras[id], M = mejorar(COCHES[id], q); return [{
         nombre: 'Mejoras', opciones: Object.entries(MEJORAS).map(([k, D]) => { const n = nivel(bolsa, id, k), p = precioMejora(bolsa, id, k); return { id: k, nombre: D.nombre, precio: p === null ? 'Al máximo' : miles(p), no: p === null || !tengo(p), verbo: 'Montar', nota: `${D.texto}. Pieza ${n} de ${NIVELES}. Tu coche es ${rotulo(nota(M))}${p === null ? '' : `, y pasaría a ${rotulo(nota(mejorar(COCHES[id], { ...q, [k]: n + 1 })))}`}. ${p === null ? '' : falta(p)}`, get extra() { return barras(M, p === null ? M : mejorar(COCHES[id], { ...q, [k]: n + 1 })); } }; }),
         alMirar: () => J.mirar(VISTAS.tres), alAceptar: o => comprarMejora(bolsa, id, o.id) ? void J.guardar() : false,
-      }, elegir()];
+      }, ...(bolsa.coches.length > 1 ? [mios()] : []), elegir()];
     },
     pintura: () => MANOS.pintura.hacer(), ruedas: () => MANOS.ruedas.hacer(), luces: () => MANOS.luces.hacer(), piezas: () => MANOS.piezas.hacer(),
     coches: () => [{

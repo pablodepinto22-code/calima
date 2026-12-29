@@ -8,6 +8,18 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.51: cambiar de coche y un mapa que dice adónde ir
+
+En la rama `guia-mapa`, que sale de `main` con la 0.50 ya unida.
+
+- **Cambiar de coche** (paso 8 de la guía, `estrena` en `js/primeros.js`): nada más rendirse Yaiza, el final de la carrera ofrece estrenar su coche, la flecha lleva al taller y allí sale ya elegido en «Mis coches». Candelaria explica los mandos y que las mejoras se quedan en cada coche. Se da una sola vez (`historia.coche`), y no a quien ya lo lleva o ya ha ganado a otra banda.
+- **«Mis coches»** está en los cuatro talleres. Antes solo se cambiaba de coche en La Explanada, que ahora es para comprar.
+- **Mapa por apartados** (`js/mapa-isla.js`): «Qué hacer» se abre primero, con lo que toca, quién espera, a cuánto está y un botón para ir. «Tiendas» dice qué ofrece cada una y a cuánto está la más cercana. «Territorios» guarda el reparto y los atajos.
+- **Menos cosas a la vez**: de lejos hay un rótulo por banda y al acercarse salen los territorios. Las tiendas solo se ven en su apartado o muy de cerca. Durante la guía, lo cerrado sale apagado.
+- **El camino** se pinta por las calles, el mismo que marca el minimapa, y no en línea recta. Botones «Isla» y «Tú» para no perderse.
+- **En la calle**, al acabar la guía queda una tarjeta pequeña con flecha que dice adónde vas (`rotuloDe` en `js/principal.js`). Al tocarla se abre el mapa.
+- **`js/objetivo.js`** reúne esas frases y se prueba sin pantalla.
+
 ### 0.50: carreras justas, quince coches y el marcador sigue a tu banda
 
 En la rama `limpio`, que sale de `realista`. Las partidas siguen valiendo: las mejoras de tres niveles se convierten a cinco una sola vez (`escala` en `js/economia.js`).
@@ -630,6 +642,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.51:** 267 pruebas automáticas. En el navegador, el duelo de Yaiza hasta salir del taller con su coche, y el mapa en móvil apaisado, en vertical y en pantalla grande. Sin probar en un móvil real.
 - **Comprobado en la 0.50:** 264 pruebas automáticas, entre ellas que un rival y tú, con el mismo coche, hacéis los mismos metros en recta; las 91 pruebas de la isla se terminan; la primera noche no se gana ni con el doble de motor; el giro del jugador, igual que en la 0.47; los quince coches vistos en la tienda. Una persona simulada con coche parejo gana 10 de 16 carreras al principio y 7 u 8 al final. Sin probar en un móvil real.
 - **Comprobado en la 0.49:** las pruebas automáticas, con una nueva que compara la misma carrera tras una, tres y nueve derrotas: es idéntica. Sin probar en un móvil real.
 - **Comprobado en la 0.48:** 259 pruebas automáticas; las pruebas del juego terminan; la primera noche sigue sin poder ganarse (20 intentos simulados); una persona simulada gana 10 de 16 carreras (antes 7), 10 con la isla muy avanzada y 11 tras tres derrotas; ningún error de sombreadores; fotos de día y de noche frente a la 0.47 y de los personajes de cerca y de cuerpo entero. Sin probar en un móvil real.
