@@ -186,7 +186,7 @@ function conjunto(cambios = {}, golpes = SANO) {
       vFin: `int pz = int(aDat.y + .5); vO2 = aDat.x / 255.; vPos = position; vVer = transpose(mat3(modelMatrix)) * (cameraPosition - (modelMatrix * vec4(position, 1.)).xyz); vPzC = uPzC[pz]; vPzD = uPzD[pz]; vPzE = uPzE[pz]; if (pz == ${PZ.indexOf('faro')}) vPzE *= 1. + uFaros * 7.;` + HUNDE + ' if (vAbo > .34) vPzE *= .04;', // una óptica machacada se apaga
       fPars: 'varying float vO2, vAbo; varying vec3 vPos, vVer, vPzC, vPzD, vPzE; vec3 luzPropia = vec3(0.); float gOptica = 1.; uniform sampler2D uRuido, tFlanco; ' + LAMP, reflejo: REFLEJO + ' if (vPzD.z > 3.5 && vPzD.z < 4.5) C *= 1.25;',
       albedo: `diffuseColor.rgb = vPzC; gAO *= vO2; gSol *= 1. - uTunel;` + DIBUJOS,
-      rugosidad: 'roughnessFactor = vPzD.x;', metal: 'metalnessFactor = vPzD.y;', emision: LUZ + ' { vec3 lz = vPzE * gOptica; totalEmissiveRadiance += lz / max(1., max(lz.r, max(lz.g, lz.b)) * .30); } totalEmissiveRadiance += luzPropia * (.65 + .35 * (transpose(mat3(viewMatrix)) * normal).y);',
+      rugosidad: 'roughnessFactor = vPzD.x;', metal: 'metalnessFactor = vPzD.y;', emision: LUZ + ' { vec3 lz = vPzE * gOptica; totalEmissiveRadiance += lz / max(1., max(lz.r, max(lz.g, lz.b)) * (vPzD.z > 5.5 ? mix(.72, .46, uNoche) : .30)); } // el rojo de los pilotos no pasa de lo que se ve rojo: más fuerte se va a naranja totalEmissiveRadiance += luzPropia * (.65 + .35 * (transpose(mat3(viewMatrix)) * normal).y);',
     },
   });
   m.userData.brillo = (k, color, f) => E[PZ.indexOf(k)].set(color).multiplyScalar(f); return m;
@@ -248,7 +248,7 @@ export function crearCocheMalla(R, id, estilo, { calidad = 2, yo = false } = {})
     if (kit.chapa && l < 2) malla(kit.chapa, mc, g, l === 0); if (kit.resto) malla(kit.resto, resto, g, l === 0); g.visible = l === 0; chasis.add(g); return g;
   });
   for (const g of [kit.chapa, kit.resto]) if (g) tirar.push(g);
-  let placa = null; if (G.placa) { const q = serie++ % 12, rotulo = e.placa ? matricula(e.placa, false) : matricula(`${1200 + (q * 737) % 8000} ${['CLM', 'JBL', 'TGS'][q % 3]}`), mt = material({ map: rotulo, roughness: .5 }, { ...faros, clave: 'placa', uniforms: golpes, parches: { vPars: ABOLLA, vFin: HUNDE, fPars: LAMP, emision: LUZ, albedo: 'gSol *= 1. - uTunel;' } }); propios.push(mt); if (e.placa) propios.push(rotulo); placa = malla(G.placa, mt, chasis); }
+  let placa = null; if (G.placa) { const q = serie++ % 12, rotulo = e.placa ? matricula(e.placa, false) : matricula(`${1200 + (q * 737) % 8000} ${['CLM', 'JBL', 'TGS'][q % 3]}`), mt = material({ map: rotulo, color: 0x989898, roughness: .5 }, { ...faros, clave: 'placa', uniforms: golpes, parches: { vPars: ABOLLA, vFin: HUNDE, fPars: LAMP, emision: LUZ, albedo: 'gSol *= 1. - uTunel;' } }); propios.push(mt); if (e.placa) propios.push(rotulo); placa = malla(G.placa, mt, chasis); }
   const sombra = new Mesh(G.sombra[yo ? 0 : 1], resto); sombra.castShadow = true; sombra.layers.set(CAPA_SOMBRA); chasis.add(sombra); raiz.add(chasis);
   // Las cuatro ruedas son copias de una malla; la pinza va aparte porque no gira
   const deRueda = [0, 1].map(l => ruedaDe(R, e.llanta, e.talla, l)), mGoma = gemelo(resto), gomas = new InstancedMesh(deRueda[0], mGoma, 4), pinzas = new InstancedMesh(pinzaDe(R), mPinza, 4), K = LADOS.map(([q, s]) => encaje(I, q, s)), abre = e.caida === 'abierta' ? .012 : 0, caida = CAIDAS[e.caida].k;
@@ -270,7 +270,7 @@ export function crearCocheMalla(R, id, estilo, { calidad = 2, yo = false } = {})
     m.material.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n mvPosition.xyz *= 1. - min(.5, ' + (z < -2 ? '.09' : '.05') + ' / length(mvPosition.xyz)); vec4 pq = projectionMatrix * mvPosition; gl_Position.z = pq.z / pq.w * gl_Position.w;'); };
     m.renderOrder = 2; raiz.add(m); tirar.push(m.geometry); propios.push(m.material); return m;
   };
-  const contacto = plano(2.35, I.largo * 1.16, G.contacto ||= texturaContacto(I.ejes, I.largo, G.via), 0x05060a, .92, false, -2); contacto.position.y = .02;
+  const contacto = plano(2.9, I.largo * 1.26, G.contacto ||= texturaContacto(I.ejes, I.largo, G.via), 0x05060a, .92, false, -2); contacto.position.y = .02;
   // Luz bajo el chasis: solo se enciende con poca luz
   const neon = plano(4.3, I.largo * 1.52, hoja('neon', texturaNeon), neonC, 1, true, -3); neon.position.set(0, .03, (I.zMin + I.zMax) / 2); neon.visible = false;
   // Los faros del jugador alumbran de verdad cada material; los de los demás dejan su charco en el suelo, y todos el rojo de atrás
@@ -282,7 +282,7 @@ export function crearCocheMalla(R, id, estilo, { calidad = 2, yo = false } = {})
   return {
     raiz, chasis, spec: I, radio: I.radio, escapes: kit.llamas, altura: ALTURAS[e.altura].y, via: G.via, rodar,
     discos(calor) { resto.userData.brillo('disco', 0xff400e, calor * 2.6); },
-    alumbrar(f, n = 0) { if (haz && n !== noche) { noche = n; haz.material.opacity = n * .34; } luz = conNeon ? f : 0; neon.material.opacity = f; uNeon.value = luz; }, frenar(f) { resto.userData.brillo('piloto', 0xff0a03, f); },
+    alumbrar(f, n = 0) { if (haz && n !== noche) { noche = n; haz.material.opacity = n * .34; } luz = conNeon ? f : 0; neon.material.opacity = f; uNeon.value = luz; }, frenar(f) { resto.userData.brillo('piloto', 0xff0a2c, f); },
     // Copia los golpes al sombreador
     abollar(D) { const G = D.golpes; golpes.uGolpes.value = G.length; G.forEach((q, i) => { golpes.uAbo.value[i].set(q.x, q.y, q.z, q.r); golpes.uHon.value[i].set(q.dx, q.dy || 0, q.dz); }); golpes.uRoto.value = Math.max(0, Math.min(1, (D.total - .3) / .6)); },
     // d: metros a la cámara; v: si entra en pantalla. La sombra se sigue echando aunque el coche no se vea

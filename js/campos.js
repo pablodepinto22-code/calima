@@ -3,9 +3,9 @@ import { azar } from './ruido.js';
 
 const hip = Math.hypot, PASO = 8, FINO = 4, CEL = 24, DESDE = 5.6, HONDO = 46;
 /** Color de cada bancal, en luz lineal */
-export const FLORES = { rosa: [.74, .15, .34], palo: [.84, .46, .56], malva: [.36, .15, .60], lila: [.55, .36, .74], sol: [.86, .60, .04], naranja: [.86, .27, .03], grana: [.60, .04, .06], nata: [.82, .79, .70] };
+export const FLORES = { rosa: [.74, .15, .34], palo: [.84, .46, .56], malva: [.36, .15, .60], violeta: [.150, .066, .52], lila: [.55, .36, .74], sol: [.86, .60, .04], naranja: [.86, .27, .03], grana: [.60, .04, .06], nata: [.82, .79, .70] };
 // Qué se cultiva en cada comarca, de la carretera hacia dentro, y cuánto
-const MEZCLAS = { pago: ['malva', 'rosa', 'sol', 'nata', 'lila'], cumbre: ['malva', 'lila', 'rosa', 'nata'], pinar: ['lila', 'malva', 'nata', 'palo'], costa: ['naranja', 'sol', 'grana', 'nata', 'rosa'], norte: ['rosa', 'nata', 'malva', 'sol', 'grana'], sur: ['sol', 'naranja', 'nata', 'grana'], aero: ['sol', 'nata', 'naranja'] }, TOCA = { pago: .9, cumbre: .62, pinar: .55, costa: .72, norte: .78, sur: .7, aero: .3 };
+const MEZCLAS = { pago: ['violeta', 'rosa', 'malva', 'sol', 'violeta', 'nata'], cumbre: ['violeta', 'rosa', 'malva', 'nata', 'violeta', 'lila'], pinar: ['violeta', 'nata', 'malva', 'palo', 'violeta', 'rosa'], costa: ['violeta', 'rosa', 'violeta', 'sol', 'grana', 'nata'], norte: ['rosa', 'violeta', 'nata', 'malva', 'sol', 'grana'], sur: ['sol', 'violeta', 'naranja', 'grana', 'nata'], aero: ['sol', 'violeta', 'naranja'] }, TOCA = { pago: .9, cumbre: .62, pinar: .55, costa: .72, norte: .78, sur: .7, aero: .3 };
 /** Altura de los bancales sobre el suelo */
 export const ALTO_BANCAL = .40;
 

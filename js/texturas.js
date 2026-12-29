@@ -62,10 +62,10 @@ export function texturaVallas() {
 // Sombra de contacto: el hueco bajo el coche y el apoyo de cada rueda. Medidas en fracción de ancho y largo.
 export function texturaContacto(ejes, largo, via) {
   const W = 128, H = 256, [c, g] = lienzo(W, H), pon = (x, y, w, h, b, a) => { g.save(); g.shadowColor = `rgba(255,255,255,${a})`; g.shadowBlur = b; g.shadowOffsetX = 1000; g.fillStyle = '#fff'; g.fillRect(x - w / 2 - 1000, y - h / 2, w, h); g.restore(); };
-  pon(64, 128, 88, 192, 22, .98);
+  pon(64, 128, 72, 178, 34, .80); pon(64, 128, 66, 172, 14, .85); // penumbra ancha y, dentro, el negro de los bajos
   for (const [i, z] of ejes.entries()) for (const s of [-1, 1]) {
-    const x = 64 + s * via[i] / 2.35 * W, y = 128 + z / (largo * 1.16) * H;
-    pon(x, y, 22, 24, 10, .94); pon(x, y, 16, 16, 4, 1);
+    const x = 64 + s * via[i] / 2.9 * W, y = 128 + z / (largo * 1.26) * H;
+    pon(x, y, 18, 22, 9, .94); pon(x, y, 13, 15, 3, 1);
   }
   return textura(c, { srgb: false });
 }

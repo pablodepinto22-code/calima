@@ -232,7 +232,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     const calor = c.enSuelo ? c.freno * Math.max(0, c.vF) * c.modelo.masa / 196000 : 0;
     k.calor = Math.min(1, ((k.calor || 0) + calor * dt) * Math.exp(-dt * (.055 + c.vel * .0016 + c.agua * .24)));
     m.discos(Math.max(0, (k.calor - .43) / .57) ** 2);
-    m.frenar(.3 + frena * 5 + uniformes.uFaros.value * 1.2);
+    m.frenar(.06 + frena * 4 + uniformes.uFaros.value * 1.3); // de día, apagados: solo el plástico rojo
     for (const l of k.llamas) { l.visible = c.usandoNitro || c.corte > .06; l.material.uniforms.uF.value = c.usandoNitro ? 1 : .55; }
     { const z = E.zMin + .12, a = l => [p.x + s * z - q * l, p.y + .68 + av * z + de * l, p.z + q * z + s * l]; k.estela.seguir(movimiento && c.usandoNitro && c.vel > 14, a(E.medio * .72), a(-E.medio * .72), dt); }
     // Humo, huellas y chispas. El humo solo sale al derrapar de verdad, con el freno de mano y, un instante, al arrancar: rodando recto no sale nada

@@ -40,7 +40,7 @@ export function optica(E, f, { hondo = .045, focos = [], guias = [], atras = fal
   cortar(fondo, f, { mete: hondo, vidrio, luz: () => .66, fino: .007 }); if (junta) cortar('negro', v => f(v) - junta, { mete: .003, luz: () => .55, fino: .01 });
   for (const [a, y, r, h = hondo * .8] of focos) {
     const q = E.punto(A(a), y), d = uni([0, 1, 2].map(i => mez(q.n[i], eje[i], hacia))), c = mas(q.p, q.n, -h);
-    if (atras) { torno(T, 'negro', c, d, [[r * 1.25, -.03], [r * 1.25, .016], [r * 1.10, .020], [r * 1.02, .006]], { N: 26, luz: .8 }); torno(T, k, c, d, [[r * 1.02, .006], [r * .80, .016], [r * .66, .006], [r * .30, .002], [.0001, .004]], { N: 26 }); continue; }
+    if (atras) { torno(T, 'negro', c, d, [[r * 1.25, -.03], [r * 1.25, .016], [r * 1.10, .020], [r * 1.02, .006]], { N: 26, luz: .8 }); torno(T, k, c, d, [[r * 1.02, .006], [r * .82, .017], [r * .64, .008], [r * .56, -.004]], { N: 26 }); torno(T, 'cromo', c, d, [[r * .58, -.004], [r * .50, .008], [r * .34, .015], [.0001, .018]], { N: 20 }); continue; } // aro rojo que se enciende y, en medio, el reflector
     torno(T, 'negro', c, d, [[r * 1.26, -.04], [r * 1.26, .010], [r * 1.16, .017], [r * 1.06, .012]], { N: 26, luz: .75 });
     torno(T, 'cromo', c, d, [[r * 1.06, .012], [r * .98, .004], [r * .78, -.012]], { N: 26 });
     torno(T, k, c, d, [[r * .78, -.012], [r * .72, .004], [r * .56, .013], [r * .32, .019], [.0001, .021]], { N: 26 });
@@ -69,7 +69,7 @@ export function aleron(E, { y, z, w = .86, c = .30, cab = .14, pie = .46, base, 
 /** Difusor: rampa que sube hacia atrás y quillas curvas */
 export function difusor(E, { ancho = .62, y = .15, alto = .20, fondo = .46, n = 4, sale = .006 } = {}) { n = Math.max(2, Math.round(n * .62)); // pocas quillas y gruesas: muchas y finas parecían un peine
   const G = []; for (let i = 0; i <= 8; i++) { const u = i / 8; G.push([0, 1, 2, 3, 4].map(j => [ancho * j / 4, y + alto * u ** 1.6, E.zr + fondo * (1 - u) + .015])); } loft(E.T, 'carbono', G, { centro: () => [0, y + 2, E.zr], luz: .75 });
-  for (let i = 0; i < n; i++) { const x = ancho * (i + .5) / n, A = [], B = []; for (let j = 0; j <= 7; j++) { const u = j / 7, z = E.zr + fondo * (1 - u) - sale * u; A.push([y + alto * u ** 1.6 + .005, z]); B.push([y - .012 + alto * .50 * u ** 1.8, z - .012 * u + .05 * u]); } placa(E.T, 'carbono', A, B, x, .019); }
+  for (let i = 0; i < n; i++) { const x = ancho * (i + .5) / n, A = [], B = []; for (let j = 0; j <= 7; j++) { const u = j / 7, z = E.zr + fondo * (1 - u) - sale * u; A.push([y + alto * u ** 1.6 + .005, z]); B.push([y - .012 + alto * .50 * u ** 1.8, z - .012 * u + .05 * u]); } placa(E.T, 'negro', A, B, x, .019); } // en negro mate: de carbono, al sol bajo se encendían todas a la vez
   E.T.bloque('carbono', 0, y + alto - .004, E.zr + .040, ancho * 2 + .02, .018, .046, { r: .006 }); E.T.bloque('piloto', 0, y + alto - .036, E.zr + .046, .11, .032, .018, { r: .006 }); // labio de la rampa, por delante de los escapes, y luz de lluvia
 }
 /** Hoja delantera de dos alturas con tirantes */
