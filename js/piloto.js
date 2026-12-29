@@ -19,7 +19,7 @@ export const habil = d => acotar((d - .84) / .26, -.6, 1.15);
  */
 export function aprender(p, m, linea, t) {
   p.pasajes = new Map();
-  const h = p.habil = habil(p.destreza), k = 1 + (.30 + .44 * h) * (m.giro * VIVO - 1), lat = m.agarre * k * (.90 + .09 * h), n = t.n, v = p.v = new Float64Array(n); p.lat = lat; const fr = p.fren = m.frenada * (.78 + .16 * h);
+  const h = p.habil = habil(p.destreza), k = 1 + Math.min(1, .34 + .60 * h) * (m.giro * VIVO - 1), lat = m.agarre * k * Math.min(1, .91 + .09 * h), n = t.n, v = p.v = new Float64Array(n); p.lat = lat; const fr = p.fren = m.frenada * Math.min(1, .80 + .20 * h);
   for (let i = 0; i < n; i++) v[i] = Math.min(130, Math.sqrt(lat / Math.max(Math.abs(linea.curva[i]), 1e-5)));
   // Lo que se lleva la curva no lo tiene el freno: quien entra girando ha de haber frenado antes
   for (let i = 0; i < n; i++) { const c = Math.abs(linea.curva[i]); if (c > .05) v[i] *= 1 - .12 * Math.min(1, (c - .05) / .05); }
@@ -55,7 +55,7 @@ function elegirAtajo(p, c, t, ventaja) {
     const falta = -lejos(t, c.s, a.de); if (falta < 70 || falta > 190) continue;
     const clave = a.indice + ':' + Math.floor((c.recorrido + falta) / t.largo); if (p.visto === clave) continue;
     p.visto = clave; const az = Math.sin((p.destreza * 7919 + a.indice * 31.7 + Math.floor(c.recorrido / t.largo) * 17.3) * 12.9898) * 43758.5453;
-    p.atajo = p.noble && !p.siempre && ventaja > -6 ? null /* a solas, el atajo se guarda para cuando va perdiendo */ : (p.siempre ?? (p.firma?.atajos ? true : undefined) ?? az - Math.floor(az) < .16 + p.arrojo * .5) ? a : null;
+    p.atajo = p.noble && !p.siempre && ventaja > -6 ? null /* a solas, el atajo se guarda para cuando va perdiendo */ : (p.siempre ?? (p.firma?.atajos || p.noble && p.firma ? true : undefined) /* un jefe que va perdiendo no se deja ninguno */ ?? az - Math.floor(az) < .22 + p.arrojo * .55) ? a : null;
   }
 }
 const lejos = (t, s, s0) => { let q = (s - s0) % t.largo; if (q < -t.largo / 2) q += t.largo; else if (q > t.largo / 2) q -= t.largo; return q; }; // metros pasados desde s0

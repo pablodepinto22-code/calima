@@ -32,7 +32,7 @@ export const MODOS = {
 // No hay niveles que elegir: los rivales son así de duros para todo el mundo.
 // Su coche es el de la ficha y no cambia en toda la carrera: en recta anda lo que pone, igual que el tuyo. Lo que cambia es cómo lo llevan.
 // nervios: cuánto fallan cuando les aprietas. puerta: cuánto cierran. empuja y relaja: lo que ganan en curva si van peor de lo que quieren, y lo que pierden si van sobrados
-export const DUREZA = { nervios: .42, puerta: 1.25, empuja: .04, relaja: .11 };
+export const DUREZA = { nervios: .2, puerta: 1.4, empuja: .03, relaja: .04 };
 // Metros que cada rival quiere sacarte en la salida y en la meta, del mejor al peor. Quien va peor de lo que quiere, aprieta
 export const QUIERE = [[16, 50], [4, 28], [-8, 4], [-18, -14], [-28, -30]];
 // Contra un jefe, los dos solos: no se escapa. Corre pegado a ti y se decide en las últimas curvas
@@ -79,7 +79,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
     coches.push(c);
     pilotos.push(esJugador ? piloto : crearPiloto(ficha.destreza, p % 2 ? .8 : -.8, ficha.arrojo)); if (!esJugador) { c.ficha = c.modelo; /* lo que dice el papel */ c.modelo = aprender(pilotos[p], c.modelo, linea, t); pilotos[p].firma = FIRMAS[ficha.firma] || null; c.firma = ficha.firma || null; pilotos[p].calma = ficha.calma ?? 1; if (ficha.implacable) pilotos[p].implacable = true; if (ficha.aprendido) { /* lo que su banda ha visto en tus últimas victorias */ if (ficha.aprendido.includes('atajo')) pilotos[p].siempre = true; if (ficha.aprendido.includes('salida')) pilotos[p].arranca = true; if (ficha.aprendido.includes('golpe')) c.modelo = { ...c.modelo, masa: c.modelo.masa * 1.25 }; } if (ficha.equipo && ficha.rol === 'ariete') c.modelo = { ...c.modelo, masa: c.modelo.masa * 1.3 }; if (ficha.firma === 'maton') { pilotos[p].pegado = true; c.modelo = { ...c.modelo, masa: c.modelo.masa * 1.2 }; } if (ficha.firma === 'doramas') c.modelo = { ...c.modelo, masa: c.modelo.masa * 1.35 }; }
   }
-  const otra = Math.min(4, ronda - 1), /* en cada vuelta nueva a la isla aprietan antes, más y hasta más tarde */ dura = endurecer(otra ? { ...DUREZA, empuja: DUREZA.empuja + otra * .004, nervios: DUREZA.nervios / (1 + otra * .5) } : DUREZA, piloto ? 0 : avance); for (const p of pilotos) if (p && p !== piloto) { p.nervios = dura.nervios; p.puerta = dura.puerta; p.dura = p.implacable ? { ...dura, relaja: 0 } : p.firma && !p.firma.maton ? { ...dura, relaja: .05 } : dura; if (M.hilo) p.elastico = 1 + (piloto ? 0 : avance); if (M.ventaja) p.presa = true; }
+  const otra = Math.min(4, ronda - 1), /* en cada vuelta nueva a la isla aprietan antes, más y hasta más tarde */ dura = endurecer(otra ? { ...DUREZA, empuja: DUREZA.empuja + otra * .004, nervios: DUREZA.nervios / (1 + otra * .5) } : DUREZA, piloto ? 0 : avance); for (const p of pilotos) if (p && p !== piloto) { p.nervios = dura.nervios; p.puerta = dura.puerta; p.dura = p.implacable ? { ...dura, relaja: 0 } : p.firma && !p.firma.maton ? { ...dura, relaja: .02 } : dura; if (M.hilo) p.elastico = 1 + (piloto ? 0 : avance); if (M.ventaja) p.presa = true; }
   const jugador = coches[puestoJugador], amigo = coches.find(c => c.equipo && !c.esJugador) || null, suPiloto = amigo && pilotos[coches.indexOf(amigo)];
 
   const e = {
@@ -93,7 +93,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
   if (M.radares) { e.radares = ponerRadares(t, linea, deInicio, e.meta, META).map(r => ({ r, ...sitioEn(t, r, META) })); for (const c of coches) { c.radar = 0; c.suma = 0; } }
   e.cuentaRadar = c => { const n = e.radares.length, media = c.radar ? c.suma / c.radar : 100; return c.suma + (n - c.radar) * media; };
   // Puertas: el reloj baja solo y cada una lo sube
-  if (M.puertas) { e.puertas = ponerPuertas(t, linea, deInicio, e.meta, META, HOLGURA * (piloto ? 1 : .95) * (holgura ?? 1) * .715).map(q => ({ ...q, ...sitioEn(t, q.r, META) })); e.puerta = 0; e.queda = e.puertas[0].da; e.agotado = false; }
+  if (M.puertas) { e.puertas = ponerPuertas(t, linea, deInicio, e.meta, META, HOLGURA * (piloto ? 1 : .95) * (holgura ?? 1) * .655).map(q => ({ ...q, ...sitioEn(t, q.r, META) })); e.puerta = 0; e.queda = e.puertas[0].da; e.agotado = false; }
   e.destrozos = crearDestrozos(t, linea); if (t.plano && (e.radares || e.puertas)) e.destrozos.sumar(arcosDePrueba(e.radares || e.puertas).filter(Boolean).map(a => a.grupo));
   for (const p of pilotos) if (p) p.grandes = e.destrozos.grandes;
   const suceso = (tipo, datos) => e.sucesos.push({ tipo, ...datos });

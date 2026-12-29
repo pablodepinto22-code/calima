@@ -1,5 +1,5 @@
 // Calcula las marcas de oro, plata y bronce de cada contrarreloj y escribe js/marcas.js.
-// Uso: node scripts/marcas.mjs            Las corren un piloto automático muy fino y una persona simulada, con el coche con el que se llega a cada banda. Vale el mejor de los dos.
+// Uso: node scripts/marcas.mjs            Las corren un piloto automático, un experto y una persona simulada, con el coche con el que se llega a cada banda. Vale el mejor.
 import { writeFileSync } from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { crearCarrera } from '../js/carrera.js';
@@ -8,10 +8,10 @@ import { iguales } from '../js/economia.js';
 import { COCHE, corre } from './persona.mjs';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
 
-const ORO = .965, PLATA = 1.015, BRONCE = 1.09; // Se gana con oro o plata: hay que igualar casi del todo al mejor de los dos
+const ORO = .985, PLATA = 1.015, BRONCE = 1.07; // Se gana con oro o plata: hay que igualar casi del todo al mejor
 function medir(id) {
   const q = PRUEBAS[id], t = crearTrazado(q.circuito), [modelo, n] = COCHE[ZONAS_MAPA[q.zona].banda], t2 = { ...t, ficha: { ...t.ficha, ambiente: q.hora } }, linea = crearTrazada(t);
-  const v = Math.min(...[null, 1.08].map(pulso => corre(crearCarrera(t2, { linea, modo: 'crono', modelo, mejoras: iguales(n) }), { pulso }))); return [ORO, PLATA, BRONCE].map(k => Math.round(v * k));
+  const v = Math.min(...[{}, { pulso: 1.08 }, { experto: 1 }, { experto: .9 }].map(quien => corre(crearCarrera(t2, { linea, modo: 'crono', modelo, mejoras: iguales(n) }), quien))); return [ORO, PLATA, BRONCE].map(k => Math.round(v * k));
 }
 if (!isMainThread) { for (const id of workerData) parentPort.postMessage([id, medir(id)]); } else {
   const L = Object.keys(PRUEBAS).filter(k => PRUEBAS[k].modo === 'crono'), M = {}, N = 4;
