@@ -15,15 +15,17 @@ export function crearRocas(t, suelo, sol, luces, R, cabe, ligero = false, sector
   const mat = material({ vertexColors: true, roughness: .9 }, { clave: 'roca' + t.ficha.paisaje, luz: true, uniforms: { tR: { value: R.T.roca.c }, tRn: { value: R.T.roca.n }, tB: { value: R.T.bosque.c } }, parches: {
     vPars: 'varying vec3 vMundo; varying vec3 vNorM;', vFin: 'vMundo = position; vNorM = normal;',
     fPars: 'varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tR, tRn, tB, uRuido; vec3 gN; float gRug;',
-    albedo: `vec3 Nm = normalize(vNorM), w = pow(abs(Nm), vec3(4.)); w /= w.x + w.y + w.z; vec3 q = vMundo / 2.6; vec4 m = texture2D(uRuido, vMundo.xz * .09);
-      diffuseColor.rgb *= texture2D(tR, q.zy).rgb * w.x + texture2D(tR, q.xz).rgb * w.y + texture2D(tR, q.xy).rgb * w.z; vec3 a = texture2D(tRn, q.zy).rgb, b = texture2D(tRn, q.xz).rgb, c = texture2D(tRn, q.xy).rgb;
-      gRug = mix(a.z * w.x + b.z * w.y + c.z * w.z, .4, uMojado * .5); gN = vec3(0., a.y - .5, a.x - .5) * w.x + vec3(b.x - .5, 0., b.y - .5) * w.y + vec3(c.x - .5, c.y - .5, 0.) * w.z;
+    // Dos escalas de la misma roca: la de cerca y otra cinco veces mayor, que parte los peñascos grandes en grietas y resaltes
+    albedo: `vec3 Nm = normalize(vNorM), q = vMundo / 2.6; vec4 m = texture2D(uRuido, vMundo.xz * .09 + vMundo.y * vec2(.05,.07)); vec3 an = abs(Nm) + (m.rgb - .5) * .3, qx = dFdx(q), qy = dFdy(q); bool ex = an.x > max(an.y, an.z), ey = !ex && an.y > an.z;
+      vec2 u = ex ? q.zy : ey ? q.xz : q.xy, ux = ex ? qx.zy : ey ? qx.xz : qx.xy, uy = ex ? qy.zy : ey ? qy.xz : qy.xy; vec3 c2 = textureGrad(tR, u * .19 + .3, ux * .19, uy * .19).rgb, a = textureGrad(tRn, u, ux, uy).rgb, b = textureGrad(tRn, u * .19 + .3, ux * .19, uy * .19).rgb;
+      diffuseColor.rgb *= textureGrad(tR, u, ux, uy).rgb * vec3(${t.ficha.ciudad ? '.84,.97,1.12' : '1.,1.,1.'}) * mix(1., dot(c2, vec3(${t.ficha.paisaje === 'malpais' ? '6.7' : '2.7'})), .9); vec2 dn = (a.xy - .5) * 1.1 + (b.xy - .5) * 2.4;
+      gRug = mix(a.z, .4, uMojado * .5); gN = ex ? vec3(0., dn.y, dn.x) : ey ? vec3(dn.x, 0., dn.y) : vec3(dn.x, dn.y, 0.);
       if (uDetalle > .5) {
         vec3 grano = texture2D(uArido, q.xz * 1.8 + q.y * vec2(.8,1.3)).rgb;
         diffuseColor.rgb *= (1. + .73 * (grano.b - .5)) * (1. - .28 * uMojado);
         gN += vec3(grano.x - .5, grano.y - .5, grano.x - .5) * .22;
       }
-      diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(tB, vMundo.xz / 2.1).rgb, smoothstep(.55,.95, Nm.y + (m.g - .5) * .7) * .55);`,
+      diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(tB, vMundo.xz / 2.1).rgb, smoothstep(.62,.98, Nm.y + (m.g - .5) * .8) * .5);`,
     rugosidad: 'roughnessFactor = gRug;', normal: 'normal = normalize(normal + (viewMatrix * vec4(gN * 2., 0.)).xyz);',
   } });
   return S.filter(G => G.i.length).map(G => {

@@ -3,8 +3,10 @@ import { BufferAttribute, BufferGeometry, Mesh } from './three.min.js';
 import { GLSL_REFLEJO, material } from './materiales.js';
 import { GLSL_CHARCO } from './firme.js';
 import { ruido, suave } from './ruido.js';
+import { MUNDO } from './afueras.js';
 import { localizar, ZONAS } from './trazado.js';
 
+const f1 = v => v.toFixed(1);
 export const libreDe = (v, i) => v.abierta ? Math.max(0, Math.min(v.n - 1, i)) : ((i % v.n) + v.n) % v.n;
 const HOJARASCA = [0, .05, 0, .9, .1, .2, 0]; // agujas y hojas en los bordes, por zona
 const BORDE = { pinar: 'vec3(.255,.195,.130)', niebla: 'vec3(.085,.075,.050)', malpais: 'vec3(.075,.052,.040)' }; // polvo de la cuneta
@@ -43,11 +45,12 @@ const LUZ_TRASERA = /* glsl */`
   {
     vec3 dp = cameraPosition + vCalima - uYo;
     float z = -dot(dp, uFaroDir) - 1.94;
-    if (z > -.45 && z < 9.) {
+    if (z > -.3 && z < 9.) {
+      // El piloto alumbra hacia atrás: justo debajo casi nada, lo más a un metro, y se abre y se apaga con la distancia
       float x = abs(dot(dp.xz, vec2(-uFaroDir.z, uFaroDir.x))) - .71;
-      float fr = uFreno * (.045 + .13 * uMojado) + uFaros * .065;
-      float haz = exp(-x*x / (.29 + .095 * abs(z)) - abs(z) * (1.4 - uMojado * .74));
-      totalEmissiveRadiance += vec3(1.,.026,.007) * fr * haz * (.43 + (1. - gRug)) * smoothstep(-.45, .05, z);
+      float fr = uFreno * (.075 + .12 * uMojado) + uFaros * .024;
+      float haz = exp(-x*x / (.34 + .26 * abs(z))) * smoothstep(-.3, .8, z) / (1. + z * z * .30);
+      totalEmissiveRadiance += vec3(1.,.030,.010) * fr * haz * (.43 + (1. - gRug));
     }
   }`;
 
@@ -166,35 +169,39 @@ export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0,
 // Tono de cada suelo y cuánta hierba seca aparece, por paisaje
 const TINTES = {
   urbe: { h: '.62,.60,.58', b: '.9,.9,.92', r: '.8,.74,.70', g: '.62,.60,.57', seca: '1.,1.,1.' },
-  pinar: { h: '.84,1.04,.70', b: '1.02,.98,.84', r: '1.05,.92,.84', g: '.78,.67,.55', seca: '1.22,1.06,.74' },
+  pinar: { h: '.80,1.0,1.18', b: '1.0,.98,1.0', r: '.86,1.0,1.18', g: '.76,.68,.60', seca: '1.18,1.05,.95' },
   niebla: { h: '.95,1.18,.72', b: '.66,.70,.48', r: '1.,1.05,.92', g: '.85,.85,.75', seca: '.80,1.05,.62' },
   malpais: { h: '.92,.76,.66', b: '.95,.84,.80', r: '1.05,.88,.82', g: '.60,.49,.42', seca: '1.30,.70,.50' },
 };
+// En la isla abierta, `isla_n` da los barrancos y las crestas que la malla no tiene (scripts/recursos/isla.mjs)
 export function materialSuelo(T, { detalle = true, temporal = 0, ligero = false } = {}, t) {
+  const isla = !!(t.ficha.ciudad && T.isla);
   const mate = ligero && t.ficha.mate; // la tierra seca no refleja nada: en calidades bajas se ahorra el brillo
   const sorteo = detalle && temporal > 0 && temporal < 1; // como en la calzada: una lectura al azar por capa en vez de fundirlas todas
   const C = TINTES[t.ficha.estilo ? 'urbe' : t.ficha.paisaje];
   const u = {}; for (const [k, n] of t.ficha.estilo ? [['H', 'acera'], ['B', 'asfalto2'], ['R', 'roca'], ['G', 'hormigon']] : [['H', 'hierba'], ['B', 'bosque'], ['R', 'roca'], ['G', 'grava']]) { u['t' + k] = { value: T[n].c }; u['t' + k + 'n'] = { value: T[n].n }; }
   return material(mate ? { color: 0xffffff, vertexColors: true } : { color: 0xffffff, vertexColors: true, roughness: .95, metalness: 0 }, {
-    tipo: mate ? 'lam' : 'std', clave: 'suelo' + mate + detalle + sorteo + (t.ficha.estilo ? 'urbe' : t.ficha.paisaje), luz: true, uniforms: u,
+    tipo: mate ? 'lam' : 'std', clave: 'suelo' + mate + detalle + sorteo + isla + (t.ficha.estilo ? 'urbe' : t.ficha.paisaje), luz: true, uniforms: isla ? { ...u, tIsla: { value: T.isla } } : u,
     parches: {
       vPars: 'attribute vec4 aPeso; varying vec4 vPeso; varying vec3 vMundo; varying vec3 vNorM;', vFin: 'vMundo = position; vNorM = normal; vPeso = aPeso;',
-      fPars: `varying vec4 vPeso; varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tH, tHn, tB, tBn, tR, tRn, tG, tGn, uRuido; vec3 gN; float gRug;`,
+      fPars: `varying vec4 vPeso; varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tH, tHn, tB, tBn, tR, tRn, tG, tGn, uRuido${isla ? ', tIsla' : ''}; vec3 gN; float gRug;`,
       albedo: `
         vec3 Nm = normalize(vNorM); vec2 p = vMundo.xz; vec4 m1 = texture2D(uRuido, p * .0065), m2 = texture2D(uRuido, p * .047);
         float lej = smoothstep(25., 160., length(vCalima));
         vec4 w = vPeso; w.x += (m2.g - .5) * .5 * step(.02, w.x); w.y += (m2.r - .5) * .6 * step(.02, w.y); w = max(w, 0.);
+        ${isla ? `vec3 mi = texture2D(tIsla, vec2((p.x - ${f1(MUNDO.X0)}) / ${f1(MUNDO.X1 - MUNDO.X0)}, (${f1(MUNDO.Z1)} - p.y) / ${f1(MUNDO.Z1 - MUNDO.Z0)})).rgb - .5; float pico = smoothstep(.03, .19, mi.b + (m2.r - .5) * .11), hondo = smoothstep(.01, .15, -mi.b); w.z += pico; w.xy *= 1. - .9 * pico; w.y += hondo * .5;` : ''}
         vec2 uh = p / 2.3, uv2 = p / 3.1, ug = p / 1.7;
         ${sorteo ? `float az = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uFase, vec2(.06711056, .00583715)))); vec2 gx = dFdx(p), gy = dFdy(p); bool amplio = az < .25 + .45 * lej; float eh = amplio ? 1. / 13.7 : 1. / 2.3, eb = amplio ? 1. / 17.3 : 1. / 3.1;
-        vec3 h = vec3(.2), b = h, g = h; if (w.x > .015) h = textureGrad(tH, p * eh, gx * eh, gy * eh).rgb; if (w.y > .015) b = textureGrad(tB, p * eb, gx * eb, gy * eb).rgb; if (w.w > .004) g = textureGrad(tG, ug, gx / 1.7, gy / 1.7).rgb;` : `vec3 h = texture2D(tH, uh).rgb, b = texture2D(tB, uv2).rgb, g = texture2D(tG, ug).rgb;
-        h = mix(h, texture2D(tH, p / 13.7).rgb, .25 + .45 * lej); b = mix(b, texture2D(tB, p / 17.3).rgb, .25 + .45 * lej);`}
+        vec3 h = vec3(.2), b = h, g = h; if (w.x > .015) h = textureGrad(tH, p * eh, gx * eh, gy * eh).rgb; if (w.y > .015) b = textureGrad(tB, p * eb, gx * eb, gy * eb).rgb; if (w.w > .004) g = textureGrad(tG, ug, gx / 1.7, gy / 1.7).rgb;` : `vec2 gx = dFdx(p), gy = dFdy(p); bool cerca = lej < .98; // de lejos el grano fino ya no se distingue: basta con la lectura amplia
+        vec3 h = texture2D(tH, p / 13.7).rgb, b = texture2D(tB, p / 17.3).rgb, g = vec3(.2); if (cerca) { h = mix(textureGrad(tH, uh, gx / 2.3, gy / 2.3).rgb, h, .25 + .45 * lej); b = mix(textureGrad(tB, uv2, gx / 3.1, gy / 3.1).rgb, b, .25 + .45 * lej); } if (w.w > .004) g = textureGrad(tG, ug, gx / 1.7, gy / 1.7).rgb;`}
         // Roca: mezcla de proyecciones en los tres planos para disimular las uniones.
         vec3 an = abs(Nm);
         ${detalle ? `vec3 peso = pow(an, vec3(6.)); peso /= max(dot(peso, vec3(1.)), .001);
         ${sorteo ? 'float eje = fract(az * 7.13 + .37); peso = eje < peso.x ? vec3(1., 0., 0.) : eje < peso.x + peso.y ? vec3(0., 1., 0.) : vec3(0., 0., 1.);' : ''}
         // Los tres planos solo se leen donde asoma la roca; las derivadas se piden antes de la rama
         vec3 pr = vMundo / 5.2, dX = dFdx(pr), dY = dFdy(pr), r = vec3(.2); bool pena = w.z > .004;
-        ${sorteo ? `if (pena) { vec2 ur = peso.x > .5 ? pr.zy : peso.y > .5 ? pr.xz : pr.xy, ux = peso.x > .5 ? dX.zy : peso.y > .5 ? dX.xz : dX.xy, uy = peso.x > .5 ? dY.zy : peso.y > .5 ? dY.xz : dY.xy; float er = fract(az * 3.7 + .11) < .24 + .38 * lej ? .23 : 1.; r = textureGrad(tR, ur * er, ux * er, uy * er).rgb; }` : `if (pena) {
+        ${sorteo ? `if (pena) { vec2 ur = peso.x > .5 ? pr.zy : peso.y > .5 ? pr.xz : pr.xy, ux = peso.x > .5 ? dX.zy : peso.y > .5 ? dX.xz : dX.xy, uy = peso.x > .5 ? dY.zy : peso.y > .5 ? dY.xz : dY.xy; float er = fract(az * 3.7 + .11) < .24 + .38 * lej ? .23 : 1.; r = textureGrad(tR, ur * er, ux * er, uy * er).rgb; }` : `if (pena && !cerca) { vec2 e = peso.x > .5 ? vec2(1., 0.) : peso.y > .5 ? vec2(0., 1.) : vec2(0.); r = (e.x > .5 ? textureGrad(tR, pr.zy * .23, dX.zy * .23, dY.zy * .23) : e.y > .5 ? textureGrad(tR, pr.xz * .23, dX.xz * .23, dY.xz * .23) : textureGrad(tR, pr.xy * .23, dX.xy * .23, dY.xy * .23)).rgb; }
+        else if (pena) {
           vec3 roca = vec3(0.), veta = vec3(0.);
           if (peso.x > .02) { roca += textureGrad(tR, pr.zy, dX.zy, dY.zy).rgb * peso.x; veta += textureGrad(tR, pr.zy * .23, dX.zy * .23, dY.zy * .23).rgb * peso.x; }
           if (peso.y > .02) { roca += textureGrad(tR, pr.xz, dX.xz, dY.xz).rgb * peso.y; veta += textureGrad(tR, pr.xz * .23, dX.xz * .23, dY.xz * .23).rgb * peso.y; }
@@ -209,9 +216,9 @@ export function materialSuelo(T, { detalle = true, temporal = 0, ligero = false 
         vec3 alb = h * seca * vec3(${C.h}) * w.x + b * mix(vec3(1.), seca, .5) * vec3(${C.b}) * w.y + r * vec3(${C.r}) * w.z + g * vec3(${C.g}) * w.w;
         // Corros de hierba más seca y más verde: sin ellos, de lejos el prado es un color plano
         alb *= mix(vec3(1.), mix(vec3(.50,.62,.46), vec3(1.22,1.10,.98), smoothstep(.30,.68, m2.g * .7 + m2.b * .3)), .75 * w.x);
-        { float mon = smoothstep(.56, .70, m2.g * .62 + m1.b * .38) * smoothstep(18., 80., length(vCalima)) * (w.x + w.y * .6); alb = mix(alb, vec3(.055, .064, .026), mon * .55); } // monte bajo lejano: manchas oscuras de matorral donde ya no llegan las matas de verdad
-        alb *= .72 + .56 * m1.g; alb *= 1. - .30 * uMojado; diffuseColor.rgb *= alb;
-        ${detalle ? `${sorteo ? 'float qu = fract(az * 5.3 + .71) * (w.x + w.y + w.w), sm = w.x + w.y + w.w; vec3 nh = vec3(.5, .5, .95) * sm; if (sm > .02 && lej < .9) nh = (qu < w.x ? textureGrad(tHn, uh, gx / 2.3, gy / 2.3) : qu < w.x + w.y ? textureGrad(tBn, uv2, gx / 3.1, gy / 3.1) : textureGrad(tGn, ug, gx / 1.7, gy / 1.7)).rgb * sm;' : 'vec3 nh = texture2D(tHn, uh).rgb * w.x + texture2D(tBn, uv2).rgb * w.y + texture2D(tGn, ug).rgb * w.w;'}
+        { float mon = smoothstep(.56, .70, m2.g * .62 + m1.b * .38${isla ? ' + hondo * .13 - pico * .2' : ''}) * smoothstep(18., 80., length(vCalima)) * (w.x + w.y * .6); alb = mix(alb, vec3(.055, .064, .026), mon * .55); } // monte bajo lejano: manchas oscuras de matorral donde ya no llegan las matas de verdad
+        alb *= .72 + .56 * m1.g; alb *= 1. - .30 * uMojado; ${isla ? 'alb = mix(alb, alb * vec3(.50, .56, .50), hondo * .85); alb *= 1. + .16 * pico; gAO *= 1. - .40 * hondo;' : ''} diffuseColor.rgb *= alb;
+        ${detalle ? `${sorteo ? 'float qu = fract(az * 5.3 + .71) * (w.x + w.y + w.w), sm = w.x + w.y + w.w; vec3 nh = vec3(.5, .5, .95) * sm; if (sm > .02 && lej < .9) nh = (qu < w.x ? textureGrad(tHn, uh, gx / 2.3, gy / 2.3) : qu < w.x + w.y ? textureGrad(tBn, uv2, gx / 3.1, gy / 3.1) : textureGrad(tGn, ug, gx / 1.7, gy / 1.7)).rgb * sm;' : 'vec3 nh = vec3(.5, .5, .95) * (w.x + w.y + w.w); if (cerca) nh = textureGrad(tHn, uh, gx / 2.3, gy / 2.3).rgb * w.x + textureGrad(tBn, uv2, gx / 3.1, gy / 3.1).rgb * w.y + textureGrad(tGn, ug, gx / 1.7, gy / 1.7).rgb * w.w;'}
         vec3 nx = vec3(.5), ny = nx, nz = nx;
         if (pena && lej < .98) { if (peso.x > .02) nx = textureGrad(tRn, pr.zy, dX.zy, dY.zy).rgb; if (peso.y > .02) ny = textureGrad(tRn, pr.xz, dX.xz, dY.xz).rgb; if (peso.z > .02) nz = textureGrad(tRn, pr.xy, dX.xy, dY.xy).rgb; }
         gRug = mix(nh.z + dot(peso, vec3(nx.z, ny.z, nz.z)) * w.z, .95, .5);
@@ -226,9 +233,9 @@ export function materialSuelo(T, { detalle = true, temporal = 0, ligero = false 
           d += (polvo.xy * 2. - 1.) * expuesto * .55;
         }
         gN = (vec3(d.x, 0., d.y) + 2. * w.z * relieve) * (1.1 - .6 * lej);
-        gN -= Nm * dot(Nm, gN);` : 'gRug = .95; gN = vec3(0.);'} gRug = mix(gRug, .5, uMojado * .45);`,
+        gN -= Nm * dot(Nm, gN);` : 'gRug = .95; gN = vec3(0.);'} ${isla ? 'gN -= vec3(mi.x, 0., mi.y) * 3.4;' : ''} gRug = mix(gRug, .5, uMojado * .45);`,
       rugosidad: 'roughnessFactor = gRug;',
-      normal: detalle ? 'normal = normalize(normal + (viewMatrix * vec4(gN, 0.)).xyz);' : '',
+      normal: detalle || isla ? 'normal = normalize(normal + (viewMatrix * vec4(gN, 0.)).xyz);' : '',
     },
   });
 }
@@ -301,7 +308,7 @@ export function orientar(idx, p) {
 // Pesos de hierba, monte, roca y grava, y tinte general, según la zona y la pendiente
 export const pesos = (zona, info, x, z, h, pe, e, w, c) => {
   const n = ruido(x / 34, z / 34), m = ruido(x / 9 + 9, z / 9), lava = zona === 'lava', monte = lava || info.roca > .25 || zona === 'montana' || zona === 'tunel';
-  const roca = Math.min(1, suave(.42, .85, pe) + (monte ? suave(.70, .82, n) * .7 : 0)), playa = suave(3.2, 1.2, h), arcen = suave(2.3, .5, e + (m - .5) * 1.4);
+  const roca = Math.min(1, suave(info.isla ? .36 : .42, info.isla ? .74 : .85, pe) + (monte && !info.isla ? suave(.70, .82, n) * .7 : 0)), playa = suave(3.2, 1.2, h), arcen = suave(2.3, .5, e + (m - .5) * 1.4);
   if (lava) { w[0] = .75 * suave(.52, .74, n); w[1] = 1.05 - .5 * suave(.55, .75, n); w[3] = .25 * suave(.6, .8, m); }
   else if (monte) { w[0] = .22 + .4 * m; w[1] = .95 + .3 * n; w[3] = .02; }
   else if (zona === 'costa') { w[0] = .55 * (.4 + n); w[1] = .15; w[3] = .30 + .35 * m; }

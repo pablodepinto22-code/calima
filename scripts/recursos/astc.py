@@ -17,7 +17,7 @@ DATOS = ('_n.jpg',)  # relieves y rugosidad: no son colores
 
 
 def es_dato(r): return r.endswith(DATOS) or r.startswith('detalle/')
-def bloque(r): return 5 if r.startswith('tex/cielo') or 'fachadas' in r else 6
+def bloque(r): return 5 if r.startswith('tex/cielo') or 'fachadas' in r or 'isla' in r else 6
 def a_lineal(v): return np.where(v <= .04045, v / 12.92, ((v + .055) / 1.055) ** 2.4)
 def a_srgb(v): return np.where(v <= .0031308, v * 12.92, 1.055 * np.power(np.maximum(v, 1e-9), 1 / 2.4) - .055)
 

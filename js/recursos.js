@@ -5,7 +5,7 @@ import { cargarPbr } from './pbr.js';
 import { indices, prepararMallas, vertices } from './mallas.js';
 
 const COMUNES = ['asfalto', 'asfalto2', 'hormigon', 'revoco', 'tejas', 'acera'];
-const SUELTAS = { pino: 'tex/pino_c.jpg', palma: 'tex/palma_c.jpg', fachadas_c: 'tex/fachadas_c.webp', fachadas_n: 'tex/fachadas_n.jpg', hoja: 'plantas/palma_hoja.webp', matas: 'plantas/matas.webp' };
+const SUELTAS = { pino: 'tex/pino_c.jpg', palma: 'tex/palma_c.jpg', fachadas_c: 'tex/fachadas_c.webp', fachadas_n: 'tex/fachadas_n.jpg', hoja: 'plantas/palma_hoja.webp', matas: 'plantas/matas.webp', isla: 'tex/isla_n.jpg' };
 const SUELO = ['hierba', 'bosque', 'roca', 'grava'], PREFIJO = { pinar: '', niebla: 'niebla_', malpais: 'malpais_' }; // de quién son los suelos y los árboles
 
 export async function bajar(ruta) {
@@ -73,7 +73,7 @@ const par = (T, k, archivo, reducidas) => ['c', 'n'].map(c => imagen(`tex/${arch
 export async function cargarComunes(avance = () => {}, { reducidas = false } = {}) {
   const T = {}, B = {}, L = tanda(avance);
   for (const k of COMUNES) par(T, k, k, reducidas).forEach(L.mas);
-  for (const [k, r] of Object.entries(SUELTAS)) L.mas(imagen(r, false).then(i => { T[k] = textura(i, { srgb: k !== 'fachadas_n', repetir: k === 'pino' || k === 'palma' }); }));
+  for (const [k, r] of Object.entries(SUELTAS)) L.mas(imagen(r, false).then(i => { T[k] = textura(i, { srgb: k !== 'fachadas_n' && k !== 'isla', repetir: k === 'pino' || k === 'palma' }); }));
   for (const [k, r] of [['rueda', 'coches/rueda.bin'], ['rocas', 'plantas/rocas.bin']]) L.mas(bajar(r).then(x => x.arrayBuffer()).then(b => { B[k] = leerBinario(b); }));
   L.mas(cargarPbr(bajar, leerBinario, comprimidas)); await L.fin(); return { T, B };
 }

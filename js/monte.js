@@ -15,14 +15,14 @@ const hip = Math.hypot;
 export const solMonte = { edificio() {}, arbol() {}, visible: () => .95, cielo: () => 1, hornear(p, n, { extra = null } = {}) { const nv = p.length / 3, o = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { o[i * 4] = 242; o[i * 4 + 1] = 250 * (extra ? extra(i) : 1); o[i * 4 + 2] = o[i * 4 + 3] = 255; } return o; } };
 
 // Qué suelo hay en un punto: pesos de hierba, monte, roca y grava, y tinte. Devuelve cuánto tiene de lava
-const info = { roca: 0 }, cima = [VOLCAN.x, VOLCAN.z];
+const info = { roca: 0, isla: true }, cima = [VOLCAN.x, VOLCAN.z];
 export function mezclaDeSuelo(x, y, z, pe, e, w4, c3) {
   const v = hip(x - cima[0], z - cima[1]), lava = Math.max(suave(1320, 1020, v + 160 * (ruido(x / 90, z / 90) - .5)) * suave(560, 800, x + 90 * (ruido(x / 70 + 5, z / 70) - .5)) * suave(-470, -700, z), suave(610, 430, hip(x - 440, z + 990) + 150 * (ruido(x / 80 + 2, z / 80) - .5)) /* El Picón también es de lava */), tipo = lava > .5 ? 'lava' : y < 26 ? 'costa' : 'montana'; info.roca = suave(.35, .8, pe);
   pesos(tipo, info, x, z, y, pe, e, w4, c3); const alto = suave(215, 290, y); if (lava > .5) { w4[0] *= .25; w4[3] += .25; } else if (alto > 0) { w4[0] *= 1 - alto * .6; w4[2] += alto * .4; }
-  const k = 1 - .66 * lava, q = 1 - .12 * alto; c3[0] *= k * (1 + .10 * lava) * q; c3[1] *= k * q; c3[2] *= k * q; return lava;
+  const k = 1 - .66 * lava, q = 1 - .12 * alto; c3[0] *= k * (1 - .02 * lava) * q; c3[1] *= k * (1 + .05 * lava) * q; c3[2] *= k * (1 + .12 * lava) * q; return lava;
 }
 // Dónde crece la hierba del campo y de qué color es el suelo que la rodea: la media de sus fotos, con su tinte
-const W4 = [0, 0, 0, 0], C3 = [0, 0, 0], GR = {}, HIERBA = [.220, .199, .056], MONTE = [.192, .158, .064];
+const W4 = [0, 0, 0, 0], C3 = [0, 0, 0], GR = {}, HIERBA = [.210, .191, .094], MONTE = [.188, .158, .076];
 export const sitioDeHierba = plano => (x, z, o) => {
   if (plano.en(x, z) !== 4) return false; const e = plano.afueras.borde(x, z); if (e < .9) return false; const y = plano.altura(x, z); if (y < 2.2) return false; plano.gradiente(x, z, GR); const pe = hip(GR.x, GR.z); if (pe > .85) return false;
   const lava = mezclaDeSuelo(x, y, z, pe, e, W4, C3), t = W4[0] + W4[1] || 1; o.y = y; o.hierba = Math.min(1, W4[0]) * (1 - .5 * lava); o.bosque = Math.min(1, W4[1]) * (1 - .8 * lava); if (o.hierba + o.bosque < .06) return false;
@@ -130,7 +130,9 @@ export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo
     const [x, z] = cima, V = marca(), y = plano.altura(x, z) + 9; for (let k = 0; k < 24; k++) { const a = k / 24 * 6.2832, b = (k + 1) / 24 * 6.2832, R = VOLCAN.boca * .52; V.cara([x, y, z], [x + Math.sin(a) * R, y - .5, z + Math.cos(a) * R], [x + Math.sin(b) * R, y - .5, z + Math.cos(b) * R], [x, y, z], [0, 0, 0], { emi: [11, 2.6, .35] }); }
     brillo(x, y + 60, z, 170, [1, .26, .06], .30); brillo(x, y + 16, z, 70, [1, .34, .08], .5);
     // Dos lenguas de lava que bajan por la ladera, siempre lejos de la carretera
-    for (const a0 of [2.6, 4.4]) { let px = x + Math.sin(a0) * VOLCAN.boca * 1.05, pz = z + Math.cos(a0) * VOLCAN.boca * 1.05, ant = null, dir = [Math.sin(a0), Math.cos(a0)]; for (let k = 0; k < 90; k++) { plano.gradiente(px, pz, G); const l = hip(G.x, G.z) || 1; dir = [dir[0] * .82 - G.x / l * .18, dir[1] * .82 - G.z / l * .18]; const q = hip(...dir); dir = dir.map(v => v / q); const w = (3.4 + 3 * ruido(k / 5, a0)) * suave(90, 60, k) * suave(-1, 6, k), f = [[-1, 1].map(s => { const X = px - dir[1] * w * s, Z = pz + dir[0] * w * s; return [X, plano.altura(X, Z) + .35, Z]; }), k]; if (A.borde(px, pz) < 55) break; const S = V, c = 1.2 + 6 * ruido(k / 2.3, a0 * 3) ** 2; if (ant) S.cara(ant[0][0], ant[0][1], f[0][1], f[0][0], [0, 0, 0], { emi: [c, c * .19, c * .02] }); ant = f; if (k % 5 === 0) luzDe(px, plano.altura(px, pz) + 5, pz, [1, .28, .06], 500, 34); px += dir[0] * 5; pz += dir[1] * 5; } }
+    for (const a0 of [2.6, 4.4]) { let px = x + Math.sin(a0) * VOLCAN.boca * 1.05, pz = z + Math.cos(a0) * VOLCAN.boca * 1.05, ant = null, dir = [Math.sin(a0), Math.cos(a0)]; for (let k = 0; k < 90; k++) { plano.gradiente(px, pz, G); const l = hip(G.x, G.z) || 1; dir = [dir[0] * .82 - G.x / l * .18, dir[1] * .82 - G.z / l * .18]; const q = hip(...dir); dir = dir.map(v => v / q); const w = (3.4 + 3 * ruido(k / 5, a0)) * suave(90, 60, k) * suave(-1, 6, k), f = [-1, -.62, 0, .62, 1].map((s, j) => { const X = px - dir[1] * w * s, Z = pz + dir[0] * w * s; return [X, plano.altura(X, Z) + [.05, .85, .40, .85, .05][j], Z]; }); if (A.borde(px, pz) < 55) break;
+      // Costra de basalto con el fuego asomando por las grietas; los bordes ya se han enfriado
+      if (ant) for (let j = 0; j < 4; j++) { const dentro = j === 1 || j === 2, viva = dentro ? suave(.34, .62, ruido(k / 2.1 + j * 7, a0 * 3 + j)) : 0, c = .10 + 7.5 * viva * viva; V.cara(ant[j], ant[j + 1], f[j + 1], f[j], [.034, .031, .030], { emi: [c, c * .20 * (.6 + .4 * viva), c * .02] }); } ant = f; if (k % 5 === 0) luzDe(px, plano.altura(px, pz) + 5, pz, [1, .28, .06], 500, 34); px += dir[0] * 5; pz += dir[1] * 5; } }
   }
   for (const m of grandes) mallas.push(poner(m.geometria(solMonte, { luces, emi: true }), M.gen, { lejos: 4200 }));
   return {

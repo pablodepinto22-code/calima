@@ -35,7 +35,7 @@ export function materialesEntorno(T, urbe) {
     gen: material({ vertexColors: true, roughness: .8, metalness: 0 }, { clave: 'gen', luz: true, emi: true, parches: {
       // Qué es cada cosa sale de su color y de cuánto metal lleva: chapa pintada, madera, muro pintado u hormigón
       vPars: 'varying vec3 vMundo; varying vec3 vNorM; varying float vCapa;', vFin: `vMundo = position; vNorM = normal; { float mt = 1. - aSol.w, mx = max(color.r, max(color.g, color.b)), sa = (mx - min(color.r, min(color.g, color.b))) / max(mx, .01);
-        vCapa = mt > .10 ? ${PBR.pintura} : sa > .34 && sa < .74 && mx < .56 && color.r > color.g * 1.14 && color.g > color.b * 1.18 ? ${PBR.madera} : sa > .30 ? ${PBR.revoco} : ${PBR.hormigon}; }`,
+        vCapa = mt > .10 ? ${PBR.pintura} : mt > .034 && mt < .045 ? ${PBR.canto} : sa > .34 && sa < .74 && mx < .56 && color.r > color.g * 1.14 && color.g > color.b * 1.18 ? ${PBR.madera} : sa > .30 ? ${PBR.revoco} : ${PBR.hormigon}; }`,
       fPars: 'varying vec3 vMundo; varying vec3 vNorM; varying float vCapa; uniform sampler2D uRuido; float gMet, gDes; vec3 gHorm;' + GLSL_PBR,
       albedo: `vec3 an = abs(vNorM); float ca = floor(vCapa + .5); vec2 um = pbCara(vMundo, vNorM), ug = um * PB_M[int(ca)]; gMet = 1. - vSol.w; vec4 pc = pbC(ug, ca), pn = pbNcerca(ug, ca, length(vCalima)), ma = texture2D(uRuido, um * .057);
         float roto = step(${PBR.pintura} - .5, ca) * step(ca, ${PBR.pintura} + .5) * smoothstep(.74, .84, ma.g * .7 + (1. - pc.a) * .5 + ma.b * .3); // la pintura salta y sale el óxido

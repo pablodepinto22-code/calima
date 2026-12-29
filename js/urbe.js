@@ -11,6 +11,8 @@ import { FACHADA as F, crearResplandores, uvLetrero } from './fachadas.js';
 import { crearObra, ESTILOS } from './ciudad.js';
 import { crearKit } from './kit.js';
 import { vestir } from './vestido.js';
+import { matorral } from './matorral.js';
+import { crearVallas } from './vallas.js';
 import { crearMar, materialesEntorno, materialSalida } from './entorno.js';
 import { materialCalzada } from './carretera.js';
 import { crearVegetacion } from './vegetacion.js';
@@ -28,7 +30,7 @@ import { hojaDeVerja, vestirAutodromo } from './autodromo.js';
 import { repartirCiudad } from './destruccion.js';
 import { crearPostes } from './postes.js';
 import { texturaMeta } from './texturas.js';
-import { azar, fbm, ruido, suave } from './ruido.js';
+import { azar, fbm, suave } from './ruido.js';
 
 const elige = (l, r) => { let s = 0; for (const [, p] of l) s += p; let q = r * s; for (const [k, p] of l) if ((q -= p) <= 0) return k; return l[0][0]; };
 const lin = c => { const q = new Color(c); return [q.r, q.g, q.b]; }, por = (c, k) => [c[0] * k, c[1] * k, c[2] * k, c[3] || 0];
@@ -109,6 +111,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     for (const m of plano.macizos) if (m.arbol && !m.fuera && plano.manzanas[m.m]?.uso !== 'parque') en20(m.x, m.z, pon => pon('alcorque', m.x, enSuelo(m.x, m.z) + .005, m.z, m.giro || 0));
     for (const j of plano.jardin) { const y = enSuelo(j.x, j.z) - .02, piedra = [.44, .41, .36], t = j.que === 'jardinera' ? MIMO[Math.abs(Math.round(j.x)) % 4] : piedra; en20(j.x, j.z, pon => pon(j.que, j.x, y, j.z, j.giro, 1, 1, 1, t, Math.abs(j.x * 7.1 + j.z * 3.3) % 1)); if (j.que === 'farolin') { luzDe(j.x, y + 3.6, j.z, [1, .70, .40], 150, 17); for (const l of [-1, 1]) halo(j.x + l * .5 * Math.cos(j.giro), y + 3.5, j.z - l * .5 * Math.sin(j.giro), .85, [1, .70, .40], .55); } }
     for (const [k, L] of G2) { const [i, j] = k.split(',').map(Number); kit.sumar(i * 20 + 10, j * 20 + 10, 14, pon => { for (const f of L) f(pon); }); } }
+  kit.sembrar(matorral(plano));
   // Tubos de neón que recorren esquinas y azoteas: de noche dibujan la calle entera. Cada barrio, con sus colores
   const rn = azar(909), NEON = { torres: ['#1fd8ff', '#ff3d8a', '#8a5cff'], darsena: ['#ff8a1e', '#1fd8ff'], riscos: ['#ff3d8a', '#ffb52e', '#35e0b0'], picon: ['#ff5a1e', '#ffb52e', '#ff3d3d'], brezal: ['#ffb347', '#8fe06a', '#ff7a3c'], hangares: ['#b592ff', '#35c8ff', '#ff4a5f'] };
   function perfilar(M, b, D, plantas) {
@@ -237,8 +240,8 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     // Flechas de luz: por fuera de cada esquina, miran a quien llega. No son macizas
     for (let i = 0; i < t.n; i++) { let a = 0; for (let q = 0; q < 20; q++) a += t.curva[(i + q) % t.n] * t.paso; if (Math.abs(a) < 1.05) continue; const lado = -Math.sign(a), j = i + 10, c = Math.max(6, Math.round(15 / t.paso)); // lado de fuera
       let ant = null; const N = 10; for (let k = 0; k <= N; k++) { const e = (k / N - .5) * 2, q = j + Math.round(e * c), d = lado * ((t.ancho[((q % t.n) + t.n) % t.n]) / 2 + 3.5), p = at(q, d), fila = [[p[0], p[1] + .9, p[2]], [p[0], p[1] + 2.5, p[2]], k / N]; if (ant) f.cara(ant[0], fila[0], fila[1], ant[1], [1, 1, 1], { uv: [ant[2], 0, fila[2], 1] }); ant = fila; } i += 24; }
-    cierreDeRuta(t, g, Y);
-    ruta.add(new Mesh(g.geometria(solNoche, { luces, emi: true }), M.gen), new Mesh(s.geometria(solNoche), materialSalida()), new Mesh(lona.geometria(solNoche), material({ map: texturaMeta(t.ficha.nombre), roughness: .68 }, { clave: 'meta', parches: { emision: 'totalEmissiveRadiance += diffuseColor.rgb * (.23 + 1.6 * uNoche);' } })), new Mesh(f.geometria(solNoche), flecha)); ruta.children.forEach(m => colgar(m)); ruta.children[3].renderOrder = 6; if (t.atajos.length) ruta.add(calcasDeAtajos(t, enVia(Y))); grupo.add(ruta); return ruta;
+    const deCampo = b => !t.ficha.escape && !plano.enCiudad(b.x, b.z) && !plano.enCiudad(b.x - b.nx * 8, b.z - b.nz * 8), vallas = crearVallas(t, t.cierre().barreras.filter(deCampo), Y); kit.deRuta(vallas.sitios); cierreDeRuta(t, g, Y, deCampo);
+    ruta.add(new Mesh(g.geometria(solNoche, { luces, emi: true }), M.gen), new Mesh(s.geometria(solNoche), materialSalida()), new Mesh(lona.geometria(solNoche), material({ map: texturaMeta(t.ficha.nombre), roughness: .68 }, { clave: 'meta', parches: { emision: 'totalEmissiveRadiance += diffuseColor.rgb * (.23 + 1.6 * uNoche);' } })), new Mesh(f.geometria(solNoche), flecha)); ruta.children.forEach(m => colgar(m)); ruta.children[3].renderOrder = 6; for (const v of vallas.mallas) ruta.add(colgar(new Mesh(v.geometria(solMonte, { luces, emi: true }), M.gen))); if (t.atajos.length) ruta.add(calcasDeAtajos(t, enVia(Y))); grupo.add(ruta); return ruta;
   }
 
   return {
@@ -264,16 +267,14 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
 // Bloques bajos con una línea de luz donde el circuito se cierra, marcas discretas en la boca de los atajos y rampas de chapa. Coincide con las cajas de cierre.js
 const BLOQUE = [[.46, .44, .41], [.05, .20, .24]], AMBAR = [9, 4.6, .8], TURQUESA = [.5, 4.6, 5], CHAPA = [.33, .34, .36, .55];
 const enVia = Y => (v, i, d, h) => Y(v.x[i] - v.tz[i] * d, v.z[i] + v.tx[i] * d, h);
-function cierreDeRuta(t, g, Y) {
-  // En el campo el circuito se cierra con un murete de piedra seca
-  const muro = (b, k) => { const m = b.largo / 2 + .1, P = (v, u, h) => Y(b.x + b.s * v + b.nx * u, b.z + b.c * v + b.nz * u, h), q = j => .62 + .26 * ruido((b.x + b.s * j * m) / 2.7, (b.z + b.c * j * m) / 2.7), a = q(-1), c = q(1), t = .13 + .07 * ((k * 7) % 5) / 5, col = [t * 1.08, t, t * .92], cara = (u0, h0, h1, u1, w0, w1, n, cc) => hacia(n, P(-m, u0, h0), P(m, u0, h1), P(m, u1, w1), P(-m, u1, w0), cc); cara(.42, -.4, -.4, .27, a, c, [b.nx, .3, b.nz], col); cara(-.42, -.4, -.4, -.27, a, c, [-b.nx, .3, -b.nz], col); cara(.27, a, c, -.27, a, c, [0, 1, 0], [t * 1.25, t * 1.18, t * 1.08]); };
+function cierreDeRuta(t, g, Y, deCampo) {
   // Cara que mira hacia `n`, se den como se den sus esquinas
   const hacia = (n, p, q, r, s, c, o) => { const a = q.map((v, k) => v - p[k]), b = s.map((v, k) => v - p[k]), w = (a[1] * b[2] - a[2] * b[1]) * n[0] + (a[2] * b[0] - a[0] * b[2]) * n[1] + (a[0] * b[1] - a[1] * b[0]) * n[2]; if (w > 0) g.cara(p, q, r, s, c, o); else g.cara(q, p, s, r, c, o); };
   // En Ciudad Circuito, muro bajo de hormigón a tramos rojos y blancos
   const pretil = (b, k) => { const m = b.largo / 2 + .12, P = (v, u, h) => Y(b.x + b.s * v + b.nx * u, b.z + b.c * v + b.nz * u, h), col = Math.floor(k / 2) % 2 ? [.50, .04, .03] : [.62, .61, .58], f = (n, u0, h0, u1, h1, c) => hacia(n, P(-m, u0, h0), P(m, u0, h0), P(m, u1, h1), P(-m, u1, h1), c); f([b.nx, .4, b.nz], .34, -.3, .24, .3, [.22, .215, .21]); f([b.nx, .3, b.nz], .24, .3, .15, .95, col); f([0, 1, 0], .15, .95, -.15, .95, col); f([-b.nx, .3, -b.nz], -.15, .95, -.3, -.3, [.30, .295, .29]); };
   t.cierre().barreras.forEach((b, k) => {
     if (t.ficha.escape) { pretil(b, k); return; }
-    if (!t.plano.enCiudad(b.x, b.z) && !t.plano.enCiudad(b.x - b.nx * 8, b.z - b.nz * 8)) { muro(b, k); return; }
+    if (deCampo(b)) return; // de eso se encarga vallas.js
     const m = b.largo / 2 + .12, P = (v, u, h) => Y(b.x + b.s * v + b.nx * u, b.z + b.c * v + b.nz * u, h), col = BLOQUE[Math.floor(k / 2) % 2];
     const banda = (u0, h0, u1, h1, c, o) => hacia([b.nx, .5, b.nz], P(-m, u0, h0), P(m, u0, h0), P(m, u1, h1), P(-m, u1, h1), c, o);
     banda(.34, -.3, .30, .22, [.10, .10, .10]); banda(.30, .22, .15, .62, col); banda(.15, .62, .15, .74, [0, 0, 0], { emi: TURQUESA }); banda(.15, .74, .13, .96, col); banda(.13, .96, -.13, .96, col); // la cara de la pista, inclinada para que las ruedas resbalen
