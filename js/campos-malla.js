@@ -1,0 +1,84 @@
+// Dibuja los campos de flores (bancales en relieve), los postes de madera y todos los cables finos de la isla.
+import { BufferAttribute, BufferGeometry, DoubleSide, InstancedMesh, Matrix4, Mesh, ShaderMaterial } from './three.min.js';
+import { ALTO_BANCAL } from './campos.js';
+import { Malla } from './malla.js';
+import { material, uniformes } from './materiales.js';
+import { pisoVisto } from './monte.js';
+import { gemelo } from './quieto.js';
+import { azar } from './ruido.js';
+
+const hip = Math.hypot;
+
+// --- Bancales: una loma baja por color, con su costado de tallos y el surco en medio. Las flores sueltas de cerca son de pradera.js ---
+const PERFIL = [[0, -.35, 0], [.16, 1, 1], [-.16, 1, 1], [0, -.35, 0]]; // [cuánto entra desde el borde, altura, flor o tallo]
+function mallaDeCampo(P, campo) {
+  const p = [], n = [], t = [], f = [], k = [], C = campo.columnas, l = campo.lado, G = {};
+  for (const b of campo.bandas) {
+    let ant = null; for (const o of C) {
+      if (b.b > o.fondo) { if (ant) tapar(ant); ant = null; continue; } const fila = [];
+      PERFIL.forEach(([e, h, flor], q) => { const d = (q < 2 ? b.a : b.b) + e, D = (campo.w + d) * l, x = o.x - o.tz * D, z = o.z + o.tx * D, y = pisoVisto(P, x, z); P.gradiente(x, z, G); const s = (q < 2 ? -1 : 1) * l * (flor ? .38 : .95), nx = -G.x - o.tz * s, nz = -G.z + o.tx * s, m = hip(nx, 1, nz);
+        fila.push(p.length / 3); p.push(x, y + (h > 0 ? ALTO_BANCAL : h), z); n.push(nx / m * 127, 127 / m, nz / m * 127, 0); t.push(...b.tono.map(v => v * 255), flor * 255); f.push(d, o.s); });
+      if (ant) for (let q = 0; q < 3; q++) { const [a, c, d, e] = [ant[q], fila[q], fila[q + 1], ant[q + 1]]; if (l > 0) k.push(a, c, d, a, d, e); else k.push(a, d, c, a, e, d); } else tapar(fila); ant = fila;
+    } if (ant) tapar(ant);
+  }
+  function tapar(q) { k.push(q[0], q[1], q[2], q[0], q[2], q[3], q[0], q[2], q[1], q[0], q[3], q[2]); }
+  if (!k.length) return null; const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setAttribute('normal', new BufferAttribute(new Int8Array(n), 4, true)); g.setAttribute('aTono', new BufferAttribute(new Uint8Array(t), 4, true)); g.setAttribute('aF', new BufferAttribute(new Float32Array(f), 2)); g.setIndex(k); g.computeBoundingSphere(); return g;
+}
+const materialBancal = () => material({ color: 0xffffff }, {
+  tipo: 'lam', sol: false, trasluz: .30, clave: 'bancal',
+  parches: {
+    vPars: 'attribute vec4 aTono; attribute vec2 aF; varying vec4 vTono; varying vec2 vF;', vFin: 'vTono = aTono; vF = aF;', fPars: 'varying vec4 vTono; varying vec2 vF; uniform sampler2D uRuido;',
+    // Manchas de flor y hoja con el ruido: de lejos sus versiones pequeñas dan la media sin chispear
+    albedo: `float lj = length(vCalima); vec4 m1 = texture2D(uRuido, vF * .34), m2 = texture2D(uRuido, vF * vec2(.05, .013)), m3 = texture2D(uRuido, vF * .93 + .4);
+      float grano = (m1.g - .5) * 1.1 + (m3.b - .5) * .9 * smoothstep(60., 12., lj), cubre = mix(.80, smoothstep(-.20, .10, grano + (m2.r - .42) * .5), smoothstep(190., 30., lj)) * smoothstep(.45, .92, vTono.a);
+      vec3 hoja = vec3(.052, .092, .024) * (.55 + .9 * m1.r), flor = vTono.rgb * (.70 + .62 * m2.g) * (.86 + .9 * max(grano, -.4));
+      diffuseColor.rgb = mix(hoja, flor, cubre); gAO *= mix(.30, .74 + .5 * smoothstep(-.3, .25, grano), vTono.a);`,
+    normal: 'normal = normalize(normal + mat3(viewMatrix) * vec3(m1.r - .5, 0., m1.b - .5) * .9 * smoothstep(70., 10., length(vCalima)));',
+  },
+});
+
+// --- Cables: cintas que siempre dan la cara. Nunca bajan de medio píxel: lo que les falta de grueso lo pierden de opacidad, y así no se cortan a trozos ---
+const matCable = new ShaderMaterial({
+  transparent: true, depthWrite: false, side: DoubleSide, uniforms: { uSolCol: uniformes.uSolCol, uCenit: uniformes.uCenit },
+  vertexShader: `attribute vec4 aT, aC; uniform vec3 uSolCol, uCenit; varying vec4 vC;
+    void main(){ vec3 V = cameraPosition - position; float d = length(V), r = aT.w * .06, medio = d / (projectionMatrix[1][1] * 420.) * .55, w = max(abs(r), medio);
+      vec3 l = cross(aT.xyz, V); vec3 p = position + l / max(length(l), 1e-4) * sign(r) * w; vC = vec4(aC.rgb * (uCenit * .55 + uSolCol * .55), min(1., abs(r) / w) * smoothstep(460., 260., d));
+      gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+  fragmentShader: 'varying vec4 vC; void main(){ gl_FragColor = vC; }',
+});
+matCable.compartido = true; // las rutas van y vienen, y esto se queda
+/** L: tramos [a, b, comba, radio, color, partes]. El radio, hasta 6 cm */
+export function crearCables(L) {
+  const p = [], t = [], c = [], k = [];
+  for (const [a, b, comba, radio, color, partes] of L) {
+    const i0 = p.length / 3, dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2]; for (let i = 0; i <= partes; i++) {
+      const f = i / partes, y = a[1] + dy * f - 4 * comba * f * (1 - f), ty = dy - 4 * comba * (1 - 2 * f), l = hip(dx, ty, dz) || 1;
+      for (const s of [-1, 1]) { p.push(a[0] + dx * f, y, a[2] + dz * f); t.push(dx / l * 127, ty / l * 127, dz / l * 127, s * radio / .06 * 127); c.push(color[0] * 255, color[1] * 255, color[2] * 255, 255); } if (i) { const q = i0 + i * 2; k.push(q - 2, q - 1, q + 1, q - 2, q + 1, q); }
+    }
+  }
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setAttribute('aT', new BufferAttribute(new Int8Array(t), 4, true)); g.setAttribute('aC', new BufferAttribute(new Uint8Array(c), 4, true)); g.setIndex(k); g.computeBoundingSphere();
+  const m = new Mesh(g, matCable); m.matrixAutoUpdate = false; m.renderOrder = 4; return m;
+}
+
+// --- Postes de la luz: palo, dos crucetas con sus aisladores y, de vez en cuando, un transformador ---
+const PALO = [.215, .155, .105], LOZA = [.34, .30, .27, .3], CHAPA = [.36, .37, .38, .6], ALTO = 9.4, ARRIBA = [[-.98, 8.96], [0, 9.62], [.98, 8.96]], ABAJO = [[-.72, 7.98], [.72, 7.98]], GRUESO = [[.2, 6.5], [.2, 6.1]];
+function poste(m, caja) {
+  m.tubo([0, -1.2, 0], [0, ALTO, 0], .165, .105, 7, PALO); m.tubo([0, ALTO, 0], [0, ALTO + .02, 0], .105, .005, 7, PALO); for (const [y, w] of [[8.66, 1.08], [7.68, .82]]) { m.caja(0, y, .13, w * 2, .14, .11, 0, PALO, { base: true }); for (const l of [-1, 1]) m.tubo([l * w * .62, y + .02, .13], [0, y - .62, .11], .022, .022, 4, CHAPA); }
+  for (const [x, y] of [...ARRIBA, ...ABAJO]) { const z = x ? .13 : 0; m.tubo([x, y - .17, z], [x, y - .10, z], .02, .055, 5, CHAPA); m.tubo([x, y - .10, z], [x, y, z], .062, .035, 6, LOZA); } for (const [x, y] of GRUESO) m.caja(x - .06, y - .05, 0, .12, .10, .10, 0, CHAPA, { base: true });
+  if (caja) { m.tubo([-.34, 6.75, .05], [-.34, 7.5, .05], .25, .25, 10, CHAPA); m.tubo([-.34, 7.5, .05], [-.34, 7.56, .05], .27, .02, 10, CHAPA); for (const s of [-1, 1]) m.tubo([-.34 + s * .12, 7.52, .05], [-.34 + s * .12, 7.74, .05], .035, .02, 5, LOZA); m.caja(-.13, 6.95, .02, .2, .09, .09, 0, CHAPA); m.caja(-.13, 7.32, .02, .2, .09, .09, 0, CHAPA); }
+}
+
+/** Devuelve las mallas con el centro y la distancia hasta la que se ven */
+export function mallasDeCampos(plano, sol, gen) {
+  const L = [], mata = materialBancal(), pon = (m, lejos) => { m.matrixAutoUpdate = false; const e = m.boundingSphere || m.geometry.boundingSphere; L.push({ m, x: e.center.x, z: e.center.z, r: e.radius, lejos }); };
+  for (const c of plano.campos.lista) { const g = mallaDeCampo(plano, c); if (!g) continue; const m = new Mesh(g, mata); m.receiveShadow = true; m.name = 'campo'; pon(m, 620); }
+  const formas = [0, 1].map(k => { const m = new Malla(); poste(m, k); const nv = m.p.length, g = m.geometria(sol, { emi: true }); g.setAttribute('aLuz', new BufferAttribute(new Uint8Array(nv).fill(2), 3, true)); return g; }), mat = gemelo(gen), M = new Matrix4(), r = azar(77);
+  for (const P of plano.tendido) {
+    const cual = [[], []], cables = [], en = (p, g, [x, y]) => { const c = Math.cos(g), s = Math.sin(g), z = x ? .13 : 0; return [p.x + x * c + z * s, p.y + y, p.z - x * s + z * c]; };
+    // Cada poste mira a la bisectriz de sus dos vanos
+    const giros = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)]; return Math.atan2(b.x - a.x, b.z - a.z); });
+    P.forEach((p, i) => { cual[r() < .24 ? 1 : 0].push([p, giros[i]]); if (!i) return; const a = P[i - 1], v = hip(p.x - a.x, p.z - a.z), k = v / 44; for (const [Q, comba, radio, color] of [[ARRIBA, .75, .011, [.05, .05, .052]], [ABAJO, .95, .011, [.05, .05, .052]], [GRUESO, 1.25, .026, [.018, .018, .02]]]) for (const q of Q) cables.push([en(a, giros[i - 1], q), en(p, giros[i], q), comba * k * k * (.9 + .25 * r()), radio, color, 8]); });
+    cual.forEach((l, k) => { if (!l.length) return; const I = new InstancedMesh(formas[k], mat, l.length); l.forEach(([p, g], i) => I.setMatrixAt(i, M.makeRotationY(g).setPosition(p.x, p.y, p.z))); I.computeBoundingSphere(); I.castShadow = I.receiveShadow = true; I.name = 'poste'; pon(I, 420); }); const c = crearCables(cables); c.name = 'cables'; pon(c, 440);
+  }
+  return L;
+}

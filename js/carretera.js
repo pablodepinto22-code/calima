@@ -123,6 +123,7 @@ export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0,
         // Bordes: polvo de calima y agujas de pino
         float borde = smoothstep(medio - 1.5, medio + .45, abs(q.x) + (r2.g - .5) * 1.3);
         alb = mix(alb, ${BORDE[t.ficha.paisaje]}, borde * .55); ${ficha.ciudad ? '' : 'alb = mix(alb, vec3(.16,.085,.040) * (.6 + r2.r), borde * vRuta.w * smoothstep(.35,.7, r2.b) * .9);'}
+        alb *= mix(.74, 1., uNoche); // asfalto oscuro de día; de noche necesita devolver la luz de las farolas
         // Pintura gastada, con grosor propio
         float gasto = smoothstep(.22,.58, dot(alb, vec3(2.4)) * .54 + r2.g * .55 + .04) * (1. - .30 * smoothstep(.45, .75, r1.b));
         ${rayas}
@@ -143,6 +144,8 @@ export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0,
           alb = mix(alb, vec3(.088,.09,.093) * hierro, rejilla);
           gNor *= 1. - .86 * rejilla; gRug = mix(gRug, .49, rejilla);
         }` : ''}
+        // Visto de refilón solo asoma lo alto del árido, que está pulido: a contraluz la carretera brilla, y más en las rodadas
+        { float ras = 1. - clamp(-vCalima.y / max(length(vCalima), .01), 0., 1.); ras *= ras; ras *= ras; gRug *= 1. - (.30 + .16 * rod) * ras * (1. - .4 * gPint); }
         // Mojado: asfalto oscuro, con charcos en las rodadas y en los hoyos
         float mojado = uMojado * mix(.12, 1., vSol.z);
         if (mojado > .01) {

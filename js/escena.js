@@ -43,9 +43,9 @@ export const CALIDADES = {
   maxima: { ligero: false, lejos: 1, temporal: .9, nombre: 'Máxima', px: 3, mp: 3.7, muestras: 0, movimiento: 9, bloom: 6, reflejo: 26, oclusion: 16, nitidez: .5, rayos: true, sombra: 4096, zona: 80, cerca: 70, hierba: { hierba: 1, lejos: 120 }, detalle: true, coche: 2, trastos: 210 },
 };
 // En el móvil no se mezclan imágenes anteriores: con la cámara a 100 km/h lavaban el detalle. Los bordes los suaviza la gráfica con cuatro muestras, que en un móvil salen casi gratis.
-// mp: lo más que se llega a dibujar si la gráfica va sobrada. inicio: parte de eso con la que se empieza. salida: puntos del lienzo
+// borra: lecturas del desenfoque de movimiento a media resolución. mp: lo más que se llega a dibujar si la gráfica va sobrada. inicio: parte de eso con la que se empieza. salida: puntos del lienzo
 const dedo = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-if (dedo) for (const [k, v] of Object.entries({ baja: { mp: 1.13, salida: 1.8, inicio: .8, nitidez: .75 }, media: { mp: 1.55, salida: 2.3, inicio: .7, nitidez: .75 }, alta: { mp: 2.1, salida: 3.1, inicio: .8, nitidez: .6 }, maxima: { mp: 2.85, salida: 3.7, inicio: .85, nitidez: .6 } })) Object.assign(CALIDADES[k], { px: 3.5, temporal: 0, muestras: 4, movimiento: 0 }, v);
+if (dedo) for (const [k, v] of Object.entries({ baja: { mp: 1.13, salida: 1.8, inicio: .8, nitidez: .75 }, media: { mp: 1.55, salida: 2.3, inicio: .7, nitidez: .75, borra: 7 }, alta: { mp: 2.1, salida: 3.1, inicio: .8, nitidez: .6, borra: 9 }, maxima: { mp: 2.85, salida: 3.7, inicio: .85, nitidez: .6, borra: 11 } })) Object.assign(CALIDADES[k], { px: 3.5, temporal: 0, muestras: 4, movimiento: 0 }, v);
 const bajoCalle = (plano, c) => { const q = c.tabla && plano?.altos.en(c.x, c.z); return !!q && q.A.tapado(q.s); }; // en la sala de un atajo: ni lluvia ni cielo
 const MONTE = [.25, .35, 0, 1, .2, .15, .05]; // cuánto bosque se refleja en la chapa, por zona
 
@@ -182,7 +182,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     renderer.setPixelRatio(1); renderer.setSize(Math.max(8, Math.round(w * fuera)), Math.max(8, Math.round(h * fuera)), false);
     camara.aspect = w / h; camara.updateProjectionMatrix();
     // Con ahorro se quita lo que menos se nota en movimiento
-    pos.tamano(W, H, { muestras: Q.muestras, movimiento: calma ? 0 : ahorro ? Math.min(5, Q.movimiento) : Q.movimiento, bloom: ahorro && Q.ligero ? Math.min(3, Q.bloom) : Q.bloom, reflejo: ahorro ? Q.ligero ? 0 : Math.min(12, Q.reflejo) : Q.reflejo, oclusion: ahorro ? 0 : Q.oclusion, nitidez: Q.nitidez, rayos: Q.rayos && !ahorro, temporal: Q.temporal, ligero: Q.ligero }, region()); afinar();
+    pos.tamano(W, H, { muestras: Q.muestras, movimiento: calma ? 0 : ahorro ? Math.min(5, Q.movimiento) : Q.movimiento, borra: calma || ahorro ? 0 : Q.borra || 0, bloom: ahorro && Q.ligero ? Math.min(3, Q.bloom) : Q.bloom, reflejo: ahorro ? Q.ligero ? 0 : Math.min(12, Q.reflejo) : Q.reflejo, oclusion: ahorro ? 0 : Q.oclusion, nitidez: Q.nitidez, rayos: Q.rayos && !ahorro, temporal: Q.temporal, ligero: Q.ligero }, region()); afinar();
   }
   // Los coches echan la sombra de una silueta sencilla. Está en una capa que la cámara solo mira mientras se dibuja el mapa de sombras
   const deSombra = Object.getPrototypeOf(luzSol.shadow).updateMatrices, actualizaSombra = function (luz) { camara.layers.enable(CAPA_SOMBRA); deSombra.call(this, luz); };

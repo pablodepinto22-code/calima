@@ -1367,6 +1367,7 @@ export const INGLES = new Map([
   ['Llevan lastre por si empujas. Hoy, mejor por fuera.', 'They\'re carrying ballast in case you shove. Better go around today.'],
   // mapa-isla.js
   ['De noche', 'At night'],
+  ['Entre nubes y claros', 'Broken clouds'],
   ['Con lluvia', 'In the rain'],
   ['De día', 'By day'],
   ['Al atardecer', 'At sunset'],
@@ -1691,6 +1692,7 @@ export const INGLES = new Map([
   ['Se acabó la guía. Abre el mapa: te dice qué toca y qué otras bandas puedes buscar.', 'The guide is over. Open the map: it tells you what\'s next and which other crews you can go after.'],
   // principal.js
   ['Como se corre en Calima.', 'The way they race in Calima.'],
+  ['Sol bajo entre nubes rotas.', 'Low sun through broken clouds.'],
   ['De noche y lloviendo', 'At night in the rain'],
   ['El asfalto resbala y todo brilla.', 'The asphalt is slippery and everything shines.'],
   ['La de cada circuito', 'Whatever each track has'],
@@ -1727,6 +1729,7 @@ export const INGLES = new Map([
   ['Se te ha ido. Le aguantaste {0} m', 'He\'s gone. You stuck with him for {0} m'],
   ['Toca el minimapa para ver la isla', 'Tap the minimap to see the island'],
   ['Pulsa M para ver la isla', 'Press M to see the island'],
+  ['Se abren claros', 'The sky is clearing'],
   ['Todavía es de noche', 'It\'s still night'],
   ['Sigue lloviendo', 'Still raining'],
   ['La niebla no levanta', 'The fog isn\'t lifting'],

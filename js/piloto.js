@@ -1,6 +1,6 @@
 // Pilotos rivales: siguen la trazada con los mismos mandos y la misma física que el jugador.
 import { indiceDe, localizar, valor } from './trazado.js';
-import { humedad } from './firme.js';
+import { resbala } from './firme.js';
 import { VIVO } from './fisica.js';
 
 const ESE = .96; // lo que se levanta el pie en una ese cerrada
@@ -94,7 +94,7 @@ function preverGolpe(c, coches, t, linea, i) {
 
 // ventaja: metros que lleva sobre el jugador (negativo si va por detrás)
 export function decidir(p, c, coches, t, linea, ventaja, dt) {
-  const n = t.n, vel = Math.max(c.vel, 1), i = indiceDe(t, c.s), mojado = humedad(t), F = p.firma || NADIE, V = p.v || linea.v; p.hace = '';
+  const n = t.n, vel = Math.max(c.vel, 1), i = indiceDe(t, c.s), mojado = resbala(t), F = p.firma || NADIE, V = p.v || linea.v; p.hace = '';
   let estela = null, dEstela = 32, acoso = null, dAcoso = 20, lado = null; // a quien le coge el rebufo, quien le viene encima y quien tiene al lado
 
   // Adelantamientos: si hay un coche lento delante, cambia de lado.

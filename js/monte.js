@@ -2,7 +2,7 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh } from './three.min.js';
 import { Malla } from './malla.js';
 import { materialAtajo, materialSuelo, pesos } from './carretera.js';
-import { MUNDO, PUENTE, VOLCAN } from './afueras.js';
+import { espesura, MUNDO, PUENTE, VOLCAN } from './afueras.js';
 import { FICHA_MONTE, hitosDe } from './obras.js';
 import { azar, ruido, suave } from './ruido.js';
 
@@ -19,11 +19,15 @@ const info = { roca: 0, isla: true }, cima = [VOLCAN.x, VOLCAN.z];
 export function mezclaDeSuelo(x, y, z, pe, e, w4, c3) {
   const v = hip(x - cima[0], z - cima[1]), lava = Math.max(suave(1320, 1020, v + 160 * (ruido(x / 90, z / 90) - .5)) * suave(560, 800, x + 90 * (ruido(x / 70 + 5, z / 70) - .5)) * suave(-470, -700, z), suave(610, 430, hip(x - 440, z + 990) + 150 * (ruido(x / 80 + 2, z / 80) - .5)) /* El Picón también es de lava */), tipo = lava > .5 ? 'lava' : y < 26 ? 'costa' : 'montana'; info.roca = suave(.35, .8, pe);
   pesos(tipo, info, x, z, y, pe, e, w4, c3); const alto = suave(215, 290, y); if (lava > .5) { w4[0] *= .25; w4[3] += .25; } else if (alto > 0) { w4[0] *= 1 - alto * .6; w4[2] += alto * .4; }
-  const k = 1 - .66 * lava, q = 1 - .12 * alto; c3[0] *= k * (1 - .02 * lava) * q; c3[1] *= k * (1 + .05 * lava) * q; c3[2] *= k * (1 + .12 * lava) * q; return lava;
+  const sombra = e > 9 ? espesura(x, z) * suave(9, 40, e) * (1 - lava) : 0; if (sombra > 0) { const b = .7 * sombra * (1 - w4[2]); w4[0] *= 1 - b; w4[1] += b; }
+  const k = (1 - .66 * lava) * (1 - .52 * sombra), q = 1 - .12 * alto; c3[0] *= k * (1 - .02 * lava) * q; c3[1] *= k * (1 + .05 * lava) * q; c3[2] *= k * (1 + .12 * lava) * q; return lava;
 }
+/** Altura de lo que se ve: el monte se dibuja de ocho en ocho metros y en las lomas queda algo por encima o por debajo */
+export const pisoVisto = (plano, x, z) => { const i = Math.floor(x / 8) * 8, j = Math.floor(z / 8) * 8, u = (x - i) / 8, v = (z - j) / 8, h = (a, b) => plano.altura(i + a * 8, j + b * 8); return Math.max(plano.altura(x, z), (h(0, 0) * (1 - u) + h(1, 0) * u) * (1 - v) + (h(0, 1) * (1 - u) + h(1, 1) * u) * v); };
 // Dónde crece la hierba del campo y de qué color es el suelo que la rodea: la media de sus fotos, con su tinte
 const W4 = [0, 0, 0, 0], C3 = [0, 0, 0], GR = {}, HIERBA = [.210, .191, .094], MONTE = [.188, .158, .076];
-export const sitioDeHierba = plano => (x, z, o) => {
+export const sitioDeHierba = plano => (x, z, o, flor = false) => {
+  if (flor || plano.campos.ocupa(x, z, .3)) { const b = flor && plano.campos.bancal(x, z); if (!b) return false; o.y = pisoVisto(plano, x, z); o.hierba = 1; o.bosque = 0; for (let k = 0; k < 3; k++) o.c[k] = b.tono[k]; return true; }
   if (plano.en(x, z) !== 4) return false; const e = plano.afueras.borde(x, z); if (e < .9) return false; const y = plano.altura(x, z); if (y < 2.2) return false; plano.gradiente(x, z, GR); const pe = hip(GR.x, GR.z); if (pe > .85) return false;
   const lava = mezclaDeSuelo(x, y, z, pe, e, W4, C3), t = W4[0] + W4[1] || 1; o.y = y; o.hierba = Math.min(1, W4[0]) * (1 - .5 * lava); o.bosque = Math.min(1, W4[1]) * (1 - .8 * lava); if (o.hierba + o.bosque < .06) return false;
   for (let k = 0; k < 3; k++) o.c[k] = (HIERBA[k] * W4[0] + MONTE[k] * W4[1]) / t * C3[k]; return true;

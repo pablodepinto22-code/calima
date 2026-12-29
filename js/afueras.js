@@ -3,6 +3,7 @@
 import { azar, cresta, fbm, ruido, suave } from './ruido.js';
 import { global } from './ciudades.js';
 import { montarAutodromo } from './autodromo.js';
+import { crearCampos, crearTendido } from './campos.js';
 
 export const MUNDO = { X0: -2680, X1: 3960, Z0: -2680, Z1: 760 }, CEL = 4;
 const NXM = (MUNDO.X1 - MUNDO.X0) / CEL + 1, NZM = (MUNDO.Z1 - MUNDO.Z0) / CEL + 1, FINO = 2, MXM = (MUNDO.X1 - MUNDO.X0) / FINO, MZM = (MUNDO.Z1 - MUNDO.Z0) / FINO;
@@ -166,6 +167,8 @@ export function crearAfueras({ ciudades, salida }) {
 }
 
 /** Lo que hay junto a las carreteras: casas, farolas, árboles, rocas, vallas del viaducto. Necesita el plano ya montado */
+/** Cuánto se cierra el pinar en un punto, de 0 a 1 */
+export const espesura = (x, z) => x > 560 || z > -640 || z < -2180 || x < -2230 ? 0 : suave(.36, .56, ruido(x / 210 + 9, z / 210 + 4) * .72 + ruido(x / 70, z / 70 + 8) * .28 + .10) * suave(560, 440, x) * suave(-640, -760, z);
 export function poblar(P, A, { caja, pisa, guardar, cerca }) {
   const r = azar(8128), edificios = [], farolas = [], macizos = [], arboles = [], hitos = [], C = id => A.calles.filter(c => c.via === id), largo = id => C(id).reduce((a, c) => a + c.largo, 0);
   const punto = (id, s, d = 0) => { for (const c of C(id)) { if (s <= c.largo || c === C(id).at(-1)) return P.puntoCalle(c, Math.min(s, c.largo), d); s -= c.largo; } }, libre = (b, m) => { for (const o of new Set([[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].flatMap(([u, v]) => cerca(b.x + u * b.hx * b.c + v * b.hz * b.s, b.z - u * b.hx * b.s + v * b.hz * b.c) || []))) if (pisa(b, o, m)) return false; return true; };
@@ -188,14 +191,19 @@ export function poblar(P, A, { caja, pisa, guardar, cerca }) {
   for (const [x0, z0, R] of [[-990, -1820, 9], [-920, -1875, 6.5], [-1070, -1885, 7]]) { const [x, z] = sitio(x0, z0, 130, 10, (x, z) => A.borde(x, z) > 26 && !A.enCaja(x, z, 40) && marcas.domos.every(d => hip(d.x - x, d.z - z) > 34) ? P.altura(x, z) * .5 - cuesta(x, z, R) * 5 - hip(x - x0, z - z0) * .1 : -1e6); marcas.domos.push(solida(x, z, 0, R * 1.7, R * 1.7, { R })); }
   for (const [x0, z0] of [[-1830, 40], [-1800, -190], [-1850, -470], [-1790, -700], [-1700, -930], [-1690, 120]]) { const [x, z] = sitio(x0, z0, 90, 15, (x, z) => A.borde(x, z) > 30 ? P.altura(x, z) : -1e6); marcas.molinos.push(solida(x, z, 0, 3.4, 3.4)); }
   { const c = C('pista')[0], l = P.puntoCalle(c, c.largo * .5, 1).x > P.puntoCalle(c, c.largo * .5).x ? -1 : 1; for (const s of [.30, .42, .54]) { const p = P.puntoCalle(c, c.largo * s, l * 43); const k = marcas.hangares.length, h = solida(p.x, p.z, p.rumbo + (l > 0 ? 1 : -1) * Math.PI / 2, 34, 30), u = k % 2 ? 2 : -3, v = 18.4, co = Math.cos(h.g), se = Math.sin(h.g), g = h.g + .5 - k * .4; marcas.hangares.push(h); guardar({ ...caja(p.x + u * co + v * se - Math.sin(g) * 1.2, p.z - u * se + v * co - Math.cos(g) * 1.2, g, 2.4, 8.6), m: -1, fuera: true }); } /* con su avioneta en la puerta */ const p = P.puntoCalle(c, c.largo * .64, l * 40); marcas.torre = solida(p.x, p.z, 0, 5.4, 5.4); }
+  // Campos de flores y postes de la luz: van antes que los árboles, que les dejan sitio
+  const despejado = (x, z, m) => !(cerca(x, z) || []).some(b => { const dx = x - b.x, dz = z - b.z; return Math.abs(dx * b.c - dz * b.s) < b.hx + m && Math.abs(dx * b.s + dz * b.c) < b.hz + m; }), campos = crearCampos(P, A, despejado), tendido = crearTendido(P, A, despejado);
+  for (const L of tendido) for (const p of L) guardar({ ...caja(p.x, p.z, p.rumbo, .38, .38), m: -1, fuera: true });
   // Árboles: pinos en la cumbre y el pinar, matorral en la costa, casi nada en la lava. Son macizos cerca de la carretera
   const DENSO = { autopista: .30, cumbre: .85, pago: .6, pinar: 1.25, costa: .16, norte: .30, lava: .05, aero: .05, sur: .28, circuito: .05 }, celdas = new Map(), hay = (x, z, d) => { const a = Math.floor(x / 6), b = Math.floor(z / 6); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const q of celdas.get(i * 4096 + j) || []) if (hip(q.x - x, q.z - z) < d) return true; return false; };
   const plantar = (x, z, zona, e) => {
     const n = ruido(x / 70 + 3, z / 70), q = r(), y = P.altura(x, z); if (y < 3) return; const pe = hip(P.altura(x + 2, z) - y, P.altura(x, z + 2) - y) / 2; if (pe > .8) return; let sp = zona === 'costa' || zona === 'sur' || zona === 'aero' ? (q < .30 ? 3 : 4) : zona === 'lava' ? (q < .3 ? 3 : 4) : n > .62 ? (q < .4 ? 2 : q < .7 ? 3 : 0) : q < .54 ? 0 : q < .92 ? 1 : 4; if (e < 5.5 && sp !== 4) return; if (hay(x, z, sp === 4 ? 2.1 : 4)) return;
-    const a = { sp, x, y: y - .15, z, s: (sp === 4 ? .5 + r() * .6 : .74 + r() * .5) * (y > 215 ? .72 : 1), rot: r() * 6.283, tinte: .82 + r() * .36 }; arboles.push(a); const k = Math.floor(x / 6) * 4096 + Math.floor(z / 6); if (!celdas.has(k)) celdas.set(k, []); celdas.get(k).push(a); if (e < 26 && sp !== 4) { const b = { ...caja(x, z, 0, .7, .7), arbol: true, m: -1, fuera: true }; macizos.push(b); guardar(b); }
+    const a = { sp, x, y: y - .15, z, s: (sp === 4 ? .5 + r() * .6 : .74 + r() * .5) * (y > 215 ? .72 : 1), rot: r() * 6.283, tinte: .82 + r() * .36 }; if (sp === 2) { a.flor = zona !== 'lava' && (ruido(x / 64 + 40, z / 64) > .44 || campos.ocupa(x, z, 34)); if (a.flor) a.s *= .86; } arboles.push(a); const k = Math.floor(x / 6) * 4096 + Math.floor(z / 6); if (!celdas.has(k)) celdas.set(k, []); celdas.get(k).push(a); if (e < 26 && sp !== 4) { const b = { ...caja(x, z, 0, .7, .7), arbol: true, m: -1, fuera: true }; macizos.push(b); guardar(b); }
   };
-  const vale = (x, z, m) => P.en(x, z) === 4 && A.borde(x, z) > m && !A.enCaja(x, z, 20) && !(cerca(x, z) || []).some(b => !b.arbol && hip(b.x - x, b.z - z) < hip(b.hx, b.hz) + 2.5);
+  const vale = (x, z, m) => P.en(x, z) === 4 && A.borde(x, z) > m && !A.enCaja(x, z, 20) && !campos.ocupa(x, z, 2.4) && !(cerca(x, z) || []).some(b => !b.arbol && hip(b.x - x, b.z - z) < hip(b.hx, b.hz) + 2.5);
   for (const c of A.calles) if (!c.tierra) for (let s = 6; s < c.largo - 6; s += 4) for (const l of [-1, 1]) for (let k = 0; k < 3; k++) { if (r() > DENSO[c.zona]) continue; const e = 2.4 + r() ** 1.5 * (k ? 62 : 16), p = P.puntoCalle(c, s, l * (c.w / 2 + c.llano + e)); if (vale(p.x, p.z, 2.2)) plantar(p.x, p.z, c.zona, e); }
+  // Montes cerrados de pinar: un árbol cada diez metros, y más claros junto a la carretera
+  for (let x0 = -2230; x0 < 560; x0 += 10) for (let z0 = -2180; z0 < -640; z0 += 10) { const x = x0 + r() * 9, z = z0 + r() * 9, q = r(), f = espesura(x, z); if (q > f || A.borde(x, z) < 9 + 60 * (1 - f) + 26 * r() || !vale(x, z, 6)) continue; plantar(x, z, 'cumbre', 90); }
   for (let k = 0; k < 18600; k++) { const x = MUNDO.X0 + r() * (MUNDO.X1 - MUNDO.X0), z = MUNDO.Z0 + r() * 3200, lava = hip(x - 1330, z + 1500) < 900, n = ruido(x / 150, z / 150), bosque = x < 560 && z < -700 && z > -2150; if (lava || n < (bosque ? .30 : .62) || !vale(x, z, 6)) continue; plantar(x, z, bosque ? 'cumbre' : 'norte', 90); }
-  return { edificios, farolas, macizos, arboles, hitos, baranda, marcas, autodromo };
+  return { edificios, farolas, macizos, arboles, hitos, baranda, marcas, autodromo, campos, tendido };
 }

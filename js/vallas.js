@@ -10,17 +10,20 @@ const azarDe = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.545
 
 /** B: barreras del campo. Y(x, z, h): punto a esa altura del suelo. Devuelve las mallas y lo que hay que sumar al kit */
 export function crearVallas(t, B, Y) {
-  const mallas = new Map(), P = t.plano, sitios = [], clase = new Map();
+  const mallas = new Map(), P = t.plano, sitios = [], cables = [], clase = new Map();
   const de = (x, z) => { const k = Math.floor(x / TROZO) + ',' + Math.floor(z / TROZO); if (!mallas.has(k)) mallas.set(k, new Malla()); return mallas.get(k); };
   // Quitamiedos donde el terreno cae por fuera; si no, se reparte por tramos largos entre muro y acero
   const tipo = (b, l) => {
     const s = Math.floor(b.i / TRAMO), k = t.atajos.findIndex(a => a.x === b.via.x) + ',' + l + ',' + s; let c = clase.get(k); if (c) return c;
-    const i = Math.min(b.via.n - 1, s * TRAMO + TRAMO / 2), x = b.via.x[i], z = b.via.z[i], u = x + b.via.tz[i] * -l * 13, w = z + b.via.tx[i] * l * 13; c = P.altura(u, w) - P.altura(x, z) < -1.3 ? 'acero' : azarDe(s, l * 7 + k.length) < .42 ? 'acero' : 'piedra'; clase.set(k, c); return c;
+    const i = Math.min(b.via.n - 1, s * TRAMO + TRAMO / 2), x = b.via.x[i], z = b.via.z[i], u = x + b.via.tz[i] * -l * 13, w = z + b.via.tx[i] * l * 13; const q = azarDe(s, l * 7 + k.length); c = P.campos?.ocupa(u, w) ? 'cable' : P.altura(u, w) - P.altura(x, z) < -1.3 ? 'acero' : q < .34 ? 'acero' : q < .58 ? 'cable' : 'piedra'; clase.set(k, c); return c;
   };
   const hacia = (g, n, p, q, r, s, c, o) => { const a = q.map((v, k) => v - p[k]), b = s.map((v, k) => v - p[k]), w = (a[1] * b[2] - a[2] * b[1]) * n[0] + (a[2] * b[0] - a[0] * b[2]) * n[1] + (a[0] * b[1] - a[1] * b[0]) * n[2]; if (w > 0) g.cara(p, q, r, s, c, o); else g.cara(q, p, s, r, c, o); };
   for (const b of B) {
     const l = Math.sign(-b.nx * -b.via.tz[b.i] - b.nz * b.via.tx[b.i]) || 1, g = de(b.x, b.z), m = b.largo / 2 + .1, giro = Math.atan2(b.nx, b.nz), Q = (v, u, h) => Y(b.x + b.s * v + b.nx * u, b.z + b.c * v + b.nz * u, h), n = [b.nx, 0, b.nz];
-    if (tipo(b, l) === 'acero') {
+    const que = tipo(b, l); if (que === 'cable') { // junto a los campos: palos blancos y tres cables, para que se vean las flores
+      for (const h of [.34, .60, .86]) cables.push([Q(-m, .11, h), Q(m, .11, h), 0, .014, [.60, .61, .62], 1]);
+      const n = Math.max(1, Math.round(b.largo / 2.6)); for (let k = 0; k < n; k++) { const v = ((k + .5) / n - .5) * b.largo; sitios.push([b.x, b.z, 3, pon => { const p = Q(v, 0, 0); pon('palo', p[0], p[1], p[2], giro, 1, .96 + .08 * azarDe(b.x, k), 1, [1, 1, 1], azarDe(b.z, k)); }]); }
+    } else if (que === 'acero') {
       for (let k = 0; k < 4; k++) { const [u0, h0] = BIONDA[k], [u1, h1] = BIONDA[k + 1]; hacia(g, [b.nx, h0 - h1 > 0 ? (u1 - u0) * 6 : 0, b.nz], Q(-m, u1, h1), Q(m, u1, h1), Q(m, u0, h0), Q(-m, u0, h0), ACERO, { pie: k > 1 ? .8 : 1, cima: k === 2 || k === 1 ? .7 : 1 }); }
       hacia(g, n.map(v => -v), Q(-m, .015, .49), Q(m, .015, .49), Q(m, .015, .80), Q(-m, .015, .80), DORSO);
       sitios.push([b.x, b.z, 3, pon => { const p = Q(0, 0, 0); pon('poste_acero', p[0], p[1], p[2], giro, 1, 1, 1, [.5, .5, .5]); }]);
@@ -33,5 +36,5 @@ export function crearVallas(t, B, Y) {
       sitios.push([b.x, b.z, 3, pon => { const t2 = Math.max(1, Math.round(b.largo / 2)); for (let j = 0; j < t2; j++) { const v = ((j + .5) / t2 - .5) * b.largo, p = Q(v, 0, a + (e - a) * (v / m + 1) / 2 - .05); pon('coronacion', p[0], p[1], p[2], giro + (azarDe(b.x, j) > .5 ? Math.PI : 0), b.largo / t2 / 2, .85 + .4 * azarDe(b.z, j), 1, [c[0] * 1.12, c[1] * 1.12, c[2] * 1.12], azarDe(j, b.x)); } }]);
     }
   }
-  return { mallas: [...mallas.values()].filter(q => !q.vacia), sitios };
+  return { mallas: [...mallas.values()].filter(q => !q.vacia), sitios, cables };
 }

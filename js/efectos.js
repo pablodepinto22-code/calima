@@ -131,7 +131,7 @@ export function crearLlama() {
   const m = new Mesh(g, new ShaderMaterial({
     ...suma, side: DoubleSide, uniforms: { ...uniformes, uF: { value: 0 } },
     vertexShader: 'uniform float uTiempo, uF; varying float v; void main(){ v = uv.y; vec3 q = position; float n = sin(uTiempo * 91. + uv.x * 12.) * .5 + sin(uTiempo * 57.) * .5; q.xy *= 1. + sin(v * 3.14159) * 1.1; q.z *= (.55 + .20 * n) * uF; gl_Position = projectionMatrix * modelViewMatrix * vec4(q,1.); }',
-    fragmentShader: 'uniform float uF; varying float v; void main(){ vec3 c = mix(vec3(5.,9.,14.), vec3(12.,3.2,.5), smoothstep(.05,.55,v)); gl_FragColor = vec4(c, pow(1. - v, 1.5) * uF); }',
+    fragmentShader: 'uniform float uF; varying float v; void main(){ vec3 c = mix(vec3(.55,1.25,3.2), vec3(3.3,.80,.10), smoothstep(.04,.46,v)); gl_FragColor = vec4(c, pow(1. - v, 1.25) * uF); }',
   }));
   m.renderOrder = 6; m.visible = false;
   return m;

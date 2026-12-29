@@ -33,7 +33,7 @@ export const RUTAS = {
   radar: ciudad('La Torre de Control', 'Alrededor de la torre, por arriba y por abajo', 'hangares', [[2, 4], [0, 4], [0, 3], [1, 3], [1, 1], [0, 1], [0, 0], [2, 0], [2, 1], [4, 1], [4, 3], [2, 3]], 'radar'),
 };
 // Las que salen al campo, por nudos: un nombre suelto es un cruce de carreteras y ciudad:columna,fila, una esquina de sus calles
-const isla = (nombre, texto, barrio, nudos, pasos, ambiente = 'noche', vueltas = 1) => ({ ...comun, nombre, texto, barrio, nudos: nudos.split(' ').map(n => n.includes(':') ? global(n) : n), isla: true, vueltas, largos: 1, atajos: atajos(pasos), ambiente });
+const isla = (nombre, texto, barrio, nudos, pasos, ambiente = 'claros', vueltas = 1) => ({ ...comun, nombre, texto, barrio, nudos: nudos.split(' ').map(n => n.includes(':') ? global(n) : n), isla: true, vueltas, largos: 1, atajos: atajos(pasos), ambiente });
 Object.assign(RUTAS, {
   nudo: isla('Nudo Norte', 'Autopista a fondo y vuelta por las torres', 'autopista', 'centro loma este llano puerto medio torres:5,2 torres:4,2 torres:4,5 torres:2,5 torres:2,4 torres:1,4 torres:1,2 torres:3,2 torres:3,0 norte', 'reloj'),
   anillo: isla('La Circunvalación', 'Toda la autopista y el muelle viejo', 'autopista', 'centro loma este llano puerto darsena:3,0 darsena:3,3 darsena:1,3 darsena:1,1 darsena:0,1 bahia sur oeste cruce norte', 'palmeral'),

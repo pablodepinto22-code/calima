@@ -29,16 +29,25 @@ const FORMAS = {
     return o;
   },
 };
+// Mata de flor de los campos: tallos, hojas y cabezuelas abiertas. 4: pétalo, 5: tallo
+FORMAS.flor = lejos => {
+  const o = forma(), n = lejos ? 11 : 15; for (let k = 0; k < n; k++) {
+    const a = k * 2.39996, R = .50 * Math.sqrt((k + .3) / n), x = Math.sin(a) * R, z = Math.cos(a) * R, h = .34 + .22 * dado(k, 21, 1), g = a * 1.7 + k, s = Math.sin(g), c = Math.cos(g), cae = .05 + .07 * dado(k, 22, 1);
+    brizna(o, x, z, g, h, lejos ? .012 : .008, cae, 1, 5); if (k % 2 || !lejos) brizna(o, x + s * .03, z + c * .03, g + 2, h * .8, lejos ? .035 : .024, .14, 1, 5);
+    const X = x + s * cae, Z = z + c * cae, y = h * .72 + h * .24, l = (lejos ? .115 : .085) * (.8 + .5 * dado(k, 23, 1)), P = lejos ? 2 : 5; for (let j = 0; j < P; j++) { const b = g + j * (lejos ? 1.57 : 1.2566), u = lejos ? 0 : .62; hoja(o, X, y - (lejos ? .02 : 0), Z, [Math.sin(b) * u, lejos ? 1 : .62, Math.cos(b) * u], l, lejos ? l * .52 : l * .40, .75 + .25 * dado(k, j, 24), 4); if (lejos) { const B = o.b.length - 16; for (const i of [1, 2]) { const v = i === 1 ? 1 : -1; o.b[B + i * 4] = Math.cos(b) * l * .5 * v; o.b[B + i * 4 + 1] = -Math.sin(b) * l * .5 * v; } } }
+  } return o;
+};
 // lado: metros de loseta. por: plantas que caben en cada una con todo puesto. tira: cuántos sitios se prueban por hueco. radio: hasta dónde, en partes de la distancia de hierba. corte: metros con la forma completa
 const CLASES = [
   { id: 'corta', lado: 7, por: 92, tira: 1.2, radio: .5, corte: 13, hunde: .05 },
   { id: 'alta', lado: 12, por: 34, tira: 2, radio: 1, corte: 20, hunde: .06 },
   { id: 'mata', lado: 20, por: 6, tira: 3, radio: 1.35, corte: 26, hunde: .08 },
   { id: 'helecho', lado: 14, por: 10, tira: 2, radio: .85, corte: 20, hunde: .05 },
+  { id: 'flor', lado: 8, por: 74, tira: 1.15, radio: .72, corte: 14, hunde: -.13 },
 ];
 
 /**
- * sitio(x, z, o): rellena o.y (altura del suelo) y o.c (color medio del suelo ahí) y o.hierba, o.bosque (0 a 1); devuelve false donde no crece nada.
+ * sitio(x, z, o, flor): con `flor`, solo los campos cultivados, y o.c es el color del bancal. Rellena o.y (altura del suelo) y o.c (color medio del suelo ahí) y o.hierba, o.bosque (0 a 1); devuelve false donde no crece nada.
  */
 export function crearPradera({ sitio, luces = null }) {
   const U = { uPisa: { value: Array.from({ length: PISAN }, () => new Vector4(0, 0, 0, -1e4)) }, uPisaD: { value: Array.from({ length: PISAN }, () => new Vector2(0, 1)) } }, mallas = [], capas = [], q = { y: 0, c: [0, 0, 0], hierba: 0, bosque: 0 }, MIRA = new Vector3();
@@ -47,14 +56,15 @@ export function crearPradera({ sitio, luces = null }) {
     parches: {
       vPars: `attribute vec4 aP, aD, aC, aB; uniform float uRadio; uniform vec2 uCentro; uniform vec4 uPisa[${PISAN}]; uniform vec2 uPisaD[${PISAN}]; uniform sampler2D uRuido; varying vec3 vTono, vNor; varying float vAlto, vLu;`,
       vFin: `float gz = aD.x * 6.283, fl = aD.w * 3.19, es = aP.w * (1. - smoothstep(uRadio * .72, uRadio, distance(uCentro, aP.xz))), co = cos(gz), se = sin(gz); mat2 gi = mat2(co, -se, se, co); float dm = distance(cameraPosition, aP.xyz);
-        vec3 q = position * es; q.xz = gi * q.xz; vec2 an = gi * aB.xy; q.xz += an * es * (1. + dm * (aB.w > 2.5 ? .012 : .058)); vec2 raiz = aP.xz + q.xz; float pi = 0.; vec2 em = vec2(0.);
+        vec3 q = position * es; q.xz = gi * q.xz; vec2 an = gi * aB.xy; q.xz += an * es * (1. + dm * (aB.w > 2.5 && aB.w < 3.5 ? .012 : aB.w > 3.5 && aB.w < 4.5 ? .024 : .058)); vec2 raiz = aP.xz + q.xz; float pi = 0.; vec2 em = vec2(0.);
         for (int i = 0; i < ${PISAN}; i++) { vec2 r = raiz - uPisa[i].xy; if (abs(aP.y - uPisa[i].w) > 1.6 || dot(r, r) > 150.) continue; float u = dot(r, uPisaD[i]), at = clamp(u, -11., 2.3); vec2 f = r - uPisaD[i] * at; float d = length(f), k = smoothstep(1.7, .85, d) * smoothstep(-11., -2.5, u) * uPisa[i].z; if (k > pi) { pi = k; em = f / max(d, .05); } }
         float al = max(q.y, 0.); q.y *= 1. - .84 * pi; q.xz += em * pi * al * .75;
         float vi = sin(uTiempo * 1.7 + aP.x * .21 + aP.z * .17) * .6 + sin(uTiempo * 3.9 + aP.x * .9 + position.x * 5.) * .3; q.xz += vec2(.8, .6) * vi * al * al * .16 * (1. - pi);
-        transformed = aP.xyz + q; vAlto = aB.z; vLu = aD.y * 8.; vNor = vec3(0., 1., 0.); vNor.xz = gi * normal.xz; vNor.y = normal.y; vNor = normalize(mix(vNor, vec3(0., 1., 0.), aB.w > 2.5 ? .30 : .62));
+        transformed = aP.xyz + q; vAlto = aB.z; vLu = aD.y * 8.; vNor = vec3(0., 1., 0.); vNor.xz = gi * normal.xz; vNor.y = normal.y; vNor = normalize(mix(vNor, vec3(0., 1., 0.), aB.w > 2.5 && aB.w < 4.5 ? .30 : .62));
         // El mismo manchado del suelo, para que la hierba salga de él y no parezca puesta encima
         vec4 mr = texture2D(uRuido, aP.xz * .0065); float seco = clamp(smoothstep(.42, .68, mr.r) * .6 + aD.z, 0., 1.); vec3 suelo = aC.rgb * .5 * (.72 + .56 * mr.g), punta = suelo * mix(vec3(.62, .96, .46), vec3(1.30, 1.10, .68), seco) * (.85 + .5 * fract(gz * 3.7));
         vTono = aB.w > 2.5 ? suelo * mix(vec3(.44, .66, .34), vec3(.74, .78, .46), seco) * (.16 + 1.10 * aB.z * aB.z) * (.8 + .5 * fract(gz * 5.1)) : mix(suelo * .62, punta, smoothstep(.0, .75, aB.z));
+        if (aB.w > 3.5) vTono = aB.w > 4.5 ? vec3(.050, .092, .022) * (.7 + .6 * fract(gz * 3.7)) : aC.rgb * (.66 + .55 * fract(gz * 5.1)) * (.55 + .5 * aB.z);
         if (aB.w > .5 && aB.w < 1.5) vTono = fl < .5 ? suelo * vec3(2.1, 1.75, 1.1) : fl < 1.5 ? vec3(.62, .40, .03) : fl < 2.5 ? vec3(.52, .30, .74) : vec3(.62, .60, .55);`,
       fPars: 'varying vec3 vTono, vNor; varying float vAlto, vLu;',
       albedo: 'diffuseColor.rgb = vTono; gAO *= .30 + .70 * smoothstep(0., .7, vAlto);', emision: 'totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .68, .38) * vLu * 1.1;',
@@ -76,14 +86,15 @@ export function crearPradera({ sitio, luces = null }) {
   function llenar(K, ix, iz, h) {
     const { C, por, lado, P, D, T } = K; let n = 0;
     for (let k = 0; n < por && k < por * C.tira; k++) {
-      const x = (ix + dado(ix, iz, k * 5 + 1)) * lado, z = (iz + dado(ix, iz, k * 5 + 2)) * lado; if (!sitio(x, z, q)) continue;
+      const x = (ix + dado(ix, iz, k * 5 + 1)) * lado, z = (iz + dado(ix, iz, k * 5 + 2)) * lado; if (!sitio(x, z, q, C.id === 'flor')) continue;
       const a = dado(ix, iz, k * 5 + 3), b = dado(ix, iz, k * 5 + 4), m = ruido(x / 13 + 7, z / 13), v = ruido(x / 60, z / 60 + 11), seco = .5 * suave(.45, .8, v); let s = 0, flor = 0;
-      if (C.id === 'corta') s = b < q.hierba * 1.5 + q.bosque * .40 ? .75 + .6 * a + .25 * m : 0;
+      if (C.id === 'flor') s = .74 + .5 * a;
+      else if (C.id === 'corta') s = b < q.hierba * 1.5 + q.bosque * .40 ? .75 + .6 * a + .25 * m : 0;
       else if (C.id === 'alta') { s = m > .42 && b < suave(.38, .58, m) * (q.hierba * 1.1 + q.bosque * .35) || b < .10 * q.hierba ? .62 + .55 * a : 0; const f = ruido(x / 24 + 31, z / 24 + 5); flor = f > .66 && a > .35 ? 1 + Math.floor(ruido(x / 90 + 3, z / 90) * 5.99) % 3 : 0; }
       else if (C.id === 'mata') s = ruido(x / 26 + 3, z / 26 + 9) > .47 && b < .75 * Math.max(q.hierba, q.bosque) ? .62 + .95 * a * a + .15 * m : 0;
       else s = q.bosque > .45 && m > .40 && v < .62 && b < .85 * q.bosque ? .75 + .6 * a : 0;
       if (!s) continue; const i = (h * por + n++) * 4;
-      P[i] = x; P[i + 1] = q.y - C.hunde * (.6 + s * .4); P[i + 2] = z; P[i + 3] = s; D[i] = a * 255; D[i + 1] = luces ? luces.hornear([x, q.y + .4, z], [0, 1, 0])[0] : 0; D[i + 2] = seco * 255; D[i + 3] = flor * 80; for (let c = 0; c < 3; c++) T[i + c] = Math.min(255, q.c[c] * 510);
+      P[i] = x; P[i + 1] = q.y - C.hunde * (.6 + s * .4); P[i + 2] = z; P[i + 3] = s; D[i] = a * 255; D[i + 1] = luces ? luces.hornear([x, q.y + .4, z], [0, 1, 0])[0] : 0; D[i + 2] = seco * 255; D[i + 3] = flor * 80; for (let c = 0; c < 3; c++) T[i + c] = Math.min(255, q.c[c] * (C.id === 'flor' ? 255 : 510));
     }
     K.total += n - K.vivas[h]; K.vivas[h] = n; K.sube[h] = 0; // si se ve, hay que volver a subirla
   }
