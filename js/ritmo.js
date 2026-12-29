@@ -6,13 +6,17 @@ const acotar = (v, a, b) => Math.min(b, Math.max(a, v));
  * paso(ms) devuelve null o lo que hay que hacer: 'escala' (nueva resolución), 'ahorro' (quitar lo que menos se nota) o 'baja' (un nivel menos de calidad)
  */
 export function crearRitmo({ meta = 1000 / 60, escala = 1, ahorro = 0, fijada = false, techo = 1 } = {}) {
-  let n = 0, suma = 0, buenas = 0, espera = 4, subida = 0, previa = 0, igual = 0;
+  let lentos = 0, n = 0, suma = 0, buenas = 0, espera = 4, subida = 0, previa = 0, igual = 0;
   const e = {
     meta, techo, escala: acotar(+escala || 1, .5, techo), ahorro: ahorro ? 1 : 0, fijada, media: 0,
-    olvidar() { n = suma = buenas = previa = igual = 0; },
+    olvidar() { lentos = n = suma = buenas = previa = igual = 0; },
     paso(ms) {
-      if (!(ms > 0) || ms > 250) return null; suma += Math.min(ms, e.meta * 3); /* un tirón suelto, al cargar algo, no es ir lento: no debe costar resolución */ if (++n < TRAMO) return null;
-      const m = e.media = suma / n; n = suma = 0; if (subida) subida--;
+      if (!(ms > 0) || !Number.isFinite(ms)) return null;
+      // Ignorar una carga aislada, pero actuar si el equipo sigue por debajo de 4 FPS.
+      lentos = ms > 250 ? lentos + 1 : 0;
+      if (lentos === 1) return null;
+      suma += Math.min(ms, e.meta * 3); /* un tirón suelto, al cargar algo, no es ir lento: no debe costar resolución */ if (++n < TRAMO && lentos < 6) return null;
+      const m = e.media = suma / n; lentos = 0; n = suma = 0; if (subida) subida--;
       if (m > e.meta * 1.12) {
         buenas = 0; if (subida) { espera = Math.min(64, espera * 2); subida = 0; } // subir no salió bien: la próxima vez se espera más
         igual = previa && m > previa * .97 ? igual + 1 : 0; previa = m; const min = e.ahorro ? .5 : .7;

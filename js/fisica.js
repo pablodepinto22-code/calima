@@ -19,6 +19,8 @@ export const COCHES = {
   jameo: { id: 'jameo', masa: 1120, largo: 4, semi: 1, alto: 1.09, batalla: 2.56, cdg: 0.42, parDel: 0, nombre: 'Jameo Spyder', tipo: 'Derrape', potencia: 198, traccion: 9.6, punta: 68, agarre: 15.9, giro: 1.62, derrape: 1.24, frenada: 14.4 },
   mencey: { id: 'mencey', masa: 1550, largo: 4.5, semi: 0.995, alto: 1.3, batalla: 2.82, cdg: 0.48, parDel: 0.32, integral: true, nombre: 'Mencey GT', tipo: 'Estable y rápido', potencia: 290, traccion: 10.8, punta: 87, agarre: 17.8, giro: 1.62, derrape: 0.92, frenada: 16.8 },
   drago: { id: 'drago', masa: 1310, largo: 4.42, semi: 1.02, alto: 1.2, batalla: 2.7, cdg: 0.43, parDel: 0.3, integral: true, nombre: 'Drago', tipo: 'Hecho para saltar', potencia: 304, traccion: 11.6, punta: 90, agarre: 18.3, giro: 1.7, derrape: 1.0, frenada: 17.4 },
+  siroco: { id: 'siroco', masa: 1280, largo: 4.06, semi: .977, alto: 1.308, batalla: 2.50, cdg: .46, parDel: .43, integral: true, nombre: 'Siroco RS', tipo: 'Tracción de montaña', potencia: 270, traccion: 11.6, punta: 81, agarre: 18.2, giro: 1.65, derrape: 1.07, frenada: 16.8 },
+  nacar: { id: 'nacar', masa: 1355, largo: 4.44, semi: 1.045, alto: 1.191, batalla: 2.82, cdg: .41, parDel: 0, nombre: 'Nácar R', tipo: 'Gran turismo de propulsión', potencia: 325, traccion: 11.3, punta: 95, agarre: 18.9, giro: 1.71, derrape: 1.02, frenada: 18.2 },
   // Los que alargan la escala: por debajo, por el medio y por arriba
   pardela: { id: 'pardela', masa: 1190, largo: 4.06, semi: 0.913, alto: 1.24, batalla: 2.5, cdg: .47, parDel: 0, nombre: 'Pardela 24', tipo: 'Ligero y vivo', potencia: 214, traccion: 9.8, punta: 71, agarre: 16.2, giro: 1.60, derrape: 1.16, frenada: 14.7 },
   sabina: { id: 'sabina', masa: 1520, largo: 4.4, semi: 0.987, alto: 1.36, batalla: 2.78, cdg: .5, parDel: .4, integral: true, nombre: 'Sabina SW', tipo: 'Familiar con prisa', potencia: 256, traccion: 10.6, punta: 80, agarre: 17.2, giro: 1.58, derrape: 1.0, frenada: 16.0 },
@@ -178,7 +180,11 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   const pulgar = 20 + 40 * suave(.03, .3, Math.abs(volante - c.volante));
   const respuesta = mandos.firme ? Math.abs(pide) > Math.abs(c.volante) ? 7 : 11 : Math.abs(volante) > Math.abs(c.volante) ? (mandos.directo ? pulgar : 9 - 2.6 * rapido) : (mandos.directo || c.directo ? pulgar : 17 - 4 * rapido);
   c.directo = !!mandos.directo || c.directo && !pide; // al soltar el joystick se endereza igual de rápido que gira
-  c.volante += (volante - c.volante) * Math.min(1, respuesta * dt);
+  // Al cambiar de lado con el teclado se atraviesa el centro con la
+  // velocidad de retorno. El recorrido hacia fuera sigue siendo progresivo.
+  const cruzaCentro = !mandos.firme && !mandos.directo && volante * c.volante < 0;
+  const tasa = cruzaCentro ? 21 - 5 * rapido : respuesta;
+  c.volante += (volante - c.volante) * Math.min(1, tasa * dt);
 
   const sen = Math.sin(c.rumbo), cos = Math.cos(c.rumbo);
   let vF = c.vx * sen + c.vz * cos, vL = -c.vx * cos + c.vz * sen;

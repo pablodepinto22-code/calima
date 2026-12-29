@@ -147,6 +147,7 @@ const DIBUJOS = /* glsl */`
   else if (vPzD.z > 2.5) { // disco: orificios y marcas del mecanizado
     float r = length(vPos.yz), fase = atan(vPos.y, vPos.z) * 3.8197; vec2 orificio = fract(vec2(fase + r * 9., r * 39.)) - .5;
     float hueco = (1. - smoothstep(.10,.22, length(orificio))) * smoothstep(.09,.13, r); diffuseColor.rgb *= (1. + .17 * sin(r * 700.)) * (1. - hueco * .94); gAO *= 1. - hueco;
+    gOptica = smoothstep(.072,.138,r) * (1. - hueco);
   } else if (vPzD.z > 1.5) { // goma: letras del flanco, canales y tacos
     float rr = length(vPos.yz), giro = atan(vPos.y, vPos.z) * .15915494, flanco = smoothstep(.277,.293,rr) * (1. - smoothstep(.352,.366,rr));
     float letras = textureLod(tFlanco, vec2(giro, (rr - .28) / .084), log2(max(1., 1100. * max(dR.x, dR.y)))).r;
@@ -210,8 +211,17 @@ function chapa(e, I, uNeonC, uNeon, golpes) {
       ...(barniz ? CARROCERIA : { ...O, reflejo: REFLEJO }), fPars: (barniz ? LACA : OF + ' vec3 capa(){ return vec3(.5); }') + ' uniform vec3 uPerla, uNeonC; uniform float uNeon, uPerlaF;' + GLSL_VINILO, emision: LUZ + ' if (uNeon > .01) totalEmissiveRadiance += uNeonC * uNeon * (.03 + diffuseColor.rgb) * .9 * smoothstep(.42, .12, vPos.y);',
       albedo: `if (uVin > .5) { vec2 vi = vinilo(vPos); diffuseColor.rgb = mix(mix(diffuseColor.rgb, uV1, vi.x), uV2, vi.y); } gAO *= vO2; gSol *= 1. - uTunel; vec3 detalleLaca = capa();
         // Donde ha pegado, la pintura salta: rayas hasta la imprimación y, en lo más hondo, hasta el metal
-        float pelado = 0.; if (vAbo > .02) { vec3 q = vPos * vec3(1.1, 2.7, .55); float g = texture2D(uRuido, q.zy + q.x * .37).g * .5 + texture2D(uRuido, q.zy * vec2(3.1, 5.3) + q.x).r * .5; pelado = smoothstep(.66, .46, g + (1. - vAbo) * .34); diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .35 * vAbo), mix(vec3(.17,.165,.16), vec3(.42,.42,.43), smoothstep(.45, .8, vAbo) * smoothstep(.50, .44, g)), pelado); gAO *= 1. - .35 * vAbo; } float polvo = (1. - .73 * uMojado) * smoothstep(.62,.18, vPos.y) * (.35 + .65 * texture2D(uRuido, vPos.zy * .9).g) * smoothstep(-.2,.6, abs(vPos.z));`,
-      rugosidad: 'roughnessFactor = clamp(mix(roughnessFactor + (detalleLaca.b - .5) * .36 * min(1., uPerlaF), .8, polvo * .2), .06, 1.); roughnessFactor = mix(roughnessFactor, .62, pelado);',
+        float pelado = 0.; if (vAbo > .02) { vec3 q = vPos * vec3(1.1, 2.7, .55); float g = texture2D(uRuido, q.zy + q.x * .37).g * .5 + texture2D(uRuido, q.zy * vec2(3.1, 5.3) + q.x).r * .5; pelado = smoothstep(.66, .46, g + (1. - vAbo) * .34); diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .35 * vAbo), mix(vec3(.17,.165,.16), vec3(.42,.42,.43), smoothstep(.45, .8, vAbo) * smoothstep(.50, .44, g)), pelado); gAO *= 1. - .35 * vAbo; } // El agua escurre por los costados. Las vetas siguen la carrocería al moverse.
+        float escurrido = 0.;
+        if (uMojado > .01 && uDetalle > .5) {
+          vec2 uvAgua = vec2(vPos.z * .89 + vPos.y * .075, vPos.y * .052);
+          float agua = texture2D(uRuido, uvAgua).g;
+          escurrido = uMojado * smoothstep(.55,.78,agua) * smoothstep(.62,.85,abs(vPos.x) / uAncho)
+                    * (1. - smoothstep(.74,1.08,vPos.y)) * (1. - smoothstep(5.,15.,length(vCalima)));
+          diffuseColor.rgb *= 1. - .11 * escurrido;
+        }
+        float polvo = (1. - .73 * uMojado) * smoothstep(.62,.18, vPos.y) * (.35 + .65 * texture2D(uRuido, vPos.zy * .9).g) * smoothstep(-.2,.6, abs(vPos.z));`,
+      rugosidad: 'roughnessFactor = clamp(mix(roughnessFactor + (detalleLaca.b - .5) * .36 * min(1., uPerlaF), .8, polvo * .2), .06, 1.); roughnessFactor = mix(roughnessFactor, .095, .72 * escurrido); roughnessFactor = mix(roughnessFactor, .62, pelado);',
 // Escamas metálicas y tono perlado de refilón; el acabado decide cuánto se notan
       normal: `float ref2 = clamp(1. - abs(dot(normalize(vViewPosition), normal)), 0., 1.), escamas = smoothstep(.59,.82, detalleLaca.b);
         /* el color de base se hunde de refilón y la perla solo asoma en las escamas y en el canto: es lo que separa una pintura metalizada de un plástico */
@@ -268,6 +278,7 @@ export function crearCocheMalla(R, id, estilo, { calidad = 2, yo = false } = {})
   poner(); rodar({ modelo: COCHES[id], vF: 0, giroVel: 0, gas: 0, patina: 0, mano: false, enSuelo: true }, 0, 0);
   return {
     raiz, chasis, spec: I, radio: I.radio, escapes: kit.llamas, altura: ALTURAS[e.altura].y, via: G.via, rodar,
+    discos(calor) { resto.userData.brillo('disco', 0xff400e, calor * 2.6); },
     alumbrar(f, n = 0) { if (haz && n !== noche) { noche = n; haz.material.opacity = n * .34; } luz = conNeon ? f : 0; neon.material.opacity = f; uNeon.value = luz; }, frenar(f) { resto.userData.brillo('piloto', 0xff0a03, f); },
     // Copia los golpes al sombreador
     abollar(D) { const G = D.golpes; golpes.uGolpes.value = G.length; G.forEach((q, i) => { golpes.uAbo.value[i].set(q.x, q.y, q.z, q.r); golpes.uHon.value[i].set(q.dx, q.dy || 0, q.dz); }); golpes.uRoto.value = Math.max(0, Math.min(1, (D.total - .3) / .6)); },

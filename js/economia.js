@@ -1,9 +1,10 @@
 // La bolsa del jugador: dinero, coches propios, mejoras y piezas compradas. Solo reglas, sin pantalla.
+import { HITOS } from './rodaje.js';
 import { COCHES } from './fisica.js';
 import { ALAS, BAJOS, CAPOS, ESCAPES, FAROS, GASTADO, LLANTAS, NEONES, SERIE, TALLAS, TECHOS, VINILOS } from './garaje.js';
 
 export const INICIAL = 'cernicalo', SALDO = 600;
-export const PRECIOS = { cernicalo: 2500, jameo: 7000, pardela: 10500, tabaiba: 14500, malpais: 19500, perenquen: 24000, sabina: 29000, guirre: 35000, cardon: 42000, mencey: 50000, hubara: 60000, drago: 65000, alisio: 76000, garoe: 98000, timanfaya: 160000 };
+export const PRECIOS = { cernicalo: 2500, jameo: 7000, pardela: 10500, tabaiba: 14500, malpais: 19500, perenquen: 24000, sabina: 29000, guirre: 35000, siroco: 38500, cardon: 42000, mencey: 50000, hubara: 60000, drago: 65000, alisio: 76000, nacar: 87000, garoe: 98000, timanfaya: 160000 };
 // Los que no se venden: hay que ganárselos
 export const NO_SE_VENDE = ['drago', 'timanfaya'];
 // Mejoras mecánicas: cinco niveles por coche. El precio sube con el nivel y con el valor del coche
@@ -20,12 +21,14 @@ const GRATIS = { vinilo: ['liso'], neon: ['no'], capo: ['serie'], ala: ['serie',
 export const RESTAURAR = 500;
 
 const entero = (v, a, b, d = 0) => Number.isFinite(v) ? Math.max(a, Math.min(b, Math.floor(v))) : d, tiene = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
-export const nuevaBolsa = () => ({ dinero: SALDO, ganado: 0, coches: [INICIAL], mejoras: {}, piezas: {}, restaurado: false, escala: NIVELES });
+export const nuevaBolsa = () => ({ dinero: SALDO, ganado: 0, rodaje: {}, coches: [INICIAL], mejoras: {}, piezas: {}, restaurado: false, escala: NIVELES });
 /** Lo guardado puede venir de otra versión: se queda lo que se entiende. `deAntes`: progreso de una partida anterior a la economía */
 export function revisarBolsa(g, deAntes = null) {
   const e = nuevaBolsa(), lee = v => g.escala === NIVELES ? entero(v, 0, NIVELES) : DE_ANTES[entero(v, 0, 3)]; if (!g || typeof g !== 'object') { if (deAntes) { e.coches = [...new Set([INICIAL, ...deAntes.coches])]; e.dinero += deAntes.zonas * 1500; e.restaurado = true; e.antigua = true; } return e; }
   e.dinero = entero(g.dinero, 0, 9999999, SALDO); e.ganado = entero(g.ganado, 0, 1e9); e.restaurado = g.restaurado === true; e.coches = [...new Set([INICIAL, ...(Array.isArray(g.coches) ? g.coches : []).filter(k => tiene(COCHES, k))])];
-  for (const id of Object.keys(COCHES)) { const m = g.mejoras?.[id]; if (m && typeof m === 'object') { const q = {}; for (const k in MEJORAS) { const n = lee(m[k]); if (n) q[k] = n; } if (Object.keys(q).length) e.mejoras[id] = q; } }
+  for (const id of Object.keys(COCHES)) { const logrado = entero(g.rodaje?.[id], 0, HITOS.length);
+    if (logrado) e.rodaje[id] = logrado;
+    const m = g.mejoras?.[id]; if (m && typeof m === 'object') { const q = {}; for (const k in MEJORAS) { const n = lee(m[k]); if (n) q[k] = n; } if (Object.keys(q).length) e.mejoras[id] = q; } }
   if (g.fuera && typeof g.fuera === 'object') for (const id of Object.keys(COCHES)) { const F = g.fuera[id]; if (!F || typeof F.zona !== 'string' || e.coches.includes(id)) continue; const q = {}; for (const k in MEJORAS) { const n = lee(F.mejoras?.[k]); if (n) q[k] = n; } (e.fuera ||= {})[id] = { zona: F.zona, mejoras: q }; } /* los que se ha quedado alguien en una apuesta */
   for (const k in TIENDA) { const l = Array.isArray(g.piezas?.[k]) ? g.piezas[k].filter(v => tiene(TIENDA[k][0], v)) : []; if (l.length) e.piezas[k] = [...new Set(l)]; } return e;
 }

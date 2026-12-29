@@ -19,6 +19,15 @@ En la rama `guia-mapa`, que sale de `main` con la 0.50 ya unida.
 - **El camino** se pinta por las calles, el mismo que marca el minimapa, y no en línea recta. Botones «Isla» y «Tú» para no perderse.
 - **En la calle**, al acabar la guía queda una tarjeta pequeña con flecha que dice adónde vas (`rotuloDe` en `js/principal.js`). Al tocarla se abre el mapa.
 - **`js/objetivo.js`** reúne esas frases y se prueba sin pantalla.
+### 0.51 (rama `rebufo-mejoras`): rodaje limpio, Siroco RS y Nácar R
+
+- La tienda pasa a 17 deportivos. El Siroco RS cuesta 38.500 y lleva tracción integral. El Nácar R cuesta 87.000 y lleva propulsión trasera. Ambos tienen tres niveles de detalle de malla, vinilo, ajustes de motor y ficha física.
+- En el paseo se premian 500, 1.000 y 2.000 metros sin golpes a partir de 50 km/h. Bajar de velocidad pausa el contador. Cada coche puede ganar 150, 300 y 600 una sola vez. Las partidas anteriores empiezan sin hitos cobrados.
+- La dirección responde antes al invertir el giro con teclado y permite ajustes más finos a alta velocidad. El tráfico reacciona al freno del de delante y guarda más distancia con lluvia. Los rivales mantienen su nivel mínimo y compensan menos las mejoras del jugador.
+- Faros orientables, discos incandescentes y regueros en la pintura. Nuevo cuadro de velocidad, marcha, revoluciones y progreso del rodaje. Las nuevas transiciones respetan la preferencia del dispositivo de reducir el movimiento.
+- Se liberan las texturas adicionales al bajar de calidad. Baja puede limitar los FPS si persiste la sobrecarga. Al perder el contexto WebGL se interrumpe la simulación y se pausa la carrera.
+- Verificación gráfica con Chromium y WebGL 2 por software en Vuelta a la isla. Se revisó el marcador en 844 × 390, 375 × 740 y 1280 × 720. Queda medir memoria, temperatura y fluidez sostenida en Android físico y probar el retorno a la partida tras perder el contexto.
+- Las 264 pruebas previas dieron 263 aciertos al ejecutarse junto a Chromium. La medición de roturas dio 16,44 ms con la CPU compartida. Al repetir solo `tests/roturas.test.mjs`, pasaron las 11 pruebas con 531 piezas y 1,43 ms por paso frente al límite de 4 ms. También pasaron las siete nuevas de `tests/rodaje.test.mjs`, la revisión de sintaxis y la repetición de ayuda y tráfico. El HTML de 97,6 MB se sirvió en local bloqueando peticiones adicionales para comprobar la carga de las mallas y simular ambos deportivos en el paseo.
 
 ### 0.50: carreras justas, quince coches y el marcador sigue a tu banda
 

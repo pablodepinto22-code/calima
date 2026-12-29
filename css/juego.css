@@ -396,3 +396,56 @@ input.placa { width: 260px; min-height: 48px; padding: 2px 12px; border: 1px sol
 @media (max-height: 560px) { .ficha .atras { grid-area: 1 / 1; justify-self: end; align-self: start; z-index: 1; } .ficha .atras + .cab { grid-area: 1 / 1; } }
 @media (max-width: 760px) and (max-aspect-ratio: 1/1) { #gps header { flex-wrap: wrap; justify-content: space-between; gap: 8px; } #gpsPestanas { order: 3; flex: 1 0 100% !important; } #gpsPestanas button { flex: 1 !important; justify-content: center; } }
 @media (max-width: 760px) and (max-aspect-ratio: 1/1) { #gpsPestanas button { white-space: nowrap; font-size: 17px !important; padding: 3px 6px !important; gap: 6px !important; } }
+/* Instrumentación de carrera. La escala de revoluciones deja visibles los
+   tramos vacíos y el último segmento avisa del corte sin depender del color. */
+.reloj {
+  font-variant-numeric: tabular-nums;
+  isolation: isolate;
+  color: #fffaf0;
+  pointer-events: none;
+}
+.reloj::before {
+  content: ""; position: absolute; inset: -10px -12px -9px -16px; z-index: -1;
+  background: linear-gradient(110deg, #0d111ac2, #0b111be8 84%);
+  border: 1px solid #ffffff36; border-radius: 6px;
+  transform: skew(-5deg);
+}
+.reloj .cifras { align-items: center; gap: 6px; }
+.reloj .cifras b { letter-spacing: -.025em; font-size: clamp(68px,7vw,88px); }
+.reloj .cifras span { font: 700 15px/1 var(--letra); color: #dedfe4; align-self: end; margin-bottom: 4px; text-transform: uppercase; }
+#marcha {
+  display: grid; place-items: center; min-width: 1.12em; height: 1.18em;
+  font-size: 32px; border: 1px solid #ffca6599; border-radius: 4px;
+  background: #422e1d; color: #ffce74; transition: background-color .12s, color .12s;
+}
+.reloj .rpm { margin-top: 8px; height: 7px; background: #62727b9e; border: 0;
+  mask-image: repeating-linear-gradient(90deg, black 0 calc(5% - 2px), transparent calc(5% - 2px) 5%); }
+.reloj .rpm i { background: #f9f0d7; }
+.reloj .rpm .corte, .reloj:has(.corte) #marcha { background: #ff513c; color: white; }
+.reloj .nitro { border: 0; border-radius: 1px; height: 5px; background: #26545b; }
+.reloj .nitro i:not(.seco) { background: #58e3dd; }
+.tactil .reloj .cifras b { font-size: 54px; }
+.tactil .reloj::before { inset: -6px -9px -5px; }
+.tactil .reloj .cifras span { font-size: 12px; }
+.tactil #marcha { font-size: 25px; }
+#rodaje {
+  position: absolute; bottom: calc(100% + 15px); right: -5px; width: calc(100% + 10px);
+  display: flex; justify-content: space-between; align-items: center; gap: 4px;
+  padding: 5px 8px 7px; border-radius: 4px; overflow: hidden;
+  color: #fcf8eb; background: #09161ddd; font: 700 16px/1 var(--letra);
+}
+#rodaje span { color: #71ebe2; text-transform: uppercase; letter-spacing: .03em; }
+#rodaje i { position: absolute; inset: auto 0 0; height: 3px; transform-origin: left; background: #71ebe2; }
+#rodaje[hidden] { display: none; }
+.tactil #rodaje { font-size: 13px; padding: 4px 5px 6px; bottom: calc(100% + 10px); }
+@media (max-height: 480px) {
+  .tactil .reloj .cifras b { font-size: 43px; }
+  .tactil .reloj .rpm { margin-top: 5px; height: 5px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes aparecerTablero { from { opacity: 0; translate: 0 7px; } to { opacity: 1; translate: 0; } }
+  #rodaje, .parte, .mostrador, .mostrador .actual, .lance, .trato { animation: aparecerTablero .18s ease-out; }
+  #rodaje i { transition: transform .12s linear; }
+  .mostrador button { transition: background-color .12s, color .12s; }
+  .mostrador .cifra u { transition: width .22s ease-out; }
+}
