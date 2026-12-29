@@ -1,8 +1,9 @@
 // Carrocerías de diseño propio a partir de su perfil: cuerpo, cabina, lunas, faros, puertas y pasos de rueda.
 // Cada superficie es una rejilla lisa de medio coche; las formas se recortan con campos de distancia y al final se refleja.
-// Vértice: [x, y, z, nx, ny, nz, a, v]. a: metros de contorno desde el centro del morro. v: 0-1 costado, 1-2 canto, 2-3 tapa.
+// Vértice: [x, y, z, nx, ny, nz, a, v]. Las ópticas, tomas, alerones y butacas están en piezas.mjs.  a: metros de contorno desde el centro del morro. v: 0-1 costado, 1-2 canto, 2-3 tapa.
+import { butaca } from './piezas.mjs';
 const sua = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const mez = (a, b, f) => a + (b - a) * f, aco = (v, a, b) => Math.min(b, Math.max(a, v));
+const abs = Math.abs, mez = (a, b, f) => a + (b - a) * f, aco = (v, a, b) => Math.min(b, Math.max(a, v));
 // Curva suave por puntos [x, y] ordenados (Hermite monótona: no se pasa de los puntos)
 export function curva(P) {
   P = [...P].sort((a, b) => a[0] - b[0]); const n = P.length, d = [], m = [];
@@ -89,7 +90,7 @@ class Taller {
     const M = { V: [], I: [] }, m = new Map(), q = v => [v[0] - v[3] * mete, v[1] - v[4] * mete, v[2] - v[5] * mete];
     // Vértices compartidos entre aristas vecinas; dos juegos, uno por cara
     const de = (v, cara, N) => { const c = `${cara}|${Math.round(v[0] * 2e4)}|${Math.round(v[1] * 2e4)}|${Math.round(v[2] * 2e4)}`; let i = m.get(c); if (i === undefined) { i = M.V.length; m.set(c, i); M.V.push([v[0], v[1], v[2], 0, 0, 0, 0, 0]); } for (let j = 0; j < 3; j++) M.V[i][3 + j] += N[j] * (cara ? -1 : 1); return i; };
-    for (const [a, b] of aristas) { const c = q(a), e = q(b), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n); if (l < 1e-10) continue; const N = n.map(v => v / l); for (const cara of [0, 1]) { const [i, j, g, h] = [a, b, e, c].map(v => de(v, cara, N)); M.I.push(...(cara ? [[i, g, j], [i, h, g]] : [[i, j, g], [i, g, h]])); } }
+    for (const [a, b] of aristas) { const c = q(a), e = q(b), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n); if (l < 1e-10) continue; const N = n.map(v => v / l); for (const cara of [0]) { /* la otra cara queda dentro de la chapa */ const [i, j, g, h] = [a, b, e, c].map(v => de(v, cara, N)); M.I.push(...(cara ? [[i, g, j], [i, h, g]] : [[i, j, g], [i, g, h]])); } }
     for (const v of M.V) { const l = Math.hypot(v[3], v[4], v[5]) || 1; for (let j = 3; j < 6; j++) v[j] /= l; } this.malla('hondo', M, { luz: () => .4 }); void k;
   }
   // Caja redondeada girada sobre el eje x (cabeceo) y opcionalmente repetida al otro lado
@@ -122,22 +123,28 @@ export function construir(F) {
   // --- Cuerpo ---
   // Nervios: aristas de chapa que corren por el costado. Cada una cae siempre en la misma fila de la malla, así sale viva.
   // v: altura (0 abajo, 1 en la cintura) en la cola y en el morro; a: cuánto sobresale; sube y baja: metros en los que muere a cada lado
-  const filas = [], NV = 48, r = F.canto || .055, nervios = (F.nervios || [{ v: [.74, .66], a: .024, sube: .034, baja: .125 }, { v: [.27, .21], a: .017, sube: .100, baja: .035 }]).map(n => ({ ...n, fila: Math.round((n.v[0] + n.v[1]) / 2 * NV) / NV })).sort((a, b) => a.fila - b.fila);
+  const filas = [], NV = 48, rc = Array.isArray(F.canto) ? curva(F.canto) : () => F.canto || .055, nervios = (F.nervios || [{ v: [.74, .66], a: .024, sube: .034, baja: .125 }, { v: [.27, .21], a: .017, sube: .100, baja: .035 }]).map(n => ({ ...n, fila: Math.round((n.v[0] + n.v[1]) / 2 * NV) / NV })).sort((a, b) => a.fila - b.fila);
   const enV = (v, z) => { const u = aco((z - F.cola) / (F.frente - F.cola), 0, 1); let a0 = 0, b0 = 0; for (const n of [...nervios, { fila: 1, v: [1, 1] }]) { const b = mez(n.v[0], n.v[1], u); if (v <= n.fila) return mez(b0, b, (v - a0) / (n.fila - a0)); a0 = n.fila; b0 = b; } return v; };
   const nervio = (v, z, alto) => { let q = 0; for (const n of nervios) { const u = aco((z - F.cola) / (F.frente - F.cola), 0, 1), h = (enV(v, z) - mez(n.v[0], n.v[1], u)) * alto; q += n.a * (Math.exp(h > 0 ? -h / n.sube : h / n.baja) - .35) * sua(0, .10, u) * sua(1, .86, u); } return q; };
   // Las esquinas de los parachoques llegan hasta el ancho de las ruedas y las tapan por delante; el arco devuelve la curva al morro visto desde arriba
   const arco = (x, z) => z - (F.arco ?? .13) * (x / W) ** 2 * sua(zE[0] + paso * .9, F.frente - .05, z) + (F.arcoZ ?? .06) * (x / W) ** 2 * sua(zE[1] - paso * .9, F.cola + .05, z);
-  const fila = (v, vv, dentro, alza) => { const o = contorno(W, F.frente - morro(v), F.cola + zaga(v), Math.max((F.nf || 4.4) + 3.4, 7), Math.max((F.nr || 5) + 2, 7)); return { v: vv, p: o.map(([x, zz]) => { const z = arco(x, zz); const y0 = Bz(z), y1 = S(z) - r, vz = enV(v, z), y = y0 + (y1 - y0) * vz + alza, k = (x / W) ** 3; let q = x * planta(z) - costado(vz) * k + nervio(v, z, y1 - y0) * k; for (const e of zE) { const d = Math.hypot(z - e, Math.max(0, y - rueda)); q += k * (F.aleta || .03) * Math.exp(-(((d - paso) / .17) ** 2)) * sua(paso - .1, paso, d); } q -= k * (F.hueca ?? .03) * Math.exp(-(((y - (F.bajo + .26)) / .13) ** 2)) * sua(zE[1] + .25, zE[1] + 1.1, z) * sua(zE[0] - .25, zE[0] - 1.1, z); const zc = (F.frente + F.cola) / 2; return [Math.max(0, q - dentro * (x / W)), y, z - dentro * Math.sign(z - zc) * aco(Math.abs(z - zc) / ((F.frente - F.cola) / 2), 0, 1) ** 6]; }) }; };
-  for (let i = 0; i <= NV; i++) filas.push(fila(i / NV, i / NV, 0, 0)); remate(filas, S);
+  const fila = (v, vv, dentro, alza) => { const o = contorno(W, F.frente - morro(v), F.cola + zaga(v), Math.max((F.nf || 4.4) + 3.4, 7), Math.max((F.nr || 5) + 2, 7)); return { v: vv, p: o.map(([x, zz]) => { const z = arco(x, zz); const y0 = Bz(z), y1 = S(z) - rc(z), vz = enV(v, z), y = y0 + (y1 - y0) * vz + alza, k = (x / W) ** 3; let q = x * planta(z) - costado(vz) * k + nervio(v, z, y1 - y0) * k; for (const e of zE) { const d = Math.hypot(z - e, Math.max(0, y - rueda)); q += k * (F.aleta || .03) * Math.exp(-(((d - paso) / .17) ** 2)) * sua(paso - .1, paso, d); } if (F.cadera) zE.forEach((e, i) => { q += k * F.cadera[i] * Math.exp(-(((z - e) / (i ? .50 : .42)) ** 2)) * sua(y0 + .10, y1 - .02, y); }); q -= k * (F.hueca ?? .03) * Math.exp(-(((y - (F.bajo + .26)) / .13) ** 2)) * sua(zE[1] + .25, zE[1] + 1.1, z) * sua(zE[0] - .25, zE[0] - 1.1, z); const zc = (F.frente + F.cola) / 2; return [Math.max(0, q - dentro * (x / W)), y, z - dentro * Math.sign(z - zc) * aco(Math.abs(z - zc) / ((F.frente - F.cola) / 2), 0, 1) ** 6]; }) }; };
+  for (let i = 0; i <= NV; i++) filas.push(fila(i / NV, i / NV, 0, 0)); remate(filas, S, 1, 10);
   // Capó: dos aristas que bajan de los montantes a los faros, también sobre una fila de la malla
-  const w0 = 6 / 16, quilla = (w, z) => (F.quilla ?? .013) * Math.exp(w < w0 ? -(w0 - w) * W / .045 : -(w - w0) * W / .17) * sua(F.cabina.frente[0] - .25, F.cabina.frente[0] + .10, z) * sua(F.frente - .06, F.frente - .55, z);
+  const w0 = 10 / 28, quilla = (w, z) => (F.quilla ?? .013) * Math.exp(w < w0 ? -(w0 - w) * W / .045 : -(w - w0) * W / .17) * sua(F.cabina.frente[0] - .25, F.cabina.frente[0] + .10, z) * sua(F.frente - .06, F.frente - .55, z);
   const borde = filas.at(-1).p, corona = curva(F.corona || [[F.cola, .015], [0, .02], [zE[0], .05], [F.frente, .02]]), bulto = F.bulto || (() => 0);
-  for (let i = 1; i <= 16; i++) { const w = i / 16; filas.push({ v: 2 + w, p: borde.map(([x, y, z]) => { const zz = mez(z, aco(z, F.cola + .5, F.frente - .5), w), xx = x * (1 - w); return [xx, S(zz) + (y - S(z)) * (1 - w) ** 2 + corona(zz) * (1 - (1 - w) ** 2) + bulto(xx, zz) * sua(0, .3, w) + quilla(w, zz) * sua(0, .2, w), zz]; }) }); }
+  // Valle: el capó se hunde entre dos aletas que se quedan altas. w: 0 en el hombro, 1 en el eje del coche
+  const V2 = F.valle, NT = 28, fondo = (w, z) => { const q = 1 - (1 - w) ** 2; if (!V2) return q; const k = sua(-.25, .25, z); return mez(V2[1] ? sua(...V2[1], w) : q, V2[0] ? sua(...V2[0], w) : q, k); };
+  for (let i = 1; i <= NT; i++) { const w = i / NT; filas.push({ v: 2 + w, p: borde.map(([x, y, z]) => { const zz = mez(z, aco(z, F.cola + .5, F.frente - (V2 ? .30 : .5)), w), xx = x * (1 - w); return [xx, S(zz) + (y - S(z)) * (1 - w) ** 2 + corona(zz) * fondo(w, zz) + bulto(xx, zz) * sua(0, .3, w) + quilla(w, zz) * sua(0, .2, w), zz]; }) }); }
   let C = rejilla(filas, .55); const P = C.largo;
   const arco0 = C.arco.slice(), copia = C.V;
   const luzC = v => mez(.45, 1, sua(F.bajo - .02, F.bajo + .32, v[1]));
   const lado = v => v[6] > C.arco[NQ[0]] * .62 && v[6] < P - (P - C.arco[NQ[0] + NQ[1]]) * .62;
-  const cortar = (k, f, { mete = 0, junta = null, pared = 'negro', luz = luzC, fino = k === 'faro' || k === 'piloto' ? .006 : .014 } = {}) => { if (k) C = afinar(C, f, fino); const [d, f2, a] = partir(C, f); C.V = f2.V; C.I = f2.I; if (k && d.I.length) { T.malla(k, d, { mete, luz }); if (mete) T.pared(pared, a, mete); } if (junta) { const [j, g] = partir(C, v => f(v) - junta); C.V = g.V; C.I = g.I; T.malla('negro', j, { luz: () => .35 }); } };
+  // Altura de la chapa vista desde arriba, antes de cortar nada
+  const entera = C, altoEn = (x, z) => { let m = -1; for (const t of entera.tri ||= entera.I.filter(q => entera.V[q[0]][7] > 1)) { const [a, b, c] = t.map(i => copia[i]), x0 = a[0] - x, z0 = a[2] - z, x1 = b[0] - x, z1 = b[2] - z, x2 = c[0] - x, z2 = c[2] - z, w2 = x0 * z1 - x1 * z0, w0 = x1 * z2 - x2 * z1, w1 = x2 * z0 - x0 * z2; if ((w0 >= 0 && w1 >= 0 && w2 >= 0) || (w0 <= 0 && w1 <= 0 && w2 <= 0)) { const s = w0 + w1 + w2; if (abs(s) > 1e-12) m = Math.max(m, (w0 * a[1] + w1 * b[1] + w2 * c[1]) / s); } } return m; };
+  const alto = (x, z) => { x = Math.max(x, .006); const zc = (F.frente + F.cola) / 2; for (let i = 0; i < 40; i++) { const m = altoEn(x * (1 - i * .012), z + (zc - z) * i * .008); if (m > 0) return m; } return S(z); }; // fuera de la planta, el borde más cercano
+  entera.tri = C.I.filter(q => C.V[q[0]][7] > 1).map(q => q.slice());
+  const cortar = (k, f, { mete = 0, junta = null, pared = 'negro', vidrio = false, luz = luzC, fino = k === 'faro' || k === 'piloto' ? .006 : .014 } = {}) => { if (k) C = afinar(C, f, fino); const [d, f2, a] = partir(C, f); C.V = f2.V; C.I = f2.I; if (k && d.I.length) { T.malla(k, d, { mete, luz }); if (mete) T.pared(pared, a, mete); if (vidrio) T.malla('vidrio', d, { mete: .001 }); } if (junta) { const [j, g] = partir(C, v => f(v) - junta); C.V = g.V; C.I = g.I; T.malla('negro', j, { luz: () => .35 }); } };
   // Pasos de rueda: hueco, labio y fondo oscuro
   const piel = (z, y) => { let m = 0; for (const t of C.I) { const [a, b, c] = t.map(i => C.V[i]), x0 = a[2] - z, y0 = a[1] - y, x1 = b[2] - z, y1 = b[1] - y, x2 = c[2] - z, y2 = c[1] - y, w2 = x0 * y1 - x1 * y0, w0 = x1 * y2 - x2 * y1, w1 = x2 * y0 - x0 * y2; if ((w0 >= 0 && w1 >= 0 && w2 >= 0) || (w0 <= 0 && w1 <= 0 && w2 <= 0)) { const s = w0 + w1 + w2; if (Math.abs(s) > 1e-12) m = Math.max(m, (w0 * a[0] + w1 * b[0] + w2 * c[0]) / s); } } return m; };
   const dR = (v, e) => Math.hypot(v[2] - e, Math.max(0, v[1] - rueda)) - paso;
@@ -152,9 +159,9 @@ export function construir(F) {
     { let q = 0; M.V.forEach((v, k) => { if (k % n === 3) q += v[3]; }); if (q < 0) { for (const v of M.V) for (let k = 3; k < 6; k++) v[k] *= -1; for (const t of M.I) t.reverse(); } } for (const v of M.V) { const l = Math.hypot(v[3], v[4], v[5]) || 1; for (let k = 3; k < 6; k++) v[k] /= l; }
     T.malla('pintura', M, { luz: v => mez(.55, 1, sua(F.bajo, rueda, v[1])) });
   }
-  for (const e of zE) cortar(null, v => lado(v) && v[7] <= 1.01 ? dR(v, e) : 1);
+  for (const e of zE) cortar(null, v => lado(v) && v[7] <= 2 ? dR(v, e) : 1); // también el canto: en las aletas muy redondas el arco llega hasta él
   const al = F.aletin; for (const o of arcos) { const M = { V: [], I: [] }, N = { V: [], I: [] }; o.map(q => al && q[1] < Bz(q[2]) + .062 ? [q[0], Bz(q[2]) + .062, ...q.slice(2)] : q).forEach(([x, y, z, c, s], i) => { M.V.push([x + (al ? al.s : 0), y, z, 0, -s, -c, 0, 0], [x - .05, y + s * .004, z + c * .004, 0, -s, -c, 0, 0]); N.V.push([x - .05, y + s * .02, z + c * .02, 0, -s, -c, 0, 0], [.42, y + s * .02, z + c * .02, 0, -s, -c, 0, 0]); if (i) { const k = i * 2; for (const Q of [M, N]) Q.I.push([k - 2, k - 1, k + 1], [k - 2, k + 1, k]); } }); T.malla(F.faldon ? 'negro' : al ? al.k : 'pintura', M, { luz: () => .55 }); T.malla('negro', N, { luz: () => .18 }); }
-  if (al) for (const e of zE) cortar(al.k, v => lado(v) && v[7] <= 1.01 ? Math.max(dR(v, e) - al.g, Bz(v[2]) + .060 - v[1]) : 1, { mete: -al.s });
+  if (al) for (const e of zE) cortar(al.k, v => lado(v) && v[7] <= 2 ? Math.max(dR(v, e) - al.g, Bz(v[2]) + .060 - v[1]) : 1, { mete: -al.s });
   if (F.faldon) { for (const e of zE) cortar('negro', v => lado(v) && v[7] <= 1.01 ? dR(v, e) - .075 : 1, { mete: -.012 }); cortar('negro', v => v[7] <= 1 ? v[1] - F.faldon : 1, { mete: -.010 }); }
   else cortar('negro', v => v[7] <= 1 ? v[1] - Bz(v[2]) - .055 : 1, { mete: .004 });
   // --- Cabina ---
@@ -179,6 +186,10 @@ export function construir(F) {
   T.malla('pintura', C, { luz: v => mez(.8, 1, sua(0, .2, v[7])) }); C = cuerpo;
   // Punto de la chapa por contorno y altura, para apoyar piezas
   const en = (a, y) => { let m = null, d = 9; for (const v of copia) if (v[7] <= 1.3) { const q = Math.hypot(v[6] - a, v[1] - y); if (q < d) { d = q; m = v; } } return m; };
+  // Punto y normal de la chapa entera (también canto y tapa) por contorno y altura, entre columnas y filas
+  const enCol = (c, y) => { let i = 0; const m = NV + 10 + NT * .4; while (i < m - 1 && filas[i + 1].p[c][1] < y) i++; const A = filas[i].p[c], B = filas[i + 1].p[c], f = aco((y - A[1]) / (B[1] - A[1] || 1), 0, 1); return [0, 1, 2].map(q => mez(A[q], B[q], f)); };
+  const enPiel = (a, y) => { let c = 0; while (c < NCOL - 1 && arco0[c + 1] < a) c++; const f = aco((a - arco0[c]) / (arco0[c + 1] - arco0[c]), 0, 1), A = enCol(c, y), B = enCol(c + 1, y); return [0, 1, 2].map(q => mez(A[q], B[q], f)); };
+  const punto = (a, y) => { const p = enPiel(a, y), u = enPiel(Math.min(P, a + .02), y).map((v, q) => v - enPiel(Math.max(0, a - .02), y)[q]), w = enPiel(a, y + .012).map((v, q) => v - enPiel(a, y - .012)[q]); let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; const l = Math.hypot(...n) || 1; n = n.map(v => v / l); const zc = (F.frente + F.cola) / 2; if (n[0] * p[0] + n[1] * (p[1] - .3) + n[2] * (p[2] - zc) < 0) n = n.map(v => -v); return { p, n }; };
   // Punto de la chapa original en la columna c y altura y, con su normal en planta
   const perfil = (c, y) => { let i = 0; while (i < NV - 1 && filas[i + 1].p[c][1] < y) i++; const A = filas[i].p[c], B = filas[i + 1].p[c], f = aco((y - A[1]) / (B[1] - A[1]), 0, 1); return [mez(A[0], B[0], f), y, mez(A[2], B[2], f)]; };
   // Tira de sección rectangular pegada al contorno entre a0 y a1
@@ -191,14 +202,14 @@ export function construir(F) {
   };
   // Foco redondo sobre la chapa
   const foco = (a, y, r, { k = 'faro', aro = 'cromo', sale = .002, hunde = .02 } = {}) => { const v = en(a, y), n = v.slice(3, 6), p = d => [0, 1, 2].map(q => v[q] + n[q] * d); T.tubo(aro, [p(-hunde), p(sale)], r, { espejo: true, N: 20 }); T.tapa(k, p(sale - .004), n, r * .88); };
-  const capo = (x, z0, z1, rr = .10) => cortar('pintura', v => v[7] > 1.3 ? caja(v[0], v[2] - (z0 + z1) / 2, x, (z1 - z0) / 2, rr) : 1, { junta: .0095, luz: () => 1 });
+  const capo = (x, z0, z1, rr = .10) => cortar('pintura', v => Math.max(caja(v[0], v[2] - (z0 + z1) / 2, x, (z1 - z0) / 2, rr), (1.35 - v[7]) * .5), { junta: .0095, luz: () => 1 });
   const ladoEn = (z, y) => { let m = 0, d = 9; for (let c = 0; c <= NCOL; c++) { const p = perfil(c, y), q = Math.abs(p[2] - z); if (q < d) { d = q; m = p[0]; } } return m; };
-  const E = { ladoEn, lado, paso, rueda, labio, foco, capo, T, F, cortar, caja, poli, P, S, R, Bz, en, sua, mez, curva, zE, zf: F.frente, zr: F.cola, atras: v => P - v[6] };
+  const E = { punto, alto, ladoEn, lado, paso, rueda, labio, foco, capo, T, F, cortar, caja, poli, P, S, R, Bz, en, sua, mez, curva, zE, zf: F.frente, zr: F.cola, atras: v => P - v[6] };
   F.detalles(E);
   if (F.juntas !== false) { // paragolpes y aletas como piezas aparte: una línea fina de lado a lado del costado
     const J = F.juntas || {}, dz = J.d ?? .055, yj = J.y ?? [F.bajo + .20, F.bajo + .20];
-    cortar('pintura', v => v[7] <= 1.01 ? Math.max(zE[0] + paso + dz - v[2], v[1] - S(v[2]) + .11) : 1, { junta: .0055, fino: .03 });
-    cortar('pintura', v => v[7] <= 1.01 ? Math.max(v[2] - zE[1] + paso + dz, v[1] - S(v[2]) + .13) : 1, { junta: .0055, fino: .03 }); void yj;
+    cortar('pintura', v => Math.max(zE[0] + paso + dz - v[2], v[1] - S(v[2]) + .11, (v[7] - 1.3) * .15), { junta: .0055, fino: .03 });
+    cortar('pintura', v => Math.max(v[2] - zE[1] + paso + dz, v[1] - S(v[2]) + .13, (v[7] - 1.3) * .15), { junta: .0055, fino: .03 }); void yj;
     { const z = zE[1] + paso * .72, y = S(z) - .15; cortar('pintura', v => v[7] <= 1.01 && v[0] > W * .6 ? Math.hypot(v[2] - z, v[1] - y) - .072 : 1, { junta: .0095, fino: .012 }); }
   }
   if (!K.abierta && F.limpias !== false) for (const [x0, x1] of [[-.52, .06], [.10, .60]]) { // limpiaparabrisas recostados sobre la luna
@@ -208,7 +219,7 @@ export function construir(F) {
   // Suelo, interior y retrovisores
   T.bloque('negro', 0, F.bajo + .05, (zE[0] + zE[1]) / 2, W * 1.55, .05, zE[0] - zE[1] - paso * 2, { luz: .2 }); T.bloque('negro', 0, F.bajo + .10, zE[0], .80, .05, paso * 2 + .5, { luz: .15 }); T.bloque('negro', 0, F.bajo + .10, zE[1], .80, .05, paso * 2 + .5, { luz: .15 });
   const y0 = S(0), zA = K.asiento ?? F.asiento ?? -.15, yA = K.abierta ? y0 - .52 : Math.min(y0 - .36, R(zA - .2) - .87), xA = F.asientoX || .36, claro = .8;
-  for (const [z, x] of F.detras ? [[zA, xA], [zA - .78, xA]] : [[zA, xA]]) { T.bloque('cuero', x, yA, z + .14, .46, .16, .50, { r: .06, luz: claro * .7 }); T.bloque('cuero', x, yA + .34, z - .14, .46, .62, .15, { r: .06, cabeceo: -.20, luz: claro }); T.bloque('cuero', x, yA + .70, z - .21, .24, .16, .09, { r: .04, cabeceo: -.15, luz: claro }); }
+  for (const [z, x] of F.detras ? [[zA, xA], [zA - .78, xA]] : [[zA, xA]]) { butaca(T, x, yA - .04, z + .06, { luz: claro }); }
   T.bloque('interior', 0, y0 - .075, K.frente[0] - .50, K.ancho[0] * 1.55, .15, .40, { r: .05, luz: .8 }); T.bloque('interior', 0, yA - .05, zA + .35, .20, .24, 1.3, { r: .04, luz: .5 }); T.bloque('interior', K.ancho[0] - .05, y0 - .20, (K.frente[0] + K.cola[0]) / 2, .04, .40, (K.frente[0] - K.cola[0]) * .50, { r: .015, luz: .5 });
   T.bloque('interior', 0, F.bajo + .12, (K.frente[0] + K.cola[0]) / 2, W * 1.35, .05, zE[0] - zE[1] - paso * 2, { luz: .25 }); T.bloque('interior', 0, y0 - .10, K.cola[0] + .46, K.ancho[0] * 1.45, .04, .50, { luz: .5 });
   { const Q = []; for (let i = 0; i <= 20; i++) { const g = i / 20 * Math.PI * 2; Q.push([xA + Math.cos(g) * .175, y0 + .02 + Math.sin(g) * .165, zA + .62 + Math.sin(g) * .07]); } T.tubo('interior', Q, .016, { N: 6 }); T.bloque('interior', xA, y0 + .01, zA + .66, .26, .05, .05, { espejo: false, luz: .8 }); }

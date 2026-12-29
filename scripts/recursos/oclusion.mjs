@@ -48,7 +48,7 @@ export function hornear(clases, F, via) {
         const s = nz < 0 ? -1 : 1, a = -1 / (s + nz), b = nx * ny * a, t1 = [1 + s * nx * nx * a, s * b, -s * nx], t2 = [b, s + ny * ny * a, -ny]; o[0] = x + nx * .004; o[1] = y + ny * .004; o[2] = z + nz * .004; let tapa = 0;
         for (const [p, r, h] of DIR) {
           d[0] = t1[0] * p + t2[0] * r + nx * h; d[1] = t1[1] * p + t2[1] * r + ny * h; d[2] = t1[2] * p + t2[2] * r + nz * h;
-          const m = choque(A, o, d, LEJOS); if (m < LEJOS) { tapa += (1 - m / LEJOS) ** .7; continue; }
+          const m = choque(A, o, d, LEJOS); if (pinta && m < .035) continue; /* un marco o una junta pegados no tiznan la chapa de al lado */ if (m < LEJOS) { tapa += (1 - m / LEJOS) ** .7; continue; }
           if (d[1] < -.01) { const g = o[1] / -d[1], fx = Math.abs(o[0] + d[0] * g) - W, fz = Math.abs(o[2] + d[2] * g - zc) - L, f = Math.max(fx, fz); tapa += .92 * Math.min(1, Math.max(0, 1 - f / .55)); } // el suelo bajo el coche está en sombra; más allá devuelve luz
         }
         ya.set(cl, q = 1 - tapa / RAYOS);
