@@ -1,6 +1,7 @@
 // Aspecto de los objetos que se rompen: una malla por tipo de pieza, dibujada por lotes alrededor de la cámara.
 import { BufferGeometry, Color, DynamicDrawUsage, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3 } from './three.min.js';
 import { material } from './materiales.js';
+import { GLSL_PBR, PBR } from './pbr.js';
 import { Malla } from './malla.js';
 import { azar } from './ruido.js';
 import { lienzo, textura } from './texturas.js';
@@ -101,13 +102,14 @@ function telaVallas() {
 }
 
 export function crearDestrozosMalla(t, D, luces) {
-  const VERT = { vPars: 'attribute vec3 aMarca; attribute float aMetal; attribute float aLu; attribute vec3 aTinte; varying vec3 vMarca; varying float vMetal; varying float vLu; varying vec3 vTin; varying vec3 vLoc;', vFin: 'vMarca = aMarca; vMetal = aMetal; vLu = aLu; vTin = aTinte; vLoc = position;' };
-  const comun = { fPars: 'varying vec3 vMarca; varying float vMetal; varying float vLu; varying vec3 vTin; varying vec3 vLoc; uniform sampler2D uRuido; float gR = 1.;', emision: 'if (vLu > .001) { vec3 nl = transpose(mat3(viewMatrix)) * normal; totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.68,.38) * min(vLu, 1.2) * (.16 + .34 * max(nl.y, 0.) + .12 * abs(nl.x)); } gSol *= 1. - uTunel;' };
-  const mat = material({ vertexColors: true, roughness: .8, metalness: 0, envMapIntensity: .9 }, { sol: false, clave: 'destrozos', parches: { ...VERT, ...comun,
+  const VERT = { vPars: 'attribute vec3 aMarca; attribute float aMetal; attribute float aLu; attribute vec3 aTinte; varying vec3 vMarca; varying float vMetal; varying float vLu; varying vec3 vTin; varying vec3 vLoc, vNl;', vFin: 'vNl = normal; vMarca = aMarca; vMetal = aMetal; vLu = aLu; vTin = aTinte; vLoc = position;' };
+  const comun = { fPars: 'varying vec3 vMarca; varying float vMetal; varying float vLu; varying vec3 vTin; varying vec3 vLoc, vNl; uniform sampler2D uRuido; float gR = 1.;', emision: 'if (vLu > .001) { vec3 nl = transpose(mat3(viewMatrix)) * normal; totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.68,.38) * min(vLu, 1.2) * (.16 + .34 * max(nl.y, 0.) + .12 * abs(nl.x)); } gSol *= 1. - uTunel;' };
+  const mat = material({ vertexColors: true, roughness: .8, metalness: 0, envMapIntensity: .9 }, { sol: false, clave: 'destrozos', parches: { ...VERT, ...comun, fPars: comun.fPars + 'vec2 gUv, gRe;' + GLSL_PBR,
     albedo: `diffuseColor.rgb *= mix(vec3(1.), vTin, step(.5, vMarca.x)); vec4 sucio = texture2D(uRuido, vLoc.xy * .31 + vLoc.zz * .23 + vTin.xy);
-      if (vMarca.y > .5) { vec3 l = vMarca.z < .25 ? vLoc : vMarca.z < .75 ? vLoc.yzx : vLoc.zxy; float ve = texture2D(uRuido, vec2(l.x * .11 + vTin.x, (l.y + l.z) * 1.7)).g, nu = texture2D(uRuido, vec2(l.x * .5, (l.y + l.z) * 3.1)).r; diffuseColor.rgb *= .52 + .75 * ve + .22 * (nu - .5); gR = 1.1; }
-      else gR = .55 + .5 * sucio.g; diffuseColor.rgb *= .74 + .46 * sucio.r; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.10,.055,.03), smoothstep(.62,.74, sucio.g) * vMetal * .8);`,
-    rugosidad: 'roughnessFactor = clamp(gR * .8, .25, 1.);', metal: 'metalnessFactor = vMetal * .8;' } });
+      float ca = vMarca.y > .5 ? ${PBR.madera} : vMetal > .12 ? ${PBR.pintura} : ${PBR.hormigon}; vec2 cara = pbCara(vLoc, vNl); if (vMarca.y > .5) { vec3 l = vMarca.z < .25 ? vLoc : vMarca.z < .75 ? vLoc.yzx : vLoc.zxy; cara = vec2(l.y + l.z, l.x); } gUv = cara * PB_M[int(ca + .5)] * 1.6 + vTin.xy * 3.7; vec4 pc = pbC(gUv, ca), pn = pbN(gUv, ca); gRe = (pn.xy * 2. - 1.) * (vMarca.y > .5 ? 1.4 : 1.2); gAO *= pc.a; diffuseColor.rgb *= mix(vec3(1.), pc.rgb, .85);
+      if (vMarca.y > .5) { vec3 l = vMarca.z < .25 ? vLoc : vMarca.z < .75 ? vLoc.yzx : vLoc.zxy; float ve = texture2D(uRuido, vec2(l.x * .11 + vTin.x, (l.y + l.z) * 1.7)).g, nu = texture2D(uRuido, vec2(l.x * .5, (l.y + l.z) * 3.1)).r; diffuseColor.rgb *= .62 + .55 * ve + .18 * (nu - .5); gR = .45 + pn.b; }
+      else gR = mix(.35, .55, step(vMetal, .12)) + .6 * pn.b + .2 * sucio.g; diffuseColor.rgb *= .74 + .46 * sucio.r; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.10,.055,.03), smoothstep(.62,.74, sucio.g) * vMetal * .8);`,
+    rugosidad: 'roughnessFactor = clamp(gR * .8, .25, 1.);', metal: 'metalnessFactor = vMetal * .8 * (1. - smoothstep(.62,.74, sucio.g));', normal: 'normal = pbNormal(normal, -vViewPosition, gUv, gRe);' } });
   const matLona = material({ map: telaLona(), roughness: .8 }, { sol: false, clave: 'lona', parches: { ...VERT, ...comun, emision: comun.emision + ' totalEmissiveRadiance += diffuseColor.rgb * uFarolas * .10;' } });
   const matValla = material({ map: telaVallas(), roughness: .6 }, { sol: false, clave: 'vallas', parches: { ...VERT, vFin: VERT.vFin + ' vMapUv.y = (vMapUv.y + (aTinte.r < .1 ? 2. : aTinte.r < .6 ? 1. : 0.)) / 3.;', ...comun, emision: comun.emision + ' totalEmissiveRadiance += diffuseColor.rgb * uFarolas * .16;' } });
   const restos = crearRestos(D.piezas.length), lotes = {}, mallas = [], M = new Matrix4(), P = new Vector3(), Q = new Quaternion(), UNO = new Vector3(1, 1, 1), col = new Color();

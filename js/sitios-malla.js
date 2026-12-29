@@ -4,6 +4,7 @@ import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, Vector
 import { crearFaro } from './urbe.js';
 import { BLANCO, brilla, caja, obra, obraDe, ROJO, sitioDeRotulo, VERDE } from './sitios-formas.js';
 import { colgar } from './sueltas.js';
+import { GLSL_PBR } from './pbr.js';
 import { material } from './materiales.js';
 import { lienzo, textura } from './texturas.js';
 
@@ -25,9 +26,9 @@ const VISTA = 260; // metros a los que se levantan
 const VISTO = { value: new Vector4() };
 export function crearSitios(escena) {
   const pinta = material({ vertexColors: true, roughness: .55, metalness: .15 }, { sol: false, clave: 'sitios', uniforms: { uVista: VISTO }, parches: { // chapa pintada con roña abajo; lo que pasa de blanco es luz
-    vPars: 'varying vec3 vP, vO;', vFin: 'vP = (modelMatrix * vec4(position, 1.)).xyz; vO = position;', fPars: 'varying vec3 vP, vO; uniform sampler2D uRuido; uniform vec4 uVista; float gLuz = 0., gRo;',
-    albedo: 'if (uVista.w > 0. && vO.y > .2 && dot(vP - cameraPosition, normalize(uVista.xyz - cameraPosition)) < distance(uVista.xyz, cameraPosition) - 2.3) discard; /* en la tienda, lo que queda delante del coche no se dibuja */ float mx = max(vColor.r, max(vColor.g, vColor.b)); gLuz = step(1.12, mx); vec3 r1 = texture2D(uRuido, vec2(vP.x + vP.z, vP.y) * .23).rgb, r2 = texture2D(uRuido, vec2(vP.x + vP.z, vP.y * .35) * .9).rgb; gRo = smoothstep(.50, .74, r1.r * .6 + r2.g * .5 + .14 * smoothstep(1.2, 0., vO.y)); vec3 pin = mix(vec3(dot(vColor.rgb, vec3(.333))), vColor.rgb, .82) * .60 * (.80 + .4 * r2.r); diffuseColor.rgb = mix(mix(pin, vec3(.060, .040, .028), gRo * .72), vec3(.02), gLuz);',
-    rugosidad: 'roughnessFactor = mix(.46, .92, gRo);', metal: 'metalnessFactor = .18 * (1. - gRo);', emision: 'totalEmissiveRadiance += vColor.rgb * gLuz * 1.5 + diffuseColor.rgb * uFarolas * .16 * smoothstep(-.5, 4., vO.y);' } }); let letra = null, grupo = null, L = [], faro = null, meta = null;
+    vPars: 'varying vec3 vP, vO;', vFin: 'vP = (modelMatrix * vec4(position, 1.)).xyz; vO = position;', fPars: 'varying vec3 vP, vO; uniform sampler2D uRuido; uniform vec4 uVista; float gLuz = 0., gRo; vec2 gUv; vec4 gPn;' + GLSL_PBR,
+    albedo: 'if (uVista.w > 0. && vO.y > .2 && dot(vP - cameraPosition, normalize(uVista.xyz - cameraPosition)) < distance(uVista.xyz, cameraPosition) - 2.3) discard; /* en la tienda, lo que queda delante del coche no se dibuja */ float mx = max(vColor.r, max(vColor.g, vColor.b)); gLuz = step(1.12, mx); vec3 r1 = texture2D(uRuido, vec2(vP.x + vP.z, vP.y) * .23).rgb, r2 = texture2D(uRuido, vec2(vP.x + vP.z, vP.y * .35) * .9).rgb; gRo = smoothstep(.50, .74, r1.r * .6 + r2.g * .5 + .14 * smoothstep(1.2, 0., vO.y)); gUv = pbCara(vO, cross(dFdx(vO), dFdy(vO))) * PB_M[1]; vec4 pc = pbC(gUv, 1.); gPn = pbN(gUv, 1.); gRo = clamp(gRo + (1. - pc.a) * .4, 0., 1.); vec3 pin = pc.rgb * mix(vec3(dot(vColor.rgb, vec3(.333))), vColor.rgb, .82) * .60 * (.80 + .4 * r2.r); diffuseColor.rgb = mix(mix(pin, vec3(.060, .040, .028), gRo * .72), vec3(.02), gLuz);',
+    rugosidad: 'roughnessFactor = mix(.18 + .55 * gPn.b, .92, gRo);', metal: 'metalnessFactor = .18 * (1. - gRo);', normal: 'normal = pbNormal(normal, -vViewPosition, gUv, (gPn.xy * 2. - 1.) * 1.2);', emision: 'totalEmissiveRadiance += vColor.rgb * gLuz * 1.5 + diffuseColor.rgb * uFarolas * .16 * smoothstep(-.5, 4., vO.y);' } }); let letra = null, grupo = null, L = [], faro = null, meta = null;
   // La obra se levanta la primera vez que te acercas: casi todas quedan lejos
   function levantar(q) {
     const s = q.s, tienda = s.clase === 'tienda', { o, a, partes } = obraDe(s), g = q.g;

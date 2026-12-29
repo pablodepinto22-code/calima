@@ -53,15 +53,15 @@ export const cochesDe = (modo, modelo) => MODOS[modo].rivales ? RIVALES.slice(0,
 
 // El jugador gira más de lo que da el agarre (`giro` en fisica.js). Para que la carrera siga reñida, a los rivales se les da a cambio goma y ritmo.
 // Con piloto automático en el puesto del jugador, como en las pruebas, nadie lleva esa ventaja
-export const BREGA = { agarre: 1.20, frenada: 1.08, ritmo: 1.085 };
+export const BREGA = { agarre: 1.20, frenada: 1.08, ritmo: 1.062 };
 const bregar = m => ({ ...m, agarre: m.agarre * BREGA.agarre, frenada: m.frenada * BREGA.frenada });
 const brioso = (m, k) => k ? { ...m, potencia: m.potencia * k, punta: m.punta * (1 + (k - 1) * .7), agarre: m.agarre * (1 + (k - 1) * .6) } : m;
 // Según conquistas la isla, los rivales se preparan para ti: su coche se acerca al que llevas y acaba pasándolo. Sin esto, cuanto mejor era tu coche más fácil era ganar
 // a: cuánta isla es tuya, de 0 a 1
 const IGUALAN = ['potencia', 'punta', 'traccion', 'agarre', 'frenada', 'empuje'];
-export const igualar = (m, tuyo, a) => { if (!a) return m; const o = { ...m }; for (const k of IGUALAN) { const suyo = m[k] ?? 1, meta = (tuyo[k] ?? 1) * (.98 + .10 * a); if (meta > suyo) o[k] = suyo + (meta - suyo) * (.35 + .65 * a); } return o; };
+export const igualar = (m, tuyo, a) => { if (!a) return m; const o = { ...m }; for (const k of IGUALAN) { const suyo = m[k] ?? 1, meta = (tuyo[k] ?? 1) * (.97 + .06 * a); if (meta > suyo) o[k] = suyo + (meta - suyo) * (.35 + .65 * a); } return o; };
 /** Cómo aprietan a esas alturas: se despegan menos, fallan menos y no se quedan sin fuelle al final */
-const endurecer = (D, a) => a ? { ...D, vuela: D.vuela + .09 * a, acoso: D.acoso * (1 + .55 * a), nervios: D.nervios * (1 - .7 * a) } : D;
+const endurecer = (D, a) => a ? { ...D, vuela: D.vuela + .055 * a, acoso: D.acoso * (1 + .30 * a), nervios: D.nervios * (1 - .45 * a) } : D;
 // Posición del paso anterior: el dibujo interpola entre las dos
 const fijar = c => { c.xa = c.x; c.ya = c.y; c.za = c.z; c.ra = c.rumbo; };
 
@@ -89,7 +89,7 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
     coches.push(c);
     pilotos.push(esJugador ? piloto : crearPiloto(ficha.destreza, p % 2 ? .8 : -.8, ficha.arrojo)); if (!esJugador) { pilotos[p].firma = FIRMAS[ficha.firma] || null; c.firma = ficha.firma || null; pilotos[p].calma = ficha.calma ?? 1; if (ficha.implacable) pilotos[p].implacable = true; if (ficha.aprendido) { /* lo que su banda ha visto en tus últimas victorias */ if (ficha.aprendido.includes('atajo')) pilotos[p].siempre = true; if (ficha.aprendido.includes('salida')) pilotos[p].arranca = true; if (ficha.aprendido.includes('golpe')) c.modelo = { ...c.modelo, masa: c.modelo.masa * 1.25 }; } if (ficha.equipo && ficha.rol === 'ariete') c.modelo = { ...c.modelo, masa: c.modelo.masa * 1.3 }; if (ficha.firma === 'maton') { pilotos[p].pegado = true; c.modelo = { ...c.modelo, masa: c.modelo.masa * 1.2 }; } if (ficha.firma === 'doramas') c.modelo = { ...c.modelo, masa: c.modelo.masa * 1.35 }; }
   }
-  const otra = Math.min(4, ronda - 1), /* en cada vuelta nueva a la isla aprietan antes, más y hasta más tarde */ dura = endurecer(otra ? { ...DUREZA, vuela: DUREZA.vuela + otra * .012, acoso: DUREZA.acoso * (1 + otra * .14), nervios: DUREZA.nervios / (1 + otra * .5) } : DUREZA, piloto ? 0 : avance); for (const p of pilotos) if (p && p !== piloto) { p.nervios = dura.nervios; p.puerta = dura.puerta; if (!piloto) p.brega = BREGA.ritmo * (1 + .075 * avance); p.dura = p.implacable ? { ...dura, espera: dura.espera * .985, vuela: dura.vuela + .02 } : dura; if (M.hilo) p.elastico = 1 + (piloto ? 0 : avance); if (M.ventaja) p.presa = true; }
+  const otra = Math.min(4, ronda - 1), /* en cada vuelta nueva a la isla aprietan antes, más y hasta más tarde */ dura = endurecer(otra ? { ...DUREZA, vuela: DUREZA.vuela + otra * .012, acoso: DUREZA.acoso * (1 + otra * .14), nervios: DUREZA.nervios / (1 + otra * .5) } : DUREZA, piloto ? 0 : avance); for (const p of pilotos) if (p && p !== piloto) { p.nervios = dura.nervios; p.puerta = dura.puerta; if (!piloto) p.brega = BREGA.ritmo * (1 + .05 * avance); p.dura = p.implacable ? { ...dura, espera: dura.espera * .985, vuela: dura.vuela + .02 } : dura; if (M.hilo) p.elastico = 1 + (piloto ? 0 : avance); if (M.ventaja) p.presa = true; }
   const jugador = coches[puestoJugador], amigo = coches.find(c => c.equipo && !c.esJugador) || null, suPiloto = amigo && pilotos[coches.indexOf(amigo)];
 
   const e = {

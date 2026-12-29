@@ -42,7 +42,7 @@ test('un temblor del pulgar apenas se nota a toda velocidad', () => {
 });
 test('cada textura tiene su versión comprimida, con todos los niveles', () => {
   const raiz = new URL('../recursos/', import.meta.url); let n = 0;
-  for (const d of ['tex', 'plantas', 'detalle']) for (const f of readdirSync(new URL(d, raiz))) { if (!/\.(jpg|webp)$/.test(f)) continue; const r = new URL(`astc/${d}/${f.replace(/\.\w+$/, '.astc')}`, raiz); assert.ok(existsSync(r), f); const b = readFileSync(r), k = b.readUInt32LE(0), I = JSON.parse(b.subarray(4, 4 + k)), u = I.niveles.at(-1); n++;
-    assert.deepEqual(u.slice(0, 2), [1, 1], f); assert.equal(4 + k + u[2] + u[3], b.length, f); for (const [w, h, , l] of I.niveles) assert.equal(l, Math.ceil(w / I.b) * Math.ceil(h / I.b) * 16, f); }
+  for (const d of ['tex', 'plantas', 'detalle']) for (const f of readdirSync(new URL(d, raiz))) { if (!/\.(jpg|webp)$/.test(f) || f === 'pbr_m.jpg') continue; /* esa va dentro del alfa de las otras dos */ const r = new URL(`astc/${d}/${f.replace(/\.\w+$/, '.astc')}`, raiz); assert.ok(existsSync(r), f); const b = readFileSync(r), k = b.readUInt32LE(0), I = JSON.parse(b.subarray(4, 4 + k)), u = I.niveles.at(-1); n++;
+    assert.deepEqual(u.slice(0, 2), [1, 1], f); assert.equal(4 + k + u[2] + u[3], b.length, f); for (const [w, h, , l] of I.niveles) assert.equal(l, Math.ceil(w / I.b) * Math.ceil(h / I.b) * 16 * (I.capas || 1), f); }
   assert.ok(n > 50);
 });

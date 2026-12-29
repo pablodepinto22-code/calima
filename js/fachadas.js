@@ -2,6 +2,7 @@
 // Una pared es un solo rectángulo con su medida en metros (uv). El cuarto valor del color guarda el tipo de fachada y la semilla.
 import { AdditiveBlending, BufferAttribute, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial } from './three.min.js';
 import { GLSL_FOTO, material, uniformes } from './materiales.js';
+import { GLSL_PBR, PBR } from './pbr.js';
 import { lienzo, textura } from './texturas.js';
 import { texturaTiendas } from './tiendas.js';
 
@@ -22,10 +23,10 @@ export const GLSL_CIUDAD = /* glsl */`
 let tiendas = null; // se dibuja una sola vez
 export function materialFachada(T) {
   return material({ vertexColors: true, roughness: .8 }, {
-    clave: 'ciudad', luz: true, uniforms: { tR: { value: T.revoco.c }, tH: { value: T.hormigon.c }, tRn: { value: T.revoco.n }, tTi: { value: tiendas ||= texturaTiendas() } },
+    clave: 'ciudad', luz: true, uniforms: { tTi: { value: tiendas ||= texturaTiendas() } },
     parches: {
       vPars: 'varying vec2 vMe; varying vec3 vNorM;', vFin: 'vMe = uv; vNorM = normal;',
-      fPars: `varying vec2 vMe; varying vec3 vNorM; uniform sampler2D tR, tH, tRn, tTi, uRuido; float gVid = 0., gRu = .85, gMe = 0.; vec3 gNo = vec3(0.); ${GLSL_FOTO} ${GLSL_CIUDAD}
+      fPars: `varying vec2 vMe; varying vec3 vNorM; uniform sampler2D tTi, uRuido; ${GLSL_PBR} float gVid = 0., gRu = .85, gMe = 0.; vec3 gNo = vec3(0.); ${GLSL_FOTO} ${GLSL_CIUDAD}
         float franja(float x, float a, float b, float w){ return smoothstep(a - w, a + w, x) * (1. - smoothstep(b - w, b + w, x)); }`,
       albedo: `
         vec3 Ng = normalize(vNorM), Vg = normalize(vCalima), Tg = normalize(cross(vec3(0.,1.,0.), Ng) + 1e-5);
@@ -37,24 +38,20 @@ export function materialFachada(T) {
         float hueco = mix(franja(f.x, Hu.x, Hu.y, w.x) * franja(f.y, Hu.z, Hu.w, w.y), (Hu.y - Hu.x) * (Hu.w - Hu.z), lej);
         if (Ng.y > .5) hueco = 0.; if (tipo > 1.5 && tipo < 2.5 && azC(vec2(id.x, S)) > .86) hueco *= .0;
         // Pared: revoco u hormigón, con chorretones y juntas
-        vec2 ur = abs(Ng.y) > .5 ? vMe * .3 : vMe; vec3 re = texture2D(tR, ur / 3.1).rgb / .62, ho = texture2D(tH, ur / 4.3).rgb / .42; vec4 ma = texture2D(uRuido, ur * .027 + sem);
+        vec2 ur = abs(Ng.y) > .5 ? vMe * .3 : vMe;
+        // De qué está hecha: cada edificio tiene lo suyo, siempre entre lo que le va a su clase
+        float hm = azC(vec2(S * 3.1, 17.)), zo = tipo > 4.5 && tipo < 5.5 ? step(vMe.y, .55 + .5 * hm) : 0.; // las casas, con zócalo de piedra del volcán
+        float ca = tipo < .5 ? ${PBR.pintura} : tipo < 1.5 ? (hm < .45 ? ${PBR.losa} : ${PBR.hormigon}) : tipo < 2.5 ? (hm < .36 ? ${PBR.ladrillo} : hm < .54 ? ${PBR.azulejo} : hm < .72 ? ${PBR.canto} : ${PBR.revoco}) : tipo < 3.5 ? (hm < .34 ? ${PBR.volcanica} : hm < .62 ? ${PBR.losa} : ${PBR.azulejo}) : tipo < 4.5 ? (hm < .30 ? ${PBR.ladrillo} : ${PBR.ondulada}) : tipo < 5.5 ? (zo > .5 ? ${PBR.volcanica} : hm < .20 ? ${PBR.canto} : hm > .84 ? ${PBR.ladrillo} : ${PBR.revoco}) : tipo < 6.5 ? ${PBR.losa} : ${PBR.hormigon};
+        vec2 up = ur * PB_M[int(ca + .5)]; vec4 pc = pbC(up, ca), pn = tipo < .5 ? vec4(.5, .5, .5, 0.) : pbNcerca(up, ca, length(vCalima)), ma = texture2D(uRuido, ur * .027 + sem);
         float mug = smoothstep(.46, .76, texture2D(uRuido, ur * vec2(.13, .012) + sem).g), pint = tipo > 4.5 && tipo < 5.5 || tipo > 1.5 && tipo < 2.5 ? 1. : 0.;
-        vec3 pared = mix(ho, re, pint) * (.86 + .24 * ma.r) * (1. - .20 * mug); gRu = .86 - .2 * (1. - pint);
-        if (tipo < .5) { pared = vec3(.55); gRu = .34; gMe = .8; }
+        float obra = step(${PBR.ladrillo} - .5, ca) * step(ca, ${PBR.canto} + .5) + zo; vec3 pared = mix(ca > ${PBR.revoco} - .5 && ca < ${PBR.revoco} + .5 ? mix(vec3(1.), pc.rgb, .6) : pc.rgb, pc.rgb * pc.rgb, .55 * min(obra, 1.)) * (.86 + .24 * ma.r) * (1. - .20 * mug); gRu = clamp(pn.b * .8 + .16, .2, .96); gAO *= pc.a; vec2 re2 = pn.xy * 2. - 1.; gNo = (Tg * re2.x + vec3(0., re2.y, 0.)) * (1.5 + .5 * min(obra, 1.)) * (1. - .55 * lej);
+        if (tipo < .5) { pared = .55 * mix(vec3(1.), pc.rgb, .5); gRu = .20 + .3 * pn.b; gMe = .8; }
         if (tipo > .5 && tipo < 1.5) pared *= 1. - .35 * smoothstep(.03, .0, abs(f.y - .97)) ;
-        if (tipo > 3.5 && tipo < 4.5) { float o = vMe.x * 6.2832 / .32, v = clamp(1. - fwidth(o) * .35, 0., 1.); pared *= 1. + .22 * sin(o) * v; gNo = Tg * cos(o) * .55 * v; gRu = .48; gMe = .45; pared = mix(pared, vec3(.62,.26,.11), smoothstep(.60,.78, ma.g + mug * .2) * .75); }
-        if (tipo > 5.5 && tipo < 6.5) { pared *= f.x < .30 ? 1.08 : .6; gNo = Tg * (franja(f.x, -.02, .05, .02) - franja(f.x, .25, .31, .02)) * -.7 * (1. - lej); }
+        if (ca > ${PBR.ondulada} - .5 && ca < ${PBR.ondulada} + .5) { float ox = smoothstep(.58,.76, ma.g + mug * .2 + (1. - pc.a) * .12); gMe = .45 * (1. - ox); gRu = mix(.26 + .4 * pn.b, .9, ox); pared = mix(pared, vec3(.55,.22,.09) * pc.rgb, ox * .8); }
+        if (tipo > 5.5 && tipo < 6.5) { pared *= f.x < .30 ? 1.08 : .6; gNo += Tg * (franja(f.x, -.02, .05, .02) - franja(f.x, .25, .31, .02)) * -.7 * (1. - lej); }
         pared *= 1. - .45 * smoothstep(.10, 0., f.y - Hu.w) * step(Hu.w, f.y) * step(Hu.x, f.x) * step(f.x, Hu.y) * (1. - lej); // sombra del dintel
-        vec2 urx = dFdx(ur), ury = dFdy(ur);
-        if (uDetalle > .5 && lej < .6 && length(vCalima) < 70.) {
-          vec3 poro = textureGrad(uPoro, ur / 1.39, urx / 1.39, ury / 1.39).rgb;
-          vec2 d = mix(poro.xy, textureGrad(tRn, ur / 3.1, urx / 3.1, ury / 3.1).xy, pint) - .5;
-          float moja = uMojado * smoothstep(.34,.7,mug + ma.g * .45);
-          pared *= (1. + (poro.z - .5) * .74) * (1. - .24 * moja);
-          gNo += (Tg * d.x + vec3(0.,d.y,0.)) * (1.4 - gMe);
-          gRu = max(.22, gRu - .33 * moja);
-        }
-        { vec3 t = max(vColor.rgb, vec3(.02)); pared *= mix(vec3(dot(t, vec3(.35, .5, .15))), t, .66) / t * .9; } // pintura de calle, comida por el sol
+        { float moja = uMojado * smoothstep(.34,.7,mug + ma.g * .45); pared *= 1. - .24 * moja; gRu = max(.2, gRu - .33 * moja); }
+        { vec3 t = max(vColor.rgb, vec3(.02)); float lt = dot(t, vec3(.35, .5, .15)); pared *= mix(vec3(mix(lt, .34, min(obra, 1.) * .8)), t, .66 - .60 * min(obra, 1.)) / t * .9; } // pintura de calle, comida por el sol
         pared *= 1. - .72 * uNoche * smoothstep(320., 900., length(vCalima)); // la ciudad de enfrente, de noche, son sobre todo sus ventanas
         if (tipo > .5 && (tipo < 2.5 || tipo > 4.5 && tipo < 5.5) && lej < .7) { // repisa y su sombra; y el canto del muro, que se ve de lado porque el cristal va metido
           float rep = franja(f.x, Hu.x - .035, Hu.y + .035, w.x) * step(.05, Hu.z) * (1. - lej); if (tipo > 1.5 && Ng.y < .5 && !(tipo < 2.5 && azC(vec2(id.x, S)) > .86)) { pared *= 1. + .30 * rep * franja(f.y, Hu.z - .045, Hu.z, w.y); pared *= 1. - .38 * rep * franja(f.y, Hu.z - .13, Hu.z - .045, w.y); }
@@ -99,7 +96,7 @@ export function materialFachada(T) {
           float marco = tipo < .5 ? 0. : (1. - franja(f.x, Hu.x + .022, Hu.y - .022, w.x) * franja(f.y, Hu.z + .02, Hu.w - .02, w.y)) * (1. - lej);
           if (tipo > 1.5 && tipo < 2.5 || tipo > 4.5 && tipo < 5.5) marco = max(marco, franja(f.x, .488, .512, w.x) * (1. - lej));
           if (tipo > 6.5) { cie *= 0.; rf = 0.; marco = 0.; }
-          vec3 chapa = vec3(.22, .23, .24) * (.7 + .3 * sin(vMe.y * 48.) * (1. - clamp(fwidth(vMe.y) * 9., 0., 1.)));
+          vec3 chapa = vec3(.22, .23, .24) * textureGrad(uPbrC, vec3(vMe * .5, ${PBR.persiana}), dFdx(vMe) * .5, dFdy(vMe) * .5).rgb * 2.857;
           vec3 em = (col * en * uNoche * 1.25 + dia * (1. - uNoche * .96)) * (1. - rf) + cie * (rf + (tipo < .5 ? .16 : .05)) * vSol.y;
           diffuseColor.rgb = mix(pared, mix(vec3(.006), ci > .5 ? chapa : vec3(.035, .034, .033), max(marco, ci)), hueco);
           totalEmissiveRadiance += em * hueco * (1. - marco) * (1. - ci); gVid = hueco * (1. - ci); gNo *= 1. - hueco;

@@ -8,6 +8,17 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.48: materiales PBR, personas con más detalle y menos dificultad
+
+En la rama `pbr`, que sale de `fresco`. Las partidas siguen valiendo.
+
+- **Biblioteca de materiales** (`js/pbr.js`, `scripts/recursos/pbr.py`): quince superficies escaneadas (hormigón, pintura, óxido, madera, ladrillo, piedra, azulejo, chapa, revoco, piedra volcánica, losa, persiana, dos cortezas y cuero) con color, relieve, rugosidad, metal y oclusión, en dos texturas por capas. El color viene con claridad media .35: cada objeto lo tiñe con el suyo. Con ASTC se suben comprimidas; sin él, se abren las tiras.
+- **Quién la usa**: fachadas (cada edificio elige material según su clase; las casas llevan zócalo volcánico), todo lo que se dibuja con `gen` (la capa sale del color y del metal del vértice), destrozos, sitios, laderas, troncos y personas. El relieve de las paredes solo se lee a menos de 24 m, o 42 en Alta y Máxima (`pbNcerca`).
+- **Personas** (`js/personas.js`): el relieve se calculaba con derivadas de pantalla, por bloques de 2x2 puntos, y salía borroso. Ahora se lee de la lámina un punto más allá en cada sentido. Poros en la piel, sarga en la tela, cuero en las botas. En las tarjetas, bordes suaves (cuatro muestras y `alphaToCoverage`) y cejas pelo a pelo; en la calle, transparencia por tramado.
+- **Postura** (`postura` en `scripts/recursos/gente.py`): de pie con los pies bajo la cadera y una rodilla algo suelta. Antes todos tenían las piernas abiertas.
+- **Dificultad**: `BREGA.ritmo` baja de 1,085 a 1,062; `igualar` y `endurecer` aprietan menos según avanzas; se afloja desde la segunda derrota seguida y más que antes, y ganar seguido aprieta menos. Los jefes suman .03 de temple para que sigan pidiendo un coche mejorado. La primera noche no cambia.
+- **Media** dibuja la escena al 66 % (antes 69 %) para compensar parte de lo que cuestan los materiales.
+
 ### 0.47: menos calor y más giro
 
 En la rama `fresco`, que sale de `carrocerias`. Las partidas siguen valiendo.
@@ -515,6 +526,7 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 
 ## Rendimiento
 
+La 0.48 frente a la 0.47, en Media y con gráfica simulada: 382 a 391 ms por imagen en Cuesta de las Flores y 431 a 463 en Las Torres. Lo que cuesta es leer las texturas por capas; quitándolas, la diferencia es del 1 %.
 La 0.47 frente a la 0.45, en Media, a la resolución de un móvil y con gráfica simulada: 422 a 366 ms por imagen en parrilla; con calor 1, 2, 3 y 4, 309, 231, 215 y 180 ms.
 La 0.46 frente a la 0.45, en Media, sin tarjeta gráfica y con imágenes alternas: igual en cinco sitios de la isla (±1 %) y en parrilla con seis coches (190 y 192 ms en Paseo de Cristal, 210 y 208 en la costa).
 La 0.45 frente a la 0.44: el tirón más largo al recorrer la misma calle pasa de 133 a 23 ms de cálculo, y no se compila ningún sombreador en marcha. Cada imagen cuesta lo mismo en ciudad y un 4-7 % más cuesta arriba en el campo, porque se ve más carretera.
@@ -600,6 +612,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.48:** 259 pruebas automáticas; las pruebas del juego terminan; la primera noche sigue sin poder ganarse (20 intentos simulados); una persona simulada gana 10 de 16 carreras (antes 7), 10 con la isla muy avanzada y 11 tras tres derrotas; ningún error de sombreadores; fotos de día y de noche frente a la 0.47 y de los personajes de cerca y de cuerpo entero. Sin probar en un móvil real.
 - **Comprobado en la 0.47:** las pruebas automáticas; las 91 pruebas del juego terminan; la primera noche sigue sin poder ganarse (20 intentos simulados); y una persona simulada que mueve poco el pulgar y con una décima de retraso roza los muros 26 veces en 24 vueltas (en la 0.45, 54). Los niveles de calor se han probado mandando el aviso a mano en un móvil simulado. Sin probar en un móvil real.
 - **Comprobado en la 0.46:** 255 pruebas automáticas; la dirección, idéntica a la 0.45 en tres coches; y en un móvil simulado, los nueve coches de noche, de día, golpeados y con piezas del garaje. Sin probar en un móvil real.
 - **Comprobado en la 0.45:** 122 carreteras del campo en los dos sentidos (3.744 sitios) buscando huecos en el suelo: queda uno, de 41 píxeles; cuánta carretera tapa el coche al subir; las 91 pruebas acaban, con la isla vacía y casi conquistada; una persona simulada que conduce muy bien, por las seis bandas; las mallas de los personajes, idénticas a las de antes; la dirección, idéntica en dos coches. Sin probar en un móvil real.

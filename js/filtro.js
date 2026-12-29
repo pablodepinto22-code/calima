@@ -8,6 +8,6 @@ export function ponerFiltro(R, calidad) {
   tope = TOPE[calidad] || 8; const gl = R.getContext(), ext = gl.getExtension('EXT_texture_filter_anisotropic'), max = R.capabilities.getMaxAnisotropy();
   for (const w of vivas) {
     const t = w.deref(); if (!t) { vivas.delete(w); continue; } const k = Math.min(t.userData.filtro, tope); if (k === t.anisotropy) continue; t.anisotropy = k;
-    const q = R.properties.get(t).__webglTexture; if (q && ext) { R.state.bindTexture(gl.TEXTURE_2D, q); gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(k, max)); }
+    const q = R.properties.get(t).__webglTexture; if (q && ext) { const d = t.isDataArrayTexture || t.isCompressedArrayTexture ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D; R.state.bindTexture(d, q); gl.texParameterf(d, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(k, max)); }
   }
 }

@@ -2,6 +2,7 @@
 import { senasDeAtajo } from './senas.js';
 import { BufferAttribute, BufferGeometry, Color, DataTexture, DoubleSide, LinearFilter, Mesh, PlaneGeometry, RedFormat, ShaderMaterial, SphereGeometry, Vector4 } from './three.min.js';
 import { GLSL_CIELO, GLSL_FOTO, GLSL_REFLEJO, material, uniformes } from './materiales.js';
+import { GLSL_PBR, PBR } from './pbr.js';
 import { Malla } from './malla.js';
 import { localizar } from './trazado.js';
 import { crearCiudad, crearTranvia, ESTILOS } from './ciudad.js';
@@ -31,31 +32,26 @@ export function materialesEntorno(T, urbe) {
   const mundo = { vPars: 'varying vec3 vMundo; varying vec3 vNorM;', vFin: 'vMundo = position; vNorM = normal;' };
   const M = {
     // Hormigón, pintura y metal: el mismo material con desgaste en proyección triple
-    gen: material({ vertexColors: true, roughness: .8, metalness: 0 }, { clave: 'gen', luz: true, emi: true, uniforms: { tH: { value: T.hormigon.c }, tHn: { value: T.hormigon.n } }, parches: {
-      ...mundo, fPars: 'varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tH, tHn; float gMet, gDes; vec3 gHorm;',
-      albedo: `vec3 an = abs(vNorM); vec2 ug = (an.y > max(an.x, an.z) ? vMundo.xz : an.x > an.z ? vMundo.zy : vMundo.xy) / 2.7; gMet = 1. - vSol.w; float dt = dot(texture2D(tH, ug).rgb, vec3(.333)), d2 = dot(texture2D(tH, ug * .19).rgb, vec3(.333));
-        gDes = dt / .30; diffuseColor.rgb *= mix(clamp(mix(gDes, d2 / .30, .5), .35, 1.6), 1., gMet * .6); vec3 nm = texture2D(tHn, ug).rgb;
-        gDes = nm.z; vec2 gr = nm.xy * 2. - 1.;
-        vec2 ugx = dFdx(ug) * 2.2, ugy = dFdy(ug) * 2.2;
-        if (uDetalle > .5 && length(vCalima) < 50.) {
-          vec3 poro = textureGrad(uPoro, ug * 2.2, ugx, ugy).rgb;
-          float golpe = max(0., .48 - poro.b);
-          diffuseColor.rgb *= 1. + (poro.b - .5) * .78 - golpe * .88;
-          gr += (poro.xy * 2. - 1.) * .62; gDes += golpe;
-        }
-        gr *= 1. - .74 * gMet;
+    gen: material({ vertexColors: true, roughness: .8, metalness: 0 }, { clave: 'gen', luz: true, emi: true, parches: {
+      // Qué es cada cosa sale de su color y de cuánto metal lleva: chapa pintada, madera, muro pintado u hormigón
+      vPars: 'varying vec3 vMundo; varying vec3 vNorM; varying float vCapa;', vFin: `vMundo = position; vNorM = normal; { float mt = 1. - aSol.w, mx = max(color.r, max(color.g, color.b)), sa = (mx - min(color.r, min(color.g, color.b))) / max(mx, .01);
+        vCapa = mt > .10 ? ${PBR.pintura} : sa > .34 && sa < .74 && mx < .56 && color.r > color.g * 1.14 && color.g > color.b * 1.18 ? ${PBR.madera} : sa > .30 ? ${PBR.revoco} : ${PBR.hormigon}; }`,
+      fPars: 'varying vec3 vMundo; varying vec3 vNorM; varying float vCapa; uniform sampler2D uRuido; float gMet, gDes; vec3 gHorm;' + GLSL_PBR,
+      albedo: `vec3 an = abs(vNorM); float ca = floor(vCapa + .5); vec2 um = pbCara(vMundo, vNorM), ug = um * PB_M[int(ca)]; gMet = 1. - vSol.w; vec4 pc = pbC(ug, ca), pn = pbNcerca(ug, ca, length(vCalima)), ma = texture2D(uRuido, um * .057);
+        float roto = step(${PBR.pintura} - .5, ca) * step(ca, ${PBR.pintura} + .5) * smoothstep(.74, .84, ma.g * .7 + (1. - pc.a) * .5 + ma.b * .3); // la pintura salta y sale el óxido
+        diffuseColor.rgb *= mix(vec3(1.), pc.rgb * mix(vec3(1.), pc.rgb, .4), gMet > .1 ? .8 : 1.) * (.80 + .42 * ma.r); gAO *= pc.a; gDes = pn.b; vec2 gr = (pn.xy * 2. - 1.) * (1.5 + .3 * step(ca, .5));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.115,.055,.028) * pc.rgb / max(vColor.rgb, vec3(.03)), roto); gMet *= 1. - .9 * roto;
         gHorm = an.y > max(an.x,an.z) ? vec3(gr.x,0.,gr.y) : an.x > an.z ? vec3(0.,gr.y,gr.x) : vec3(gr.x,gr.y,0.);
-        float humedo = uMojado * (1. - gMet) * vSol.z;
-        diffuseColor.rgb *= 1. - .25 * humedo; gDes -= humedo * .27;`,
-      rugosidad: 'roughnessFactor = mix(clamp(gDes + .05, .45, .95), .30 + .25 * gDes, gMet);', metal: 'metalnessFactor = gMet;',
-      normal: 'normal = normalize(normal + mat3(viewMatrix) * gHorm);', 
+        float humedo = uMojado * (1. - gMet) * vSol.z; diffuseColor.rgb *= 1. - .25 * humedo; gDes = mix(gDes, .92, roto) - humedo * .27;`,
+      rugosidad: 'roughnessFactor = clamp(mix(gDes + .05, .14 + .62 * gDes, smoothstep(.05, .3, gMet)), .16, .97);', metal: 'metalnessFactor = gMet;',
+      normal: 'normal = normalize(normal + mat3(viewMatrix) * gHorm);',
     } }),
     // Fachadas: el alfa separa pared y carpintería; donde la textura es cristal se ve una habitación y el cielo reflejado
-    fac: material({ vertexColors: true, roughness: .8, map: T.fachadas_c }, { clave: 'fac', luz: true, uniforms: { tN: { value: T.fachadas_n }, tR: { value: T.revoco.c }, tRn: { value: T.revoco.n } }, parches: {
-      ...mundo, fPars: `varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tN, tR, tRn, uRuido; vec3 gNf; float gVid = 0.; ${GLSL_FOTO}`,
-      albedo: `vec4 cf = texture2D(map, vMapUv); vec2 uw = vec2(abs(vNorM.x) > .7 ? vMundo.z : vMundo.x, vMundo.y); vec3 rv = texture2D(tR, uw / 3.1).rgb / .62; vec4 ma = texture2D(uRuido, uw * .031);
-        float mugre = smoothstep(.45,.75, texture2D(uRuido, uw * vec2(.11,.012)).g); gNf = texture2D(tN, vMapUv).rgb; gNf.xy += (texture2D(tRn, uw / 3.1).xy - .5) * cf.a; float luzV = fract(vSol.w * 7.31), azV = fract(vSol.w * 3.77);
-        diffuseColor.rgb = mix(cf.rgb, vColor.rgb * mix(rv, vec3(1.), .42) * (.88 + .20 * ma.r) * (1. - .16 * mugre) * (1. - .08 * smoothstep(.55,.7, ma.g)), cf.a);
+    fac: material({ vertexColors: true, roughness: .8, map: T.fachadas_c }, { clave: 'fac', luz: true, uniforms: { tN: { value: T.fachadas_n }, } , parches: {
+      ...mundo, fPars: `varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tN, uRuido; ${GLSL_PBR} vec3 gNf; float gVid = 0.; ${GLSL_FOTO}`,
+      albedo: `vec4 cf = texture2D(map, vMapUv); vec2 uw = vec2(abs(vNorM.x) > .7 ? vMundo.z : vMundo.x, vMundo.y); vec4 rv4 = pbC(uw / 2.4, ${PBR.revoco}), rn4 = pbNcerca(uw / 2.4, ${PBR.revoco}, length(vCalima)); vec3 rv = rv4.rgb; gAO *= mix(1., rv4.a, cf.a); vec4 ma = texture2D(uRuido, uw * .031);
+        float mugre = smoothstep(.45,.75, texture2D(uRuido, uw * vec2(.11,.012)).g); gNf = texture2D(tN, vMapUv).rgb; gNf.xy += (rn4.xy - .5) * 1.3 * cf.a; float luzV = fract(vSol.w * 7.31), azV = fract(vSol.w * 3.77);
+        diffuseColor.rgb = mix(cf.rgb, vColor.rgb * mix(rv, vec3(1.), .15) * (.88 + .20 * ma.r) * (1. - .16 * mugre) * (1. - .08 * smoothstep(.55,.7, ma.g)), cf.a);
         vec3 Ng = normalize(vNorM), Tg = normalize(cross(vec3(0.,1.,0.), Ng)), Vg = normalize(vCalima); float jamba = 0.;
         // Fondo de verdad: el cristal va 17 cm metido, así que de lado se ve el canto del muro; y postigos, repisas y balcones dan su sombra en la pared
         { vec2 gx = dFdx(vMapUv), gy = dFdy(vMapUv), K = vec2(.03788, .07813); float nm = max(0., .5 * log2(max(dot(gx, gx), dot(gy, gy)) + 1e-12) + 10.6); vec2 cel = floor(vMapUv * vec2(8.,4.)); float dl = length(vCalima);
@@ -84,7 +80,7 @@ export function materialesEntorno(T, urbe) {
     ace: material({ roughness: .9 }, { clave: 'ace', luz: true, uniforms: { tA: { value: T.acera.c }, tAn: { value: T.acera.n } }, parches: { vPars: 'varying vec2 vU2;', vFin: 'vU2 = uv;', fPars: 'varying vec2 vU2; uniform sampler2D tA, tAn, uRuido; float gLosa, gAgua;' + GLSL_REFLEJO, albedo: 'diffuseColor.rgb = texture2D(tA, vU2 / 2.6).rgb * (.72 + .5 * texture2D(uRuido, vU2 * .05).r) * (1. - .35 * smoothstep(1.2, .3, vU2.y)); { vec2 lo = vU2 / 2.6 * vec2(3., 6.); lo.y = floor(lo.y); lo.x = floor(lo.x + .5 + .5 * mod(lo.y, 2.)); vec4 so = texture2D(uRuido, vU2 * .21 + .4); float lejos = smoothstep(.10, .45, fwidth(vU2.x) + fwidth(vU2.y)); /* cada losa de la fotografía con su tono; chicles, goteos y polvo por encima */ gLosa = mix(fract(sin(dot(lo, vec2(12.99, 78.23))) * 437.58), .5, lejos); float mota = smoothstep(.71, .74, texture2D(uRuido, vU2 * .83).b) * (1. - lejos); diffuseColor.rgb *= (.84 + .32 * gLosa) * (.80 + .36 * smoothstep(.30, .62, so.g)) * (1. - .42 * mota); /* en lo hondo se queda el agua */ gAgua = uMojado * smoothstep(.50, .66, so.r * .45 + texture2D(uRuido, vU2 * .057).g * .55 + (gLosa - .5) * .08); }', rugosidad: 'roughnessFactor = texture2D(tAn, vU2 / 2.6).z * (1. - (.50 + .30 * gLosa) * uMojado); roughnessFactor = mix(roughnessFactor, .085, gAgua); diffuseColor.rgb *= 1. - .42 * uMojado - .16 * gAgua;', reflejo: REFLEJO_SUELO, normal: 'vec2 da = texture2D(tAn, vU2 / 2.6).xy - .5; normal = normalize(normal + mat3(viewMatrix) * vec3(da.x,0.,da.y) * (1. - .92 * gAgua));' } }),
     rot: material({ map: texturaRotulos(), roughness: .6 }, { clave: 'rot', luz: true }), val: material({ map: texturaVallas(), roughness: .55 }, { clave: 'val', emi: true, parches: { emision: 'totalEmissiveRadiance *= diffuseColor.rgb;' } }),
     hoja: material({ map: T.hoja, alphaTest: .23, side: DoubleSide, vertexColors: true }, { tipo: 'lam', trasluz: .24, clave: 'palma', luz: true, faros: false, parches: { vFin: 'transformed.xz += sin(uTiempo * 1.7 + position.x * .4 + position.z * .3) * .10 * uv.x;', albedo: 'diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), diffuseColor.rgb, .66) * .88;', normal: 'normal = normalize(vNormal);' } }),
-    tro: material({ map: T.palma }, { tipo: 'lam', clave: 'tro', luz: true, faros: false }), ...(urbe ? { edi: materialFachada(T), neo: materialLetreros() } : {}),
+    tro: material({ map: T.palma }, { tipo: 'lam', clave: 'tro', luz: true, faros: false, parches: { fPars: GLSL_PBR, albedo: `vec4 cz = pbN(vMapUv, ${PBR.palmera});`, normal: 'normal = pbNormal(normal, -vViewPosition, vMapUv, (cz.xy * 2. - 1.) * 1.2);' } }), ...(urbe ? { edi: materialFachada(T), neo: materialLetreros() } : {}),
   };
   return M;
 }

@@ -1,5 +1,6 @@
 // Árboles, matas y hierba de cada paisaje. De lejos cada árbol es una lámina fotografiada desde ocho lados; de cerca, una malla.
 import { BufferAttribute, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, Quaternion, ShaderMaterial, Sphere, Vector3, DynamicDrawUsage, FrontSide } from './three.min.js';
+import { GLSL_PBR, PBR } from './pbr.js';
 import { material, SOL, uniformes } from './materiales.js';
 import { indiceDe } from './trazado.js';
 import { aGeometria, pieza } from './recursos.js';
@@ -103,7 +104,7 @@ export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces 
   const cerca = (tope, mas = '', antes = '') => ({ vPars: 'attribute float aO, aLu; varying float vO2; varying float vQ; varying float vLu;', emision: LUZ, vFin: `vO2 = aO; vLu = aLu; vQ = distance(cameraPosition, instanceMatrix[3].xyz); ${MEC}`, fPars: `uniform float uCerca; uniform vec3 uT; varying float vO2; varying float vQ; varying float vLu; ${RUIDO_PANTALLA}`, albedo: `if (tramado(gl_FragCoord.xy) <= smoothstep(uCerca - 2., uCerca + 2., vQ)) discard; ${antes} diffuseColor.rgb *= ${tope}; gAO *= .45 + .55 * vO2; ${mas}` });
   // Las ramas son fotografías; los dragos llevan la malla entera, sin huecos
   const matC = E.map((e, sp) => material({ map: R.T.ramas, alphaTest: e.entero ? .2 : .34, side: DoubleSide }, { tipo: 'lam', sol: false, trasluz: e.entero ? .08 : .34, clave: 'copa' + (e.entero ? 'E' : ''), faros: false, uniforms: { ...uL, uT: { value: new Vector3(...TI[sp]) } }, parches: { ...cerca('uT * (.26 + .86 * vO2)', e.entero ? VERDE : CANTO + VERDE, e.entero ? '' : HOJAS + HUECOS), normal: 'normal = normalize(vNormal);' } }));
-  const matT = [R.T.pino, R.T.palma].map(m => material({ map: m, side: FrontSide }, { tipo: 'lam', sol: false, clave: 'tronco', faros: false, uniforms: { ...uL, uT: { value: new Vector3(.62, .64, .66) } }, parches: cerca('uT') }));
+  const matT = [[R.T.pino, PBR.pino], [R.T.palma, PBR.palmera]].map(([m, ca]) => material({ map: m, side: FrontSide }, { tipo: 'lam', sol: false, clave: 'tronco' + ca, faros: false, uniforms: { ...uL, uT: { value: new Vector3(.62, .64, .66) } }, parches: (c => ({ ...c, fPars: c.fPars + GLSL_PBR, normal: `if (vQ < 45.) normal = pbNormal(normal, -vViewPosition, vMapUv, (pbN(vMapUv, ${ca}).xy * 2. - 1.) * 1.3);` }))(cerca('uT')) }));
   const cercanos = E.map((e, sp) => {
     const lu = new InstancedBufferAttribute(new Float32Array(copias), 1), pone = (d, m) => { if (!d.ni) return null; const g = aGeometria(pieza(B, d, 24, 8)); g.setAttribute('aLu', lu); const q = new InstancedMesh(g, m, copias); q.frustumCulled = false; q.receiveShadow = true; q.instanceMatrix.setUsage(DynamicDrawUsage); q.count = 0; mallas.push(q); return q; };
     const b = pone(e.copa, matC[sp]), a = pone(e.tronco, matT[e.corteza]); if (a) a.instanceMatrix = b.instanceMatrix; return { a, b, lu };

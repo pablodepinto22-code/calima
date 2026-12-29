@@ -98,6 +98,10 @@ def postura(P):
         if PADRE[b]: baja(PADRE[b])
         s = b[-2:]; l = 1 if s == '_l' else -1; R = np.eye(3); q = G.get(PADRE[b], np.eye(4)); mov = lambda p: q[:3, :3] @ p + q[:3, 3]; n = b[:-2]
         if n == 'upperarm': R = gira(mov(J['lowerarm' + s]) - mov(J[b]), np.array([l * .12, -1, -.02]))
+        # De pie como cualquiera: los pies bajo la cadera, una rodilla algo suelta y las puntas un poco hacia fuera
+        elif n == 'thigh': R = gira(mov(J['calf' + s]) - mov(J[b]), np.array([l * .035, -1, .045 if l > 0 else .010]))
+        elif n == 'calf': R = gira(mov(J['foot' + s]) - mov(J[b]), np.array([l * .020, -1, -.085 if l > 0 else -.045]))
+        elif n == 'foot': R = eje(np.array([0, 1., 0]), l * .10) @ q[:3, :3].T
         elif n == 'lowerarm':
             R = gira(mov(J['hand' + s]) - mov(J[b]), np.array([l * .03, -1, .10])); m = lambda p: R @ (mov(p) - mov(J[b])); w, a, c = m(J['hand' + s]), m(J['index_01' + s]), m(J['pinky_01' + s]); e = w / np.linalg.norm(w); d = a - c; d -= e * (d @ e); d /= np.linalg.norm(d); o = np.array([-l * .25, 0, 1.]); o -= e * (o @ e); o /= np.linalg.norm(o); GI[s] = np.arctan2(np.cross(d, o) @ e, d @ o); R = eje(e, GI[s] * .5) @ R
         elif n == 'hand':
@@ -108,7 +112,9 @@ def postura(P):
         pon(b, R)
     GI = {}
     for b in HU: baja(b)
-    A = {b: ya(b, J[b]) for b in J}; return np.stack([G[b][:3] for b in HU]), A, J
+    baja_y = min(J['foot' + s][1] - ya('foot' + s, J['foot' + s])[1] for s in ('_l', '_r'))  # con las piernas rectas se es algo más alto: los pies, al suelo
+    for b in G: G[b][1, 3] += baja_y
+    A = {b: ya(b, J[b]) for b in J}; return np.stack([G[b][:3] for b in HU]), A, J, baja_y
 
 salida, trozos = {}, []
 def guarda(n, a): a = np.ascontiguousarray(a); salida[n] = [sum(len(t) for t in trozos), str(a.dtype), list(a.shape)]; b = a.tobytes(); trozos.append(b + b'\0' * (-len(b) % 8))
@@ -117,9 +123,9 @@ zap = {}
 cuerpos = {}
 for n, k in CUERPOS.items():
     P = cuerpo(**k); piel = P[:13380]; y0, y1 = piel[:, 1].min(), piel[:, 1].max(); e = 1.76 / (y1 - y0); P = (P - [0, y0, 0]) * e; P[:, 1] += .024; P[:, 2] -= P[CUBO['spine_01']].mean(0)[2] * .6
-    M, A, J = postura(P); ojo = {s: P[sorted({v for f in GR[f'joint-{s}-eye'] for v, _ in f})].mean(0) for s in 'lr'}; boca = P[sorted({v for f in GR['joint-mouth'] for v, _ in f})].mean(0)
+    M, A, J, dy = postura(P); sube = np.array([0, dy, 0]); ojo = {s: P[sorted({v for f in GR[f'joint-{s}-eye'] for v, _ in f})].mean(0) + sube for s in 'lr'}; boca = P[sorted({v for f in GR['joint-mouth'] for v, _ in f})].mean(0) + sube
     guarda('c:' + n, np.round(P / PASO).astype(np.int16)); guarda('m:' + n, M.astype(np.float32))
-    cuerpos[n] = {'e': e, 'cuello': A['neck_01'].tolist(), 'cabeza': A['head'].tolist(), 'cintura': A['spine_02'].tolist(), 'brazo': [A['upperarm_l'].tolist(), A['upperarm_r'].tolist()], 'ante': [A['lowerarm_l'].tolist(), A['lowerarm_r'].tolist()], 'mano': [A['hand_l'].tolist(), A['hand_r'].tolist()], 'dedo': A['index_01_r'].tolist(), 'yema': A['index_02_r'].tolist(), 'ojos': [ojo['l'].tolist(), ojo['r'].tolist()], 'boca': boca.tolist(), 'alto': float(P[:13380, 1].max())}
+    cuerpos[n] = {'e': e, 'cuello': A['neck_01'].tolist(), 'cabeza': A['head'].tolist(), 'cintura': A['spine_02'].tolist(), 'brazo': [A['upperarm_l'].tolist(), A['upperarm_r'].tolist()], 'ante': [A['lowerarm_l'].tolist(), A['lowerarm_r'].tolist()], 'mano': [A['hand_l'].tolist(), A['hand_r'].tolist()], 'dedo': A['index_01_r'].tolist(), 'yema': A['index_02_r'].tolist(), 'ojos': [ojo['l'].tolist(), ojo['r'].tolist()], 'boca': boca.tolist(), 'alto': float(P[:13380, 1].max() + dy)}
 def escasa(n, d, e=.1045):
     i = np.where(np.abs(d).max(1) > 2e-4)[0]; guarda(n + ':i', i.astype(np.uint16)); guarda(n + ':d', np.round(d[i] * e / PASO).astype(np.int16))
 for n, k in SUMAS.items(): escasa('s:' + n, sum(T(q.replace('*', l)) * w for q, w in k.items() for l in (('l-', 'r-') if '*' in q else ('',))))

@@ -1,6 +1,7 @@
 // Descarga y prepara texturas fotográficas, coches y árboles. Las licencias están en CREDITOS.md.
 import { BufferAttribute, BufferGeometry, ClampToEdgeWrapping, CompressedTexture, RGBA_ASTC_5x5_Format, RGBA_ASTC_6x6_Format, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RepeatWrapping, SRGBColorSpace, Texture } from './three.min.js';
 import { filtrar } from './filtro.js';
+import { cargarPbr } from './pbr.js';
 import { indices, prepararMallas, vertices } from './mallas.js';
 
 const COMUNES = ['asfalto', 'asfalto2', 'hormigon', 'revoco', 'tejas', 'acera'];
@@ -74,7 +75,7 @@ export async function cargarComunes(avance = () => {}, { reducidas = false } = {
   for (const k of COMUNES) par(T, k, k, reducidas).forEach(L.mas);
   for (const [k, r] of Object.entries(SUELTAS)) L.mas(imagen(r, false).then(i => { T[k] = textura(i, { srgb: k !== 'fachadas_n', repetir: k === 'pino' || k === 'palma' }); }));
   for (const [k, r] of [['rueda', 'coches/rueda.bin'], ['rocas', 'plantas/rocas.bin']]) L.mas(bajar(r).then(x => x.arrayBuffer()).then(b => { B[k] = leerBinario(b); }));
-  await L.fin(); return { T, B };
+  L.mas(cargarPbr(bajar, leerBinario, comprimidas)); await L.fin(); return { T, B };
 }
 // Suelos, árboles y cielo de un circuito. `liberar` los saca de la memoria gráfica
 export const cargarCielo = c => imagen(`tex/${c === 'cielo_calima' ? 'cielo_bruma' : c}.jpg`, false).then(i => textura(i, { repetir: 'x' })); // la calima es la foto nublada, teñida por su ambiente
