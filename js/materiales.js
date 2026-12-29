@@ -137,7 +137,7 @@ export function material(opciones, { tipo = 'std', sol = true, luz = false, emi 
   const p = parches;
   const m = new CLASES[tipo](opciones);
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, uniformes, uniforms);
+    Object.assign(s.uniforms, uniformes, uniforms); s.uniforms.uEspejo = { value: opciones.envMapIntensity ?? 1 }; // con el mapa puesto en la escena, three.js no hace caso de envMapIntensity
     const tras = (campo, donde, texto) => { if (texto) s[campo] = s[campo].replace(`#include <${donde}>`, `#include <${donde}>\n${texto}`); };
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       uniform float uTiempo; uniform sampler2D uReb; uniform vec4 uRebCaja; uniform vec3 uRebK; varying mediump vec2 vReb; ${sol ? 'attribute vec4 aSol; varying vec4 vSol;' : ''} ${luz ? 'attribute vec3 aLuz; varying vec3 vLuz; uniform vec4 uFundidas[6];' : ''} ${emi ? 'attribute vec3 aEmi; varying vec3 vEmi;' : ''}
@@ -151,7 +151,7 @@ export function material(opciones, { tipo = 'std', sol = true, luz = false, emi 
       ${sol ? 'varying vec4 vSol;' : ''} ${luz ? 'varying vec3 vLuz;' : ''} ${emi ? 'varying vec3 vEmi;' : ''}
       ${p.fPars || ''}`);
     // Con barniz se pregunta dos veces por punto: el mundo entero solo se dibuja en la laca, que es la que hace de espejo; la capa de color se conforma con el mapa y la sombra de la calzada
-    if (tipo !== 'lam') s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', !p.reflejo ? REFLEJOS : REFLEJOS.replace('return envMapColor.rgb * envMapIntensity;', `vec3 R = reflectVec; vec3 C = envMapColor.rgb; ${tipo === 'fis' ? `if (roughness > .2) C *= mix(.30, 1., smoothstep(-.20, .10, R.y)) * (1. - uTunel * .9); else {${p.reflejo}}` : p.reflejo} return C * envMapIntensity;`));
+    if (tipo !== 'lam') s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', !p.reflejo ? REFLEJOS : REFLEJOS.replace('return envMapColor.rgb * envMapIntensity;', `vec3 R = reflectVec; vec3 C = envMapColor.rgb; ${tipo === 'fis' ? `if (roughness > .2) C *= mix(.30, 1., smoothstep(-.20, .10, R.y)) * (1. - uTunel * .9); else {${p.reflejo} C *= mix(uEspejo, min(uEspejo, 1.35), uNoche);}` : p.reflejo + ' C *= mix(uEspejo, min(uEspejo, 1.35), uNoche);'} return C;`)).replace('#include <common>', '#include <common>\nuniform float uEspejo;');
     tras('fragmentShader', 'map_fragment', p.albedo);
     tras('fragmentShader', 'roughnessmap_fragment', p.rugosidad);
     tras('fragmentShader', 'metalnessmap_fragment', p.metal);

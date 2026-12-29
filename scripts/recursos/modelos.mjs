@@ -466,7 +466,7 @@ PROPIOS.siroco = {
   },
 };
 
-// Nácar R: gran turismo de techo bajo, capó de doble canal y difusor de cinco aletas.
+// Nácar R: gran turismo de techo bajo, capó de doble canal y difusor de rampa.
 PROPIOS.nacar = {
   ...PROPIOS.hubara, ancho: .995, bajo: .09, nf: 3.65, nr: 3.5, radio: .354,
   techo: [[-1.8,.98],[-1.35,1.086],[-.8,1.154],[-.32,1.166],[.02,1.126]],
@@ -486,7 +486,7 @@ PROPIOS.nacar = {
     T.bloque('carbono',.962,.127,.1,.115,.052,1.98,{ r:.018 });
     optica(E,detras(E,caja2(0,.741,.94,.06,.031)),{ atras:true,hondo:.032,guias:[{ P:[[0,.769],[.82,.769],[.891,.714],[.49,.714]],r:.008 }] });
     matricula(E,.515,E.zr-.016);
-    for(const x of [0,.205,.41]) T.bloque('carbono',x,.163,E.zr+.09,.017,.142,.395,{ espejo:x!==0,r:.006,cabeceo:-.16 });
+    E.cortar('carbono',detras(E,poli([[-.60,.08],[.60,.08],[.52,.265],[-.52,.265]])),{ mete:.045,luz:()=>.7 }); rampa(E,{ ancho:.55,y:.105,alto:.165,n:5 });
     for(const x of [.62,.739]) escape(E,x,.273,E.zr-.045,.044);
     alaPro(E,{ y:1.028,z:-1.84,w:.905,c:.205,cab:.09,pie:.48,base:[.888,-1.72],deriva:[.08,.065] });
   },

@@ -47,7 +47,7 @@ export function optica(E, f, { hondo = .045, focos = [], guias = [], atras = fal
   }
   for (const g of guias) {
     const h = g.h ?? hondo * .45, P = []; for (let i = 1; i < g.P.length; i++) { const [a0, y0] = g.P[i - 1], [a1, y1] = g.P[i], n = Math.max(1, Math.round(Math.hypot(a1 - a0, y1 - y0) / .035)); for (let j = i > 1 ? 1 : 0; j <= n; j++) { const q = E.punto(A(mez(a0, a1, j / n)), mez(y0, y1, j / n)); P.push(mas(q.p, q.n, -h)); } }
-    T.tubo(g.k || k, P, g.r || .0065, { espejo: true, N: 8 });
+    T.tubo(g.k || k, P, (g.r || .0065) * (atras ? 1.5 : 1.15), { espejo: true, N: 8 });
   }
 }
 /** Toma de aire: rejilla de panal al fondo y un marco que sobresale */
@@ -60,15 +60,17 @@ export function plano(E, { w, y, z, c, cab = .14, k = 'ala', flecha = .05, cae =
 /** Alerón completo. cuello: los pies cogen el ala por arriba. pie: x; base: [y, z] donde nace en la chapa; dos: segundo plano */
 export function aleron(E, { y, z, w = .86, c = .30, cab = .14, pie = .46, base, cuello = true, deriva = [.10, .11], dos = null, flecha = .05, cae = .03, kPie = 'ala' }) {
   const { T } = E; plano(E, { w, y, z, c, cab, flecha, cae }); if (dos) plano(E, { w, y: y + (dos.y ?? .085), z: z - (dos.z ?? .20), c: dos.c || .13, cab: dos.cab || .42, flecha, cae });
-  const zz = z - flecha, [ab, ar] = deriva, H = y - cae; placa(T, 'ala', [[H + .02, zz + c * .62], [H + ar * .7, zz + c * .30], [H + ar, zz - c * .20], [H + ar * 1.05, zz - c * .95]], [[H - ab * .5, zz + c * .66], [H - ab * .9, zz + c * .40], [H - ab, zz - c * .10], [H - ab * .55, zz - c * .80]], w + .005, .011);
+  const zz = z - flecha, H = y - cae, ab = Math.min(.105, deriva[0] * .62), ar = dos ? deriva[1] : deriva[1] * .42, de = c * .52, at = dos ? c * .86 : c * .60, L = (q, a, b) => [q, mez(zz + de, zz - at, a) + b]; // derivas a la medida del ala, con el morro redondo y el canto de abajo en curva
+  placa(T, 'ala', [L(H + .004, 0, .004), L(H + ar * .55, .10, 0), L(H + ar * .86, .30, 0), L(H + ar, .55, 0), L(H + ar * 1.03, .82, 0), L(H + ar * .98, 1, 0)], [L(H - .010, 0, 0), L(H - ab * .62, .10, 0), L(H - ab * .95, .30, 0), L(H - ab, .55, 0), L(H - ab * .78, .82, 0), L(H - ab * .30, 1, 0)], w + .005, .012, { dx: -.012 });
   if (!pie) return; const [yb, zb] = base, N = 12, A = [], B = [], pt = cuello ? [[yb - .02, zb + .10], [mez(yb, y, .55), zb + .11], [y + .075, z + c * .34], [y + .070, z + c * .06], [y + .022, z - c * .02]] : [[yb - .02, zb + .08], [mez(yb, y, .5), mez(zb, z, .5) + .06], [y - .004, z + c * .20]], pb = cuello ? [[yb - .02, zb - .04], [mez(yb, y, .55), zb + .02], [y + .025, z + c * .40], [y + .038, z + c * .22], [y + .022, z + c * .12]] : [[yb - .02, zb - .07], [mez(yb, y, .5), mez(zb, z, .5) - .05], [y - .004, z - c * .16]];
   const spl = (P, t) => { const n = P.length - 1, q = Math.min(n - .0001, t * n), i = Math.floor(q), f = q - i, g = j => P[Math.max(0, Math.min(n, j))]; return [0, 1].map(d => .5 * (2 * g(i)[d] + (g(i + 1)[d] - g(i - 1)[d]) * f + (2 * g(i - 1)[d] - 5 * g(i)[d] + 4 * g(i + 1)[d] - g(i + 2)[d]) * f * f + (3 * g(i)[d] - g(i - 1)[d] - 3 * g(i + 1)[d] + g(i + 2)[d]) * f ** 3)); };
   for (let i = 0; i <= N; i++) { A.push(spl(pt, i / N)); B.push(spl(pb, i / N)); } placa(T, kPie, A, B, pie, .016);
 }
 /** Difusor: rampa que sube hacia atrás y quillas curvas */
-export function difusor(E, { ancho = .62, y = .15, alto = .20, fondo = .46, n = 4, sale = .03 } = {}) {
+export function difusor(E, { ancho = .62, y = .15, alto = .20, fondo = .46, n = 4, sale = .006 } = {}) { n = Math.max(2, Math.round(n * .62)); // pocas quillas y gruesas: muchas y finas parecían un peine
   const G = []; for (let i = 0; i <= 8; i++) { const u = i / 8; G.push([0, 1, 2, 3, 4].map(j => [ancho * j / 4, y + alto * u ** 1.6, E.zr + fondo * (1 - u) + .015])); } loft(E.T, 'carbono', G, { centro: () => [0, y + 2, E.zr], luz: .75 });
-  for (let i = 0; i < n; i++) { const x = ancho * (i + .5) / n, A = [], B = []; for (let j = 0; j <= 7; j++) { const u = j / 7, z = E.zr + fondo * (1 - u) - sale * u; A.push([y + alto * u ** 1.6 + .005, z]); B.push([y - .020 + alto * .62 * u ** 1.8, z - .012 * u]); } placa(E.T, 'carbono', A, B, x, .011); }
+  for (let i = 0; i < n; i++) { const x = ancho * (i + .5) / n, A = [], B = []; for (let j = 0; j <= 7; j++) { const u = j / 7, z = E.zr + fondo * (1 - u) - sale * u; A.push([y + alto * u ** 1.6 + .005, z]); B.push([y - .012 + alto * .50 * u ** 1.8, z - .012 * u + .05 * u]); } placa(E.T, 'carbono', A, B, x, .019); }
+  E.T.bloque('carbono', 0, y + alto - .004, E.zr + .040, ancho * 2 + .02, .018, .046, { r: .006 }); E.T.bloque('piloto', 0, y + alto - .036, E.zr + .046, .11, .032, .018, { r: .006 }); // labio de la rampa, por delante de los escapes, y luz de lluvia
 }
 /** Hoja delantera de dos alturas con tirantes */
 export function hoja(E, { hasta = 1.04, y = .13, sale = .06, tirante = .34 } = {}) { E.labio('carbono', 0, hasta, y, .016, sale, .20, { afina: .22 }); E.labio('carbono', 0, hasta - .06, y + .022, .014, sale * .35, .08, { afina: .10 }); if (tirante) { const q = E.punto(tirante, y + .16), p = E.punto(tirante, y); E.T.tubo('cromo', [mas(q.p, q.n, .002), mas(p.p, p.n, sale * .72)], .0045, { espejo: true, N: 6 }); } }

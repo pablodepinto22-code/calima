@@ -176,7 +176,11 @@ export function crearPosproceso(renderer) {
     #endif
     void main(){
       vec2 u = vU, c = u - .5; float r2 = dot(c * vec2(uAspecto / 1.6, 1.), c * vec2(uAspecto / 1.6, 1.));
-      vec3 col = lisa(u); float ab = (.0030 * uNitro + .010 * uGolpe) * r2 * 2.2; // solo con turbo o golpe: siempre puesta tiñe de rosa las hojas
+      vec4 bm = vec4(0.); // lo que pasa deprisa ya viene borroso y con su sombra de contacto: ni se enfoca ni se vuelve a leer
+      #ifdef BORRA
+      if (uMov > 0.) bm = texture2D(tBorra, u);
+      #endif
+      vec3 col = bm.rgb; if (bm.a < .985) { col = lisa(u); float ab = (.0030 * uNitro + .010 * uGolpe) * r2 * 2.2; // solo con turbo o golpe: siempre puesta tiñe de rosa las hojas
       if (uNitro + uGolpe > .01) col = vec3(esc(u + c * ab).r, col.g, esc(u - c * ab).b);
       #ifdef NITIDEZ
       { vec2 h = uPx * .5; vec3 n = esc(u + vec2(0., h.y)), s = esc(u - vec2(0., h.y)), e = esc(u + vec2(h.x, 0.)), o = esc(u - vec2(h.x, 0.)), mn = min(min(n, s), min(e, o)), mx = max(max(n, s), max(e, o)); col = clamp(col + (col - (n + s + e + o) * .25) * NITIDEZ, min(mn, col), max(mx, col)); }
@@ -199,13 +203,11 @@ export function crearPosproceso(renderer) {
         }
       }
       #endif
-      #ifdef BORRA
-      if (uMov > 0.) { vec4 bm = texture2D(tBorra, u); col = mix(col, bm.rgb, bm.a); }
-      #endif
       #ifdef OCLUYE
       // Sin acumulación, la sombra de contacto se aplica aquí. Cuatro lecturas a medio punto cancelan el grano, que se repite cada dos
       if (uOclu > .5) { float zl = lineal(hondo(u)); if (zl < 36.) { vec2 ta = vec2(textureSize(tAO, 0)); vec2 e = .5 / ta, c = u * uReg, hasta = uReg - e; vec3 m = (texture2D(tAO, min(c + e, hasta)).rgb + texture2D(tAO, clamp(c - e, e, hasta)).rgb + texture2D(tAO, clamp(c + vec2(e.x, -e.y), e, hasta)).rgb + texture2D(tAO, clamp(c + vec2(-e.x, e.y), e, hasta)).rgb) * .25; float k = smoothstep(.22, .06, abs(m.y * 400. - zl) / (1. + zl * .25)); col *= mix(mix(1., m.x, k) * (1. - m.z * k), 1., smoothstep(.9, 3., max(col.r, max(col.g, col.b)))); } }
       #endif
+      col = mix(col, bm.rgb, bm.a); }
       col = mix(col, texture2D(tBlo, u).rgb * BLO, .055 + .022 * uNoche + .03 * uNitro); // la luz que esparce la lente sale de la propia imagen: no añade energía
       #ifdef RAYOS
       if (uRayos.z > .003) col += texture2D(tRayos, u).rgb;
@@ -221,15 +223,16 @@ export function crearPosproceso(renderer) {
     uGolpe: { value: 0 }, uTono: { value: new Vector3(1, 1, 1) }, uContraste: { value: 1 }, tLut: { value: tabla.texture }, uAspecto: { value: 1.6 }, uPx: { value: new Vector2() }, uRayos: { value: new Vector3() }, tRayos: { value: null }, uRegC: { value: new Vector2(1, 1) }, tPupila: { value: null }, tAO: { value: null }, tBorra: { value: null }, uOclu: { value: 0 }, ...comun, ...movil,
   }, { defines: { MOVIMIENTO: 6 }, vs: 'uniform sampler2D tPupila, tBlo; uniform vec3 uRayos; flat varying float vPup, vSolV; varying vec2 vU; void main(){ vU = uv; vec2 pp = texelFetch(tPupila, ivec2(0), 0).rg; vPup = clamp(exp((pp.y - pp.x) * .42), .74, 1.42); vSolV = 0.; if (uRayos.z > .003) { vec3 s = vec3(0.); for (int i = 0; i < 5; i++) s += textureLod(tBlo, clamp(uRayos.xy + vec2(float(i % 3) - 1., float(i / 2) - 1.) * .008, .002, .998), 0.).rgb; vec2 f = smoothstep(vec2(.62), vec2(.42), abs(uRayos.xy - .5)); vSolV = smoothstep(1.2, 5., max(s.r, max(s.g, s.b)) * .2) * min(uRayos.z, 1.) * f.x * f.y; } gl_Position = vec4(position.xy, 0., 1.); }' });
   // Desenfoque de movimiento del móvil: se hace a media resolución, que borroso no se nota, y la imagen final solo lee el resultado. En el cuarto canal, cuánto pesa
-  const mBorra = mat(`varying vec2 vU; uniform sampler2D tEsc; uniform vec2 uPx, uRegC; uniform float uMov, uTiempo; uniform vec4 uYoR; ${PROF} ${VELOCIDAD}
+  const mBorra = mat(`varying vec2 vU; uniform sampler2D tEsc; uniform vec2 uPx, uRegC; uniform float uMov, uTiempo, uOclu; uniform sampler2D tAO; uniform vec4 uYoR; ${PROF} ${VELOCIDAD}
     bool cabe(vec2 u){ return all(greaterThan(u, uYoR.xy)) && all(lessThan(u, uYoR.zw)); }
     void main(){
       vec2 u = vU; float z = hondo(u); vec3 P = vistaDe(u, z); gl_FragColor = vec4(0.); if (cabe(u) && enYo(P) > .5) return; // el coche propio viaja con la cámara
       vec2 v = (u - antesDe(u, z, P)) * uMov; float l = length(v); if (l < .0011) return; v *= min(1., .055 / l);
       float j = (fract(52.9829189 * fract(dot(gl_FragCoord.xy + uTiempo * 60., vec2(.06711056, .00583715)))) - .5) * .7; vec4 s = vec4(0.);
       for (int i = 0; i < TOMAS; i++) { vec2 p = u + v * ((float(i) + .5 + j) / float(TOMAS) - .5); if (cabe(p) && enYo(vistaDe(p, hondo(p))) > .5) continue; s += vec4(min(texture2D(tEsc, clamp(p, uPx, 1. - uPx) * uRegC).rgb, vec3(60.)), 1.); }
-      if (s.a > .5) gl_FragColor = vec4(s.rgb / s.a, smoothstep(.0011, .0042, l));
-    }`, { tEsc: { value: null }, uPx: { value: new Vector2() }, uRegC: mFinal.uniforms.uRegC, uMov: mFinal.uniforms.uMov, uTiempo: mFinal.uniforms.uTiempo, uYoR: { value: new Vector4(0, 0, 0, 0) }, ...comun, ...movil }, { defines: { TOMAS: 7 } });
+      if (s.a < .5) return; s.rgb /= s.a; if (uOclu > .5) { float zl = lineal(z); if (zl < 36.) { vec2 ta = vec2(textureSize(tAO, 0)), e = .5 / ta, c = u * uReg, hasta = uReg - e; vec3 m = (texture2D(tAO, min(c + e, hasta)).rgb + texture2D(tAO, clamp(c - e, e, hasta)).rgb + texture2D(tAO, clamp(c + vec2(e.x, -e.y), e, hasta)).rgb + texture2D(tAO, clamp(c + vec2(-e.x, e.y), e, hasta)).rgb) * .25; float k = smoothstep(.22, .06, abs(m.y * 400. - zl) / (1. + zl * .25)); s.rgb *= mix(mix(1., m.x, k) * (1. - m.z * k), 1., smoothstep(.9, 3., max(s.r, max(s.g, s.b)))); } }
+      gl_FragColor = vec4(s.rgb, smoothstep(.0011, .0042, l));
+    }`, { tEsc: { value: null }, uPx: { value: new Vector2() }, uRegC: mFinal.uniforms.uRegC, uMov: mFinal.uniforms.uMov, uTiempo: mFinal.uniforms.uTiempo, tAO: mFinal.uniforms.tAO, uOclu: mFinal.uniforms.uOclu, uYoR: { value: new Vector4(0, 0, 0, 0) }, ...comun, ...movil }, { defines: { TOMAS: 7 } });
   // Rayos del sol: se extienden en pequeño, que son difusos
   const mRayos = mat(`varying vec2 vU; uniform sampler2D t; uniform vec3 uRayos; uniform float uAspecto;
     void main(){ vec2 d = (uRayos.xy - vU) / 12.; vec3 s = vec3(0.); float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), k = 1.;

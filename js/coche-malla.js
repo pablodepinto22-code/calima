@@ -73,7 +73,7 @@ const REFLEJO = `{
       #ifdef CIELO_NITIDO
       if (ro < .08 && uNoche < .6 && R.y > 0.) C = mix(C, cieloFoto(R, 0.), smoothstep(26., 14., length(vCalima)) * (1. - uTunel)); // la laca y las lunas ven las nubes de la foto, no su versión emborronada
       #endif
-      float alt = .02 + per * mix(.20, .62, uBosque) + uUrbe * (.14 + .34 * per), /* entre edificios el cielo solo se ve arriba: el costado refleja fachadas en sombra y el coche gana volumen */ bor = .010 + ro * .5, sil = smoothstep(alt + bor, alt - bor, R.y) * smoothstep(-.06 - bor, .02, R.y);
+      float alt = .012 + per * mix(.085, .62, uBosque) + uUrbe * (.14 + .34 * per), /* entre edificios el cielo solo se ve arriba: el costado refleja fachadas en sombra y el coche gana volumen */ bor = .010 + ro * .5, sil = smoothstep(alt + bor, alt - bor, R.y) * smoothstep(-.06 - bor, .02, R.y);
       vec3 cs = mix(vec3(.16,.15,.13), vec3(.050,.060,.026), uBosque) * (.6 + per); C = mix(C, cs, sil * .85);
       if (uBosque > .01) { vec2 pc = M.xz * .05 + R.xz / max(R.y, .15) * .22; C = mix(C, cs * 1.3, smoothstep(.40,.60, textureLod(uRuido, pc * .33, 1.).g) * uBosque * smoothstep(.10,.42, R.y) * (1. - ro * .6) * .72); }
       if (uUrbe > .01) { float az = atan(Rk.z, Rk.x), ne = textureLod(uRuido, vec2(az * .8 + dot(M.xz, vec2(.006, .0047)), R.y * .35 + .2), 1.).r; urbe = uUrbe * (1. - uTunel) * (ciudadReflejada(Rk, ro * .35, vec2(length(dR.xz) / max(length(Rk.xz), .15) * 81., dR.y * 70.)) * 1.15 + mix(vec3(1.,.22,.42), vec3(.15,.75,1.), smoothstep(.44,.56, ne)) * smoothstep(.55,.72, textureLod(uRuido, vec2(az * 1.7 - dot(M.xz, vec2(.009, -.007)), .63), 1.).g) * smoothstep(-.04,.06, R.y) * smoothstep(.62,.18, R.y) * 1.5) * 1.5; }
@@ -103,7 +103,7 @@ const ESPEJO = REFLEJO + /* glsl */`
     float confianza = rp.a * (1. - smoothstep(.08, .20, roughness));
     C = mix(C, rp.rgb, confianza * .68 * (1. - smoothstep(10., 15., length(vCalima))));
   }
-  C *= mix(mix(.34, .36, uNoche), 1., smoothstep(mix(1.0, .15, uNoche), mix(4.5, 1.1, uNoche), max(C.r, max(C.g, C.b)))); // el cielo flojo no lava el color de la pintura; las luces se quedan como están
+  C *= mix(mix(.72, .36, uNoche), 1., smoothstep(mix(1.0, .15, uNoche), mix(4.5, 1.1, uNoche), max(C.r, max(C.g, C.b)))); // el cielo flojo no lava el color de la pintura; las luces se quedan como están
   C = min(C, vec3(7.)); // un reflejo más fuerte no se ve más claro, pero deja el borde del coche dentado: al juntar las muestras, la que brilla se come a las demás
 `;
 
@@ -179,7 +179,7 @@ const COMUN = {
 const SANO = { uGolpes: { value: 0 }, uAbo: { value: Array.from({ length: ABOLLADURAS }, () => new Vector4()) }, uHon: { value: Array.from({ length: ABOLLADURAS }, () => new Vector3()) }, uRoto: { value: 0 } };
 function conjunto(cambios = {}, golpes = SANO) {
   const T = { ...COMUN, ...cambios }, L = PZ.map(k => T[k]), C = L.map(q => new Color(q[0])), D = L.map(q => new Vector3(q[1], q[2], q[3])), E = L.map(q => new Color(q[4] || 0).multiplyScalar(q[5] || 0));
-  const m = material({ color: 0xffffff, roughness: 1, metalness: 1 }, {
+  const m = material({ color: 0xffffff, roughness: 1, metalness: 1, envMapIntensity: 1.7 }, {
     ...faros, clave: 'conjunto', uniforms: { ...golpes, tFlanco: { value: hoja('flanco', texturaFlanco) }, uPzC: { value: C }, uPzD: { value: D }, uPzE: { value: E } },
     parches: {
       vPars: `attribute vec4 aDat; uniform vec3 uPzC[${PZ.length}], uPzD[${PZ.length}], uPzE[${PZ.length}]; uniform float uFaros; varying float vO2; varying vec3 vPos, vVer, vPzC, vPzD, vPzE;` + ABOLLA,
@@ -208,7 +208,7 @@ export const materialesAparcado = () => ({ chapa: liso({ color: 0xffffff, roughn
 // Chapa: escamas, tono perlado, vinilo, polvo y luz del suelo. Lejos se dibuja sin barniz
 function chapa(e, I, uNeonC, uNeon, golpes) {
   const P = COLORES[e.color], F = ACABADOS[e.acabado] || { metal: 0, rugosidad: .74, barniz: 0, perla: .05 }, metalness = F.metal ?? P.metal, uniforms = { uPerla: { value: new Color(P.perla) }, uPerlaF: { value: F.perla }, uVin: { value: TIPOS.indexOf(e.vinilo) }, uAncho: { value: I.medio - .035 }, uV1: { value: new Color(COLORES[e.va].base) }, uV2: { value: new Color(COLORES[e.vb].base) }, uNeonC: { value: uNeonC }, uNeon, ...golpes };
-  const hacer = barniz => material({ color: P.base, metalness, roughness: barniz ? F.rugosidad : F.barniz > .5 ? .16 : F.rugosidad, envMapIntensity: barniz ? (F.barniz > .5 ? 3.1 : 1.35) : 1.7, ...(barniz ? { clearcoat: Math.max(F.barniz, 1e-4), clearcoatRoughness: F.barniz > .5 ? .02 : .3, specularIntensity: F.barniz > .5 ? .30 : 1 } : {}) }, {
+  const hacer = barniz => material({ color: P.base, metalness, roughness: barniz ? F.rugosidad : F.barniz > .5 ? .16 : F.rugosidad, envMapIntensity: barniz ? (F.barniz > .5 ? 2.5 : 1.35) : 1.7, ...(barniz ? { clearcoat: Math.max(F.barniz, 1e-4), clearcoatRoughness: F.barniz > .5 ? .02 : .3, specularIntensity: F.barniz > .5 ? .30 : 1 } : {}) }, {
     tipo: barniz ? 'fis' : 'std', ...faros, clave: 'pintura', uniforms,
     parches: {
       ...(barniz ? CARROCERIA : { ...O, reflejo: REFLEJO }), fPars: (barniz ? LACA : OF + ' vec3 capa(){ return vec3(.5); }') + ' uniform vec3 uPerla, uNeonC; uniform float uNeon, uPerlaF;' + GLSL_VINILO, emision: LUZ + ' if (uNeon > .01) totalEmissiveRadiance += uNeonC * uNeon * (.03 + diffuseColor.rgb) * .9 * smoothstep(.42, .12, vPos.y);',

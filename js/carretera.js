@@ -195,7 +195,11 @@ export function materialSuelo(T, { detalle = true, temporal = 0, ligero = false 
         ${isla ? `vec3 mi = texture2D(tIsla, vec2((p.x - ${f1(MUNDO.X0)}) / ${f1(MUNDO.X1 - MUNDO.X0)}, (${f1(MUNDO.Z1)} - p.y) / ${f1(MUNDO.Z1 - MUNDO.Z0)})).rgb - .5; float pico = smoothstep(.03, .19, mi.b + (m2.r - .5) * .11), hondo = smoothstep(.01, .15, -mi.b); w.z += pico; w.xy *= 1. - .9 * pico; w.y += hondo * .5;` : ''}
         vec2 uh = p / 2.3, uv2 = p / 3.1, ug = p / 1.7;
         ${sorteo ? `float az = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uFase, vec2(.06711056, .00583715)))); vec2 gx = dFdx(p), gy = dFdy(p); bool amplio = az < .25 + .45 * lej; float eh = amplio ? 1. / 13.7 : 1. / 2.3, eb = amplio ? 1. / 17.3 : 1. / 3.1;
-        vec3 h = vec3(.2), b = h, g = h; if (w.x > .015) h = textureGrad(tH, p * eh, gx * eh, gy * eh).rgb; if (w.y > .015) b = textureGrad(tB, p * eb, gx * eb, gy * eb).rgb; if (w.w > .004) g = textureGrad(tG, ug, gx / 1.7, gy / 1.7).rgb;` : `vec2 gx = dFdx(p), gy = dFdy(p); bool cerca = lej < .98; // de lejos el grano fino ya no se distingue: basta con la lectura amplia
+        vec3 h = vec3(.2), b = h, g = h; if (w.x > .015) h = textureGrad(tH, p * eh, gx * eh, gy * eh).rgb; if (w.y > .015) b = textureGrad(tB, p * eb, gx * eb, gy * eb).rgb; if (w.w > .004) g = textureGrad(tG, ug, gx / 1.7, gy / 1.7).rgb;` : !detalle ? `float dv = length(vCalima), lj2 = .25 + .75 * smoothstep(18., 74., dv); bool cerca = lj2 < .985; // el grano fino solo se distingue cerca: más allá basta con la lectura amplia
+        // El nivel de textura se calcula una vez y vale para todas: a medio camino entre lo que pide el lado largo del píxel y el corto
+        vec3 dX = dFdx(vMundo), dY = dFdy(vMundo), h = vec3(.2), b = h, g = h; float lA = dot(dX, dX), lB = dot(dY, dY), nv = .5 * log2(max(sqrt(lA * lB), max(lA, lB) * .10) + 1e-12) + log2(float(textureSize(tH, 0).x));
+        if (w.x > .015) { h = textureLod(tH, p / 13.7, nv - 3.776).rgb; if (cerca) h = mix(textureLod(tH, uh, nv - 1.202).rgb, h, lj2); }
+        if (w.y > .015) { b = textureLod(tB, p / 17.3, nv - 4.113).rgb; if (cerca) b = mix(textureLod(tB, uv2, nv - 1.632).rgb, b, lj2); } if (w.w > .004) g = textureLod(tG, ug, nv - .766).rgb;` : `vec2 gx = dFdx(p), gy = dFdy(p); bool cerca = lej < .98; // de lejos el grano fino ya no se distingue: basta con la lectura amplia
         vec3 h = texture2D(tH, p / 13.7).rgb, b = texture2D(tB, p / 17.3).rgb, g = vec3(.2); if (cerca) { h = mix(textureGrad(tH, uh, gx / 2.3, gy / 2.3).rgb, h, .25 + .45 * lej); b = mix(textureGrad(tB, uv2, gx / 3.1, gy / 3.1).rgb, b, .25 + .45 * lej); } if (w.w > .004) g = textureGrad(tG, ug, gx / 1.7, gy / 1.7).rgb;`}
         // Roca: mezcla de proyecciones en los tres planos para disimular las uniones.
         vec3 an = abs(Nm);
@@ -211,7 +215,7 @@ export function materialSuelo(T, { detalle = true, temporal = 0, ligero = false 
           if (peso.z > .02) { roca += textureGrad(tR, pr.xy, dX.xy, dY.xy).rgb * peso.z; veta += textureGrad(tR, pr.xy * .23, dX.xy * .23, dY.xy * .23).rgb * peso.z; }
           r = mix(roca, veta, .24 + .38 * lej);
         }`}` : `vec2 ur = (an.y > max(an.x, an.z) * 1.1 ? p : an.x > an.z ? vMundo.zy : vMundo.xy) / 5.2;
-        vec3 r = mix(texture2D(tR, ur).rgb, texture2D(tR, ur * .23).rgb, .35 + .3 * lej);` }
+        vec3 r = vec3(.2); if (w.z > .004) { r = textureLod(tR, ur * .23, nv - 4.499).rgb; if (lej < .98) r = mix(textureLod(tR, ur, nv - 2.379).rgb, r, .35 + .65 * lej); }` }
         // Mezcla por altura aparente: la hierba asoma entre las piedras
         vec4 al = vec4(dot(h, vec3(1.4)), dot(b, vec3(1.3)), dot(r, vec3(2.2)), dot(g, vec3(.9))) * .55 + w * 1.6; al *= step(vec4(.015), w);
         float mx = max(max(al.x, al.y), max(al.z, al.w)) - .32; w = max(al - mx, 0.); w /= w.x + w.y + w.z + w.w + 1e-4;
