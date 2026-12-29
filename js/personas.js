@@ -5,7 +5,7 @@ import { material } from './materiales.js';
 import { CINTURA, CODO, CY, H, hacerMalla, HOMBRO, HUESOS as NOMBRES, lin, NUCA, pieza } from './persona-malla.js';
 import { fichaDe, NUEVA } from './aspecto.js';
 import { aspectoDe } from './caras.js';
-import { hacerGente, hayGente, leerGente, pedirLamina, prepararGente } from './gente.js';
+import { hayGente, tejerGente, leerGente, pedirLamina, prepararGente } from './gente.js';
 
 const HUESOS = NOMBRES.length, { bola, tubo, curva, torno, aro, con, osc, METAL, NEGRO } = pieza, TAU = Math.PI * 2;
 
@@ -57,14 +57,19 @@ const moldes = new Map(), usan = new Map(); // usan: cuántos actores hay de cad
 const deEscalera = [], GUARDA = 5;
 function vestir(quien) {
   if (GENTE3[quien]) { const k = deEscalera.indexOf(quien); if (k >= 0 && k < deEscalera.length - 1) { deEscalera.splice(k, 1); deEscalera.push(quien); } return quien; } const a = aspectoDe(quien); if (!a) return 'tu'; GENTE3[quien] = fichaDe(a); deEscalera.push(quien);
-  for (let k = 0; deEscalera.length > GUARDA && k < deEscalera.length - 1;) { const q = deEscalera[k]; if (usan.get(q)) { k++; continue; } for (const id of [q, q + '.']) { const m = moldes.get(id); m?.g.dispose(); m?.gestos?.dispose?.(); moldes.delete(id); } delete GENTE3[q]; deEscalera.splice(k, 1); } return quien;
+  for (let k = 0; deEscalera.length > GUARDA && k < deEscalera.length - 1;) { const q = deEscalera[k]; if (usan.get(q)) { k++; continue; } for (const id of [q, q + '.']) { const m = moldes.get(id); m?.g.dispose(); m?.gestos?.dispose?.(); moldes.delete(id); telar.delete(id); } delete GENTE3[q]; deEscalera.splice(k, 1); } return quien;
 }
-const molde = (quien, ligera = false) => { quien = vestir(quien); const id = quien + (ligera ? '.' : ''); let m = moldes.get(id); if (!m) moldes.set(id, m = hayGente() && GENTE3[quien].real ? hacerGente(GENTE3[quien], ligera) : hacerMalla(GENTE3[quien], ligera ? .58 : 1)); return m; };
+const molde = (quien, ligera = false) => { quien = vestir(quien); const id = quien + (ligera ? '.' : ''); let m = moldes.get(id); if (!m) { if (hayGente() && GENTE3[quien].real) { const g = telar.get(id) || tejerGente(GENTE3[quien], ligera); telar.delete(id); let q; do q = g.next(); while (!q.done); m = q.value; } else m = hacerMalla(GENTE3[quien], ligera ? .58 : 1); moldes.set(id, m); } return m; };
+// El telar: quien va a hablar se teje a ratos mientras se conduce. Hacerlo de golpe costaba más de una décima
+const telar = new Map();
+/** Pide a alguien. Devuelve true si ya está hecho */
+function encargar(quien) { quien = vestir(quien); if (moldes.has(quien) || !hayGente() || !GENTE3[quien].real) return true; if (!telar.has(quien)) telar.set(quien, tejerGente(GENTE3[quien])); return false; }
+function tejer(ms) { if (!telar.size) return; const [id, g] = telar.entries().next().value, fin = performance.now() + ms; let q; do q = g.next(); while (!q.done && performance.now() < fin); if (q.done) { telar.delete(id); moldes.set(id, q.value); } }
 /** Trae los cuerpos de verdad. Hasta entonces valen los de siempre. crudo: el archivo ya leído, para las pruebas */
-export async function traerGente(bajar, grande = false, crudo = null) { if (hayGente()) return; prepararGente(bajar, grande); await leerGente(crudo || await (await bajar('gente/gente.bin')).arrayBuffer()); for (const m of moldes.values()) m.g.dispose(); moldes.clear(); for (const k of Object.keys(fotos)) delete fotos[k]; version++; }
+export async function traerGente(bajar, grande = false, crudo = null) { if (hayGente()) return; prepararGente(bajar, grande); await leerGente(crudo || await (await bajar('gente/gente.bin')).arrayBuffer()); for (const m of moldes.values()) m.g.dispose(); moldes.clear(); telar.clear(); for (const k of Object.keys(fotos)) delete fotos[k]; version++; }
 export const PERSONAS = Object.keys(GENTE3), triangulos = (quien, ligera = false) => molde(quien, ligera).g.index.count / 3;
 /** Cambia el aspecto de quien juega. Las tarjetas y las fotos lo notan solas */
-export function vestirYo(aspecto) { GENTE3.tu = fichaDe(aspecto); for (const k of ['tu', 'tu.']) { moldes.get(k)?.g.dispose(); moldes.delete(k); } for (const k of Object.keys(fotos)) if (k.startsWith('tu')) delete fotos[k]; version++; }
+export function vestirYo(aspecto) { GENTE3.tu = fichaDe(aspecto); for (const k of ['tu', 'tu.']) { moldes.get(k)?.g.dispose(); moldes.delete(k); telar.delete(k); } for (const k of Object.keys(fotos)) if (k.startsWith('tu')) delete fotos[k]; version++; }
 let version = 0; const fotos = {}, NOCHE = new Color('#1b1a22'); // las tarjetas van sobre un fondo de estudio casi negro
 
 const GLHUESO = `uniform highp sampler2D tGes; uniform float uGe[10]; uniform float uFilas, uReal; attribute float aG; varying vec2 vLa; vec3 conGesto(vec3 p){ if (uReal < .5 || aG < -.5) return p; int i = int(aG + .5); for (int j = 0; j < 10; j++) if (uGe[j] != 0.) p += uGe[j] * texelFetch(tGes, ivec2(i % 1024, j * int(uFilas + .5) + i / 1024), 0).xyz; return p; }
@@ -164,7 +169,7 @@ export function crearReparto(escena) {
 // --- Las tarjetas: el busto de quien habla se pinta en vivo en su hueco de la pantalla ----------------------
 const COPIA = `uniform sampler2D t; uniform vec2 px; varying vec2 vU; void main(){ vec2 e = px * .5; vec4 a = texture2D(t, vU + e), b = texture2D(t, vU - e), c = texture2D(t, vU + vec2(e.x, -e.y)), g = texture2D(t, vU + vec2(-e.x, e.y)); gl_FragColor = vec4((a.rgb + b.rgb + c.rgb + g.rgb) * .25, dot(step(.01, vec4(a.a, b.a, c.a, g.a)), vec4(.25))); }`;
 export function crearBustos(renderer) {
-  const esc = new Scene(), cam = new PerspectiveCamera(24, 1, .5, 7), actores = new Map(), M = [], ant = new Color(), fondo = new Color();
+  const esc = new Scene(), cam = new PerspectiveCamera(24, 1, .5, 7), actores = new Map(), pedidos = new Set(), M = [], ant = new Color(), fondo = new Color();
   const actor = quien => { let a = actores.get(quien); if (a) { actores.delete(quien); actores.set(quien, a); } else { let n = 0; for (const [q, o] of [...actores].reverse()) if (aspectoDe(q) && !M.some(m => m.a === o) && ++n > 2) { o.soltar(); actores.delete(q); } } if (!a) actores.set(quien, a = crearPersona(quien, { directo: true, filo: '#ffffff' })); return a; };
   // plano: 'cara' para las tarjetas, 'busto' y 'cuerpo' para el editor. vira: cuánto se gira
   const PLANOS = { cara: [-.36, 1.68, 1.625, 1.72, 1, 1.05], busto: [-.2, 1.52, 1.50, 2.9, 1, 1.05], cuerpo: [-.35, 1.25, .95, 5.0, .75, 2.1] }; // x, altura, a qué altura mira, distancia, cuánto le cuenta la estatura y ancho mínimo
@@ -184,15 +189,18 @@ export function crearBustos(renderer) {
   }
   return {
     /** Pone a alguien en un hueco. sitio: elemento de la página. null lo quita */
-    poner(sitio, quien, gesto = 'normal', color = '#ffc92e', habla = true, plano = 'cara', grande = false) { let q = M.find(m => m.sitio === sitio); if (!quien) { if (q) M.splice(M.indexOf(q), 1); return null; } if (!q) M.push(q = { sitio }); const a = actor(quien); a.actua(gesto); if (q.a !== a) { a.raiz.rotation.y = 0; a.paso(0, true); } a.habla = habla; Object.assign(q, { a, color, plano: PLANOS[plano], v: q.v || [...PLANOS[plano]], grande: grande || plano !== 'cara', mide: 0, t: 0 }); return a; },
-    callar(sitio) { const q = M.find(m => m.sitio === sitio); if (q) q.a.habla = false; },
+    poner(sitio, quien, gesto = 'normal', color = '#ffc92e', habla = true, plano = 'cara', grande = false) { let q = M.find(m => m.sitio === sitio); if (!quien) { if (q) M.splice(M.indexOf(q), 1); return null; } if (!q) M.push(q = { sitio }); if (!grande && !actores.has(quien) && !encargar(quien)) { q.a = null; q.espera = [quien, gesto, color, habla, plano]; return null; } q.espera = null; const a = actor(quien); a.actua(gesto); if (q.a !== a) { a.raiz.rotation.y = 0; a.paso(0, true); } a.habla = habla; Object.assign(q, { a, color, plano: PLANOS[plano], v: q.v || [...PLANOS[plano]], grande: grande || plano !== 'cara', mide: 0, t: 0 }); return a; },
+    callar(sitio) { const q = M.find(m => m.sitio === sitio); if (q?.a) q.a.habla = false; else if (q) q.espera[3] = false; },
+    /** Que vayan preparándose quienes van a hablar enseguida */
+    pedir(...L) { for (const q of L) if (q && !actores.has(q)) pedidos.add(q); },
     dibujar(dt, alto) {
+      for (const q of M) if (q.espera && encargar(q.espera[0])) { this.poner(q.sitio, ...q.espera); break; } if (dt) { for (const q of pedidos) if (actores.has(q) || encargar(q)) { pedidos.delete(q); actor(q); break; } tejer(M.some(q => q.espera) ? 4 : 2); }
       if (!M.length) return; escala = renderer.domElement.height / renderer.getPixelRatio() / alto; const auto = renderer.autoClear; renderer.autoClear = false; renderer.setRenderTarget(null);
-      for (const q of M) { q.t += dt; if ((q.mide -= dt) <= 0 || !dt) { /* en pausa la página cambia de sitio las tarjetas */ const r = q.sitio.getBoundingClientRect(); q.r = r; q.mide = !dt || q.t < .6 ? 0 : .3; q.ve = r.width > 8 && r.bottom > 0 && r.top < alto && getComputedStyle(q.sitio).visibility !== 'hidden'; } if (!q.ve) continue; q.a.paso(Math.min(dt, .05)); for (let i = 0; i < 6; i++) q.v[i] += (q.plano[i] - q.v[i]) * (dt ? 1 - Math.exp(-dt * 6) : 1); retratar(q.a, q.r.left, alto - q.r.bottom, q.r.width, q.r.height, q.color, q.v, q.grande); }
+      for (const q of M) { if (!q.a) continue; q.t += dt; if ((q.mide -= dt) <= 0 || !dt) { /* en pausa la página cambia de sitio las tarjetas */ const r = q.sitio.getBoundingClientRect(); q.r = r; q.mide = !dt || q.t < .6 ? 0 : .3; q.ve = r.width > 8 && r.bottom > 0 && r.top < alto && getComputedStyle(q.sitio).visibility !== 'hidden'; } if (!q.ve) continue; q.a.paso(Math.min(dt, .05)); for (let i = 0; i < 6; i++) q.v[i] += (q.plano[i] - q.v[i]) * (dt ? 1 - Math.exp(-dt * 6) : 1); retratar(q.a, q.r.left, alto - q.r.bottom, q.r.width, q.r.height, q.color, q.v, q.grande); }
       renderer.autoClear = auto;
     },
     get hay() { return M.length > 0; },
-    preparar(quien = 'guaci') { const a = actor(quien); a.paso(0, true); retratar(a, 0, 0, 2, 2, '#17131f'); },
+    preparar(quien = 'guaci') { const a = actor(quien), m = a.raiz.children[0], v = m.visible; a.paso(0, true); m.visible = true; /* aunque aún no tenga su lámina: así su sombreador queda hecho */ retratar(a, 0, 0, 2, 2, '#17131f'); m.visible = v; },
     /** Foto fija para las listas de las tiendas, con el fondo transparente */
     foto(quien, gesto = 'normal') {
       const id = quien + gesto; if (fotos[id]) return fotos[id]; const a = crearPersona(quien, { directo: true, filo: '#ffffff' }); if (a.lista) return revela(a, id, gesto);

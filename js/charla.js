@@ -6,7 +6,7 @@ export const leer = txt => Math.max(2.3, Math.min(8, 1.1 + txt.length * .058));
 /** Las frases de una escena: primero lo que se recuerda y después lo que dice cada cual */
 export const frasesDe = S => [...(S.recuerdos || []).map(txt => ({ txt })), ...S.lineas.map(([quien, gesto, txt]) => ({ quien, gesto, txt }))];
 
-export function crearCharla(caja, { alHablar = () => {}, alAcabar = () => {}, retratar = () => {}, decirlo = q => q } = {}) {
+export function crearCharla(caja, { alHablar = () => {}, alAcabar = () => {}, retratar = () => {}, avisar = () => {}, decirlo = q => q } = {}) {
   let cola = [], dura = 0, ahora = null; const cara = caja.querySelector('i'), nombre = caja.querySelector('b'), texto = caja.querySelector('span');
   function sacar() {
     const q = ahora; ahora = cola.shift() || null; if (!ahora) retratar(cara, null); if (q?.fin && !(ahora && ahora.de === q.de)) q.fin(true); if (!ahora) { caja.classList.remove('ver'); alHablar(null); alAcabar(); return; }
@@ -18,7 +18,7 @@ export function crearCharla(caja, { alHablar = () => {}, alAcabar = () => {}, re
     /** Una frase suelta, como las de las carreras: si hay una conversación en marcha, se calla */
     decir(q) { if (ahora || cola.length) return false; cola.push(q); sacar(); return true; },
     /** Una conversación entera. Devuelve una promesa: true al acabar, false si se corta */
-    contar(L) { return new Promise(fin => { const de = {}; cola.push(...L.map(q => ({ ...q, de, fin }))); if (!ahora) sacar(); }); },
+    contar(L) { avisar([...new Set(L.map(q => q.quien).filter(q => GENTE[q]))]); return new Promise(fin => { const de = {}; cola.push(...L.map(q => ({ ...q, de, fin }))); if (!ahora) sacar(); }); },
     callar() { const F = new Set([ahora, ...cola].filter(q => q?.fin).map(q => q.fin)); cola = []; ahora = null; retratar(cara, null); caja.classList.remove('ver'); alHablar(null); for (const f of F) f(false); },
     saltar() { if (ahora) sacar(); },
     paso(dt) { if (ahora && (dura -= dt) <= 0) sacar(); },
