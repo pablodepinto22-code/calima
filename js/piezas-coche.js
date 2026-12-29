@@ -1,6 +1,6 @@
 // Une las piezas de cada coche en pocas mallas y levanta los accesorios del garaje sobre su propia chapa.
 import { BufferAttribute, BufferGeometry, Matrix4, Vector3 } from './three.min.js';
-import { pieza } from './recursos.js';
+import { aGeometria, pieza } from './recursos.js';
 
 // Orden de los materiales dentro de la malla unida: el sombreador los busca por este número
 export const PZ = ['carbono', 'negro', 'interior', 'cuero', 'piloto', 'ambar', 'faro', 'cromo', 'ala', 'goma', 'llanta', 'disco'];
@@ -57,7 +57,7 @@ export function medirChapa(bin) {
     const D = I.partes[k]; if (!D) continue; const q = pieza(bin, D, 4);
     for (let t = 0; t < q.i.length; t += 3) {
       const [a, b, e] = [q.i[t] * 3, q.i[t + 1] * 3, q.i[t + 2] * 3], xs = [q.p[a], q.p[b], q.p[e]], ys = [q.p[a + 1], q.p[b + 1], q.p[e + 1]], zs = [q.p[a + 2], q.p[b + 2], q.p[e + 2]];
-      if (c === 2 && Math.abs(xs[0]) < .25) zLuna = Math.max(zLuna, zs[0]);
+      if (c === 2 && q.o[q.i[t]] > 5 && Math.abs(xs[0]) < .25) zLuna = Math.max(zLuna, zs[0]);
       if (c === 1) for (let s = 0; s < 3; s++) if (ys[s] < .42) { const j = Math.floor((zs[s] - z0) / (z1 - z0) * Z); if (j >= 0 && j < Z) L[j] = Math.max(L[j], xs[s]); }
       if (c !== 2 && Math.max(...xs) > .3) { // el costado, visto de lado
         const dn = (ys[1] - ys[2]) * (zs[0] - zs[2]) + (zs[2] - zs[1]) * (ys[0] - ys[2]), aj = v => Math.max(0, Math.min(Z - 1, v)), ay = v => Math.max(0, Math.min(Y - 1, v));
@@ -73,17 +73,20 @@ export function medirChapa(bin) {
   const flanco = (z, y) => { const j = Math.round((z - z0) / (z1 - z0) * Z - .5), h = Math.round(y / y1 * Y - .5); let m = -1; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (j + a >= 0 && j + a < Z && h + b >= 0 && h + b < Y) m = Math.max(m, F[(j + a) * Y + h + b]); return m; };
   // Cubierta trasera: desde la cola hacia delante, el primer tramo casi plano en todo el ancho (una rueda de repuesto no vale). En los compactos es el borde del techo
   let zCola = z0 + .3; for (let j = 0; j < Z - 12; j++) { const a = H[j * X + 4], b = H[(j + 8) * X + 4], c = H[j * X + 26], d = H[(j + 8) * X + 26], D = 8 * (z1 - z0) / Z; if (a > .55 && c > .55 && (b - a) / D < .34 && Math.abs(d - c) / D < .8) { zCola = pz(j); break; } }
-  return { alto: (x, z) => lee(H, x, z), lado, flanco, zLuna, zCola, yCola: lee(H, 0, zCola + .06), zMin: I.zMin, zMax: I.zMax, medio: I.medio };
+  let zZaga = 9, zMorro = -9; { const q = pieza(bin, I.partes.pintura0, 4); for (let i = 0; i < q.p.length; i += 3) if (q.p[i + 1] < .62 && Math.abs(q.p[i]) < .75) { zZaga = Math.min(zZaga, q.p[i + 2]); zMorro = Math.max(zMorro, q.p[i + 2]); } } // la chapa, sin alerones ni hojas que sobresalgan
+  // El capó con las salidas de aire tapadas, para que las tomas del garaje no caigan dentro del hueco
+  const pasa = (A, f, r) => { const B = A.slice(); for (let j = r; j < Z - r; j++) if (pz(j) > .4) for (let i = 0; i < X; i++) { let m = A[j * X + i]; for (let d = -r; d <= r; d++) m = f(m, A[(j + d) * X + i]); B[j * X + i] = m; } return B; }, Hc = pasa(pasa(H, Math.max, 7), Math.min, 7);
+  return { alto: (x, z) => lee(H, x, z), capo: (x, z) => lee(Hc, x, z), lado, flanco, zZaga, zMorro, zLuna, zCola, yCola: lee(H, 0, zCola + .06), zMin: I.zMin, zMax: I.zMax, medio: I.medio };
 }
 const suave = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mez = (a, b, f) => a + (b - a) * f;
 
 // Capó: tomas que siguen la chapa y abren hacia delante, o branquias de aire
 function capo(T, C, tipo) {
   const z0 = Math.max(C.zLuna + .16, .55), z1 = C.zMax - .42, largo = z1 - z0; if (largo < .25) return;
-  if (tipo === 'branquias') { for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const z = z0 + largo * (.22 + i * .13), x = s * (.30 + i * .012), w = .13, a = [x - w, C.alto(x - w, z) + .004, z], b = [x + w, C.alto(x + w, z) + .004, z], e = .050, h = .020; T.barra('ala', [a, b].map(([X, Y, Zz]) => [[X, Y - .006, Zz + e], [X, Y + h, Zz - e * .2], [X, Y + h - .006, Zz - e * .5], [X, Y - .008, Zz - e * .1]])); } return; }
+  if (tipo === 'branquias') { for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const z = z0 + largo * (.22 + i * .13), x = s * (.30 + i * .012), w = .13, a = [x - w, C.capo(x - w, z) + .004, z], b = [x + w, C.capo(x + w, z) + .004, z], e = .050, h = .020; T.barra('ala', [a, b].map(([X, Y, Zz]) => [[X, Y - .006, Zz + e], [X, Y + h, Zz - e * .2], [X, Y + h - .006, Zz - e * .5], [X, Y - .008, Zz - e * .1]])); } return; }
   const una = (x, w, h, a, b) => { // boca en b, cierre en a
-    const N = 10, M = 12, f = j => { const u = j / M * 2 - 1; return [u, 1 - Math.abs(u) ** 4]; }, fila = (t, dentro) => Array.from({ length: M + 1 }, (_, j) => { const [u, c] = f(j), z = mez(b, a, t), W = w * mez(1, .80, t) - dentro, X = x + u * W; return [X, C.alto(X, z) + (h - dentro) * c * (1 - suave(.25, 1, t)) * mez(.86, 1, suave(0, .2, t)) + (dentro ? .004 : -.004), z - (1 - c) * .02]; });
-    T.piel('pintura', Array.from({ length: N + 1 }, (_, i) => fila(i / N, 0)));
+    const N = 10, M = 12, f = j => { const u = j / M * 2 - 1; return [u, 1 - Math.abs(u) ** 4]; }, fila = (t, dentro) => Array.from({ length: M + 1 }, (_, j) => { const [u, c] = f(j), z = mez(b, a, t), W = w * mez(1, .80, t) - dentro, X = x + u * W; return [X, C.capo(X, z) + (h - dentro) * c * (1 - suave(.25, 1, t)) * mez(.86, 1, suave(0, .2, t)) + (dentro ? .004 : -.004), z - (1 - c) * .02]; });
+    T.piel('pintura', Array.from({ length: N + 1 }, (_, i) => fila(i / N, 0)), { vuelta: true });
     const A = fila(0, 0), B = fila(0, .012), D = fila(.22, .012); T.piel('ala', [B, A]); T.piel('negro', [D, B], { o: i => .15 + .5 * i });
     T.cara('negro', [D[1], ...D.slice(2, -1).filter((_, i) => i % 2), D[M - 1]].reverse().map(q => q), .1);
   };
@@ -111,10 +114,10 @@ function bajos(T, C, tipo, I) {
     for (const s of [-1, 1]) T.barra('ala', S.map(q => q.map(([X, Y, Zz]) => [s * X, Y, Zz])));
   }
   if (tipo === 'quilla' || tipo === 'completo') { // quillas de la cola: cinco hojas que salen por debajo del paragolpes
-    const z = C.zMin + .03, W = C.medio - .34; T.barra('ala', [-W, W].map(x => [[x, y + .05, z + .16], [x, y + .062, z - .015], [x, y + .046, z - .02], [x, y + .03, z + .16]])); for (let i = -2; i <= 2; i++) { const x = i * W / 2.3; T.barra('ala', [x - .007, x + .007].map(X => [[X, y + .055, z + .16], [X, y + .055, z - .035], [X, y - .005, z - .045], [X, y - .015, z + .12]])); }
+    const z = C.zZaga - .03, W = C.medio - .30; T.barra('ala', [-W, W].map(x => [[x, y - .012, z + .46], [x, y + .062, z - .015], [x, y + .046, z - .02], [x, y - .032, z + .46]])); for (let i = -3; i <= 3; i++) { const x = i * W / 3.2; T.barra('ala', [x - .006, x + .006].map(X => [[X, y - .005, z + .42], [X, y + .055, z - .035], [X, y - .030, z - .045], [X, y - .055, z + .10], [X, y - .050, z + .40]])); }
   }
   if (tipo === 'filo' || tipo === 'completo') { // hoja delantera: sigue la planta del morro
-    const zf = x => { let z = C.zMax; while (z > C.zMax - .7 && C.lado(z) < Math.abs(x)) z -= .01; return z; }, W = C.medio - .10, N = 18, S = [];
+    const zf = x => { let z = C.zMorro + .03; while (z > C.zMorro - .7 && C.lado(z) < Math.abs(x)) z -= .01; return z; }, W = C.medio - .10, N = 18, S = [];
     for (let i = 0; i <= N; i++) { const u = i / N * 2 - 1, x = u * W, z = zf(x) + .055 * (1 - Math.abs(u) ** 6); S.push([[x, y - .016, z - .24], [x, y + .002, z - .02], [x, y - .004, z], [x, y - .018, z - .01], [x, y - .026, z - .24]]); } T.barra('ala', S);
     for (const s of [-1, 1]) { const x = s * W * .62, z = zf(x) + .02; T.barra('negro', [[[x - .006, y, z], [x + .006, y, z], [x + .006, y, z - .012], [x - .006, y, z - .012]], [[x - .006, y + .17, z - .12], [x + .006, y + .17, z - .12], [x + .006, y + .17, z - .13], [x - .006, y + .17, z - .13]]]); }
   } if (tipo === 'aletines' || tipo === 'completo') for (const [k, e] of I.ejes.entries()) { // aletines atornillados sobre el paso de rueda
@@ -136,8 +139,8 @@ function escapes(T, I, tipo) {
 }
 // Encima del techo. Se apoya en la chapa medida, detrás del parabrisas
 function techo(T, C, tipo) {
-  let zt = 0, yt = -1; for (let z = C.zMin + .6; z < C.zMax - .8; z += .04) { const h = C.alto(0, z); if (h > yt + .002) { yt = h; zt = z; } } const h = (x, z) => C.alto(x, z);
-  if (tipo === 'toma') { const M = 12, N = 8, a = zt - .34, b = zt + .20, fila = (t, d) => Array.from({ length: M + 1 }, (_, j) => { const u = j / M * 2 - 1, k = 1 - Math.abs(u) ** 4, z = mez(b, a, t), x = u * (.17 * mez(1, .7, t) - d); return [x, h(x, z) + (.115 - d) * k * (1 - suave(.2, 1, t)) + (d ? .004 : -.004), z - (1 - k) * .02]; }); T.piel('pintura', Array.from({ length: N + 1 }, (_, i) => fila(i / N, 0))); const A = fila(0, 0), B = fila(0, .012), D = fila(.25, .012); T.piel('ala', [B, A]); T.piel('negro', [D, B], { o: i => .15 + .5 * i }); T.cara('negro', [...D].reverse(), .1); }
+  let zt = 0, yt = -1; for (let z = C.zMin + .6; z < C.zMax - .8; z += .04) { const h = C.alto(0, z); if (h > yt + .002) { yt = h; zt = z; } } const h = (x, z) => C.alto(x, z); if (h(0, zt - .34) < yt - .22) return; // descapotable: no hay techo donde apoyarla
+  if (tipo === 'toma') { const M = 12, N = 8, a = zt - .34, b = zt + .20, fila = (t, d) => Array.from({ length: M + 1 }, (_, j) => { const u = j / M * 2 - 1, k = 1 - Math.abs(u) ** 4, z = mez(b, a, t), x = u * (.17 * mez(1, .7, t) - d); return [x, h(x, z) + (.115 - d) * k * (1 - suave(.2, 1, t)) + (d ? .004 : -.004), z - (1 - k) * .02]; }); T.piel('pintura', Array.from({ length: N + 1 }, (_, i) => fila(i / N, 0)), { vuelta: true }); const A = fila(0, 0), B = fila(0, .012), D = fila(.25, .012); T.piel('ala', [B, A]); T.piel('negro', [D, B], { o: i => .15 + .5 * i }); T.cara('negro', [...D].reverse(), .1); }
   else if (tipo === 'focos') { const z = zt + .16, W = .46, y = yt + .075, caja = (k, x0, x1, y0, y1, z0, z1) => T.barra(k, [x0, x1].map(X => [[X, y0, z1], [X, y1, z1], [X, y1, z0], [X, y0, z0]])); caja('negro', -W, W, y - .012, y + .012, z - .014, z + .014); for (const s of [-1, 1]) caja('negro', s * W - .012, s * W + .012, h(s * W, z) - .01, y + .012, z - .014, z + .014); for (let i = 0; i < 4; i++) { const x = (i - 1.5) * .235, N = 14, aro = (Z, R) => Array.from({ length: N }, (_, j) => [x + Math.cos(j / N * 6.2832) * R, y + .072 + Math.sin(j / N * 6.2832) * R, Z]); T.barra('negro', [aro(z - .045, .03), aro(z - .02, .062), aro(z + .02, .066)]); T.fuera('faro', aro(z + .024, .057), [x, y + .072, z - 1], 1); } }
   else if (tipo === 'tabla') { const y = yt + .085, L = 1.02, N = 20, S = []; for (const z of [zt - .34, zt + .22]) { const W = .40; T.barra('negro', [-W, W].map(X => [[X, y - .028, z + .016], [X, y - .008, z + .016], [X, y - .008, z - .016], [X, y - .028, z - .016]])); for (const s of [-1, 1]) T.barra('negro', [s * W - .012, s * W + .012].map(X => [[X, h(s * W, z) - .01, z + .016], [X, y - .01, z + .016], [X, y - .01, z - .016], [X, h(s * W, z) - .01, z - .016]])); } for (let i = 0; i <= N; i++) { const u = i / N * 2 - 1, w = Math.max(.012, .245 * (1 - Math.abs(u) ** 2.6) * (1 - .12 * u)), z = zt - .06 + u * L, l = y + .035 * Math.max(0, u) ** 3; S.push(Array.from({ length: 10 }, (_, j) => { const a = j / 10 * 6.2832; return [Math.cos(a) * w + .02, l + Math.sin(a) * .024 + .012, z]; })); } T.barra('faro', S); T.barra('ala', [-.007, .007].map(X => [[X + .02, y + .03, zt - .06 - L * .80], [X + .02, y + .19, zt - .06 - L * .95], [X + .02, y + .17, zt - .06 - L * .99], [X + .02, y + .03, zt - .06 - L * .93]])); }
   else { const a = zt - .46, b = zt - .20, y = z => h(0, z); T.barra('ala', [-.008, .008].map(X => [[X, y(b) - .01, b], [X, y(a) + .15, a + .02], [X, y(a) + .14, a - .05], [X, y(a) - .02, a]])); }
@@ -148,7 +151,7 @@ export function accesorios(bin, e) {
   const T = new Taller(), I = bin.info, mide = () => { if (!medidas.has(bin)) medidas.set(bin, medirChapa(bin)); return medidas.get(bin); };
   if (e.capo !== 'serie') capo(T, mide(), e.capo); if (!['serie', 'sin'].includes(e.ala)) ala(T, mide(), e.ala); if (e.bajos !== 'serie') bajos(T, mide(), e.bajos, I); if (e.techo && e.techo !== 'serie') techo(T, mide(), e.techo); const llamas = e.escape && e.escape !== 'serie' ? escapes(T, I, e.escape) : I.escapes;
   const q = T.sale(), resto = ['ala', 'negro', 'cromo', 'faro'].filter(k => q[k]).map(k => ({ q: q[k], pz: PZ.indexOf(k) }));
-  return { chapa: q.pintura ? unir([{ q: q.pintura }]) : null, resto: resto.length ? unir(resto) : null, llamas };
+  return { chapa: q.pintura ? aGeometria(q.pintura) : null, resto: resto.length ? unir(resto) : null, llamas };
 }
 // Llanta más grande: el neumático pierde flanco por dentro y conserva el diámetro
 export function rueda(goma, llanta, disco, k) {

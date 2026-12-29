@@ -83,7 +83,7 @@ class Taller {
   de(k) { return this.c[k] ||= { p: [], n: [], o: [], i: [] }; }
   // Añade una malla de medio coche y su reflejo. mete: metros hacia dentro
   malla(k, M, { mete = 0, luz = null, espejo = true } = {}) {
-    const d = this.de(k); for (const s of espejo ? [1, -1] : [1]) { const b = d.p.length / 3; for (const v of M.V) { d.p.push((v[0] - v[3] * mete) * s, v[1] - v[4] * mete, v[2] - v[5] * mete); d.n.push(v[3] * s, v[4], v[5]); d.o.push(luz ? luz(v) : 1); } for (const t of M.I) s > 0 ? d.i.push(b + t[0], b + t[1], b + t[2]) : d.i.push(b + t[0], b + t[2], b + t[1]); }
+    const d = this.de(k); for (const s of espejo ? [1, -1] : [1]) { const b = d.p.length / 3; for (const v of M.V) { d.p.push((v[0] - v[3] * mete) * s, v[1] - v[4] * mete, v[2] - v[5] * mete); { const l = Math.hypot(v[3], v[4], v[5]) || 1; d.n.push(v[3] * s / l, v[4] / l, v[5] / l); } d.o.push(luz ? luz(v) : 1); } for (const t of M.I) s > 0 ? d.i.push(b + t[0], b + t[1], b + t[2]) : d.i.push(b + t[0], b + t[2], b + t[1]); }
   }
   // Pared entre el borde del corte y la pieza hundida
   pared(k, aristas, mete) {

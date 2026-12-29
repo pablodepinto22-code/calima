@@ -125,7 +125,8 @@ export function material(opciones, { tipo = 'std', sol = true, luz = false, emi 
       uniform float uDia, uLamparas, uDetalle, uLluvia, uFreno, uTiempo, uTunel, uBosque, uMojado, uFarolas, uFaros, uNoche, uUrbe; uniform sampler2D uArido, uPoro, uFisuras, uLaca; uniform vec4 uSombra; uniform vec3 uFaroPos, uFaroDir, uSol, uYo; float gSol = 1., gAO = 1.; 
       ${sol ? 'varying vec4 vSol;' : ''} ${luz ? 'varying vec3 vLuz;' : ''} ${emi ? 'varying vec3 vEmi;' : ''}
       ${p.fPars || ''}`);
-    if (tipo === 'std') s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', !p.reflejo ? REFLEJOS : REFLEJOS.replace('return envMapColor.rgb * envMapIntensity;', `vec3 R = reflectVec; vec3 C = envMapColor.rgb; ${p.reflejo} return C * envMapIntensity;`));
+    // Con barniz se pregunta dos veces por punto: el mundo entero solo se dibuja en la laca, que es la que hace de espejo; la capa de color se conforma con el mapa y la sombra de la calzada
+    if (tipo !== 'lam') s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', !p.reflejo ? REFLEJOS : REFLEJOS.replace('return envMapColor.rgb * envMapIntensity;', `vec3 R = reflectVec; vec3 C = envMapColor.rgb; ${tipo === 'fis' ? `if (roughness > .2) C *= mix(.30, 1., smoothstep(-.20, .10, R.y)) * (1. - uTunel * .9); else {${p.reflejo}}` : p.reflejo} return C * envMapIntensity;`));
     tras('fragmentShader', 'map_fragment', p.albedo);
     tras('fragmentShader', 'roughnessmap_fragment', p.rugosidad);
     tras('fragmentShader', 'metalnessmap_fragment', p.metal);

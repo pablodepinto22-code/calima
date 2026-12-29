@@ -86,12 +86,18 @@ const REFLEJO = `{
     if (uFarolas > .01) for (int i = 0; i < 3; i++) { vec3 q = uLamp[i].xyz - M; float dq = length(q); C += vec3(1.,.68,.38) * uLamp[i].w * smoothstep(1. - .10 / (dq + 4.) - ro * ro * .22, 1., dot(R, q / dq)) * (11. - 10. * min(1., ro * 1.6)); }
   }`;
 // De noche una luz suave viene de la cámara y del cielo: sin ella, un coche oscuro es una mancha con pilotos
-const LAMP = 'uniform vec4 uLamp[3];' + GLSL_CIUDAD, RELLENO = 'if (uNoche > .01) { float arr = (transpose(mat3(viewMatrix)) * normal).y, fre = max(normal.z, 0.), can = pow(1. - fre, 3.); totalEmissiveRadiance += uNoche * (1. - uTunel * .8) * (.35 + .65 * gAO) * ((diffuseColor.rgb + .026) * vec3(.90,.93,1.) * (.34 + .34 * max(arr, 0.) + .62 * fre * fre) + vec3(.082,.090,.120) * can * (.4 + .6 * max(arr + .3, 0.))); } ', LUZ = RELLENO + 'if (uTunel > .01) { vec3 nt = transpose(mat3(viewMatrix)) * normal; totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.72,.42) * uTunel * (.30 + .85 * max(nt.y, 0.) + .25 * abs(nt.x)); } if (uFarolas > .01) { vec3 M = cameraPosition + vCalima, nm = transpose(mat3(viewMatrix)) * normal; for (int i = 0; i < 3; i++) { vec3 q = uLamp[i].xyz - M; float d2 = dot(q, q); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.68,.38) * uLamp[i].w * (.12 + .88 * max(dot(nm, q) / sqrt(d2), 0.)) * 88. / (d2 + 26.); } }';
+const LAMP = 'uniform vec4 uLamp[3];' + GLSL_CIUDAD, RELLENO = 'if (uNoche > .01) { float arr = (transpose(mat3(viewMatrix)) * normal).y, fre = max(normal.z, 0.), can = pow(1. - fre, 3.); totalEmissiveRadiance += uNoche * (1. - uTunel * .8) * (.35 + .65 * gAO) * ((diffuseColor.rgb + .026) * vec3(.90,.93,1.) * (.20 + .60 * max(arr, 0.) + .52 * fre * fre) + vec3(.082,.090,.120) * can * (.4 + .6 * max(arr + .3, 0.))); } ', LUZ = RELLENO + 'if (uTunel > .01) { vec3 nt = transpose(mat3(viewMatrix)) * normal; totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.72,.42) * uTunel * (.30 + .85 * max(nt.y, 0.) + .25 * abs(nt.x)); } if (uFarolas > .01) { vec3 M = cameraPosition + vCalima, nm = transpose(mat3(viewMatrix)) * normal; for (int i = 0; i < 3; i++) { vec3 q = uLamp[i].xyz - M; float d2 = dot(q, q); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.68,.38) * uLamp[i].w * (.12 + .88 * max(dot(nm, q) / sqrt(d2), 0.)) * 88. / (d2 + 26.); } }';
 const faros = { faros: false, sol: false };
 const O = { vPars: 'attribute float aO; varying float vO2; varying vec3 vPos;' + ABOLLA, vFin: 'vO2 = aO; vPos = position;' + HUNDE }, OF = 'varying float vO2, vAbo; varying vec3 vPos; uniform sampler2D uRuido; ' + LAMP;
 // La laca y las lunas reflejan también el circuito real. Si el rayo sale
 // del encuadre se conserva el cielo, el perfil lejano y la iluminación local.
 const ESPEJO = REFLEJO + /* glsl */`
+  // Dos hileras de luz sobre la calle, a lo largo de la marcha: dibujan el volumen de la chapa con un filo que corre por el costado y el capó
+  if (uNoche > .01 && R.y > .06) {
+    vec2 ej = normalize(uFaroDir.xz + 1e-4); float lat = dot(R.xz, vec2(-ej.y, ej.x)) / R.y, av2 = dot((cameraPosition + vCalima).xz, ej) + dot(R.xz, ej) / R.y * 7., bo = .10 + roughness * 1.2;
+    float tira = smoothstep(.42 - bo, .42 + bo * .3, abs(lat)) * smoothstep(1.05 + bo, 1.05 - bo, abs(lat)), tramo = .45 + .55 * smoothstep(.10, .24, abs(fract(av2 / 21.) - .5)), alto = smoothstep(.06, .30, R.y);
+    C += uNoche * (1. - uTunel) * mix(vec3(1.,.80,.60), vec3(.78,.88,1.), step(0., lat)) * (tira * tramo * alto * 2.3 + .10 * smoothstep(.35, .95, R.y));
+  }
   if (uPrevI.z >= 8. && roughness < .2 && length(vCalima) < 15.) {
     vec4 rp = reflejoPantalla(cameraPosition + vCalima + R * .23, R, max(.085, roughness));
     float confianza = rp.a * (1. - smoothstep(.08, .20, roughness));
@@ -181,7 +187,7 @@ function conjunto(cambios = {}, golpes = SANO) {
   });
   m.userData.brillo = (k, color, f) => E[PZ.indexOf(k)].set(color).multiplyScalar(f); return m;
 }
-const cristal = ({ color, opaca, metal = 0 }, golpes = SANO) => material({ color, roughness: .03, metalness: metal, transparent: true, opacity: opaca, envMapIntensity: 1.48 }, { ...faros, clave: 'cristal', uniforms: golpes, parches: { ...CARROCERIA, fPars: LACA + GRIETAS, reflejo: REFLEJO, emision: LUZ, albedo: 'gSol *= 1. - uTunel; float gri = uRoto > .01 ? grietas(vPos) : 0.; diffuseColor = mix(diffuseColor, vec4(.62,.68,.70,.85), gri);', normal: 'if (uMojado > .01) normal = gotas(normal, capa().xy * 2. - 1.);', fin: '{ float l = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)); gl_FragColor.a = clamp(diffuseColor.a + l * .5, 0., 1.); }'} });
+const cristal = ({ color, opaca, metal = 0 }, golpes = SANO) => material({ color, roughness: .03, metalness: metal, transparent: true, opacity: opaca, envMapIntensity: 1.48 }, { ...faros, clave: 'cristal', uniforms: golpes, parches: { ...CARROCERIA, fPars: LACA + GRIETAS, reflejo: REFLEJO, emision: LUZ, albedo: 'gSol *= 1. - uTunel; float gri = uRoto > .01 ? grietas(vPos) : 0.; diffuseColor = mix(mix(diffuseColor, vec4(.05,.055,.06,.05), step(vO2, .03)), vec4(.62,.68,.70,.85), gri); /* oclusión 0: la tapa transparente de faros y pilotos */', normal: 'if (uMojado > .01) normal = gotas(normal, capa().xy * 2. - 1.);', fin: '{ float l = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)); gl_FragColor.a = clamp(diffuseColor.a + l * .5, 0., 1.); }'} });
 const liso = (op, clave = 'liso') => material(op, { ...faros, clave, uniforms: SANO, parches: { ...O, fPars: OF, reflejo: REFLEJO, emision: LUZ, albedo: 'gAO *= vO2; gSol *= 1. - uTunel;'} });
 // Para los coches aparcados: chapa que toma el color de cada copia, y el resto unido con las ruedas y las lunas
 export function mallasAparcado(R, id) {
@@ -210,7 +216,7 @@ function chapa(e, I, uNeonC, uNeon, golpes) {
       normal: `float ref2 = clamp(1. - abs(dot(normalize(vViewPosition), normal)), 0., 1.), escamas = smoothstep(.59,.82, detalleLaca.b);
         /* el color de base se hunde de refilón y la perla solo asoma en las escamas y en el canto: es lo que separa una pintura metalizada de un plástico */
         float fuerte = clamp(uPerlaF - 1., 0., 1.); diffuseColor.rgb *= mix(1., .50, ref2 * ref2 * min(1., uPerlaF)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .48 + uPerla * mix(.30, .46, fuerte), min(.92, uPerlaF * (pow(ref2, 3.) * mix(.26, .67, fuerte) + escamas * .42)));
-        diffuseColor.rgb *= 1. + (detalleLaca.b - .5) * .34 * min(1., uPerlaF); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.30,.225,.15), polvo * .10); diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.12)) * .66;`,
+        diffuseColor.rgb *= 1. + (detalleLaca.b - .5) * .34 * min(1., uPerlaF); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.30,.225,.15), polvo * .10); diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.10)) * .78;`,
       barniz: barniz ? 'if (vAbo > .02) { clearcoatNormal = normal; } clearcoatNormal = gotas(clearcoatNormal, detalleLaca.xy * 2. - 1.);' : '',
     },
   });
