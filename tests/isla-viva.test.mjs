@@ -1,4 +1,4 @@
-// La isla viva: reclutas, apuestas, fama y persecuciones, rivales que aprenden y las vueltas siguientes
+// La isla viva: reclutas, apuestas, encuentros, rivales que aprenden y las vueltas siguientes
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ALIADOS, aliadosDe, BANDAS, campeon, nueva, observar, otraRonda, ponerRonda, prueba, PRUEBAS, resolver, revisar, ROLES, socio, tenienteDe, terminada, tratar, ZONAS_MAPA, mandaDe } from '../js/conquista.js';
@@ -6,7 +6,6 @@ import { ESCALERA, PELDANOS } from '../js/escalera.js';
 import { APRENDE, crearOjo, MANIAS, sabe } from '../js/manias.js';
 import { apuestas, pagar } from '../js/apuestas.js';
 import { INICIAL, NIVELES, nuevaBolsa, revisarBolsa } from '../js/economia.js';
-import { botin, crearPersecucion, extra, grado, GRADOS, multa, partes, sonar } from '../js/fama.js';
 import { crearVida, DICHOS } from '../js/vida.js';
 import { crearCarrera } from '../js/carrera.js';
 import { crearTrazado, crearTrazada } from '../js/trazado.js';
@@ -45,37 +44,27 @@ test('se apuesta dinero, una mejora o el coche, y el coche perdido vuelve al gan
   pagar(e, L[0], 'mirador', true); assert.ok(!e.bolsa.coches.includes('guirre')); pagar(e, null, 'flores', true); assert.ok(e.bolsa.coches.includes('guirre') && e.bolsa.mejoras.guirre.motor === 1 && !e.bolsa.fuera.guirre);
   e.coche = 'guirre'; pagar(e, apuestas(e.bolsa, 'guirre', 'malpais', 1200).find(a => a.id === 'coche'), 'flores', true); assert.ok(e.bolsa.coches.includes('malpais')); for (const k of Object.keys(e.bolsa.mejoras.guirre)) assert.ok(e.bolsa.mejoras.guirre[k] <= NIVELES); assert.equal(nuevaBolsa().fuera, undefined);
 });
-test('la fama sube por grados, paga más y tiene tope', () => {
-  const e = nueva(); assert.equal(grado(0), 0); assert.equal(sonar(e, GRADOS[1] + .01), 1); assert.equal(extra(e), 1.15); sonar(e, 5); assert.equal(e.fama, 1); assert.equal(grado(e.fama), 3); assert.deepEqual(partes(1), [1, 1, 1]); e.bolsa.dinero = 100; assert.ok(multa(e) <= 100); assert.ok(botin(3, 60) > botin(1, 60)); assert.equal(revisar({ v: 2, fama: 'x' }).fama, 0);
-});
-test('una persecución acaba parado junto a la patrulla o lejos de todas', () => {
-  let Q = crearPersecucion(1), r = null, n = 0; while (!r && n++ < 6000) r = Q.paso(1 / 60, 0, 5, true); assert.equal(r, 'pillado'); assert.ok(n < 60 * 4); Q = crearPersecucion(1); r = null; n = 0; while (!r && n++ < 6000) r = Q.paso(1 / 60, 30, 200, false); assert.equal(r, 'escapa'); assert.ok(n > 60 * 9); Q = crearPersecucion(1); for (let i = 0; i < 1200; i++) assert.equal(Q.paso(1 / 60, 25, 20, true), null);
-});
-
 // Una calle de verdad con alguien conduciendo por ella
 const T = trazadoPaseo(), P = T.plano;
 function calle(e, x, z) {
   const q = P.calleLejos(x, z, {}), L = sitiosDe(P, e), C = crearPaseo(T, { modelo: 'guirre', sitio: { x: q.x, z: q.z, rumbo: Math.atan2(q.tx, q.tz) }, sitios: L, trafico: 3 }), avisos = []; let s = 9; const azar = () => (s = s * 16807 % 2147483647) / 2147483647;
-  const V = crearVida({ carrera: C, e, plano: P, azar, traer: async (quien, papel, m) => C.aparecer(quien.ronda ? quien : CONDUCE[quien], papel, m), irse: c => C.echar(c), papel: C.encargar, decir: q => { assert.ok(q.quien && q.txt && !/\{p\}/.test(q.txt), q.txt); }, avisar: x => avisos.push(x), contar: () => {}, rumbo: d => C.ir(d), alCambiar: () => {}, fallo: q => { throw q; } });
+  const V = crearVida({ carrera: C, e, plano: P, azar, traer: async (quien, papel, m) => C.aparecer(CONDUCE[quien], papel, m), irse: c => C.echar(c), papel: C.encargar, decir: q => { assert.ok(q.quien && q.txt && !/\{p\}/.test(q.txt), q.txt); }, avisar: x => avisos.push(x), contar: () => {}, rumbo: d => C.ir(d), alCambiar: () => {}, fallo: q => { throw q; } });
   const g = { mandos: nuevosMandos() }, meta = L.find(o => o.clase === 'tienda' && Math.hypot(o.x - q.x, o.z - q.z) > 400); return { C, V, avisos, paso(tope, extra = {}) { const M = { ...perseguir(P, g, C.jugador, C.destino || meta, 1 / 60, { tope }), nitro: false, ...extra }; C.avanzar(1 / 60, M); V.paso(1 / 60, C.sucesos.splice(0), M, false); } };
 }
-const famoso = () => { const e = nueva(); tomar(e, 'flores', 'cobro'); tomar(e, 'mirador', 'perdon'); e.rendidas.push('risco'); e.fama = .5; e.bolsa.dinero = 5000; return e; };
-test('la Ronda te alcanza si te paras y te multa', async () => {
-  const e = famoso(), K = calle(e, 200, -150); for (let i = 0; i < 400; i++) K.paso(18); await K.V.saleRonda(); assert.ok(K.V.caza && K.V.ocupada); let n = 0; while (K.V.caza && n++ < 60 * 60) { const M = { gas: 0, freno: K.C.jugador.vel > .3 ? 1 : 0, giro: 0 }; K.C.avanzar(1 / 60, M); K.V.paso(1 / 60, K.C.sucesos.splice(0), M, false); } assert.ok(!K.V.caza, 'sigue la persecución'); assert.ok(e.bolsa.dinero < 5000 && e.fama < .2); assert.ok(!K.C.gente.length);
-});
+const conHistoria = () => { const e = nueva(); tomar(e, 'flores', 'cobro'); tomar(e, 'mirador', 'perdon'); e.rendidas.push('risco'); e.bolsa.dinero = 5000; return e; };
 test('un reto se acepta con el turbo, se corre hasta un sitio y acaba', async () => {
-  const e = famoso(), K = calle(e, 200, -150); for (let i = 0; i < 300; i++) K.paso(18); assert.ok(await K.V.empezar('reto')); for (let i = 0; i < 90; i++) K.paso(18); K.paso(18, { nitro: true }); let n = 0; while (K.V.lance && n++ < 60 * 130) K.paso(34); assert.ok(!K.V.lance); assert.notEqual(e.bolsa.dinero, 5000); assert.match(K.avisos.at(-1), /Ganas a|Gana /);
+  const e = conHistoria(), K = calle(e, 200, -150); for (let i = 0; i < 300; i++) K.paso(18); assert.ok(await K.V.empezar('reto')); for (let i = 0; i < 90; i++) K.paso(18); K.paso(18, { nitro: true }); let n = 0; while (K.V.lance && n++ < 60 * 130) K.paso(34); assert.ok(!K.V.lance); assert.notEqual(e.bolsa.dinero, 5000); assert.match(K.avisos.at(-1), /Ganas a|Gana /);
 });
 test('quien cobraste viene a por ti y quien perdonaste te echa una mano', async () => {
-  const e = famoso(), K = calle(e, -1100, 60); for (let i = 0; i < 300; i++) K.paso(20); assert.ok(await K.V.empezar('asalto')); assert.equal(K.V.lance.quien, tenienteDe('flores').id); let n = 0; while (K.V.lance && n++ < 60 * 40) K.paso(28); assert.ok(!K.V.lance);
-  e.fama = .5; assert.ok(await K.V.empezar('visita', null, 'ronda')); n = 0; while (K.V.lance && n++ < 60 * 15) K.paso(20); assert.ok(e.fama < .35); for (const k in DICHOS) assert.ok(DICHOS[k].every(x => x.length < 90), k);
+  const e = conHistoria(), K = calle(e, -1100, 60); for (let i = 0; i < 300; i++) K.paso(20); assert.ok(await K.V.empezar('asalto')); assert.equal(K.V.lance.quien, tenienteDe('flores').id); let n = 0; while (K.V.lance && n++ < 60 * 40) K.paso(28); assert.ok(!K.V.lance);
+  K.C.jugador.nitro = .1; assert.ok(await K.V.empezar('visita', null, 'turbo')); n = 0; while (K.V.lance && n++ < 60 * 15) K.paso(20); assert.ok(K.C.jugador.nitro > .8); for (const k in DICHOS) assert.ok(DICHOS[k].every(x => x.length < 90), k);
 });
-test('durante la guía no pasa nada de esto', () => { const e = nueva(), K = calle(e, 200, -150); e.fama = 1; let pide = 0; const V = crearVida({ carrera: K.C, e, plano: P, traer: async () => { pide++; return null; }, irse() {}, decir() {}, avisar() {}, rumbo() {}, alCambiar() {} }); for (let i = 0; i < 9000; i++) V.paso(1 / 60, [{ tipo: 'rompe', coche: K.C.jugador, piezas: 3 }], {}, true); assert.equal(pide, 0); });
+test('durante la guía no pasa nada de esto', () => { const e = nueva(), K = calle(e, 200, -150); let pide = 0; const V = crearVida({ carrera: K.C, e, plano: P, traer: async () => { pide++; return null; }, irse() {}, decir() {}, avisar() {}, rumbo() {}, alCambiar() {} }); for (let i = 0; i < 9000; i++) V.paso(1 / 60, [{ tipo: 'rompe', coche: K.C.jugador, piezas: 3 }], {}, true); assert.equal(pide, 0); });
 test('la guía del mapa nunca manda por un pasaje tapiado', () => { for (const c of P.calles) if (c.tapias?.length) { const a = c.P[0], b = c.P[c.P.length - 1], L = P.camino(a[0] - 40, a[1] - 40, b[0] + 40, b[1] + 40); const m = c.P[Math.floor(c.P.length / 2)]; const dentro = P.calleEn(a[0] - 40, a[1] - 40, {})?.calle === c || P.calleEn(b[0] + 40, b[1] + 40, {})?.calle === c; if (!dentro) assert.ok(!L.some(q => q[0] === m[0] && q[1] === m[1]), c.id); } });
 
 test('al ganar la Vuelta se puede empezar otra: gente nueva, todo por ganar y lo tuyo, tuyo', () => {
-  const e = nueva(5); assert.equal(otraRonda(e), false); conquistar(e); assert.ok(campeon(e) && terminada(e)); e.bolsa.dinero = 7777; e.bolsa.coches.push('malpais'); e.atajos = ['cristal']; e.fama = .8; const antes = Object.keys(ZONAS_MAPA).map(z => tenienteDe(z).id), P1 = prueba(nueva(5), 'cristal.1');
-  assert.equal(otraRonda(e), true); assert.equal(e.ronda, 2); assert.equal(e.mias.length + e.rendidas.length + Object.keys(e.hechas).length, 0); assert.ok(e.bolsa.dinero === 7777 && e.bolsa.coches.includes('malpais') && e.atajos.length === 1 && e.fama === 0); const ahora = Object.keys(ZONAS_MAPA).map(z => tenienteDe(z).id); assert.ok(ahora.every((q, i) => q !== antes[i])); assert.equal(new Set(ahora).size, 18);
+  const e = nueva(5); assert.equal(otraRonda(e), false); conquistar(e); assert.ok(campeon(e) && terminada(e)); e.bolsa.dinero = 7777; e.bolsa.coches.push('malpais'); e.atajos = ['cristal']; const antes = Object.keys(ZONAS_MAPA).map(z => tenienteDe(z).id), P1 = prueba(nueva(5), 'cristal.1');
+  assert.equal(otraRonda(e), true); assert.equal(e.ronda, 2); assert.equal(e.mias.length + e.rendidas.length + Object.keys(e.hechas).length, 0); assert.ok(e.bolsa.dinero === 7777 && e.bolsa.coches.includes('malpais') && e.atajos.length === 1); const ahora = Object.keys(ZONAS_MAPA).map(z => tenienteDe(z).id); assert.ok(ahora.every((q, i) => q !== antes[i])); assert.equal(new Set(ahora).size, 18);
   const P2 = prueba(e, 'cristal.1'); assert.ok(P2.elenco[0].destreza > P1.elenco[0].destreza && P2.bote > P1.bote); const g = JSON.parse(JSON.stringify(e)); ponerRonda(1); const r = revisar(g); assert.equal(r.ronda, 2); assert.equal(tenienteDe(Object.keys(ZONAS_MAPA)[0]).id, ahora[0]); assert.deepEqual(pendientes(nuevaHistoria(), r, 'menu'), ['ronda']); ponerRonda(1); assert.equal(tenienteDe(Object.keys(ZONAS_MAPA)[0]).id, antes[0]);
 });
 test('en la segunda vuelta también se cuenta bien cada victoria y cada derrota', async () => {

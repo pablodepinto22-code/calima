@@ -10,7 +10,6 @@ import { COCHES } from './fisica.js';
 import { barajar, DE_PRUEBA, ESCALERA, PELDANOS } from './escalera.js';
 import { apuntar, nuevasManias, revisarManias, sabe } from './manias.js';
 import { recuperarTodo } from './apuestas.js';
-import { revisarFama } from './fama.js';
 
 // nivel: cómo conducen. taller: mejoras que llevan sus coches. bote: lo que se paga al ganarles
 // mano: destreza de la banda en carrera, medida con scripts/barrido.mjs. brio: cuánto más andan sus coches. temple: lo que aprieta de más su jefe cuando va en serio
@@ -82,10 +81,10 @@ export function socio(id) { if (ALIADOS[id]) return ALIADOS[id]; const Q = PELDA
 const TODOS = ['perenquen', 'guirre', 'cernicalo', 'tabaiba', 'mencey', 'jameo', 'malpais', 'alisio'];
 export const PULSO = { cada: .22, plazo: 3 }, VENTAJA = 26; // metros que gana en la salida un teniente con vigía
 
-export const nueva = (semilla = 7) => ({ v: 2, hechas: {}, mias: [], caras: [], rendidas: [], pulso: null, tratos: {}, pruebas: 0, victorias: 0, racha: 0, atajos: [], aliado: 'guaci', coche: INICIAL, semilla, ronda: 1, fama: 0, manias: nuevasManias(), bolsa: nuevaBolsa() });
+export const nueva = (semilla = 7) => ({ v: 2, hechas: {}, mias: [], caras: [], rendidas: [], pulso: null, tratos: {}, pruebas: 0, victorias: 0, racha: 0, atajos: [], aliado: 'guaci', coche: INICIAL, semilla, ronda: 1, manias: nuevasManias(), bolsa: nuevaBolsa() });
 // Lo guardado puede venir de otra versión o estar a medias: se queda solo lo que se entiende
 export function revisar(g) {
-  const num = (v, d = 0) => Number.isFinite(v) ? v : d, e = nueva(); e.ronda = g?.v === 2 ? Math.max(1, Math.min(99, Math.trunc(num(g.ronda, 1)))) : 1; ponerRonda(e.ronda); if (!g || g.v !== 2) return e; /* las partidas de antes de las seis ciudades empiezan de cero */ e.fama = revisarFama(g.fama); e.manias = revisarManias(g.manias, Object.keys(BANDAS));
+  const num = (v, d = 0) => Number.isFinite(v) ? v : d, e = nueva(); e.ronda = g?.v === 2 ? Math.max(1, Math.min(99, Math.trunc(num(g.ronda, 1)))) : 1; ponerRonda(e.ronda); if (!g || g.v !== 2) return e; /* las partidas de antes de las seis ciudades empiezan de cero */ e.manias = revisarManias(g.manias, Object.keys(BANDAS));
   if (g.hechas && typeof g.hechas === 'object') for (const id in PRUEBAS) { const v = num(g.hechas[id]); if (v >= 1 && v <= 3) e.hechas[id] = Math.floor(v); }
   e.rendidas = Object.keys(BANDAS).filter(b => g.rendidas?.includes?.(b)); e.mias = Object.keys(ZONAS_MAPA).filter(z => g.mias?.includes?.(z) || e.rendidas.includes(ZONAS_MAPA[z].banda)); 
   e.caras = Object.keys(BANDAS).filter(b => e.rendidas.includes(b) || g.caras?.includes?.(b)); if (terminada(e) && g.hechas) for (const id of [...Object.keys(FINALES), 'vuelta']) if (g.hechas[id]) e.hechas[id] = 1;

@@ -1,4 +1,4 @@
-// Conducir por la ciudad hacia un sitio o detrás de alguien: por las calles, frenando en los cruces y sin empotrarse. Lo usan la Ronda y quienes te buscan. Solo reglas.
+// Conducir por la ciudad hacia un sitio o detrás de alguien: por las calles, frenando en los cruces y sin empotrarse. Lo usan quienes te buscan o te retan. Solo reglas.
 const PASO = 5, ac = (v, a, b) => Math.min(b, Math.max(a, v)), envolver = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const nuevosMandos = () => ({ gas: 0, freno: 0, giro: 0, mano: false, nitro: false, firme: true });
 

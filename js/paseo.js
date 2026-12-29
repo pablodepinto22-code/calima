@@ -52,8 +52,8 @@ export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = n
   const enRastro = m => { let s = 0, a = jugador; for (const q of rastro) { const l = Math.hypot(q.x - a.x, q.z - a.z); if (l > 40) return null; s += l; a = q; if (s >= m && Math.hypot(q.x - jugador.x, q.z - jugador.z) > m * .55 && P.en(q.x, q.z) === 1 && Math.abs(P.altura(q.x, q.z) - P.altura(jugador.x, jugador.z)) < 25) return q; } return null; };
   const detras = m => { const s = Math.sin(jugador.rumbo), q = Math.cos(jugador.rumbo); return { x: jugador.x - s * m, z: jugador.z - q * m, rumbo: jugador.rumbo }; };
   e.junto = (ficha, m = 24, lado = 1) => { const d = enRastro(m) || detras(m), c = e.traer(ficha, d, 'escolta'); gente[gente.length - 1].lado = lado; enCarril(c, d.x, d.z, d.rumbo); c.vx = Math.sin(c.rumbo) * jugador.vel; c.vz = Math.cos(c.rumbo) * jugador.vel; return c; };
-  /** Llega por detrás, ya rodando, a `m` metros. papel: 'ronda', 'caza', 'escolta' */
-  e.aparecer = (ficha, papel, m, lado = 1) => { const c = e.junto(ficha, m, lado), g = gente[gente.length - 1]; g.papel = papel; g.t = 0; c.soloChapa = papel === 'escolta'; if (papel === 'ronda' || papel === 'caza') { c.modelo = { ...c.modelo, masa: c.modelo.masa * 1.18, potencia: c.modelo.potencia * 1.12, punta: c.modelo.punta * 1.06, agarre: c.modelo.agarre * 1.06 }; c.fragil = .8; } return c; };
+  /** Llega por detrás, ya rodando, a `m` metros. papel: 'caza', 'escolta' */
+  e.aparecer = (ficha, papel, m, lado = 1) => { const c = e.junto(ficha, m, lado), g = gente[gente.length - 1]; g.papel = papel; g.t = 0; c.soloChapa = papel === 'escolta'; if (papel === 'caza') { c.modelo = { ...c.modelo, masa: c.modelo.masa * 1.18, potencia: c.modelo.potencia * 1.12, punta: c.modelo.punta * 1.06, agarre: c.modelo.agarre * 1.06 }; c.fragil = .8; } return c; };
   /** Cambia lo que hace alguien. con: a dónde va; nivel: cómo conduce */
   e.encargar = (c, papel, con = null, nivel = .9) => { const g = gente.find(q => q.c === c); if (!g) return; Object.assign(g, { papel, con, nivel, t: 0, quieto: 0, camino: null }); c.soloChapa = true; };
   // Quien te persigue aprieta más cuanto más lejos te tiene, pero se cansa
@@ -77,7 +77,7 @@ export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = n
     M.giro = acotar(-envolver(Math.atan2(x - c.x, z - c.z) - c.rumbo) * 2.4, -1, 1); M.gas = ex < 0 ? acotar(-ex * .3, .1, 1) : 0; M.freno = ex > 1 ? acotar(ex / 5, .1, 1) : tope < .5 ? .5 : 0; M.nitro = hueco > 24 && c.vel > 20; return M;
   }
   const guiarGente = (g, dt) => {
-    if (g.papel === 'escolta') return escoltar(g, dt); if (g.papel === 'ronda' || g.papel === 'caza') return acosar(g, dt); if (g.papel === 'meta') return competir(g, dt); const M = g.mandos;
+    if (g.papel === 'escolta') return escoltar(g, dt); if (g.papel === 'caza') return acosar(g, dt); if (g.papel === 'meta') return competir(g, dt); const M = g.mandos;
     if (g.papel === 'huye') { const c = g.c, q = P.calleLejos(c.x, c.z, calle), sg = q.tx * Math.sin(c.rumbo) + q.tz * Math.cos(c.rumbo) < 0 ? -1 : 1, w = q.calle.w * .2, m = 6 + c.vel * .5; M.giro = acotar(-envolver(Math.atan2(q.x + q.tx * sg * m - q.tz * sg * w - c.x, q.z + q.tz * sg * m + q.tx * sg * w - c.z) - c.rumbo) * 2.4, -1, 1); M.gas = 1; M.freno = 0; return M; }
     M.gas = M.giro = M.freno = 0; M.mano = true; return M; }; // con el freno pisado y parado, el coche iría marcha atrás
   // Quien espera no se mueve de su sitio: si le empujan, vuelve en cuanto le dejan hueco
