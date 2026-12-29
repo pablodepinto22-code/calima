@@ -8,6 +8,12 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.49: perder no ablanda a los rivales
+
+En la rama `pbr`. Las partidas siguen valiendo.
+
+- **Dificultad** (`apuro` y `prueba` en `js/conquista.js`): tras perder, los rivales corren exactamente igual que antes, por muchas derrotas seguidas que lleves. Ganar seguido sigue apretando un poco. Lo demás de la 0.48 no cambia.
+
 ### 0.48: materiales PBR, personas con más detalle y menos dificultad
 
 En la rama `pbr`, que sale de `fresco`. Las partidas siguen valiendo.
@@ -612,6 +618,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.49:** las pruebas automáticas, con una nueva que compara la misma carrera tras una, tres y nueve derrotas: es idéntica. Sin probar en un móvil real.
 - **Comprobado en la 0.48:** 259 pruebas automáticas; las pruebas del juego terminan; la primera noche sigue sin poder ganarse (20 intentos simulados); una persona simulada gana 10 de 16 carreras (antes 7), 10 con la isla muy avanzada y 11 tras tres derrotas; ningún error de sombreadores; fotos de día y de noche frente a la 0.47 y de los personajes de cerca y de cuerpo entero. Sin probar en un móvil real.
 - **Comprobado en la 0.47:** las pruebas automáticas; las 91 pruebas del juego terminan; la primera noche sigue sin poder ganarse (20 intentos simulados); y una persona simulada que mueve poco el pulgar y con una décima de retraso roza los muros 26 veces en 24 vueltas (en la 0.45, 54). Los niveles de calor se han probado mandando el aviso a mano en un móvil simulado. Sin probar en un móvil real.
 - **Comprobado en la 0.46:** 255 pruebas automáticas; la dirección, idéntica a la 0.45 en tres coches; y en un móvil simulado, los nueve coches de noche, de día, golpeados y con piezas del garaje. Sin probar en un móvil real.

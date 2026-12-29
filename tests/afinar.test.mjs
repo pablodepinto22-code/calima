@@ -16,9 +16,9 @@ const con = n => { const e = nueva(5); e.mias = Object.keys(ZONAS_MAPA).slice(0,
 test('el avance empieza en cero, no baja nunca y acaba en uno', () => {
   const L = Array.from({ length: 19 }, (_, n) => avance(con(n))); assert.equal(L[0], 0); assert.equal(L[1], 0); assert.equal(L[18], 1); for (let i = 1; i < L.length; i++) assert.ok(L[i] >= L[i - 1]); assert.ok(L[3] > 0);
 });
-test('la misma prueba es más dura con más isla ganada, y cede algo tras varias derrotas', () => {
+test('la misma prueba es más dura con más isla ganada, y perder no la ablanda', () => {
   const id = ZONAS_MAPA[zonasDe('brezo')[0]].pruebas[0].id, a = prueba(con(1), id), b = prueba(con(14), id); assert.ok(b.avance > a.avance && b.holgura < a.holgura);
-  const e = con(14); e.racha = -6; assert.ok(prueba(e, id).avance < b.avance);
+  for (const r of [-1, -3, -9]) { const e = con(14); e.racha = r; assert.deepEqual(prueba(e, id), b); }
 });
 test('un rival nunca empeora al igualarse contigo, y al final su coche pasa al tuyo', () => {
   const suyo = { potencia: 1, punta: 60, agarre: 15, traccion: 1, frenada: 1 }, tuyo = { potencia: 2, punta: 80, agarre: 18, traccion: 1.2, frenada: 1.1 };
