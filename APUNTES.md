@@ -23,6 +23,18 @@ En la rama `fresco-2`, que sale de `main` con la 0.53. La imagen, la física, el
 - **Android**: el modo de rendimiento sostenido entra en el nivel 2 de calor, no en el 3.
 - **Lo medido**, con gráfica simulada: a la misma definición, la gráfica solo gana entre un 2 y un 4 %, porque el sombreado ya estaba apurado. El procesador tarda cerca de una cuarta parte menos en preparar cada imagen del mundo abierto. El calor hay que medirlo en un móvil.
 
+### Imagen más cercana a los grandes del móvil, al mismo coste (sin número todavía)
+
+En la rama `claude/determined-knuth-o045th`, que sale de `main` con la 0.54. Solo toca archivos de dibujo. **Al juntarla hay que subir la versión y el nombre de la copia en `trabajador.js`**, o quien ya tenga el juego seguirá viendo la imagen anterior.
+
+- **Reflejos del suelo mojado** (`GLSL_REFLEJO`). En el móvil salían a cuadros. La distancia se lee interpolada, el color se alarga en vertical y el reflejo se apaga donde antes se cortaba. Los pasos del rayo crecen menos (`uPrevI.w` .8), para no saltarse barreras y luces cercanas.
+- **Pintura** (`js/coche-malla.js`): la laca refleja más y la luz de relleno menos, así que el volumen lo dibujan las luces de la calle. El reflejo tiene un tope de 7: uno más fuerte se ve igual y deja el borde del coche dentado.
+- **Asfalto** (`js/carretera.js`): Baja y Media ya leían el relieve y no lo usaban. Ahora se nota hasta los treinta metros.
+- **Color** (`js/posproceso.js`, `js/ambientes.js`): algo más de luz y contraste, sombras frías y luces cálidas.
+- **Ciudad**: interiores de bar y tienda de discos con más género y mejor luz (`js/tiendas.js`), ladrillo menos chillón, remates de obra, rótulos que no se queman a blanco y que no se repiten seguidos (`otro` en `js/ciudad.js`), y corros de hierba en los prados.
+- **Lo que lo paga**: en pantallas táctiles la escena baja de 1,7 a 1,55 megapíxeles en Media (de 2,2 a 2,1 en Alta y de 3 a 2,85 en Máxima), y la sombra de contacto llega a 36 m en vez de a 48.
+- **Lo medido**, con gráfica simulada y las mismas tomas, frente a la 0.54: en Media, entre un 5 % menos (de día) y lo mismo (de noche y mojado). Baja, Alta y Máxima, a menos de un 1 %. Sin probar en un móvil real.
+
 ### 0.53: nítido en marcha y sin tirones en el móvil
 
 En la rama `nitido-fluido`, que sale de `main` con la 0.52.

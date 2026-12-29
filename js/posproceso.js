@@ -60,7 +60,7 @@ export function crearPosproceso(renderer) {
   const mAO = mat(`varying vec2 vU; uniform vec2 px; uniform float uEsc, uFase; uniform vec4 uLuzV; uniform float uContacto; ${PROF}
     void main(){
       // Se lee siempre en el centro de un píxel de la escena: en la frontera entre dos, el suelo liso sale escalonado y se raya
-      vec2 U = (floor(vU / px + .25) + .5) * px; float z = hondo(U); if (z > .9999) { gl_FragColor = vec4(1., 1., 0., 1.); return; } vec3 P = vistaDe(U, z); float d = -P.z; if (PASOS < 10 && d > 48.) { gl_FragColor = vec4(1., d / 400., 0., 1.); return; } // en el móvil, solo lo cercano
+      vec2 U = (floor(vU / px + .25) + .5) * px; float z = hondo(U); if (z > .9999) { gl_FragColor = vec4(1., 1., 0., 1.); return; } vec3 P = vistaDe(U, z); float d = -P.z; if (PASOS < 10 && d > 36.) { gl_FragColor = vec4(1., d / 400., 0., 1.); return; } // en el móvil, solo lo cercano
       vec2 hx = vec2(px.x, 0.), hy = vec2(0., px.y); vec3 a = vistaDe(U + hx, hondo(U + hx)) - P, a2 = P - vistaDe(U - hx, hondo(U - hx)), b = vistaDe(U + hy, hondo(U + hy)) - P, b2 = P - vistaDe(U - hy, hondo(U - hy));
       vec3 N = normalize(cross(abs(a.z) < abs(a2.z) ? a : a2, abs(b.z) < abs(b2.z) ? b : b2)); vec2 cu = mod(floor(gl_FragCoord.xy), 2.);
       // En el móvil el ruido se repite cada 2×2: el suavizado, que lee a medio píxel, lo cancela entero
@@ -71,7 +71,7 @@ export function crearPosproceso(renderer) {
       if (uContacto > .01 && d < (PASOS < 10 ? 32. : 80.) && nl > .02) { float largo = .38 + d * .022, paso = largo / float(PASOS); vec3 q = P + N * (.012 + d * .0022);
         for (int i = 0; i < PASOS; i++) { vec3 a3 = q + L * paso * (float(i) + gr); vec2 u = a3.xy / (-a3.z * uTan) * .5 + .5; if (u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) break; float h = -a3.z - lineal(hondo(u)); if (h > .008 + d * .0016 && h < .22 + d * .012) { k = 1. - float(i) * .55 / float(PASOS); break; } }
         k *= (PASOS < 10 ? smoothstep(32., 20., d) : smoothstep(80., 45., d)) * smoothstep(.02, .16, nl) * uContacto; }
-      gl_FragColor = vec4(clamp(1. - s * 1.7 / float(MUESTRAS) * (PASOS < 10 ? smoothstep(48., 28., d) : smoothstep(130., 60., d)), 0., 1.), d / 400., k, 1.);
+      gl_FragColor = vec4(clamp(1. - s * 1.7 / float(MUESTRAS) * (PASOS < 10 ? smoothstep(36., 22., d) : smoothstep(130., 60., d)), 0., 1.), d / 400., k, 1.);
     }`, { ...fase, uLuzV: { value: new Vector4(0, 1, 0, 0) }, uContacto: { value: 0 }, px: { value: new Vector2() }, uEsc: { value: 1 }, ...comun }, { defines: { MUESTRAS: 8, PASOS: 10 } });
 
   // Acumulación temporal: cada fotograma se dibuja con un temblor de menos de un píxel y se suma a los anteriores, llevados a su sitio.
@@ -184,16 +184,16 @@ export function crearPosproceso(renderer) {
       #endif
       #ifdef OCLUYE
       // Sin acumulación, la sombra de contacto se aplica aquí. Cuatro lecturas a medio punto cancelan el grano, que se repite cada dos
-      if (uOclu > .5) { float zl = lineal(hondo(u)); if (zl < 48.) { vec2 ta = vec2(textureSize(tAO, 0)); vec2 e = .5 / ta, c = u * uReg, hasta = uReg - e; vec3 m = (texture2D(tAO, min(c + e, hasta)).rgb + texture2D(tAO, clamp(c - e, e, hasta)).rgb + texture2D(tAO, clamp(c + vec2(e.x, -e.y), e, hasta)).rgb + texture2D(tAO, clamp(c + vec2(-e.x, e.y), e, hasta)).rgb) * .25; float k = smoothstep(.22, .06, abs(m.y * 400. - zl) / (1. + zl * .25)); col *= mix(mix(1., m.x, k) * (1. - m.z * k), 1., smoothstep(.9, 3., max(col.r, max(col.g, col.b)))); } }
+      if (uOclu > .5) { float zl = lineal(hondo(u)); if (zl < 36.) { vec2 ta = vec2(textureSize(tAO, 0)); vec2 e = .5 / ta, c = u * uReg, hasta = uReg - e; vec3 m = (texture2D(tAO, min(c + e, hasta)).rgb + texture2D(tAO, clamp(c - e, e, hasta)).rgb + texture2D(tAO, clamp(c + vec2(e.x, -e.y), e, hasta)).rgb + texture2D(tAO, clamp(c + vec2(-e.x, e.y), e, hasta)).rgb) * .25; float k = smoothstep(.22, .06, abs(m.y * 400. - zl) / (1. + zl * .25)); col *= mix(mix(1., m.x, k) * (1. - m.z * k), 1., smoothstep(.9, 3., max(col.r, max(col.g, col.b)))); } }
       #endif
-      col = mix(col, texture2D(tBlo, u).rgb * BLO, .055 + .03 * uNitro); // la luz que esparce la lente sale de la propia imagen: no añade energía
+      col = mix(col, texture2D(tBlo, u).rgb * BLO, .055 + .022 * uNoche + .03 * uNitro); // la luz que esparce la lente sale de la propia imagen: no añade energía
       #ifdef RAYOS
       if (uRayos.z > .003) col += texture2D(tRayos, u).rgb;
       #endif
       col *= uExp * vPup;
       col *= .80; { float m = max(col.r, max(col.g, col.b)); col = mix(col, vec3(m), smoothstep(1.6, 14., m) * .55); } col = mix(foto(col), aces(col * mix(1.14, 1.3, uNoche)), mix(.9, .5, uNoche)); // solo lo que deslumbra de verdad se va a blanco
       // Etalonaje: sombras frescas, luces de miel y el tono de cada ambiente
-      float L = dot(col, vec3(.2126,.7152,.0722)); col = mix(vec3(L), col, 1.07); col *= uTono; col = mix(col, col * col * (3. - 2. * col), clamp((uContraste - 1.) * 2., 0., 1.));
+      float L = dot(col, vec3(.2126,.7152,.0722)); col = mix(vec3(L), col, 1.13); col *= uTono * mix(vec3(.93, 1.0, 1.07), vec3(1.035, 1.0, .955), smoothstep(.02, .55, L)); col = mix(col, col * col * (3. - 2. * col), clamp((uContraste - 1.) * 2. + .16, 0., 1.));
       col += vec3(.002,.003,.005) * (1. - smoothstep(0.,.30,L));
       col *= 1. - smoothstep(.14,.72,r2) * (.22 + .14 * uVel);
       col = mix(col * 12.92, 1.055 * pow(max(col, 1e-5), vec3(1. / 2.4)) - .055, step(.0031308, col));
@@ -244,7 +244,7 @@ export function crearPosproceso(renderer) {
     dibujar(escena, camara, tiempo, dt, moviles = []) {
       crono.empieza();
       const U = uniformes, moja = copia && (nivel.reflejo >= 16 || U.uMojado.value > .01), E = camara.projectionMatrix.elements, tem = historia.length > 0, f = mFinal.uniforms, [jx, jy] = tem ? TEMBLOR[cuadro % FASES] : [0, 0];
-      U.uPrevC.value = copia?.texture || null; U.uPrevVP.value.copy(vpPrev); U.uPrevV.value.copy(regPrev); U.uPrevI.value.set(camara.near, camara.far, moja && hayPrev ? nivel.reflejo : 0, nivel.reflejo > 16 ? .26 : nivel.reflejo > 12 ? .42 : .92);
+      U.uPrevC.value = copia?.texture || null; U.uPrevVP.value.copy(vpPrev); U.uPrevV.value.copy(regPrev); U.uPrevI.value.set(camara.near, camara.far, moja && hayPrev ? nivel.reflejo : 0, nivel.reflejo > 16 ? .26 : nivel.reflejo > 12 ? .42 : .8);
       U.uGrano.value = tem ? 1 : 0; U.uFase.value = tem ? 5.588238 * (cuadro % 64) : 0; cuadro++;
       E[8] -= jx * 2 / rw; E[9] -= jy * 2 / rh; renderer.setRenderTarget(rt); renderer.render(escena, camara); E[8] += jx * 2 / rw; E[9] += jy * 2 / rh;
       comun.uCerca.value.set(camara.near, camara.far); comun.uTan.value.set(1 / E[0], 1 / E[5]);

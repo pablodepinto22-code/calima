@@ -62,7 +62,7 @@ export function crearObra(obra) {
     for (let k = 0; k < cuerpos; k++) {
       const pl = k === cuerpos - 1 ? q : Math.max(3, Math.round(q * (.45 + r() * .2))), h1 = h + pl * alto1; cara(hx, hz, h, h1, tipo, h); techo(hx, hz, h1); q -= pl; obra.tapa?.({ x: b.x, z: b.z, c: b.c, s: b.s, hx, hz, alto: h1 });
       if (S.gen) { // peto y remate
-        const o = tipo === T.casa ? .18 : .12, al = tipo === T.nave ? .5 : .9, cp = por(tono, tipo === T.casa ? .85 : .7); for (const [u, v, w, d] of [[0, hz, hx * 2 + o * 2, .3], [0, -hz, hx * 2 + o * 2, .3], [hx, 0, .3, hz * 2 + o * 2], [-hx, 0, .3, hz * 2 + o * 2]]) { const p = P(u, 0, v); S.gen.caja(p[0], h1 - .25, p[2], w, al, d, b.giro, cp, { base: true }); }
+        const o = tipo === T.casa ? .18 : .12, al = tipo === T.nave ? .5 : .9, gris = (tono[0] + tono[1] + tono[2]) / 3, cp = por(tono.map(v => v * .35 + gris * .65), tipo === T.casa ? .8 : .62); /* el remate es de obra, no de la pintura de la fachada */ for (const [u, v, w, d] of [[0, hz, hx * 2 + o * 2, .3], [0, -hz, hx * 2 + o * 2, .3], [hx, 0, .3, hz * 2 + o * 2], [-hx, 0, .3, hz * 2 + o * 2]]) { const p = P(u, 0, v); S.gen.caja(p[0], h1 - .25, p[2], w, al, d, b.giro, cp, { base: true }); }
         if (noche && cerca && tipo !== T.casa && tipo !== T.nave && k === cuerpos - 1 && r() < .5) { const lc = lin(obra.E.linea); for (const [u, v, w, d] of [[0, hz + .16, hx * 2 + .4, .08], [hx + .16, 0, .08, hz * 2 + .4], [-hx - .16, 0, .08, hz * 2 + .4]]) { const p = P(u, 0, v); S.gen.caja(p[0], h1 + .3, p[2], w, .16, d, b.giro, [0, 0, 0], { emi: por(lc, 5), base: true }); } }
       }
       h = h1; if (k < cuerpos - 1) { hx *= .74 + r() * .12; hz *= .74 + r() * .12; }
@@ -98,10 +98,12 @@ export function crearObra(obra) {
   }
   // La luz de un rótulo tiñe la acera, pero no pinta la fachada entera: buena parte es blanca
   const tibio = c => { const m = (c[0] + c[1] + c[2]) / 3; return c.map((v, k) => v * .5 + m * [.62, .52, .40][k]); };
+  // El mismo rótulo no sale dos veces en la misma manzana: se salta los siete últimos. No gasta azar, para que la ciudad siga siendo la misma
+  const vistos = []; const otro = k => { let n = k % 12; while (vistos.includes(n)) n = (n + 5) % 12; vistos.push(n); if (vistos.length > 7) vistos.shift(); return n; };
   function rotular(S, b, D, plantas, tipo) {
     const ux = b.c, uz = -b.s, nx = b.s, nz = b.c, W = b.hx * 2, k = Math.floor(r() * 96), F0 = (u, h, sale) => { const p = D.P(u, h, b.hz + sale); return p; };
     if (D.PB || tipo === T.nave) { // sobre la puerta
-      const w = Math.min(W * .62, 8.5), h = w / 8, y = D.y0 + (D.PB ? 3.82 : 5.2), p = F0(-w / 2 + (r() - .5) * (W - w) * .6, y, .20), c = lin(COLORES.h[k % 12]); panel(S, p, ux, uz, w, h, uvLetrero.h(k), 6.5, r() < .1 ? 1 : 0, r());
+      const w = Math.min(W * .62, 8.5), h = w / 8, y = D.y0 + (D.PB ? 3.82 : 5.2), p = F0(-w / 2 + (r() - .5) * (W - w) * .6, y, .20), kh = otro(k), c = lin(COLORES.h[kh]); panel(S, p, ux, uz, w, h, uvLetrero.h(kh), 6.5, r() < .1 ? 1 : 0, r());
       const m = [p[0] + ux * w / 2 + nx * 1.6, y - .2, p[2] + uz * w / 2 + nz * 1.6]; luzDe(...m, tibio(c), 95, 15); halo(m[0], y + .4, m[2], w * .55, c, .32);
     }
     if (r() < obra.E.letrero && plantas > 1 && tipo !== T.nave) { // bandera vertical

@@ -44,24 +44,31 @@ export const GLSL_FOTO = /* glsl */`
 export const GLSL_REFLEJO = /* glsl */`
   uniform sampler2D uPrevC; uniform mat4 uPrevVP; uniform vec4 uPrevI; uniform vec2 uPrevV; uniform float uGrano;
   vec2 gTiembla = vec2(0.); // la copia es pequeña: se lee con un temblor de un píxel suyo y la acumulación temporal funde los escalones de las siluetas
-  float prevDist(vec2 u){ vec2 S = vec2(textureSize(uPrevC, 0)); return texelFetch(uPrevC, ivec2(clamp(u * uPrevV * S + gTiembla, vec2(0.), S - 1.)), 0).a; }
+  float prevDist(vec2 u){ return textureLod(uPrevC, u * uPrevV + gTiembla, 0.).a; } // interpolada: el contorno de lo que se refleja sale curvo y no en escalera
   vec4 reflejoPantalla(vec3 P, vec3 R, float rugoso){
     vec4 qP = uPrevVP * vec4(P, 1.), qR = uPrevVP * vec4(R, 0.); // el rayo ya proyectado: cada paso es una suma, no una matriz
-    float az = mix(.5, fract(52.9829189 * fract(dot(gl_FragCoord.xy + uFase, vec2(.06711056, .00583715)))), uGrano), t = .49 + .07 * az, ant = 0., paso = .55; gTiembla = (vec2(az, fract(az * 57.31)) - .5) * 1.4 * uGrano; vec4 q; vec2 u = vec2(0.); bool toca = false; float fin = 0.;
+    float az = mix(.5, fract(52.9829189 * fract(dot(gl_FragCoord.xy + uFase, vec2(.06711056, .00583715)))), uGrano), t = .49 + .07 * az, ant = 0., paso = .55; vec2 S = vec2(textureSize(uPrevC, 0)); gTiembla = (vec2(az, fract(az * 57.31)) - .5) * 1.4 * uGrano / S; vec4 q; vec2 u = vec2(0.); bool toca = false; float fin = 0., roza = 1.;
     for (int i = 0; i < 26; i++) {
       if (float(i) >= uPrevI.z) break; q = qP + qR * t; if (q.w < uPrevI.x) break; u = q.xy / q.w * .5 + .5; if (u.x < 0. || u.x > 1. || u.y > 1. || u.y < 0.) break;
-      float d = q.w - prevDist(u); if (d > 0. && d < paso * 1.6 + .5) { toca = true; fin = t; for (int j = i + 1; j < 26; j++) { if (float(j) >= uPrevI.z) break; fin += max(.55, fin * uPrevI.w); } break; } ant = t; paso = max(.55, t * uPrevI.w); t += paso;
+      float d = q.w - prevDist(u), gr = paso * 1.6 + .5; if (d > 0. && d < gr) { toca = true; roza = smoothstep(1., .62, d / gr); /* a punto de pasar por detrás: se apaga, no se corta */ fin = max(t, 1.2) * pow(1. + uPrevI.w, uPrevI.z - float(i) - 1.); break; } ant = t; paso = max(.55, t * uPrevI.w); t += paso;
     }
     if (!toca) return vec4(0.);
-    float a = ant, b = t; for (int i = 0; i < 5; i++) { float m = (a + b) * .5; q = qP + qR * m; u = q.xy / q.w * .5 + .5; if (q.w > prevDist(u)) b = m; else a = m; }
-    q = qP + qR * b; float sobra = q.w - prevDist(q.xy / q.w * .5 + .5); // si el rayo pasó por detrás de algo sin tocarlo, sobra distancia y no hay que creerle; y al final de su alcance se apaga en vez de cortarse
-    vec2 o = min(u, 1. - u); return vec4(min(textureLod(uPrevC, u * uPrevV, clamp(log2(1. + rugoso * b * 1.25) - .6, 0., 3.5)).rgb, vec3(14.)), smoothstep(0., .07, o.x) * smoothstep(0., .10, o.y) * smoothstep(170., 90., b) * smoothstep(1., .55, b / fin) * smoothstep(.5 + b * .06, .15 + b * .02, sobra));
+    float a = ant, b = t; for (int i = 0; i < 3; i++) { float m = (a + b) * .5; q = qP + qR * m; u = q.xy / q.w * .5 + .5; if (q.w > prevDist(u)) b = m; else a = m; }
+    q = qP + qR * b; u = q.xy / q.w * .5 + .5;
+    // En el contorno de algo cercano la distancia interpolada queda entre las dos caras: comparada con la del píxel entero, dice si el rayo tocó de verdad o pasó por detrás
+    float cubre = smoothstep(.6 + b * .07, .15 + b * .025, abs(q.w - texelFetch(uPrevC, ivec2(clamp(u * uPrevV * S, vec2(0.), S - 1.)), 0).a));
+    // El agua sobre el árido alarga lo que refleja hacia quien mira: dos lecturas en vertical, borrosas a la medida del salto para que no se vean dos copias
+    float nv = clamp(log2(1. + rugoso * b * 1.25) - .6, 0., 3.5), al = min(rugoso, .3) * .11 * smoothstep(.07, .16, rugoso); vec2 uv = u * uPrevV; vec3 co;
+    if (al > .002) { float n2 = clamp(log2(al * S.y) + .3, nv, 4.); co = (min(textureLod(uPrevC, uv + vec2(0., al * .5), n2).rgb, vec3(14.)) + min(textureLod(uPrevC, uv - vec2(0., al * .5), n2).rgb, vec3(14.))) * .5; } else co = min(textureLod(uPrevC, uv, nv).rgb, vec3(14.));
+    vec2 o = min(u, 1. - u); return vec4(co, smoothstep(0., .07, o.x) * smoothstep(0., .10, o.y) * smoothstep(170., 90., b) * smoothstep(1., .55, b / fin) * cubre * roza);
   }`;
 
 ShaderChunk.common += '\nuniform float uFase;';
 ShaderChunk.shadowmap_pars_fragment = ShaderChunk.shadowmap_pars_fragment.replace('fract( 52.9829189 * fract( dot( position,', 'fract( 52.9829189 * fract( dot( position + uFase,');
 // Los brillos se ensanchan donde el relieve cambia más deprisa que los píxeles: así no chispean a lo lejos
 ShaderChunk.lights_physical_fragment = ShaderChunk.lights_physical_fragment.replace('material.roughness += geometryRoughness;', 'material.roughness += geometryRoughness; { vec3 rx = dFdx(normal), ry = dFdy(normal); float r2 = material.roughness * material.roughness; material.roughness = sqrt(sqrt(clamp(r2 * r2 + min(.5 * (dot(rx, rx) + dot(ry, ry)), .16), 0., 1.))); }');
+// Laca con algo más de brillo que un barniz corriente: el volumen del coche lo dibuja lo que refleja, no la luz de relleno
+ShaderChunk.lights_physical_fragment = ShaderChunk.lights_physical_fragment.replace('material.clearcoatF0 = vec3( 0.04 );', 'material.clearcoatF0 = vec3( .085 );');
 ShaderChunk.fog_pars_vertex = `
 #ifdef USE_FOG
   varying vec3 vCalima;

@@ -44,14 +44,14 @@ export function materialFachada(T) {
         float ca = tipo < .5 ? ${PBR.pintura} : tipo < 1.5 ? (hm < .45 ? ${PBR.losa} : ${PBR.hormigon}) : tipo < 2.5 ? (hm < .36 ? ${PBR.ladrillo} : hm < .54 ? ${PBR.azulejo} : hm < .72 ? ${PBR.canto} : ${PBR.revoco}) : tipo < 3.5 ? (hm < .34 ? ${PBR.volcanica} : hm < .62 ? ${PBR.losa} : ${PBR.azulejo}) : tipo < 4.5 ? (hm < .30 ? ${PBR.ladrillo} : ${PBR.ondulada}) : tipo < 5.5 ? (zo > .5 ? ${PBR.volcanica} : hm < .20 ? ${PBR.canto} : hm > .84 ? ${PBR.ladrillo} : ${PBR.revoco}) : tipo < 6.5 ? ${PBR.losa} : ${PBR.hormigon};
         vec2 up = ur * PB_M[int(ca + .5)]; vec4 pc = pbC(up, ca), pn = tipo < .5 ? vec4(.5, .5, .5, 0.) : pbNcerca(up, ca, length(vCalima)), ma = texture2D(uRuido, ur * .027 + sem);
         float mug = smoothstep(.46, .76, texture2D(uRuido, ur * vec2(.13, .012) + sem).g), pint = tipo > 4.5 && tipo < 5.5 || tipo > 1.5 && tipo < 2.5 ? 1. : 0.;
-        float obra = step(${PBR.ladrillo} - .5, ca) * step(ca, ${PBR.canto} + .5) + zo; vec3 pared = mix(ca > ${PBR.revoco} - .5 && ca < ${PBR.revoco} + .5 ? mix(vec3(1.), pc.rgb, .6) : pc.rgb, pc.rgb * pc.rgb, .55 * min(obra, 1.)) * (.86 + .24 * ma.r) * (1. - .20 * mug); gRu = clamp(pn.b * .8 + .16, .2, .96); gAO *= pc.a; vec2 re2 = pn.xy * 2. - 1.; gNo = (Tg * re2.x + vec3(0., re2.y, 0.)) * (1.5 + .5 * min(obra, 1.)) * (1. - .55 * lej);
+        float obra = step(${PBR.ladrillo} - .5, ca) * step(ca, ${PBR.canto} + .5) + zo; vec3 pared = mix(ca > ${PBR.revoco} - .5 && ca < ${PBR.revoco} + .5 ? mix(vec3(1.), pc.rgb, .6) : mix(pc.rgb, vec3(dot(pc.rgb, vec3(.333))), .22 * min(obra, 1.)), pc.rgb * pc.rgb, .24 * min(obra, 1.) * (1. - lej)) * (.82 + .32 * ma.r) * (1. - .26 * mug); gRu = clamp(pn.b * .8 + .16, .2, .96); gAO *= pc.a; vec2 re2 = pn.xy * 2. - 1.; gNo = (Tg * re2.x + vec3(0., re2.y, 0.)) * (1.5 + .5 * min(obra, 1.)) * (1. - .55 * lej);
         if (tipo < .5) { pared = .55 * mix(vec3(1.), pc.rgb, .5); gRu = .20 + .3 * pn.b; gMe = .8; }
         if (tipo > .5 && tipo < 1.5) pared *= 1. - .35 * smoothstep(.03, .0, abs(f.y - .97)) ;
         if (ca > ${PBR.ondulada} - .5 && ca < ${PBR.ondulada} + .5) { float ox = smoothstep(.58,.76, ma.g + mug * .2 + (1. - pc.a) * .12); gMe = .45 * (1. - ox); gRu = mix(.26 + .4 * pn.b, .9, ox); pared = mix(pared, vec3(.55,.22,.09) * pc.rgb, ox * .8); }
         if (tipo > 5.5 && tipo < 6.5) { pared *= f.x < .30 ? 1.08 : .6; gNo += Tg * (franja(f.x, -.02, .05, .02) - franja(f.x, .25, .31, .02)) * -.7 * (1. - lej); }
         pared *= 1. - .45 * smoothstep(.10, 0., f.y - Hu.w) * step(Hu.w, f.y) * step(Hu.x, f.x) * step(f.x, Hu.y) * (1. - lej); // sombra del dintel
         { float moja = uMojado * smoothstep(.34,.7,mug + ma.g * .45); pared *= 1. - .24 * moja; gRu = max(.2, gRu - .33 * moja); }
-        { vec3 t = max(vColor.rgb, vec3(.02)); float lt = dot(t, vec3(.35, .5, .15)); pared *= mix(vec3(mix(lt, .34, min(obra, 1.) * .8)), t, .66 - .60 * min(obra, 1.)) / t * .9; } // pintura de calle, comida por el sol
+        { vec3 t = max(vColor.rgb, vec3(.02)); float lt = dot(t, vec3(.35, .5, .15)); pared *= mix(vec3(mix(lt, .34, min(obra, 1.) * .8)), t, .52 - .46 * min(obra, 1.)) / t * .9; } // pintura de calle, comida por el sol
         pared *= 1. - .72 * uNoche * smoothstep(320., 900., length(vCalima)); // la ciudad de enfrente, de noche, son sobre todo sus ventanas
         if (tipo > .5 && (tipo < 2.5 || tipo > 4.5 && tipo < 5.5) && lej < .7) { // repisa y su sombra; y el canto del muro, que se ve de lado porque el cristal va metido
           float rep = franja(f.x, Hu.x - .035, Hu.y + .035, w.x) * step(.05, Hu.z) * (1. - lej); if (tipo > 1.5 && Ng.y < .5 && !(tipo < 2.5 && azC(vec2(id.x, S)) > .86)) { pared *= 1. + .30 * rep * franja(f.y, Hu.z - .045, Hu.z, w.y); pared *= 1. - .38 * rep * franja(f.y, Hu.z - .13, Hu.z - .045, w.y); }
@@ -152,7 +152,7 @@ export function materialLetreros() {
     vPars: 'varying vec2 vPx;', vFin: 'vPx = uv;', fPars: 'varying vec2 vPx;',
     albedo: `vec3 le = texture2D(map, vMapUv).rgb; float fu = vColor.r * 8., tipoL = vColor.g, se = vColor.b, on = 1.;
       if (tipoL > .8) on = .35 + .65 * step(.12, fract(sin(floor(uTiempo * 9. + se * 40.)) * 43.7)) * step(.05, fract(uTiempo * .23 + se)); else if (tipoL > .3) { vec2 px = vPx * 2048. / 4.; float ve = clamp(1.4 - max(fwidth(px).x, fwidth(px).y) * 1.6, 0., 1.); vec2 q = fract(px) - .5; le *= mix(1., 1.9 * smoothstep(.5, .22, length(q)), ve); le *= .86 + .20 * smoothstep(.0, .06, abs(fract(vPx.y * 4. - uTiempo * .22 + se) - .5)) ; }
-      diffuseColor.rgb = vec3(.012); totalEmissiveRadiance += le * le * fu * on * (.18 + .82 * uNoche);`,
+      diffuseColor.rgb = vec3(.012); { vec3 lz = le * le * fu * on * (.18 + .82 * uNoche); totalEmissiveRadiance += lz / (1. + .10 * max(lz.r, max(lz.g, lz.b))); } // los rótulos de fondo claro se quemaban a blanco y perdían su color`,
   } });
 }
 

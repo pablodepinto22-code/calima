@@ -76,7 +76,7 @@ const REFLEJO = `{
       float alt = .02 + per * mix(.20, .62, uBosque), bor = .010 + ro * .5, sil = smoothstep(alt + bor, alt - bor, R.y) * smoothstep(-.06 - bor, .02, R.y);
       vec3 cs = mix(vec3(.16,.15,.13), vec3(.050,.060,.026), uBosque) * (.6 + per); C = mix(C, cs, sil * .85);
       if (uBosque > .01) { vec2 pc = M.xz * .05 + R.xz / max(R.y, .15) * .22; C = mix(C, cs * 1.3, smoothstep(.40,.60, textureLod(uRuido, pc * .33, 1.).g) * uBosque * smoothstep(.10,.42, R.y) * (1. - ro * .6) * .72); }
-      if (uUrbe > .01) { float az = atan(Rk.z, Rk.x), ne = textureLod(uRuido, vec2(az * .8 + dot(M.xz, vec2(.006, .0047)), R.y * .35 + .2), 1.).r; urbe = uUrbe * (1. - uTunel) * (ciudadReflejada(Rk, ro * .35, vec2(length(dR.xz) / max(length(Rk.xz), .15) * 81., dR.y * 70.)) * 1.15 + mix(vec3(1.,.22,.42), vec3(.15,.75,1.), smoothstep(.44,.56, ne)) * smoothstep(.55,.72, textureLod(uRuido, vec2(az * 1.7 - dot(M.xz, vec2(.009, -.007)), .63), 1.).g) * smoothstep(-.04,.06, R.y) * smoothstep(.62,.18, R.y) * 1.5); }
+      if (uUrbe > .01) { float az = atan(Rk.z, Rk.x), ne = textureLod(uRuido, vec2(az * .8 + dot(M.xz, vec2(.006, .0047)), R.y * .35 + .2), 1.).r; urbe = uUrbe * (1. - uTunel) * (ciudadReflejada(Rk, ro * .35, vec2(length(dR.xz) / max(length(Rk.xz), .15) * 81., dR.y * 70.)) * 1.15 + mix(vec3(1.,.22,.42), vec3(.15,.75,1.), smoothstep(.44,.56, ne)) * smoothstep(.55,.72, textureLod(uRuido, vec2(az * 1.7 - dot(M.xz, vec2(.009, -.007)), .63), 1.).g) * smoothstep(-.04,.06, R.y) * smoothstep(.62,.18, R.y) * 1.5) * 1.5; }
     }
     // La calzada: oscura, más aún justo debajo del coche, y con el corte del horizonte limpio. Sin esa franja la chapa parece un caramelo
     C = mix(C, uSuelo * mix(.52, .11, smoothstep(-.03, -.55, R.y)) * (.75 + .5 * per) + uNoche * vec3(.115,.098,.105) * smoothstep(-1.1, -.05, R.y) * (.6 + .8 * per), bajo * .94); /* de noche la calzada también brilla: mojada y con farolas */ C += uNoche * vec3(.40,.35,.50) * (.35 + 1.1 * per) * (1. - bajo) * smoothstep(.80, .06, R.y); /* resplandor de la ciudad en las nubes bajas */
@@ -86,7 +86,7 @@ const REFLEJO = `{
     if (uFarolas > .01) for (int i = 0; i < 3; i++) { vec3 q = uLamp[i].xyz - M; float dq = length(q); C += vec3(1.,.68,.38) * uLamp[i].w * smoothstep(1. - .10 / (dq + 4.) - ro * ro * .22, 1., dot(R, q / dq)) * (11. - 10. * min(1., ro * 1.6)); }
   }`;
 // De noche una luz suave viene de la cámara y del cielo: sin ella, un coche oscuro es una mancha con pilotos
-const LAMP = 'uniform vec4 uLamp[3];' + GLSL_CIUDAD, RELLENO = 'if (uNoche > .01) { float arr = (transpose(mat3(viewMatrix)) * normal).y, fre = max(normal.z, 0.), can = pow(1. - fre, 3.); totalEmissiveRadiance += uNoche * (1. - uTunel * .8) * (.35 + .65 * gAO) * ((diffuseColor.rgb + .026) * vec3(.90,.93,1.) * (.20 + .60 * max(arr, 0.) + .52 * fre * fre) + vec3(.082,.090,.120) * can * (.4 + .6 * max(arr + .3, 0.))); } ', LUZ = RELLENO + 'if (uTunel > .01) { vec3 nt = transpose(mat3(viewMatrix)) * normal; totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.72,.42) * uTunel * (.30 + .85 * max(nt.y, 0.) + .25 * abs(nt.x)); } if (uFarolas > .01) { vec3 M = cameraPosition + vCalima, nm = transpose(mat3(viewMatrix)) * normal; for (int i = 0; i < 3; i++) { vec3 q = uLamp[i].xyz - M; float d2 = dot(q, q); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.68,.38) * uLamp[i].w * (.12 + .88 * max(dot(nm, q) / sqrt(d2), 0.)) * 88. / (d2 + 26.); } }';
+const LAMP = 'uniform vec4 uLamp[3];' + GLSL_CIUDAD, RELLENO = 'if (uNoche > .01) { float arr = (transpose(mat3(viewMatrix)) * normal).y, fre = max(normal.z, 0.), can = pow(1. - fre, 3.); totalEmissiveRadiance += uNoche * (1. - uTunel * .8) * (.35 + .65 * gAO) * ((diffuseColor.rgb + .008) * vec3(.90,.93,1.) * (.09 + .50 * max(arr, 0.) + .20 * fre * fre) + vec3(.070,.080,.115) * can * (.3 + .7 * max(arr + .3, 0.))); } ', LUZ = RELLENO + 'if (uTunel > .01) { vec3 nt = transpose(mat3(viewMatrix)) * normal; totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.72,.42) * uTunel * (.30 + .85 * max(nt.y, 0.) + .25 * abs(nt.x)); } if (uFarolas > .01) { vec3 M = cameraPosition + vCalima, nm = transpose(mat3(viewMatrix)) * normal; for (int i = 0; i < 3; i++) { vec3 q = uLamp[i].xyz - M; float d2 = dot(q, q); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.68,.38) * uLamp[i].w * (.12 + .88 * max(dot(nm, q) / sqrt(d2), 0.)) * 88. / (d2 + 26.); } }';
 const faros = { faros: false, sol: false };
 const O = { vPars: 'attribute float aO; varying float vO2; varying vec3 vPos;' + ABOLLA, vFin: 'vO2 = aO; vPos = position;' + HUNDE }, OF = 'varying float vO2, vAbo; varying vec3 vPos; uniform sampler2D uRuido; ' + LAMP;
 // La laca y las lunas reflejan también el circuito real. Si el rayo sale
@@ -96,13 +96,15 @@ const ESPEJO = REFLEJO + /* glsl */`
   if (uNoche > .01 && R.y > .06) {
     vec2 ej = normalize(uFaroDir.xz + 1e-4); float lat = dot(R.xz, vec2(-ej.y, ej.x)) / R.y, av2 = dot((cameraPosition + vCalima).xz, ej) + dot(R.xz, ej) / R.y * 7., bo = .10 + roughness * 1.2;
     float tira = smoothstep(.42 - bo, .42 + bo * .3, abs(lat)) * smoothstep(1.05 + bo, 1.05 - bo, abs(lat)), tramo = .45 + .55 * smoothstep(.10, .24, abs(fract(av2 / 21.) - .5)), alto = smoothstep(.06, .30, R.y);
-    C += uNoche * (1. - uTunel) * mix(vec3(1.,.80,.60), vec3(.78,.88,1.), step(0., lat)) * (tira * tramo * alto * 2.3 + .10 * smoothstep(.35, .95, R.y));
+    C += uNoche * (1. - uTunel) * mix(vec3(1.,.80,.60), vec3(.78,.88,1.), step(0., lat)) * (tira * tramo * alto * 3.4 + .10 * smoothstep(.35, .95, R.y));
   }
-  if (uPrevI.z >= 8. && roughness < .2 && length(vCalima) < 15.) {
+  if (uPrevI.z >= 8. && roughness < .2 && length(vCalima) < 15. && dot(R, vCalima) > 0.) { // un rayo que vuelve hacia la cámara no puede encontrar nada en la imagen
     vec4 rp = reflejoPantalla(cameraPosition + vCalima + R * .23, R, max(.085, roughness));
     float confianza = rp.a * (1. - smoothstep(.08, .20, roughness));
     C = mix(C, rp.rgb, confianza * .68 * (1. - smoothstep(10., 15., length(vCalima))));
-  }`;
+  }
+  C = min(C, vec3(7.)); // un reflejo más fuerte no se ve más claro, pero deja el borde del coche dentado: al juntar las muestras, la que brilla se come a las demás
+`;
 
 // La proyección de las gotas usa coordenadas locales. Las pendientes se
 // transforman a la vista con la base tangente de la propia carrocería.

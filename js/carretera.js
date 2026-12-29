@@ -46,7 +46,7 @@ const LUZ_TRASERA = /* glsl */`
     if (z > -.45 && z < 9.) {
       float x = abs(dot(dp.xz, vec2(-uFaroDir.z, uFaroDir.x))) - .71;
       float fr = uFreno * (.045 + .13 * uMojado) + uFaros * .065;
-      float haz = exp(-x*x / (.29 + .095 * abs(z)) - abs(z) * (1.4 - uMojado * .89));
+      float haz = exp(-x*x / (.29 + .095 * abs(z)) - abs(z) * (1.4 - uMojado * .74));
       totalEmissiveRadiance += vec3(1.,.026,.007) * fr * haz * (.43 + (1. - gRug)) * smoothstep(-.45, .05, z);
     }
   }`;
@@ -152,7 +152,8 @@ export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0,
       emision: LUZ_TRASERA + `if (uFarolas > .01 && vLuz.r > .002) { vec3 V = -normalize(vCalima), F = normalize(vec3(vDir.x, 0., vDir.y)), D = vec3(-F.z, 0., F.x), v = vec3(dot(V, D), V.y, dot(V, F)), n = normalize(vec3(gNor.x * .35, 1., gNor.y * .35)); float k0 = floor(vRuta.y / ${entre}), g = mix(26., 420., 1. - smoothstep(.05, .75, gRug)), s = 0.;
         for (int i = ${lamparas > 3 ? -1 : 0}; i < ${lamparas > 3 ? 4 : 3}; i++) { float k = k0 + float(i) * sign(v.z + 1e-4) * -1.; vec3 l = vec3((mod(k, 2.) * 2. - 1.) * (vRuta.z * .5 - 1.5) - vRuta.x, 8.9, k * ${entre} - vRuta.y); float d = length(l); s += pow(max(dot(n, normalize(l / d + v)), 0.), g) * g / (d * d + 60.); }
         float re = .05 + .95 * pow(1. - max(V.y, 0.), 5.); totalEmissiveRadiance += vec3(1.,.66,.34) * s * re * 5.5 * clamp(dot(vLuz, vec3(4.)), 0., 1.) * uFarolas; }`,
-      normal: detalle ? `{ vec3 F = normalize(vec3(vDir.x, 0., vDir.y)), D = vec3(-F.z, 0., F.x); normal = normalize(normal + (viewMatrix * vec4((D * gNor.x + F * gNor.y) * .85, 0.)).xyz); }` : '',
+      // Sin las capas finas el relieve se apaga a los treinta metros: más allá solo chispearía
+      normal: `${detalle ? '' : 'if (length(vCalima) < 30.) '}{ vec3 F = normalize(vec3(vDir.x, 0., vDir.y)), D = vec3(-F.z, 0., F.x); normal = normalize(normal + (viewMatrix * vec4((D * gNor.x + F * gNor.y) * ${detalle ? '.85' : '(.7 - .35 * uMojado) * smoothstep(30., 8., length(vCalima))'}, 0.)).xyz); }`,
     },
   });
 }
@@ -202,6 +203,7 @@ export function materialSuelo(T, { detalle = true, temporal = 0, ligero = false 
         float mx = max(max(al.x, al.y), max(al.z, al.w)) - .32; w = max(al - mx, 0.); w /= w.x + w.y + w.z + w.w + 1e-4;
         vec3 seca = mix(vec3(1.), vec3(${C.seca}), smoothstep(.42,.68, m1.r));
         vec3 alb = h * seca * vec3(${C.h}) * w.x + b * mix(vec3(1.), seca, .5) * vec3(${C.b}) * w.y + r * vec3(${C.r}) * w.z + g * vec3(${C.g}) * w.w;
+        alb *= mix(vec3(1.), mix(vec3(.50,.62,.46), vec3(1.22,1.10,.98), smoothstep(.30,.68, m2.g * .7 + m2.b * .3)), .75 * w.x); // corros de hierba más seca y más verde: sin ellos, de lejos el prado es un color plano
         alb *= .72 + .56 * m1.g; alb *= 1. - .30 * uMojado; diffuseColor.rgb *= alb;
         ${detalle ? `${sorteo ? 'float qu = fract(az * 5.3 + .71) * (w.x + w.y + w.w), sm = w.x + w.y + w.w; vec3 nh = vec3(.5, .5, .95) * sm; if (sm > .02 && lej < .9) nh = (qu < w.x ? textureGrad(tHn, uh, gx / 2.3, gy / 2.3) : qu < w.x + w.y ? textureGrad(tBn, uv2, gx / 3.1, gy / 3.1) : textureGrad(tGn, ug, gx / 1.7, gy / 1.7)).rgb * sm;' : 'vec3 nh = texture2D(tHn, uh).rgb * w.x + texture2D(tBn, uv2).rgb * w.y + texture2D(tGn, ug).rgb * w.w;'}
         vec3 nx = vec3(.5), ny = nx, nz = nx;
