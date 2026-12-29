@@ -59,10 +59,24 @@ export function vestir(pon, D, libre = () => false) {
     if (PB && !ic) {
       const T = columnas(w.W, F.tienda), t = w.W / T, color = LOCAL[Math.floor(z() * 7)], en = T > 1 && !n ? S % T : -1; for (let k = 0; k < T; k++) { const u = (k + .5) * t - w.W / 2; if (k === en) { poner(w, 'bloque', u, y0, 0, t, PB, .10, mez(tono, noble ? piedra : OSCURO, .5)); poner(w, noble ? 'portal' : 'portalB', u, y0, .10, 1, 1, 1, remate); continue; } poner(w, 'escaparate', u, y0, 0, t / 5, 1, 1, z() < .6 ? color : LOCAL[Math.floor(z() * 7)]); if (!n && z() < .48) poner(w, 'toldo', u, y0 + .02, .05, t / 5, 1, 1, LONAS[Math.floor(z() * 6)]); } poner(w, 'imposta', 0, y0 + PB - .16, 0, w.W + .12, 1.4, 2.2, remate);
     }
+    // En cuesta, la casa se apoya en un muro de piedra, y a la puerta se sube por una escalera pegada a la pared
+    const suelo = (u, v = .5) => { const p = w.P(u, 0, v); return D.suelo(p[0], p[2]); }, tapado = []; if (D.suelo && !ic && tipo !== F.nave && tipo !== F.garaje) {
+      const lo = Math.min(...[-.5, -.25, 0, .25, .5].map(k => suelo(k * w.W))), cae = y0 - lo, obra = noble ? piedra : mez(tono, [.42, .41, .39], .7), pieza = (k, u, h, v, sx = 1, sy = 1, sz = 1, t = obra) => { const p = w.P(u, h, v); pon(k, p[0], p[1], p[2], w.g, sx, sy, sz, t, .5); };
+      if (cae > .3) { pieza('muro', 0, lo - .25, .04, w.W + .12, cae + .25, .06); pieza('bloque', 0, y0 - .13, .04, w.W + .16, .15, .13); }
+      if (!n) { // varias puertas seguidas comparten el andén, con una sola escalera en la punta que esté más arriba
+        const T = PB ? columnas(w.W, F.tienda) : N, t = w.W / T, en = PB ? T > 1 ? S % T : -1 : -2, L = (PB ? Array.from({ length: T }, (_, k) => (k + .5) * t - w.W / 2 + (k === en ? 0 : 1.085 * t / 5)) : noble ? [U(S % N)] : [0]).filter(u => y0 - suelo(u, .9) > .2);
+        if (L.length) {
+          const a = L[0], c = L.at(-1), q = Math.max(1, Math.round((c - a) / 1.84) + (c > a ? 1 : 0)), an = (c - a + 1.84) / q; for (let k = 0; k < q; k++) pieza('rellano', a - .92 + (k + .5) * an, y0, .10, an / 1.84);
+          const punta = s => s > 0 ? c : a, largo = s => { let j = 0; while (j < 5 && y0 - j * .68 > suelo(punta(s) + s * (.92 + j * 1.2), .9) + .06) j++; return j; }, cabe = s => Math.abs(punta(s) + s * (.92 + largo(s) * 1.2)) < w.W / 2 + .3, sube = suelo(c + 1.5) > suelo(a - 1.5) ? 1 : -1, s = cabe(sube) ? sube : cabe(-sube) ? -sube : 0, j = s ? largo(s) : 0;
+          for (let k = 0; k < j; k++) pieza(s > 0 ? 'peldanosD' : 'peldanosI', punta(s) + s * k * 1.2, y0 - k * .68, .10); tapado.push([Math.min(a - 1, a + Math.min(0, s) * (.92 + j * 1.2)) - .4, Math.max(c + 1, c + Math.max(0, s) * (.92 + j * 1.2)) + .4]);
+        }
+      }
+      if (cae > 1.2) for (let k = 0, t = Math.round(w.W / 3.2); k < t; k++) { const u = ((k + .5) / t - .5) * w.W; if (y0 - suelo(u) > 1.05 && !tapado.some(([a, c]) => u + .6 > a && u - .6 < c)) pieza('tragaluz', u, y0 - .52, .10); }
+    }
     if (n || ic) continue; // lo que sigue, solo en la fachada principal
     if (D.suelo) { // a pie de acera, pegado a la pared: terrazas, macetones, bancos, contadores, cubos y cajas
       const q = azar(S * 31 + Math.abs(Math.round(b.x * 3 + b.z * 5))), T = PB ? columnas(w.W, F.tienda) : Math.max(1, Math.round(w.W / 5)), t = w.W / T, e = t / 5, en = PB ? T > 1 ? S % T : -1 : -2, rico = !pobre && barrio !== 'picon', aPie = (k, u, v, g = 0, c = tono) => { const p = w.P(u, 0, v); pon(k, p[0], D.suelo(p[0], p[2]), p[2], w.g + g, 1, 1, 1, c, q()); }, lona = () => LONAS[Math.floor(q() * 6)], fl = () => FLORES[Math.floor(q() * 4)], puerta = tipo === F.casa || tipo === F.viviendas ? ((S % N) + .5) * m - w.W / 2 : 1e9;
-      for (let k = 0; k < T; k++) { const u = (k + .5) * t - w.W / 2, z1 = q(), z2 = q();
+      for (let k = 0; k < T; k++) { const u = (k + .5) * t - w.W / 2, z1 = q(), z2 = q(); if (tapado.some(([a, c]) => u + 2.4 > a && u - 2.4 < c)) continue; // ahí hay una escalera
         if (PB && k === en) { if (z1 < .6) for (const l of [-1, 1]) aPie('maceton', u + l * 1.95 * e, .16, 0, fl()); continue; }
         if (PB) { // delante de la luna, sin tapar la puerta
           if (z1 < (rico ? .24 : .08)) { const c = lona(); aPie('veladores', u - 1.35 * e, .18, 0, c); if (z2 < .5) aPie('tablon', u + 2.0 * e, .10, .2); } else if (z1 < .34) aPie('cajas', u - 1.2 * e, .16, 0, [[.55, .20, .02], [.20, .30, .04], [.50, .06, .03], [.52, .40, .05]][Math.floor(z2 * 4)]); else if (z1 < .50 && rico) aPie('maceton', u - 2.3 * e, .16, 0, fl()); else if (z1 < .58) aPie('tablon', u + 2.0 * e, .15, .15); else if (z1 < .66) aPie(z2 < .5 ? 'banco' : 'horquillas', u - .9 * e, .14); continue; }

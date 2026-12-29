@@ -137,7 +137,7 @@ export function crearObra(obra) {
   return { edificio, rotular, panel };
 }
 
-export function crearCiudad({ t, suelo, luces, sol, sec, rumbo, zonaEn, noche, ligero = false }) {
+export function crearCiudad({ t, suelo, luces, sol, sec, rumbo, zonaEn, noche, ligero = false, piezas = 1 }) {
   const F = t.ficha, E = ESTILOS[F.estilo], r = azar(F.semilla || 41), halos = [], aparcados = [], ACERA = 8.4, CEL = 48, reja = new Map(), lejanos = Array.from({ length: 12 }, () => new Malla());
   const luzDe = (x, y, z, c, f, alcance = 26) => { if (noche) luces.poner(x, y, z, c[0] * f, c[1] * f, c[2] * f, { alcance }); };
   const halo = (x, y, z, rad, c, f, cae = 0) => { if (noche) halos.push([x, y, z, rad, c[0] * f, c[1] * f, c[2] * f, cae]); };
@@ -159,7 +159,7 @@ export function crearCiudad({ t, suelo, luces, sol, sec, rumbo, zonaEn, noche, l
   const apoyo = b => { let lo = Infinity, hi = -Infinity; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]]) { const y = suelo.altura(b.x + u * b.hx * b.c + v * b.hz * b.s, b.z - u * b.hx * b.s + v * b.hz * b.c); lo = Math.min(lo, y); hi = Math.max(hi, y); } return [lo, hi]; };
 
   // Balcones, marcos, cornisas y escaparates: las mismas piezas que la ciudad abierta, alrededor de la cámara
-  const kit = crearKit({ ligero, luces: noche ? luces : null, cielo: (x, y, z) => .62 }), lz = {}, ocupado = (x, z, menos) => (reja.get(Math.floor(x / CEL) + ',' + Math.floor(z / CEL)) || []).some(o => o !== menos && Math.abs((x - o.x) * o.c - (z - o.z) * o.s) < o.hx && Math.abs((x - o.x) * o.s + (z - o.z) * o.c) < o.hz);
+  const kit = crearKit({ ligero, piezas, luces: noche ? luces : null, cielo: (x, y, z) => .62 }), lz = {}, ocupado = (x, z, menos) => (reja.get(Math.floor(x / CEL) + ',' + Math.floor(z / CEL)) || []).some(o => o !== menos && Math.abs((x - o.x) * o.c - (z - o.z) * o.s) < o.hx && Math.abs((x - o.x) * o.s + (z - o.z) * o.c) < o.hz);
   const anota = D => { const { b } = D; D.barrio = F.estilo; if (D.primera) D.suelo = (x, z) => { localizar(t, x, z, b.i ?? -1, lz); return punto(t, lz.i, lz.d)[1] + .16; }; kit.sumar(b.x, b.z, Math.hypot(b.hx, b.hz), pon => vestir(pon, D, n => { const l = n === 1 ? 1 : -1, u = l * (b.hx + 2.6); return [.7, -.2].every(k => !ocupado(b.x + u * b.c + k * b.hz * b.s, b.z - u * b.s + k * b.hz * b.c, b)); })); };
   const { edificio, rotular } = crearObra({ E, r, sol, luzDe, halo, noche, anota });
 

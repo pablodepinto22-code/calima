@@ -318,7 +318,7 @@ export function orientar(idx, p) {
 // Pesos de hierba, monte, roca y grava, y tinte general, según la zona y la pendiente
 export const pesos = (zona, info, x, z, h, pe, e, w, c) => {
   const n = ruido(x / 34, z / 34), m = ruido(x / 9 + 9, z / 9), lava = zona === 'lava', monte = lava || info.roca > .25 || zona === 'montana' || zona === 'tunel';
-  const roca = Math.min(1, suave(info.isla ? .36 : .42, info.isla ? .74 : .85, pe) + (monte && !info.isla ? suave(.70, .82, n) * .7 : 0)), playa = suave(3.2, 1.2, h), arcen = info.isla ? suave(1.45, .25, e + (m - .5) * .9) : suave(2.3, .5, e + (m - .5) * 1.4); // en la isla la hierba llega casi hasta el asfalto
+  const roca = Math.min(1, suave(info.isla ? .36 : .42, info.isla ? .74 : .85, pe) + (monte && !info.isla ? suave(.70, .82, n) * .7 : 0)), playa = suave(3.2, 1.2, h), arcen = info.isla ? .8 * suave(1.1, .1, e + (m - .5) * .9) : suave(2.3, .5, e + (m - .5) * 1.4); // en la isla la hierba llega casi hasta el asfalto
   if (lava) { w[0] = .75 * suave(.52, .74, n); w[1] = 1.05 - .5 * suave(.55, .75, n); w[3] = .25 * suave(.6, .8, m); }
   else if (monte) { w[0] = .22 + .4 * m; w[1] = .95 + .3 * n; w[3] = .02; }
   else if (zona === 'costa') { w[0] = info.isla ? .80 * (.5 + n) : .55 * (.4 + n); w[1] = .15; w[3] = info.isla ? .10 + .22 * m : .30 + .35 * m; }

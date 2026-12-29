@@ -161,9 +161,9 @@ export function crearAfueras({ ciudades, salida }) {
   /** 0 agua, 1 carretera, 4 campo, 5 pista de tierra */
   const en = (x, z) => { const i = Math.floor((x - MUNDO.X0) / FINO), j = Math.floor((z - MUNDO.Z0) / FINO); if (i < 4 || j < 4 || i >= MXM - 4 || j >= MZM - 4) return 0; return mapa[j * MXM + i] || (alto(x, z) > .45 ? 4 : 0); };
   const celda = (x, z) => ac(Math.round((z - MUNDO.Z0) / CEL), 0, NZM - 1) * NXM + ac(Math.round((x - MUNDO.X0) / CEL), 0, NXM - 1);
-  /** Metros hasta el borde de la carretera más cercana (99 si no hay) y su zona */
-  const borde = (x, z) => DI[celda(x, z)], zonaDe = (x, z) => zonas[ZO[celda(x, z)] - 1] || null;
-  return { calles, nudos, altura: alto, vista: alturaDe(vista), en, borde, zonaDe, adentro, natural, enPuente, enCaja, ciudadEn };
+  /** Metros hasta el borde de la carretera más cercana (99 si no hay) y su zona. `borde` redondea a la celda (falla hasta 3 m); `orilla` afina entre celdas */
+  const borde = (x, z) => DI[celda(x, z)], orilla = (x, z) => leer(DI, NXM, NZM, (x - MUNDO.X0) / CEL, (z - MUNDO.Z0) / CEL), zonaDe = (x, z) => zonas[ZO[celda(x, z)] - 1] || null;
+  return { calles, nudos, altura: alto, vista: alturaDe(vista), en, borde, orilla, zonaDe, adentro, natural, enPuente, enCaja, ciudadEn };
 }
 
 /** Lo que hay junto a las carreteras: casas, farolas, árboles, rocas, vallas del viaducto. Necesita el plano ya montado */

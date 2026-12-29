@@ -223,16 +223,17 @@ export function crearPosproceso(renderer) {
     uGolpe: { value: 0 }, uTono: { value: new Vector3(1, 1, 1) }, uContraste: { value: 1 }, tLut: { value: tabla.texture }, uAspecto: { value: 1.6 }, uPx: { value: new Vector2() }, uRayos: { value: new Vector3() }, tRayos: { value: null }, uRegC: { value: new Vector2(1, 1) }, tPupila: { value: null }, tAO: { value: null }, tBorra: { value: null }, uOclu: { value: 0 }, ...comun, ...movil,
   }, { defines: { MOVIMIENTO: 6 }, vs: 'uniform sampler2D tPupila, tBlo; uniform vec3 uRayos; flat varying float vPup, vSolV; varying vec2 vU; void main(){ vU = uv; vec2 pp = texelFetch(tPupila, ivec2(0), 0).rg; vPup = clamp(exp((pp.y - pp.x) * .42), .74, 1.42); vSolV = 0.; if (uRayos.z > .003) { vec3 s = vec3(0.); for (int i = 0; i < 5; i++) s += textureLod(tBlo, clamp(uRayos.xy + vec2(float(i % 3) - 1., float(i / 2) - 1.) * .008, .002, .998), 0.).rgb; vec2 f = smoothstep(vec2(.62), vec2(.42), abs(uRayos.xy - .5)); vSolV = smoothstep(1.2, 5., max(s.r, max(s.g, s.b)) * .2) * min(uRayos.z, 1.) * f.x * f.y; } gl_Position = vec4(position.xy, 0., 1.); }' });
   // Desenfoque de movimiento del móvil: se hace a media resolución, que borroso no se nota, y la imagen final solo lee el resultado. En el cuarto canal, cuánto pesa
-  const mBorra = mat(`varying vec2 vU; uniform sampler2D tEsc; uniform vec2 uPx, uRegC; uniform float uMov, uTiempo; uniform vec4 uYoR; ${PROF} ${VELOCIDAD}
+  const mBorra = mat(`varying vec2 vU; uniform sampler2D tEsc, tChica; uniform vec2 uPx, uRegC; uniform float uMov, uTiempo; uniform vec4 uYoR; ${PROF} ${VELOCIDAD}
     bool cabe(vec2 u){ return all(greaterThan(u, uYoR.xy)) && all(lessThan(u, uYoR.zw)); }
     void main(){
       vec2 u = vU; float z = hondo(u); vec3 P = vistaDe(u, z); gl_FragColor = vec4(0.); if (cabe(u) && enYo(P) > .5) return; // el coche propio viaja con la cámara
       vec2 v = (u - antesDe(u, z, P)) * uMov; float l = length(v); if (l < .0011) return; v *= min(1., .055 / l);
-      float j = (fract(52.9829189 * fract(dot(gl_FragCoord.xy + uTiempo * 60., vec2(.06711056, .00583715)))) - .5) * .7; vec4 s = vec4(0.);
-      for (int i = 0; i < TOMAS; i++) { vec2 p = u + v * ((float(i) + .5 + j) / float(TOMAS) - .5); if (cabe(p) && enYo(vistaDe(p, hondo(p))) > .5) continue; s += vec4(min(texture2D(tEsc, clamp(p, uPx, 1. - uPx) * uRegC).rgb, vec3(60.)), 1.); }
+      // Deprisa se lee la copia pequeña, que ya viene suavizada: sale liso, sin trama, y la gráfica no va saltando por la imagen grande
+      float g = smoothstep(.008, .016, l), j = (fract(52.9829189 * fract(dot(gl_FragCoord.xy + uTiempo * 60., vec2(.06711056, .00583715)))) - .5) * .7 * (1. - g); vec2 dm = v * (.25 / float(TOMAS)); vec4 s = vec4(0.);
+      for (int i = 0; i < TOMAS; i++) { vec2 p = u + v * ((float(i) + .5 + j) / float(TOMAS) - .5); if (cabe(p) && enYo(vistaDe(p, hondo(p))) > .5) continue; p = clamp(p, uPx, 1. - uPx); vec3 c = vec3(0.); if (g < 1.) c = min(texture2D(tEsc, p * uRegC).rgb, vec3(60.)); if (g > 0.) { vec3 q = (texture2D(tChica, p + dm).rgb + texture2D(tChica, p - dm).rgb) * .5; c = mix(c, q / (1. - min(.9, max(q.r, max(q.g, q.b)) * .03)), g); } s += vec4(c, 1.); }
       if (s.a < .5) return; s.rgb /= s.a; // sin sombra de contacto: con tanta velocidad solo se verían sus cuadros, y bajo cada coche ya hay una mancha dibujada
       gl_FragColor = vec4(s.rgb, smoothstep(.0011, .0042, l));
-    }`, { tEsc: { value: null }, uPx: { value: new Vector2() }, uRegC: mFinal.uniforms.uRegC, uMov: mFinal.uniforms.uMov, uTiempo: mFinal.uniforms.uTiempo, uYoR: { value: new Vector4(0, 0, 0, 0) }, ...comun, ...movil }, { defines: { TOMAS: 7 } });
+    }`, { tEsc: { value: null }, tChica: { value: null }, uPx: { value: new Vector2() }, uRegC: mFinal.uniforms.uRegC, uMov: mFinal.uniforms.uMov, uTiempo: mFinal.uniforms.uTiempo, uYoR: { value: new Vector4(0, 0, 0, 0) }, ...comun, ...movil }, { defines: { TOMAS: 7 } });
   // Rayos del sol: se extienden en pequeño, que son difusos
   const mRayos = mat(`varying vec2 vU; uniform sampler2D t; uniform vec3 uRayos; uniform float uAspecto;
     void main(){ vec2 d = (uRayos.xy - vU) / 12.; vec3 s = vec3(0.); float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), k = 1.;
@@ -298,15 +299,16 @@ export function crearPosproceso(renderer) {
       if (moja) { mCopia.uniforms.tEsc.value = color; pinta(mCopia, copia); regPrev.copy(reg); }
       niveles.forEach((n, i) => { mBaja.uniforms.t.value = src; mBaja.uniforms.px.value.set(1 / w, 1 / h); mBaja.uniforms.uRe.value.copy(i ? UNO : f.uRegC.value); mBaja.uniforms.corte.value = i ? 0 : .03; pinta(mBaja, n); src = n.texture; w = n.width; h = n.height; });
       { const u = mPupila.uniforms; u.t.value = niveles[Math.min(2, niveles.length - 1)].texture; u.tAntes.value = pupila[pu].texture; u.uPaso.value = hayPrev ? Math.max(0, dt) : -1; pu ^= 1; pinta(mPupila, pupila[pu]); f.tPupila.value = pupila[pu].texture; }
+      f.uAspecto.value = W / H; f.uTiempo.value = tiempo % 10; f.uMov.value = !hayPrev ? 0 : nivel.movimiento ? Math.min(1, .0056 / Math.max(dt, .004)) : nivel.borra ? Math.min(1, .0105 / Math.max(dt, .004)) : 0;
+      // Antes de sumar los halos: ahora el primer nivel es todavía la imagen, en pequeño
+      if (tBorra && f.uMov.value > 0) { const b = mBorra.uniforms; b.tEsc.value = color; b.tChica.value = niveles[0].texture; b.uPx.value.set(1 / cw, 1 / ch); recuadro(camara, b.uYoR.value); pinta(mBorra, tBorra); f.tBorra.value = tBorra.texture; }
       renderer.autoClear = false;
       for (let i = niveles.length - 1; i > 0; i--) { mSube.uniforms.t.value = niveles[i].texture; mSube.uniforms.px.value.set(1 / niveles[i].width, 1 / niveles[i].height); mSube.uniforms.k.value = 1; pinta(mSube, niveles[i - 1]); }
       renderer.autoClear = true;
-      f.uAspecto.value = W / H; f.uMov.value = !hayPrev ? 0 : nivel.movimiento ? Math.min(1, .0056 / Math.max(dt, .004)) : nivel.borra ? Math.min(1, .0105 / Math.max(dt, .004)) : 0;
       vpPrev.copy(vp); for (const k of moviles) (k.antes ||= new Matrix4()).copy(k.raiz.matrixWorld);
       { solP.copy(U.uSol.value).multiplyScalar(4000).add(camara.position).applyMatrix4(vp); const fr = U.uSol.value.dot(camara.getWorldDirection(frente)); f.uRayos.value.set(solP.x * .5 + .5, solP.y * .5 + .5, U.uDisco.value * Math.max(0, fr - .15) * 1.2 * (1 - U.uTunel.value)); }
       if (tRayos && f.uRayos.value.z > .003) { mRayos.uniforms.t.value = niveles[Math.min(1, niveles.length - 1)].texture; pinta(mRayos, tRayos); f.tRayos.value = tRayos.texture; }
-      hayPrev = true; f.tEsc.value = color; f.tBlo.value = niveles[0].texture; f.uTiempo.value = tiempo % 10; f.uPx.value.set(2 / cw, 2 / ch);
-      if (tBorra && f.uMov.value > 0) { mBorra.uniforms.tEsc.value = color; mBorra.uniforms.uPx.value.set(1 / cw, 1 / ch); recuadro(camara, mBorra.uniforms.uYoR.value); pinta(mBorra, tBorra); f.tBorra.value = tBorra.texture; }
+      hayPrev = true; f.tEsc.value = color; f.tBlo.value = niveles[0].texture; f.uPx.value.set(2 / cw, 2 / ch);
       tintar(f); pinta(mFinal, null); crono.acaba();
     },
   };

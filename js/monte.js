@@ -28,7 +28,7 @@ export const pisoVisto = (plano, x, z) => { const i = Math.floor(x / 8) * 8, j =
 const W4 = [0, 0, 0, 0], C3 = [0, 0, 0], GR = {}, HIERBA = [.210, .191, .094], MONTE = [.188, .158, .076];
 export const sitioDeHierba = plano => (x, z, o, flor = false) => {
   if (flor || plano.campos.ocupa(x, z, .3)) { const b = flor && plano.campos.bancal(x, z); if (!b) return false; o.y = pisoVisto(plano, x, z); o.hierba = 1; o.bosque = 0; for (let k = 0; k < 3; k++) o.c[k] = b.tono[k]; return true; }
-  if (plano.en(x, z) !== 4) return false; const e = plano.afueras.borde(x, z); if (e < .9) return false; const y = plano.altura(x, z); if (y < 2.2) return false; plano.gradiente(x, z, GR); const pe = hip(GR.x, GR.z); if (pe > .85) return false;
+  if (plano.en(x, z) !== 4) return false; const e = plano.afueras.orilla(x, z); if (e < 1.15) return false; /* una mata abre casi un metro: más cerca, sus briznas nacían en el asfalto */ const y = plano.altura(x, z); if (y < 2.2) return false; plano.gradiente(x, z, GR); const pe = hip(GR.x, GR.z); if (pe > .85) return false;
   const lava = mezclaDeSuelo(x, y, z, pe, e, W4, C3), t = W4[0] + W4[1] || 1; o.y = y; o.hierba = Math.min(1, W4[0]) * (1 - .5 * lava); o.bosque = Math.min(1, W4[1]) * (1 - .8 * lava); if (o.hierba + o.bosque < .06) return false;
   for (let k = 0; k < 3; k++) o.c[k] = (HIERBA[k] * W4[0] + MONTE[k] * W4[1]) / t * C3[k]; return true;
 };

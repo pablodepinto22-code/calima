@@ -100,7 +100,7 @@ export function materialesEntorno(T, urbe, ligero = false) {
   return M;
 }
 
-export function crearEntorno(t, suelo, relieve, luces, sol, ligero = false) {
+export function crearEntorno(t, suelo, relieve, luces, sol, ligero = false, piezas = 1) {
   const NS = 22, r = azar(77), mallas = [], F = t.ficha, noche = uniformes.uFarolas.value, blanco = F.paisaje === 'malpais', lamparas = [], urbe = ESTILOS[F.estilo]; let ciudad = null, tranvia = null, apagaHalo = null, matPoste = null;
   const sectores = Array.from({ length: NS }, () => Object.fromEntries(CAPAS.map(k => [k, new Malla()])));
   const sec = i => sectores[Math.floor((((i % t.n) + t.n) % t.n) / t.n * NS)];
@@ -253,7 +253,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol, ligero = false) {
     if (r() < .75) enFila(i, -1, 76 + r() * 26, 4 + Math.floor(r() * (centro ? 9 : 5)), r() < .35 ? 2 : 1);
     if (z === 'ciudad') { enFila(i, 1, 14 + r() * 2.5, 2 + Math.floor(r() * 3), bajos()); if (r() < .7) enFila(i, 1, 42 + r() * 14, 2 + Math.floor(r() * 4), Math.floor(r() * 2)); }
   });
-  if (urbe) ciudad = crearCiudad({ t, suelo, luces, sol, sec, rumbo, zonaEn, noche, ligero });
+  if (urbe) ciudad = crearCiudad({ t, suelo, luces, sol, sec, rumbo, zonaEn, noche, ligero, piezas });
   for (const A of t.atajos) if (!A.tierra && !urbe) for (let i = A.entra; i < A.sale; i += Math.round(15 / A.paso)) for (const lado of [-1, 1]) {
     const nx = 3 + Math.floor(r() * 2), nz = 3, P = punto(A, i, lado * (A.ancho[i] / 2 + 1.2 + nz * VANO / 2 + r() * 1.5)); if (!cabe(P[0], P[2], nz * VANO * .5 - 1.2, 1)) continue;
     edificio(Math.round(A.sm[i] / t.paso) % t.n, P[0], P[2], rumbo(i, A) + (lado > 0 ? -Math.PI / 2 : Math.PI / 2), nx, nz, 2 + Math.floor(r() * 3), Math.floor(r() * 2), { base: A.y[i] + .1 });
@@ -454,12 +454,12 @@ export function crearMar(suelo) { const m = new Mesh(new PlaneGeometry(15000, 15
 
 // --- Cielo y volcán ------------------------------------------------------
 export function crearCielo() {
-  const m = new Mesh(new SphereGeometry(10, 48, 24), new ShaderMaterial({
-    side: DoubleSide, depthWrite: false, uniforms: uniformes, vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
-    fragmentShader: `uniform vec3 uSol, uSolCol; uniform float uDisco, uUrbe, uTiempo, uNubes; uniform sampler2D uRuido; varying vec3 vD; ${GLSL_CIELO} ${GLSL_FOTO} void main(){ vec3 d = normalize(vD); float s = max(dot(d, uSol), 0.); vec3 c = min(cieloFoto(d, 0.), vec3(9.)); if (uNubes > .01) c *= mix(1., pow(clamp(dot(c, vec3(.30,.59,.11)) / 1.05, .25, 1.9), .55), uNubes * smoothstep(.02, .20, d.y)); /* nubes con cuerpo: la panza más oscura y el borde más claro */ if (uUrbe > .01 && d.y > -.02) { // nubes bajas teñidas por las luces de la ciudad
+  const m = new Mesh(new SphereGeometry(10, 72, 36), new ShaderMaterial({
+    side: DoubleSide, depthWrite: false, uniforms: uniformes, vertexShader: 'varying vec3 vD; varying vec2 vUE; void main(){ vD = position * .1; vUE = vec2(.5 - uv.x, uv.y * 180. - 90.); vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
+    fragmentShader: `uniform vec3 uSol, uSolCol; uniform float uDisco, uUrbe, uTiempo, uNubes; uniform sampler2D uRuido; varying vec3 vD; varying vec2 vUE; ${GLSL_CIELO} ${GLSL_FOTO} void main(){ vec3 d = vD; /* con caras de cinco grados ya mide uno */ float s = max(dot(d, uSol), 0.); vec3 c = min(cieloFotoEn(d, vUE, 0.), vec3(9.)); if (uNubes > .01) c *= mix(1., sqrt(clamp(dot(c, vec3(.286,.562,.105)), .22, 2.)), uNubes * smoothstep(.02, .20, d.y)); /* nubes con cuerpo: la panza más oscura y el borde más claro */ if (uUrbe > .01 && d.y > -.02) { // nubes bajas teñidas por las luces de la ciudad
       vec2 q = d.xz / (d.y + .16); float n = texture2D(uRuido, q * .045 + uTiempo * .0006).r * .6 + texture2D(uRuido, q * .13 - uTiempo * .0011).g * .4, nu = smoothstep(.40, .72, n), h = exp(-max(d.y, 0.) * 3.4);
       c = mix(c, vec3(.030, .026, .036), nu * .6 * uUrbe); c += uUrbe * (mix(vec3(.30, .135, .085), vec3(.17, .075, .17), smoothstep(.25, .75, texture2D(uRuido, d.xz * .22 + .3).r)) * h * (.30 + 1.0 * nu)); }
-      c += uDisco * uSolCol * ((pow(s, 6.) * .05 + pow(s, 60.) * .17) + 18. * smoothstep(.99985,.99994, s)); gl_FragColor = vec4(c, 1.); }`,
+      { float s2 = s * s, s6 = s2 * s2 * s2; c += uDisco * uSolCol * (s6 * .05 + (s > .9 ? pow(s, 60.) * .17 + 18. * smoothstep(.99985,.99994, s / length(d)) : 0.)); } gl_FragColor = vec4(c, 1.); }`,
   }));
   m.frustumCulled = false; m.renderOrder = 3; return m; // al final de lo opaco: solo se pinta el cielo que queda a la vista
 }

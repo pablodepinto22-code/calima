@@ -35,13 +35,14 @@ export const GLSL_CIELO = /* glsl */`
   vec3 cieloDifuso(vec3 n){ return mix(uSuelo, uCenit, n.y * .5 + .5); }`;
 export const GLSL_FOTO = /* glsl */`
   uniform sampler2D uCielo; uniform float uGiro, uSat; uniform vec3 uFoto;
-  vec3 cieloFoto(vec3 d, float nivel){
-    float u = atan(d.z, d.x) * .15915494 + uGiro, e = asin(clamp(d.y, -.004, 1.)) * 57.29578;
-    vec3 v = min(textureLod(uCielo, vec2(u, 1. - (90. - e) / 90.7), nivel).rgb, vec3(.982));
+  // ue: rumbo (de 0 a 1) y altura en grados. La cúpula los trae ya hechos de sus vértices
+  vec3 cieloFotoEn(vec3 d, vec2 ue, float nivel){
+    vec3 v = min(textureLod(uCielo, vec2(ue.x + uGiro, 1. - (90. - max(ue.y, -.23)) / 90.7), nivel).rgb, vec3(.982));
     vec3 c = v / (1. - v); c = max(mix(vec3(dot(c, vec3(.2126,.7152,.0722))), c, uSat), 0.) * uFoto;
     vec3 h = horizonte(normalize(d.xz + 1e-5)); c *= mix(vec3(1.), h / max(dot(h, vec3(.2126,.7152,.0722)), .001), .62 * exp(-max(d.y, 0.) * 4.2)); // lo bajo del cielo se tiñe con la luz del horizonte: oro hacia el sol, azul a la espalda
     return mix(h, c, smoothstep(-.004, .13, d.y));
-  }`;
+  }
+  vec3 cieloFoto(vec3 d, float nivel){ return cieloFotoEn(d, vec2(atan(d.z, d.x) * .15915494, asin(clamp(d.y, -.004, 1.)) * 57.29578), nivel); }`;
 
 // Sigue el rayo reflejado por la imagen del fotograma anterior. Devuelve color y cuánto fiarse de él.
 export const GLSL_REFLEJO = /* glsl */`

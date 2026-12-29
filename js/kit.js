@@ -55,6 +55,11 @@ class Pieza {
 }
 
 const con = (e, o) => ({ ...e, ...o });
+/** Cuatro escalones que bajan 68 cm a lo largo de la pared, hacia la derecha (1) o la izquierda (-1), con su pasamanos */
+function peldanos(m, s) {
+  const c = con(PIEDRA, { a: .95 }), b = con(PIEDRA, { q: 9, a: .8 }); for (let k = 0; k < 4; k++) { const x0 = s * (.92 + k * .30), x1 = s * (1.22 + k * .30), y = -.17 * (k + 1); m.cara([x0, y, 1.06], [x1, y, 1.06], [x1, y, 0], [x0, y, 0], c, [0, 1, 0]); m.cara([x1, y - .17, 1.06], [x1, y - .17, 0], [x1, y, 0], [x1, y, 1.06], c, [s, 0, 0]); m.cara([x0, -3.4, 1.06], [x1, -3.4, 1.06], [x1, y, 1.06], [x0, y, 1.06], b, [0, 0, 1]); }
+  m.tubo([s * .92, .94, 1.04], [s * 2.12, .26, 1.04], .022, .022, 5, HIERRO); for (const k of [0, 2]) m.barra([s * (1.07 + k * .30), -.17 * (k + 1), 1.04], [s * (1.07 + k * .30), .94 - (.15 + k * .30) * .567, 1.04], .024, HIERRO);
+}
 /** Barandilla de hierro de balcón: pasamanos, barra de abajo y balaustres cada `paso` */
 function reja(m, w, d, y0, h, paso, est) {
   const x = w / 2; for (const [y, g] of [[y0 + .08, .03], [y0 + h, .045]]) { m.caja(-x, y - g, d - g, x, y, d, est, ''); for (const s of [-1, 1]) m.caja(s > 0 ? x - g : -x, y - g, 0, s > 0 ? x : -x + g, y, d, est, 'zZ'); }
@@ -85,6 +90,11 @@ const PIEZAS = {
   imposta: [m => { m.moldura([[0, 0], [.06, 0], [.11, .05], [.11, .15], [.05, .19], [0, .20]], -.5, .5, PIEDRA); }, 130, 420],
   repisa: [m => { m.moldura([[0, 0], [.30, 0], [.34, .04], [.34, .20], [0, .22]], -.5, .5, OBRA); }, 170, 700, true],
   zocalo: [m => { m.moldura([[0, 0], [.10, 0], [.10, .80], [.05, .90], [0, .90]], -.5, .5, con(PIEDRA, { q: 9 })); }, 110, 240],
+  // --- Casas en cuesta: el muro que salva el desnivel (1 m, se estira), el ventanuco del sótano y la escalera de la puerta. El rellano y los peldaños siguen bajo la acera ---
+  muro: [m => { m.caja(-.5, 0, 0, .5, 1, 1, con(PIEDRA, { q: 9, a: .85 }), 'zyY'); }, 150, 420],
+  tragaluz: [m => { m.cerco(.84, .44, -.22, [[0, .01], [.01, .06], [.10, .06], [.10, 0]], PIEDRA); m.cara([-.42, -.22, .012], [.42, -.22, .012], [.42, .22, .012], [-.42, .22, .012], con(NEGRA, { a: .4 }), [0, 0, 1]); for (let k = 0; k < 5; k++) m.barra([-.32 + k * .16, -.22, .03], [-.32 + k * .16, .22, .03], .022, HIERRO); }, 62, 160],
+  rellano: [m => { m.caja(-.92, -3.4, 0, .92, -.10, 1.06, con(PIEDRA, { q: 9, a: .8 }), 'zyY'); m.caja(-.97, -.10, 0, .97, .02, 1.12, con(PIEDRA, { a: 1 }), 'z'); m.tubo([-.90, .94, 1.04], [.90, .94, 1.04], .022, .022, 5, HIERRO); for (let k = 0; k <= 6; k++) m.barra([-.90 + k * .30, .02, 1.04], [-.90 + k * .30, .94, 1.04], .022, HIERRO); }, 85, 120],
+  peldanosD: [m => peldanos(m, 1), 85, 200], peldanosI: [m => peldanos(m, -1), 85, 200],
   pilastra: [m => { m.caja(-.28, 0, 0, .28, 1, .11, OBRA, 'zyY'); m.caja(-.17, .02, .11, .17, .98, .14, OBRA, 'zyY'); }, 140, 500],
   sillares: [m => sillar(m, 1), 95, 300], sillaresD: [m => sillar(m, -1), 95, 300], // esquina de piedra, izquierda y derecha: una altura de 3 m
   montante: [m => { m.caja(-.045, 0, 0, .045, 1, .17, con(ALU, { t: .3 }), 'zyY'); }, 125, 700],
@@ -184,12 +194,12 @@ const materialKit = (alcance, campo, ligero) => material(ligero ? {} : { roughne
   emision: 'totalEmissiveRadiance += vLuz * diffuseColor.rgb * uLamparas + vEmi * (.10 + uNoche);',
 } });
 
-const CORTO = .74, CASILLA = 64, VE = 170, MIRA = new Vector3();
-/** luces: lámparas horneadas. cielo(x, y, z): cuánto cielo se ve ahí, de 0 a 1 */
-export function crearKit({ luces = null, cielo = () => .85, ligero = false } = {}) {
+const CASILLA = 64, VE = 170, MIRA = new Vector3();
+/** luces: lámparas horneadas. cielo(x, y, z): cuánto cielo se ve ahí, de 0 a 1. piezas: qué parte de su distancia se dibuja cada pieza (menos en las calidades bajas) */
+export function crearKit({ luces = null, cielo = () => .85, ligero = false, piezas = 1 } = {}) {
   const grupo = new Group(), T = {}, celdas = new Map(), vivos = new Set(), vistas = new Set(); let siembra = null, propios = []; let ult = [1e9, 0, 0, 0], pend = false; grupo.matrixAutoUpdate = false;
   for (const [k, [, lejos, cabe, sombra, campo]] of Object.entries(PIEZAS)) {
-    const alcance = lejos * (ligero ? CORTO : 1), g = modelar(k).geometria(), I = new InstancedMesh(g, materialKit(alcance, campo, ligero), cabe); I.instanceMatrix.setUsage(DynamicDrawUsage); const D = new InstancedBufferAttribute(new Uint8Array(cabe * 4), 4, true), L = new InstancedBufferAttribute(new Uint8Array(cabe * 4), 4, true); D.setUsage(DynamicDrawUsage); L.setUsage(DynamicDrawUsage); g.setAttribute('iDato', D); g.setAttribute('iLuz', L);
+    const alcance = lejos * piezas, g = modelar(k).geometria(), I = new InstancedMesh(g, materialKit(alcance, campo, ligero), cabe); I.instanceMatrix.setUsage(DynamicDrawUsage); const D = new InstancedBufferAttribute(new Uint8Array(cabe * 4), 4, true), L = new InstancedBufferAttribute(new Uint8Array(cabe * 4), 4, true); D.setUsage(DynamicDrawUsage); L.setUsage(DynamicDrawUsage); g.setAttribute('iDato', D); g.setAttribute('iLuz', L);
     I.count = 0; I.visible = false; I.frustumCulled = false; I.matrixAutoUpdate = false; I.receiveShadow = true; I.name = 'kit-' + k; grupo.add(I); T[k] = { I, D, L, alcance, lejos, campo, cabe, n: 0, sombra: !!sombra };
   }
   function hacer(c) {
@@ -208,7 +218,7 @@ export function crearKit({ luces = null, cielo = () => .85, ligero = false } = {
     sembrar(f) { siembra = f; },
     solear(si) { for (const t of Object.values(T)) t.I.castShadow = si && t.sombra; },
     /** Cambia de calidad sin rehacer las piezas */
-    calidad(l) { if (l === ligero) return; ligero = l; for (const t of Object.values(T)) { t.alcance = t.lejos * (l ? CORTO : 1); t.I.material.dispose(); t.I.material = materialKit(t.alcance, t.campo, l); } ult = [1e9, 0, 0, 0]; },
+    calidad(l, p = piezas) { if (l === ligero && p === piezas) return; ligero = l; piezas = p; for (const t of Object.values(T)) { t.alcance = t.lejos * p; t.I.material.dispose(); t.I.material = materialKit(t.alcance, t.campo, l); } ult = [1e9, 0, 0, 0]; },
     /** Una vez por imagen, con la cámara que mira */
     mirar(camara) { camara.getWorldDirection(MIRA); const l = Math.hypot(MIRA.x, MIRA.z), { x, z } = camara.position, salto = Math.hypot(x - ult[0], z - ult[1]) > 40; api.actualizar(x, z, MIRA.x / (l || 1), MIRA.z / (l || 1), l < .5 ? 9 : Math.tan(camara.fov * .00873) * camara.aspect, salto ? 14 : 5); return l; },
     /** Viste de una vez lo que rodea a un punto: al montar, detrás de la pantalla de carga */
