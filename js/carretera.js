@@ -125,6 +125,10 @@ export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0,
         ${rayas}
         gPint = max(max(bl, ej), ceb) * gasto; gPint = max(gPint, meta * .92 * mix(gasto, 1., .5)) * (1. - brea);
         alb = mix(alb, vec3(.60,.59,.555) * (.86 + .28 * r2.g) * (1. - .18 * rod), gPint * .93); gRug = mix(gRug, .55, gPint * .7); gNor *= 1. - .4 * gPint;
+        ${ficha.ciudad ? `if (vDir.z > .1) { // rigola de hormigón junto al bordillo y tapas de registro en el carril
+          float w = fwidth(q.x), rg = filo(abs(q.x) - medio + .44, w) * (1. - ceb), jr = smoothstep(.482, .494, abs(fract(q.y * .5) - .5)) * step(wy, .06); alb = mix(alb, vec3(.215, .208, .195) * (.72 + .55 * r2.g) * (1. - .5 * jr), rg * .82); gRug = mix(gRug, .70, rg); gNor *= 1. - .7 * rg;
+          float ct = floor(q.y / 37.); vec2 tp = vec2(q.x - medio * (fract(ct * .37) > .5 ? .47 : -.47), mod(q.y, 37.) - 9. - 18. * fract(ct * .618)); float rt = length(tp);
+          if (rt < .46) { float an2 = max(w, wy), tapa = filo(.42 - rt, an2), aro = filo(.045 - abs(rt - .37), an2), dib = step(.5, fract(tp.x * 9.)) * .5 + step(.5, fract(tp.y * 9.)) * .5; alb = mix(alb, vec3(.075, .076, .079) * mix(mix(.7, 1.25, dib), .97, smoothstep(.02, .07, an2)) * (1. - .5 * aro), tapa); gRug = mix(gRug, .46, tapa); gNor *= 1. - .8 * tapa; gPint *= 1. - tapa; } }` : ''}
         // Rejillas de fundición y juntas de dilatación junto al bordillo.
         float rejilla = 0.;
         ${t.ficha.estilo && detalle ? `{

@@ -141,6 +141,17 @@ export function crearCallejero() {
   for (const m of manzanas) if (m.uso === 'plaza') guardar(caja(m.x, m.z, 0, 6.4, 6.4)); // el monumento de la ciudad
   for (const m of manzanas) if (m.uso === 'parque' || m.uso === 'plaza') { const f = azar(31 + m.k * 7), n = m.uso === 'parque' ? 30 : 9; for (let k = 0, q = 0; k < 400 && q < n; k++) { const x = m.x + (f() - .5) * 2 * m.R, z = m.z + (f() - .5) * 2 * m.R; if (en(x, z) !== 3 || !dentroDe(m.P, x, z) || m.uso === 'plaza' && Math.hypot(x - m.x, z - m.z) < 7 || macizos.some(o => Math.hypot(o.x - x, o.z - z) < (m.uso === 'parque' ? 7 : 11))) continue; const B = { ...caja(x, z, 0, .7, .7), arbol: true, m: m.k }; macizos.push(B); guardar(B); q++; } }
 
+  // Lo fijo de plazas, parques y paseos: jardineras, setos, bancos y faroles. Las piezas son de kit.js; aquí ocupan su sitio y paran al coche
+  const jardin = [], TALLAS = { banco: [1.9, .6], seto: [1.52, .55], jardinera: [3.1, .95], farolin: [.3, .3] };
+  for (const m of manzanas) {
+    if (!['plaza', 'parque', 'paseo'].includes(m.uso) || m.pasaje?.length) continue; const suelo = m.uso === 'paseo' ? 2 : 3, f = azar(613 + m.k * 17);
+    const planta = (que, x, z, giro) => { const [w, d] = TALLAS[que], B = caja(x, z, giro, w, d); if (![[0, 0], [1.3, 2], [1.3, -2], [-1.3, 2], [-1.3, -2]].every(([u, v]) => { const X = x + u * B.hx * B.c + v * B.hz * B.s, Z = z - u * B.hx * B.s + v * B.hz * B.c; return en(X, Z) === suelo && dentroDe(m.P, X, Z); }) || macizos.some(o => Math.hypot(o.x - x, o.z - z) < w / 2 + 1)) return false; jardin.push({ que, x, z, giro, m: m.k }); guardar(B); return true; };
+    if (m.uso === 'plaza') for (let j = 0; j < 24; j++) { const a = j / 24 * Math.PI * 2, R = 11.5, x = m.x + Math.sin(a) * R, z = m.z + Math.cos(a) * R; if (j % 6 === 0) continue; /* cuatro pasos */ planta(j % 6 === 3 ? 'farolin' : j % 2 ? 'banco' : 'jardinera', x, z, a); }
+    // Recorrido por dentro del borde: tramos de seto con bancos y faroles en los huecos
+    const k = m.uso === 'plaza' ? .74 : m.uso === 'parque' ? .93 : .55, S = m.solar.map(p => [m.x + (p[0] - m.x) * k, m.z + (p[1] - m.z) * k]); let s = 0;
+    for (let i = 0; i < S.length; i++) { const a = S[i], b = S[(i + 1) % S.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), g = Math.atan2(b[0] - a[0], b[1] - a[1]) + Math.PI / 2; for (; s < l; s += 1.56) { const n = Math.floor(f() * 3), q = jardin.vuelta = ((jardin.vuelta || 0) + 1) % 14, x = a[0] + (b[0] - a[0]) * s / l, z = a[1] + (b[1] - a[1]) * s / l; if (q < 8) { if (m.uso !== 'paseo') planta('seto', x, z, g); else if (q === 3) planta('jardinera', x, z, g); } else if (q === 9) planta('farolin', x, z, g); else if (q === 11 && n) planta('banco', x, z, g); } s -= l; }
+  }
+
   // --- Lo que hay en las aceras: farolas (se tumban), árboles y coches (macizos) y trastos (se rompen) ---
   // corte: metros que el cruce le quita a la calle por cada punta
   const grueso = id => { let w = 0; for (const v of nodos.get(id).vecinos) w = Math.max(w, v.calle.w); return w; }, farolas = [], aparcados = [], muebles = [], f = azar(515);
@@ -204,6 +215,6 @@ export function crearCallejero() {
   }
   // Une esquinas en línea recta por la cuadrícula: [[i, j], ...] cerrada
   function esquinas(E, abierta = false) { const S = []; for (let q = 0; q < E.length - (abierta ? 1 : 0); q++) { const [a, b] = E[q], [c, d] = E[(q + 1) % E.length], di = Math.sign(c - a), dj = Math.sign(d - b); if ((di && dj) || (!di && !dj)) throw new Error(`tramo imposible ${E[q]} a ${c},${d}`); for (let i = a, j = b; i !== c || j !== d; i += di, j += dj) { const ca = di ? C('h', Math.min(i, i + di), j) : C('v', i, Math.min(j, j + dj)); if (!ca) throw new Error(`no hay calle en ${i},${j}`); S.push({ calle: ca, P: di + dj > 0 ? ca.P : rev(ca.P), gira: i === a && j === b }); } } return S; }
-  hecho = { calles: [...calles.values()], nodos, manzanas, edificios, macizos, farolas, aparcados, muebles, puntoCalle, altura, gradiente, en, cerca, altos, ciudades: CIUDADES, juntoA, enDarsena, calleEn, camino, esquinas, enCiudad, vuelta, calleLejos, afueras: A, arboles: B.arboles, marcas: B.marcas, hitos: B.hitos, autodromo: B.autodromo, baranda: B.baranda, enPuente: (x, z) => B.baranda.some(b => Math.hypot(b.x - x, b.z - z) < 2.6), mundo: MUNDO };
+  hecho = { calles: [...calles.values()], nodos, manzanas, edificios, macizos, jardin, farolas, aparcados, muebles, puntoCalle, altura, gradiente, en, cerca, altos, ciudades: CIUDADES, juntoA, enDarsena, calleEn, camino, esquinas, enCiudad, vuelta, calleLejos, afueras: A, arboles: B.arboles, marcas: B.marcas, hitos: B.hitos, autodromo: B.autodromo, baranda: B.baranda, enPuente: (x, z) => B.baranda.some(b => Math.hypot(b.x - x, b.z - z) < 2.6), mundo: MUNDO };
   for (const q of patasDeGrua(D)) guardar({ ...caja(q.x, q.z, q.g, 1.4, 1.4), m: -1, fuera: true }); hecho.rocas = rocasDeAfueras(hecho, guardar, caja); return hecho;
 }

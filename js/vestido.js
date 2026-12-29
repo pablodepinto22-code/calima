@@ -60,6 +60,16 @@ export function vestir(pon, D, libre = () => false) {
       const T = columnas(w.W, F.tienda), t = w.W / T, color = LOCAL[Math.floor(z() * 7)], en = T > 1 && !n ? S % T : -1; for (let k = 0; k < T; k++) { const u = (k + .5) * t - w.W / 2; if (k === en) { poner(w, 'bloque', u, y0, 0, t, PB, .10, mez(tono, noble ? piedra : OSCURO, .5)); poner(w, noble ? 'portal' : 'portalB', u, y0, .10, 1, 1, 1, remate); continue; } poner(w, 'escaparate', u, y0, 0, t / 5, 1, 1, z() < .6 ? color : LOCAL[Math.floor(z() * 7)]); if (!n && z() < .48) poner(w, 'toldo', u, y0 + .02, .05, t / 5, 1, 1, LONAS[Math.floor(z() * 6)]); } poner(w, 'imposta', 0, y0 + PB - .16, 0, w.W + .12, 1.4, 2.2, remate);
     }
     if (n || ic) continue; // lo que sigue, solo en la fachada principal
+    if (D.suelo) { // a pie de acera, pegado a la pared: terrazas, macetones, bancos, contadores, cubos y cajas
+      const q = azar(S * 31 + Math.abs(Math.round(b.x * 3 + b.z * 5))), T = PB ? columnas(w.W, F.tienda) : Math.max(1, Math.round(w.W / 5)), t = w.W / T, e = t / 5, en = PB ? T > 1 ? S % T : -1 : -2, rico = !pobre && barrio !== 'picon', aPie = (k, u, v, g = 0, c = tono) => { const p = w.P(u, 0, v); pon(k, p[0], D.suelo(p[0], p[2]), p[2], w.g + g, 1, 1, 1, c, q()); }, lona = () => LONAS[Math.floor(q() * 6)], fl = () => FLORES[Math.floor(q() * 4)], puerta = tipo === F.casa || tipo === F.viviendas ? ((S % N) + .5) * m - w.W / 2 : 1e9;
+      for (let k = 0; k < T; k++) { const u = (k + .5) * t - w.W / 2, z1 = q(), z2 = q();
+        if (PB && k === en) { if (z1 < .6) for (const l of [-1, 1]) aPie('maceton', u + l * 1.95 * e, .16, 0, fl()); continue; }
+        if (PB) { // delante de la luna, sin tapar la puerta
+          if (z1 < (rico ? .24 : .08)) { const c = lona(); aPie('veladores', u - 1.35 * e, .18, 0, c); if (z2 < .5) aPie('tablon', u + 2.0 * e, .10, .2); } else if (z1 < .34) aPie('cajas', u - 1.2 * e, .16, 0, [[.55, .20, .02], [.20, .30, .04], [.50, .06, .03], [.52, .40, .05]][Math.floor(z2 * 4)]); else if (z1 < .50 && rico) aPie('maceton', u - 2.3 * e, .16, 0, fl()); else if (z1 < .58) aPie('tablon', u + 2.0 * e, .15, .15); else if (z1 < .66) aPie(z2 < .5 ? 'banco' : 'horquillas', u - .9 * e, .14); continue; }
+        if (Math.abs(u - puerta) < 2.2) { if (z1 < .5 && rico) aPie('maceton', puerta + 1.75, .16, 0, fl()); continue; }
+        if (tipo === F.nave || tipo === F.garaje) { if (z1 < .22) aPie('armario', u + t * .36, .05); else if (z1 < .42) aPie('cubos', u + t * .38, .12); continue; }
+        if (z1 < .16) aPie('armario', u + t * .3, .03); else if (z1 < (rico ? .34 : .20)) aPie('banco', u, .16); else if (z1 < (rico ? .52 : .28)) aPie('maceton', u + t * .3, .14, 0, fl()); else if (z1 < .64) aPie('cubos', u + t * .2, .12); else if (z1 < .70 && rico) aPie('horquillas', u, .14); }
+    }
     if (pobre && (tipo === F.viviendas || tipo === F.nave) && C.pl > 2 && S % 2 && !vuelos.length) { const c = (S >> 1) % N; for (let f = 1; f < Math.min(C.pl, 6); f++) poner(w, 'escala', Math.max(-w.W / 2 + 2.4, Math.min(w.W / 2 - 2.4, U(c))), C.h0 + f * MY, .02, 1, MY / 3.5, 1, tono); }
   } });
 

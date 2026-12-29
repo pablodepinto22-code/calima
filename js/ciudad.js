@@ -3,7 +3,9 @@
 import { Color, Group, Mesh } from './three.min.js';
 import { COLORES, FACHADA as T, cifrar, crearResplandores, uvLetrero } from './fachadas.js';
 import { Malla } from './malla.js';
-import { columnas, MODULO, semillaDe } from './vestido.js';
+import { crearKit } from './kit.js';
+import { localizar } from './trazado.js';
+import { columnas, MODULO, semillaDe, vestir } from './vestido.js';
 import { azar, ruido } from './ruido.js';
 import { extruir, libreDe, punto } from './carretera.js';
 
@@ -91,7 +93,10 @@ export function crearObra(obra) {
   function techar(M, P, b, tipo, hx, hz, h, tono, S) {
     const E = obra.E, T1 = [[.36, .14, .07], [.30, .12, .07], [.24, .13, .09]][Math.floor(r() * 3)], CH = [[.36, .38, .40, .6], [.28, .33, .36, .6], [.40, .36, .33, .5]][Math.floor(r() * 3)];
     if (E.techo === 'tejas' && (tipo === T.casa || tipo === T.viviendas || tipo === T.nave)) { // la cumbrera, a lo largo del lado mayor
-      const largo = hx > hz, A = largo ? hx : hz, B = largo ? hz : hx, al = B * .78, Q = (u, y, v) => largo ? P(u, y, v) : P(v, y, -u), v0 = B + .55, n = 5; for (const l of [-1, 1]) for (let k = 0; k < n; k++) { const f0 = k / n, f1 = (k + 1) / n, y0 = h + .1 + al * f0 + .10, y1 = h + .1 + al * f1, a = l * v0 * (1 - f0), e = l * v0 * (1 - f1), c = por(T1, .82 + ((k * 7 + 3) % 5) * .08), w = A + .5; if (l > 0) M.cara(Q(-w, y0, a), Q(w, y0, a), Q(w, y1, e), Q(-w, y1, e), c); else M.cara(Q(w, y0, a), Q(-w, y0, a), Q(-w, y1, e), Q(w, y1, e), c); }
+      const largo = hx > hz, A = largo ? hx : hz, B = largo ? hz : hx, al = B * .78, Q = (u, y, v) => largo ? P(u, y, v) : P(v, y, -u), v0 = B + .55, w = A + .5, L = Math.hypot(v0, al), k9 = .78 + r() * .34, tono9 = [k9 * 1.06, k9 * (.94 + r() * .08), k9 * (.86 + r() * .12)], R9 = S.tej || M;
+      for (const l of [-1, 1]) { const uv = [0, 0, w * 2 / 2.6, L / 2.6], q = [Q(-l * w, h + .12, l * v0), Q(l * w, h + .12, l * v0), Q(l * w, h + .12 + al, 0), Q(-l * w, h + .12 + al, 0)]; R9.cara(...q, S.tej ? tono9 : T1, { uv });
+        M.cara(Q(-l * w, h - .06, l * v0), Q(l * w, h - .06, l * v0), Q(l * w, h + .13, l * v0), Q(-l * w, h + .13, l * v0), [.13, .075, .045]); // canto del alero
+        for (const e of [-1, 1]) { const a0 = Q(e * w, h - .06, l * v0), a1 = Q(e * w, h + .13, l * v0), c0 = Q(e * w, h + al - .06, 0), c1 = Q(e * w, h + al + .13, 0); if (e * l > 0) M.cara(a0, c0, c1, a1, [.13, .075, .045]); else M.cara(c0, a0, a1, c1, [.13, .075, .045]); } }
       for (const l of [-1, 1]) { const p = [Q(l * A, h, B), Q(l * A, h, -B), Q(l * A, h + al, 0)]; if (l > 0) M.cara(p[0], p[1], p[2], p[2], tono); else M.cara(p[1], p[0], p[2], p[2], tono); } M.tubo(Q(-A - .5, h + al + .12, 0), Q(A + .5, h + al + .12, 0), .16, .16, 6, por(T1, .8));
       if (r() < .6) { const q = Q((r() - .5) * A, 0, B * .4); M.caja(q[0], h + al * .3, q[2], .9, al * .9, .9, b.giro, [.22, .19, .17]); } return true;
     }
@@ -153,7 +158,10 @@ export function crearCiudad({ t, suelo, luces, sol, sec, rumbo, zonaEn, noche })
   // Cota de apoyo: la más baja y la más alta de las esquinas
   const apoyo = b => { let lo = Infinity, hi = -Infinity; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]]) { const y = suelo.altura(b.x + u * b.hx * b.c + v * b.hz * b.s, b.z - u * b.hx * b.s + v * b.hz * b.c); lo = Math.min(lo, y); hi = Math.max(hi, y); } return [lo, hi]; };
 
-  const { edificio, rotular } = crearObra({ E, r, sol, luzDe, halo, noche });
+  // Balcones, marcos, cornisas y escaparates: las mismas piezas que la ciudad abierta, alrededor de la cámara
+  const kit = crearKit({ luces: noche ? luces : null, cielo: (x, y, z) => .62 }), lz = {}, ocupado = (x, z, menos) => (reja.get(Math.floor(x / CEL) + ',' + Math.floor(z / CEL)) || []).some(o => o !== menos && Math.abs((x - o.x) * o.c - (z - o.z) * o.s) < o.hx && Math.abs((x - o.x) * o.s + (z - o.z) * o.c) < o.hz);
+  const anota = D => { const { b } = D; D.barrio = F.estilo; if (D.primera) D.suelo = (x, z) => { localizar(t, x, z, b.i ?? -1, lz); return punto(t, lz.i, lz.d)[1] + .16; }; kit.sumar(b.x, b.z, Math.hypot(b.hx, b.hz), pon => vestir(pon, D, n => { const l = n === 1 ? 1 : -1, u = l * (b.hx + 2.6); return [.7, -.2].every(k => !ocupado(b.x + u * b.c + k * b.hz * b.s, b.z - u * b.s + k * b.hz * b.c, b)); })); };
+  const { edificio, rotular } = crearObra({ E, r, sol, luzDe, halo, noche, anota });
 
   // --- Primera línea, a los dos lados de la calle -------------------------------
   const urbana = i => { const z = zonaEn(t, i); return z === 'ciudad' || z === 'puerto'; };
@@ -167,10 +175,7 @@ export function crearCiudad({ t, suelo, luces, sol, sec, rumbo, zonaEn, noche })
         const C = punto(t, i, lado * (sep + ex)), giro = rumbo(i) + (lado > 0 ? Math.PI / 2 : -Math.PI / 2), b = hacer(C[0], C[2], giro, w, d); if (!libre(b, ACERA - .9)) continue;
         const [lo, hi] = apoyo(b); if (lo < 1 || hi - t.y[k] > 15) continue; // mar o monte
         const tipo = elige(E.frente, r()), n = E.plantas[0] + Math.floor(r() ** 1.4 * (E.plantas[1] - E.plantas[0] + 1)), pl = tipo === T.nave ? 1 + (r() < .3) : n, tienda = r() < E.tienda && tipo !== T.nave && tipo !== T.garaje, y0 = Math.max(t.y[k] + .15, Math.min(hi, t.y[k] + 2)), S = sec(i);
-        apuntar(b); const D = edificio(S, b, y0, pl, tipo, { tienda, bajo: Math.max(4, y0 - lo + 3) }); D.y0 = y0; rotular(S, b, D, pl, tipo);
-        if (tipo === T.casa || tipo === T.viviendas) { // balcones con baranda
-          const m = tipo === T.casa ? 2.9 : 3.2, hp = tipo === T.casa ? 3 : 3.1, nb = Math.floor(w / m); for (let p = tienda ? 0 : 1; p < Math.min(pl, 6); p++) for (let c = 0; c < nb; c++) if (r() < (tipo === T.casa ? .26 : .46)) { const y = y0 + D.PB + p * hp + .1, q = D.P(-b.hx + (c + .5) * m, 0, b.hz + .55); if (y - y0 < 2.8) continue; S.gen.caja(q[0], y - .14, q[2], m * .8, .14, 1.1, giro, por(D.tono, .6), { base: true }); const z = D.P(-b.hx + (c + .5) * m, 0, b.hz + 1.08); S.gen.caja(z[0], y, z[2], m * .8, .95, .05, giro, tipo === T.casa ? [.10, .05, .03] : [.07, .08, .09, .5]); }
-        }
+        apuntar(b); b.i = i; const D = edificio(S, b, y0, pl, tipo, { tienda, bajo: Math.max(4, y0 - lo + 3) }); D.y0 = y0; rotular(S, b, D, pl, tipo);
         s += w + .3 + r() * (F.estilo === 'riscos' ? .3 : 1.4); hecho = puesto = true; break;
       }
       if (hecho) break;
@@ -252,7 +257,7 @@ export function crearCiudad({ t, suelo, luces, sol, sec, rumbo, zonaEn, noche })
     for (let i = a, n = 0; i <= b2; i += Math.round(30 / t.paso), n++) { const S = sec(i).gen, w = t.ancho[libreDe(t, i)] / 2 + 1.5, g = rumbo(i); for (const l of [-1, 1]) { const p = punto(t, i, l * w); if (t.junto(p[0], p[2], 1.4)) continue; S.tubo([p[0], p[1] - 1, p[2]], [p[0], p[1] + H - 1.9, p[2]], .72, .62, 12, HOR); S.caja(p[0], p[1] + .1, p[2], 1.7, 1, 1.7, g, [.5, .27, .03]); } S.caja(...punto(t, i, 0, H - 2.7), w * 2 + 1.5, 1.2, 1.5, g, HOR, { base: true }); for (const d of [-2, 2]) S.caja(...punto(t, i + 7, d, H - 1.58), .2, .07, 5, g, [0, 0, 0], { emi: [7, 8, 8.4], base: true }); luzDe(...punto(t, i + 7, 0, H - 2.4), [.8, .95, 1], 300, 24); }
     tren = { a: a + 8, b: b2 - 8, H };
   }
-  return { halos, aparcados, lejanos, tren, linea: CL, crearHalos: (extra = []) => crearResplandores([...halos, ...extra]) };
+  return { kit, halos, aparcados, lejanos, tren, linea: CL, crearHalos: (extra = []) => crearResplandores([...halos, ...extra]) };
 }
 
 // Tranvía: tres vagones con ventanas encendidas que van y vienen por el viaducto
