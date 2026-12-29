@@ -6,6 +6,7 @@ import { avance, nueva, prueba, zonasDe, ZONAS_MAPA } from '../js/conquista.js';
 import { crearCarrera, igualar } from '../js/carrera.js';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
 import { iguales } from '../js/economia.js';
+import { afilado } from '../js/posproceso.js';
 import { comoSeJuega } from '../js/ayuda-juego.js';
 import { crearCamara } from '../js/camara.js';
 import { fichaDe, NUEVA } from '../js/aspecto.js';
@@ -30,6 +31,9 @@ test('mejorar tu coche no deja atrás a los rivales con la isla casi ganada', ()
 test('cuesta arriba la cámara sube y no se hunde detrás del coche', () => {
   const mide = pend => { const cam = { aspect: 2, position: { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } }, lookAt() {}, updateProjectionMatrix() {}, rotateX() {}, rotateY() {}, rotateZ() {}, rotation: { z: 0 }, up: { set() {} } }, C = crearCamara(cam), v = 50, c = { vel: v, vx: 0, vz: v, aLong: 0, aLat: 0, rumbo: 0 }, p = { x: 0, y: 0, z: 0, rumbo: 0, pend }; C.saltar(c); for (let i = 0; i < 240; i++) { p.z += v / 60; p.y += v / 60 * pend; C.seguir(p, c, null, 1 / 60); } return cam.position.y - cam.position.z * pend; /* sobre la carretera que tiene debajo */ };
   const llano = mide(0), sube = mide(.15); assert.ok(sube > llano + .3, `${llano} ${sube}`);
+});
+test('a cualquier resolución, cada punto de la pantalla tiene algún vecino que cuenta', () => {
+  for (let r = 1; r <= 5; r += .05) assert.ok(1 - .5 * afilado(r) * .25 > .1, r); // .5: lo más lejos, al cuadrado, que queda el vecino más próximo
 });
 test('la ayuda de la pausa explica lo básico, con el dedo y con teclas', () => {
   for (const dedo of [true, false]) { const L = comoSeJuega(dedo); assert.ok(L.length >= 12); assert.equal(new Set(L.map(o => o.id)).size, L.length); for (const o of L) assert.ok(o.nombre && o.nota.length > 10 && o.nota.length < 190, o.id + ' ' + o.nota.length); for (const id of ['gas', 'giro', 'freno', 'turbo']) assert.ok(L.some(o => o.id === id)); }

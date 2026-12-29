@@ -16,6 +16,7 @@ En la rama `afinar`, que sale de `main`. Las partidas siguen valiendo.
 - **Tirones**: el cuerpo de quien iba a hablar se construía de golpe en mitad de la calle. Ahora `tejerGente` (`js/gente.js`) lo hace a ratos, unos 2-4 ms por imagen, y la conversación avisa antes de quién va a hablar. Los sombreadores de las tarjetas, del turbo y de los dos niveles de ahorro se compilan al cargar.
 - **Suelo del campo** (`js/monte.js`): en los cruces, una de cada siete caras del arcén miraba hacia abajo y se veía lo que hay debajo del mapa. `mete` las orienta todas hacia arriba. Las pistas de tierra también llevan arcén.
 - **Cámara** (`js/camara.js`): cuesta arriba el muelle de la altura llegaba tarde. Se le suma lo que se retrasa y sube un poco más.
+- **Puntos blancos** (`afilado` en `js/posproceso.js`): con la resolución por debajo del 70 %, que es lo que hace el juego cuando el móvil va apurado, el filtro que junta los píxeles dividía por cero y la imagen se blanqueaba. Venía de versiones anteriores.
 - **Pausa**: «Guardar partida» y «Cómo se juega» (`js/ayuda-juego.js`, con los textos de la escuela).
 - **Fuera la Ronda y la fama**, de momento. Están en el historial, en la rama `isla-viva`.
 
@@ -492,7 +493,7 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 
 ## Rendimiento
 
-La 0.45 frente a la 0.44: el tirón más largo al recorrer la misma calle pasa de 133 a 23 ms de cálculo, y no se compila ningún sombreador en marcha.
+La 0.45 frente a la 0.44: el tirón más largo al recorrer la misma calle pasa de 133 a 23 ms de cálculo, y no se compila ningún sombreador en marcha. Cada imagen cuesta lo mismo en ciudad y un 4-7 % más cuesta arriba en el campo, porque se ve más carretera.
 La 0.44 frente a la 0.43, en Media y con gráfica simulada: 436 a 374 ms por imagen en la calle, un 9 % menos en carrera de noche y un 8 % menos de día. Preparar las órdenes de dibujo pasa de 2,96 a 2,67 ms.
 La 0.42 frente a la 0.41, en Media, por la calle: el mismo tiempo de dibujo dentro del ruido (163 y 172 ms sin gráfica) y 0,05 ms más de reglas; con una patrulla detrás, 161 ms y 0,16 ms más.
 

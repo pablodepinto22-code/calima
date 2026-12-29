@@ -22,6 +22,8 @@ const CAJAS = 8, VELOCIDAD = `uniform mat4 uReproy, uCajaI[${CAJAS}], uCajaP[${C
 const halton = (i, b) => { let f = 1, v = 0; while (i > 0) { f /= b; v += f * (i % b); i = Math.floor(i / b); } return v; }, FASES = 16, TEMBLOR = Array.from({ length: FASES }, (_, i) => [halton(i + 1, 2) - .5, halton(i + 1, 3) - .5]);
 const R11G11B10 = 35899, RGB = 1022; // la mitad de memoria y de tráfico que RGBA de 16 bits
 
+/** Lo estrecha que es la campana con que se juntan los píxeles. r: píxeles de pantalla por cada uno dibujado. Con tope: si no, a mucha distancia ningún vecino contaba y la imagen se llenaba de puntos blancos */
+export const afilado = r => Math.min(6.5, 1.9 * r * r);
 export function crearPosproceso(renderer) {
   const cam = new OrthographicCamera(-1, 1, 1, -1, 0, 1), esc = new Scene(), quad = new Mesh(new PlaneGeometry(2, 2)); quad.frustumCulled = false; esc.add(quad);
   const op = { type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false };
@@ -89,7 +91,7 @@ export function crearPosproceso(renderer) {
       #define ANCHO(x) exp(-(x) * 1.15)
       #endif
       for (int i = 0; i < N; i++) { ivec2 q = clamp(c + VECINO(i), ivec2(0), M); vec3 v = aY(baja(clamp(texelFetch(tEsc, q, 0).rgb, 0., 60.))); vec2 d = vec2(q) + .5 - p; float d2 = dot(d, d), w = PESO(d2 * uAfila); su += v * w; ws += w; wm = max(wm, w); w = ANCHO(d2); sb += v * w; wb += w; m1 += v; m2 += v * v; if (HONDURA(i)) { float z = texelFetch(tProf, q, 0).r; if (z < zc) { zc = z; cc = q; } } }
-      m1 /= float(N); vec3 sg = sqrt(max(m2 / float(N) - m1 * m1, 0.)), cur = su / ws; float f = 1.;
+      m1 /= float(N); vec3 sg = sqrt(max(m2 / float(N) - m1 * m1, 0.)), cur = ws > 1e-4 ? su / ws : sb / wb; float f = 1.;
       #ifdef OCLUSION
       { float zl = lineal(hondo(vU)), ao = 0., co = 0., w = 0.;
         #ifdef LIGERO
@@ -224,7 +226,7 @@ export function crearPosproceso(renderer) {
         if (sol) { luzV.copy(U.uSol.value).transformDirection(camara.matrixWorldInverse); a.uLuzV.value.set(luzV.x, luzV.y, luzV.z, 0); a.uContacto.value = (.18 + .37 * U.uDisco.value) * (1 - U.uTunel.value); } else { luzV.set(l.x, l.y, l.z).applyMatrix4(camara.matrixWorldInverse); a.uLuzV.value.set(luzV.x, luzV.y, luzV.z, 1); a.uContacto.value = Math.min(.42, l.w * .5); }
         pinta(mAO, tAO); }
       let src = rt.texture, w = rw, h = rh; f.uRegC.value.copy(reg);
-      if (tem) { const u = mTiempo.uniforms, r = W / rw; u.tEsc.value = rt.texture; u.tHist.value = historia[1].texture; u.tAO.value = tAO?.texture || null; u.px.value.set(1 / rw, 1 / rh); u.uJit.value.set(jx, jy); u.uSal.value.set(W, H); u.uAlfa.value = hayPrev ? 1 : 0; u.uAfila.value = hayPrev ? 1.9 * r * r : 1.4; pinta(mTiempo, historia[0]); src = historia[0].texture; historia.reverse(); w = W; h = H; f.uRegC.value.copy(UNO); }
+      if (tem) { const u = mTiempo.uniforms, r = W / rw; u.tEsc.value = rt.texture; u.tHist.value = historia[1].texture; u.tAO.value = tAO?.texture || null; u.px.value.set(1 / rw, 1 / rh); u.uJit.value.set(jx, jy); u.uSal.value.set(W, H); u.uAlfa.value = hayPrev ? 1 : 0; u.uAfila.value = hayPrev ? afilado(r) : 1.4; pinta(mTiempo, historia[0]); src = historia[0].texture; historia.reverse(); w = W; h = H; f.uRegC.value.copy(UNO); }
       const color = src, cw = w, ch = h;
       if (moja) { mCopia.uniforms.tEsc.value = color; pinta(mCopia, copia); regPrev.copy(reg); }
       niveles.forEach((n, i) => { mBaja.uniforms.t.value = src; mBaja.uniforms.px.value.set(1 / w, 1 / h); mBaja.uniforms.uRe.value.copy(i ? UNO : f.uRegC.value); mBaja.uniforms.corte.value = i ? 0 : .03; pinta(mBaja, n); src = n.texture; w = n.width; h = n.height; });
