@@ -71,6 +71,8 @@ export function crearSonido() {
   const derrumbe = f => { suena('derrumbe', 1.1 * f); if (N && ctx && f > .4) apartar(.4 * f, 1.1); };
   const aterrizar = f => suena('aterriza', .3 + ac(f, 0, 1) * .8);
   const arrancar = () => suena('arranque', .5, { a: 'motores' });
+  /** Cuatro notas hacia arriba y un acorde: solo para las victorias que se celebran */
+  const fanfarria = () => [[523, 0, .16], [659, .13, .16], [784, .26, .16], [1047, .40, .9], [784, .40, .9], [659, .40, .9]].forEach(([f, t, d]) => setTimeout(() => pitido(f, d, .2), t * 1000));
   function pitido(f, d, v = .22) {
     if (!ctx || !N) return; const t = ctx.currentTime;
     for (const [k, a] of [[1, 1], [2, .35], [3, .12]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f * k; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * a, t + .008); g.gain.exponentialRampToValueAtTime(.001, t + d / k); o.connect(g); g.connect(N.efectos); o.start(t); o.stop(t + d + .02); }
@@ -100,7 +102,7 @@ export function crearSonido() {
     },
     // El reloj de audio se para cuando el juego se esconde
     dormir(si) { if (!ctx) return; if (si) ctx.suspend(); else ctx.resume(); },
-    get ctx() { return ctx; }, get listo() { return !!N; }, get mudo() { return mudo; }, alternar() { mudo = !mudo; return mudo; }, set volumen(v) { volumen = v; }, golpe, pitido, romper, derrumbe, aterrizar, arrancar, suena,
+    get ctx() { return ctx; }, get listo() { return !!N; }, get mudo() { return mudo; }, alternar() { mudo = !mudo; return mudo; }, set volumen(v) { volumen = v; }, golpe, pitido, fanfarria, romper, derrumbe, aterrizar, arrancar, suena,
     actualizar(activo, zona, camara) {
       if (!ctx || !N) return;
       const c = N.jugador, v = Math.min(1, c.vel / 75);

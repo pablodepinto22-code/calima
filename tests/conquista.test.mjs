@@ -52,7 +52,7 @@ test('la isla se puede terminar, y una partida guardada se recupera igual aunque
   for (const mala of [null, {}, { v: 9 }, { v: 1, mias: 'x', influencia: { flores: 'a', otra: 5 }, aliado: 'nadie', coche: 'alisio', pulso: { zona: 'no' } }]) { const q = revisar(mala); assert.deepEqual(q.mias, []); assert.equal(q.coche, 'cernicalo'); assert.equal(q.aliado, 'guaci'); assert.equal(q.pulso, null); }
 });
 test('en ninguna prueba de la conquista se repite un coche más de dos veces', () => {
-  const e = nueva(); e.rendidas = Object.keys(BANDAS); e.mias = Object.keys(ZONAS_MAPA);
+  const e = nueva(); e.rendidas = Object.keys(BANDAS); e.mias = Object.keys(ZONAS_MAPA); e.hechas['flores.2'] = 1; /* la primera de todas se corre con coches iguales, a propósito */
   for (const c of Object.keys(COCHES)) for (const a of Object.keys(ALIADOS)) { e.coche = c; e.aliado = a; for (const z of [...Object.keys(PRUEBAS), ...FINALISIMA.pruebas.map(q => q.id), 'vuelta', ...Object.keys(BANDAS).map(b => 'cara:' + b)]) { const P = prueba(e, z), l = [...P.elenco.map(q => q.coche), ...(P.aliado ? [P.aliado.coche] : [])]; const q = [c, ...l]; assert.ok(q.every(o => q.filter(x => x === o).length < 3), `${z} ${c} ${a}: ${l}`); } }
 });
 test('último fuera: caen de uno en uno y gana quien aguanta', () => {

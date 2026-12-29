@@ -36,7 +36,7 @@ export function crearMarcador() {
     /** La tarjeta de la guía: por qué paso vas y qué hay que hacer. Sin nada, se esconde */
     guia(G) {
       const n = el.guia, k = G ? [G.id, G.titulo, G.txt, G.llevas, G.cerca, G.cual].join('|') : ''; if (previo.guia === k) return; previo.guia = k; n.hidden = !G; if (!G) return;
-      n.classList.toggle('cerca', !!G.cerca); n.classList.toggle('fin', !!G.fin); n.classList.toggle('corta', !!G.corta); n.querySelector('.cual').textContent = G.cual ?? (G.fin ? 'Risco Vivo se rinde' : `Paso ${G.n} de ${G.de}`); n.querySelector('b').textContent = G.titulo; n.querySelector('p').textContent = G.txt;
+      n.classList.toggle('cerca', !!G.cerca); n.classList.toggle('fin', !!G.fin); n.classList.toggle('abajo', !!G.abajo); n.classList.toggle('corta', !!G.corta); n.querySelector('.cual').textContent = G.cual ?? (G.fin ? 'Risco Vivo se rinde' : `Paso ${G.n} de ${G.de}`); n.querySelector('b').textContent = G.titulo; n.querySelector('p').textContent = G.txt;
       n.querySelector('.puntos').replaceChildren(...Array.from({ length: G.pide || 0 }, (_, i) => { const u = document.createElement('u'); if (i < G.llevas) u.className = 'si'; return u; }));
     },
     flecha(a) { if (el.guia.hidden || a === null) return; const q = Math.round(a * 57.3 / 4) * 4; if (previo.flecha !== q) { previo.flecha = q; el.guia.firstElementChild.style.transform = `rotate(${q}deg)`; } },
