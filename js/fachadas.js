@@ -21,9 +21,10 @@ export const GLSL_CIUDAD = /* glsl */`
   }`;
 
 let tiendas = null; // se dibuja una sola vez
-export function materialFachada(T) {
-  return material({ vertexColors: true, roughness: .8 }, {
-    clave: 'ciudad', luz: true, uniforms: { tTi: { value: tiendas ||= texturaTiendas() } },
+// ligero: en Baja y Media la pared no lleva brillos; los del cristal los calcula el propio dibujo
+export function materialFachada(T, ligero = false) {
+  return material(ligero ? { vertexColors: true } : { vertexColors: true, roughness: .8 }, {
+    tipo: ligero ? 'lam' : 'std', clave: 'ciudad', luz: true, uniforms: { tTi: { value: tiendas ||= texturaTiendas() } },
     parches: {
       vPars: 'varying vec2 vMe; varying vec3 vNorM;', vFin: 'vMe = uv; vNorM = normal;',
       fPars: `varying vec2 vMe; varying vec3 vNorM; uniform sampler2D tTi, uRuido; ${GLSL_PBR} float gVid = 0., gRu = .85, gMe = 0.; vec3 gNo = vec3(0.); ${GLSL_FOTO} ${GLSL_CIUDAD}
@@ -96,7 +97,7 @@ export function materialFachada(T) {
           }
           float ci = tipo > 2.5 && tipo < 3.5 && en < .5 ? 1. : 0.; col = mix(col, lz * vec3(.34, .27, .22) * 1.2, lej * (tipo > 2.5 && tipo < 3.5 ? 0. : .9)); en = mix(en, ofi > .5 ? .46 : .5, lej * .92);
           float co = max(-dot(Vg, Ng), 0.), rf = .04 + .96 * pow(1. - co, 5.); vec3 Rg = reflect(Vg, normalize(Ng + (Tg * (azC(id + S) - .5) + vec3(0., azC(id * 2.1 + S) - .5, 0.)) * .022)); Rg.y = abs(Rg.y) + .004;
-          vec3 cie = min(cieloFoto(Rg, 2.), vec3(4.)) * (1. - uNoche * .4) + uNoche * ciudadReflejada(Rg, max(ma.b * .02, lej * .3), vec2(.62));
+          vec3 cie = min(cieloFoto(Rg, 2.), vec3(4.)) * (1. - uNoche * .4); if (uNoche > .01) cie += uNoche * ciudadReflejada(Rg, max(ma.b * .02, lej * .3), vec2(.62));
           vec3 dia = cu * (caida * .5 + .04) * cieloDifuso(Ng) * (1. - .7 * cor) + cor * vec3(.5, .47, .42) * cieloDifuso(Ng) * .7; if (tipo > 2.5 && tipo < 3.5) dia += col * en * .62; // de día las tiendas también tienen la luz puesta: en la acera en sombra eran agujeros negros
           float marco = tipo < .5 ? 0. : (1. - franja(f.x, Hu.x + .022, Hu.y - .022, w.x) * franja(f.y, Hu.z + .02, Hu.w - .02, w.y)) * (1. - lej);
           if (tipo > 1.5 && tipo < 2.5 || tipo > 4.5 && tipo < 5.5) marco = max(marco, franja(f.x, .488, .512, w.x) * (1. - lej));

@@ -28,7 +28,7 @@ export const materialSalida = () => material({ vertexColors: true }, {
 });
 
 // Materiales de lo construido: los comparten los circuitos y la ciudad abierta
-export function materialesEntorno(T, urbe) {
+export function materialesEntorno(T, urbe, ligero = false) {
   const mundo = { vPars: 'varying vec3 vMundo; varying vec3 vNorM;', vFin: 'vMundo = position; vNorM = normal;' };
   const M = {
     // Hormigón, pintura y metal: el mismo material con desgaste en proyección triple
@@ -95,12 +95,12 @@ export function materialesEntorno(T, urbe) {
       normal: 'vec2 da = texture2D(tAn, vU2 / 2.6).xy - .5; normal = normalize(normal + mat3(viewMatrix) * vec3(da.x,0.,da.y) * (1. - .92 * gAgua) * (1. - .8 * gPiedra));' } }),
     rot: material({ map: texturaRotulos(), roughness: .6 }, { clave: 'rot', luz: true }), val: material({ map: texturaVallas(), roughness: .55 }, { clave: 'val', emi: true, parches: { emision: 'totalEmissiveRadiance *= diffuseColor.rgb;' } }),
     hoja: material({ map: T.hoja, alphaTest: .23, alphaToCoverage: true, side: DoubleSide, vertexColors: true }, { tipo: 'lam', trasluz: .24, clave: 'palma', luz: true, faros: false, parches: { vFin: 'transformed.xz += sin(uTiempo * 1.7 + position.x * .4 + position.z * .3) * .10 * uv.x;', albedo: 'diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), diffuseColor.rgb, .66) * .88;', normal: 'normal = normalize(vNormal);' } }),
-    tro: material({ map: T.palma }, { tipo: 'lam', clave: 'tro', luz: true, faros: false, parches: { fPars: GLSL_PBR, albedo: `vec4 cz = pbN(vMapUv, ${PBR.palmera});`, normal: 'normal = pbNormal(normal, -vViewPosition, vMapUv, (cz.xy * 2. - 1.) * 1.2);' } }), ...(urbe ? { edi: materialFachada(T), neo: materialLetreros() } : {}),
+    tro: material({ map: T.palma }, { tipo: 'lam', clave: 'tro', luz: true, faros: false, parches: { fPars: GLSL_PBR, albedo: `vec4 cz = pbN(vMapUv, ${PBR.palmera});`, normal: 'normal = pbNormal(normal, -vViewPosition, vMapUv, (cz.xy * 2. - 1.) * 1.2);' } }), ...(urbe ? { edi: materialFachada(T, ligero), neo: materialLetreros() } : {}),
   };
   return M;
 }
 
-export function crearEntorno(t, suelo, relieve, luces, sol) {
+export function crearEntorno(t, suelo, relieve, luces, sol, ligero = false) {
   const NS = 22, r = azar(77), mallas = [], F = t.ficha, noche = uniformes.uFarolas.value, blanco = F.paisaje === 'malpais', lamparas = [], urbe = ESTILOS[F.estilo]; let ciudad = null, tranvia = null, apagaHalo = null, matPoste = null;
   const sectores = Array.from({ length: NS }, () => Object.fromEntries(CAPAS.map(k => [k, new Malla()])));
   const sec = i => sectores[Math.floor((((i % t.n) + t.n) % t.n) / t.n * NS)];
@@ -253,7 +253,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
     if (r() < .75) enFila(i, -1, 76 + r() * 26, 4 + Math.floor(r() * (centro ? 9 : 5)), r() < .35 ? 2 : 1);
     if (z === 'ciudad') { enFila(i, 1, 14 + r() * 2.5, 2 + Math.floor(r() * 3), bajos()); if (r() < .7) enFila(i, 1, 42 + r() * 14, 2 + Math.floor(r() * 4), Math.floor(r() * 2)); }
   });
-  if (urbe) ciudad = crearCiudad({ t, suelo, luces, sol, sec, rumbo, zonaEn, noche });
+  if (urbe) ciudad = crearCiudad({ t, suelo, luces, sol, sec, rumbo, zonaEn, noche, ligero });
   for (const A of t.atajos) if (!A.tierra && !urbe) for (let i = A.entra; i < A.sale; i += Math.round(15 / A.paso)) for (const lado of [-1, 1]) {
     const nx = 3 + Math.floor(r() * 2), nz = 3, P = punto(A, i, lado * (A.ancho[i] / 2 + 1.2 + nz * VANO / 2 + r() * 1.5)); if (!cabe(P[0], P[2], nz * VANO * .5 - 1.2, 1)) continue;
     edificio(Math.round(A.sm[i] / t.paso) % t.n, P[0], P[2], rumbo(i, A) + (lado > 0 ? -Math.PI / 2 : Math.PI / 2), nx, nz, 2 + Math.floor(r() * 3), Math.floor(r() * 2), { base: A.y[i] + .1 });
@@ -400,7 +400,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol) {
   return {
     cabe, lamparas, get matPoste() { return matPoste; }, halo: (k, si) => apagaHalo?.(k, si), get ciudad() { return ciudad; }, actualizar(tiempo) { tranvia?.actualizar(tiempo); },
     construir(R) {
-      const T = R.T, M = materialesEntorno(T, !!urbe); matPoste = M.gen;
+      const T = R.T, M = materialesEntorno(T, !!urbe, ligero); matPoste = M.gen;
       const agregar = (malla, mat, sombra, op) => { if (malla.vacia) return; const m = new Mesh(malla.geometria(sol, op), mat); m.matrixAutoUpdate = false; m.receiveShadow = true; m.castShadow = sombra; if (mat === M.edi) m.renderOrder = -1; mallas.push(m); };
       for (const s of sectores) for (const k of CAPAS) agregar(s[k], M[k], k !== 'ace' && k !== 'rot' && k !== 'neo', { luces: k === 'val' || k === 'neo' ? null : luces, emi: k === 'gen' || k === 'val', arboles: k !== 'hoja' && k !== 'tro' });
       agregar(lona, material({ map: texturaMeta(F.nombre), roughness: .68 }, {

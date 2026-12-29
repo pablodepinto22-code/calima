@@ -103,7 +103,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     avance(.58, 'Levantando el monte'); await respiro();
     const relieve = crearRelieve(t, ZONAS), luces = new Luces(), sol = crearSol(t), suelo = prepararSuelo(t, relieve);
     avance(.66, 'Construyendo casas'); await respiro();
-    entorno = crearEntorno(t, suelo, relieve, luces, sol); lamparas = entorno.lamparas;
+    entorno = crearEntorno(t, suelo, relieve, luces, sol, Q.ligero); lamparas = entorno.lamparas;
     avance(.70, 'Plantando árboles'); await respiro();
     const arboles = plantar(t, suelo, relieve, entorno.cabe, { orilla: arbolesDeOrilla(t, postesDe(t)), especies: P.B.arboles.info.arboles }), forma = P.B.arboles.info.arboles;
     for (const a of arboles) { const e = forma[a.sp]; sol.arbol(a.x, a.y, a.z, e.medio * a.s * .85, e.alto * a.s * .62); }
