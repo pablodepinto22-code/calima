@@ -127,7 +127,7 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
   const giro = acotar(error * (2.25 + vel * .035) / Math.max(.74, c.adherencia), -1, 1);
 
   // Ritmo: destreza propia más una goma suave respecto al jugador
-  const goma = p.presa ? acotar(1.005 - ventaja / 1800, .955, 1.01) : p.elastico ? acotar(1 - ventaja / 520, .90, 1.10) : acotar(1 - ventaja / 1500, p.dura?.espera ?? .93, p.dura?.vuela ?? 1.07); // en un duelo nadie se escapa del todo; en una caza, quien huye mira atrás
+  const goma = p.presa ? acotar(1.005 - ventaja / 1800, .955, 1.01) : p.elastico ? acotar(1 - ventaja / 520, .84 + .06 * p.elastico, 1.04 + .06 * p.elastico) : acotar(1 - ventaja / 1500, p.dura?.espera ?? .93, p.dura?.vuela ?? 1.07); // en un duelo nadie se escapa del todo; en una caza, quien huye mira atrás
   // En mojado anticipa la frenada y deja un margen para girar sin bloquear ruedas.
   const precaucion = 1 - .11 * mojado;
   const enlazada = !t.plano && Math.max(Math.abs(t.curva[i]), Math.abs(t.curva[(i + Math.round(vel * .5 / t.paso)) % n])) > .0045; // curva rápida: parece recta por la velocidad, pero ya va al límite

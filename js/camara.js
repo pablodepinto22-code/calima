@@ -7,9 +7,9 @@ const env = a => Math.atan2(Math.sin(a), Math.cos(a)), mez = (a, b, f) => a + (b
 export const VISTAS = ['cerca', 'lejos', 'capo'];
 
 export function crearCamara(cam, { calma = false } = {}) {
-  const e = { orbita: null, rumbo: 0, vr: 0, vy: 0, asoma: 0, va: 0, vista: 0, fov: 62, sacudida: 0, mira: .92, y: null, dist: 0, lado: 0, atras: false, t: 0 };
+  const e = { orbita: null, rumbo: 0, vr: 0, vy: 0, py: null, trepa: 0, cuesta: 0, asoma: 0, va: 0, vista: 0, fov: 62, sacudida: 0, mira: .92, y: null, dist: 0, lado: 0, atras: false, t: 0 };
   return Object.assign(e, {
-    saltar(c) { e.rumbo = c.rumbo; e.vr = e.vy = e.asoma = e.va = 0; e.y = null; e.dist = 0; e.lado = 0; e.t = 0; e.fov = VISTAS[e.vista] === 'capo' ? 66 : 57; if (cam.aspect < 1) e.fov += 14; cam.fov = e.fov; cam.updateProjectionMatrix(); },
+    saltar(c) { e.rumbo = c.rumbo; e.vr = e.vy = e.asoma = e.va = 0; e.y = e.py = null; e.trepa = e.cuesta = 0; e.dist = 0; e.lado = 0; e.t = 0; e.fov = VISTAS[e.vista] === 'capo' ? 66 : 57; if (cam.aspect < 1) e.fov += 14; cam.fov = e.fov; cam.updateProjectionMatrix(); },
     golpear(f) { e.sacudida = Math.min(1, e.sacudida + f); },
     // p: posición ya interpolada del coche { x, y, z, rumbo }
     seguir(p, c, t, dt) {
@@ -36,11 +36,13 @@ export function crearCamara(cam, { calma = false } = {}) {
       } else {
         const lejos = VISTAS[e.vista] === 'lejos', D = (lejos ? 7.4 : 5.25) + e.dist + k * .35, h = lejos ? 2.35 : 1.62;
         const x = p.x - s * D - q * (e.lado + sx), z = p.z - q * D + s * (e.lado + sx);
-        const suelo = p.y - p.pend * D * (e.atras ? -1 : 1);
-        const y = Math.max(suelo, p.y - 1.6) + h;
+        // El muelle de la altura llega tarde: subiendo deprisa la cámara se quedaba baja y el coche tapaba la carretera. Se le suma lo que se retrasa y, cuesta arriba, sube un poco más
+        const pend = p.pend * (e.atras ? -1 : 1), sube = e.py === null || !(dt > 0) ? 0 : ac((p.y - e.py) / dt, -18, 18); if (dt > 0 || e.py === null) e.py = p.y;
+        e.trepa = mez(e.trepa, sube, 1 - Math.exp(-dt * 9)); e.cuesta = mez(e.cuesta, ac(pend, 0, .3), 1 - Math.exp(-dt * 4));
+        const suelo = p.y - pend * D, y = Math.max(suelo, p.y - 1.6) + h + e.cuesta * 3.4 + Math.max(e.trepa * .1, e.trepa * .03); // cuesta abajo, quedarse alta viene bien: se ve más
         if (e.y === null) { e.y = y; e.vy = 0; } else muelle(e, 'y', 'vy', y, 20, dt);
         cam.position.set(x, Math.max(e.y, t?.plano && !c.tabla ? t.plano.altura(x, z) + .75 : -1e9), z); if (c.tabla) t.plano.altos.encerrar(c.tabla, cam.position); cam.position.y += sy; // cuesta abajo, el monte queda detrás y más alto
-        cam.lookAt(p.x + s * 5 - q * e.lado * .4, p.y + e.mira + p.pend * 3.2 * (e.atras ? -1 : 1), p.z + q * 5 + s * e.lado * .4); cam.rotateY(-e.asoma);
+        cam.lookAt(p.x + s * 5 - q * e.lado * .4, p.y + e.mira + pend * 3.2, p.z + q * 5 + s * e.lado * .4); cam.rotateY(-e.asoma);
         fov = 57 + k * 19 + nitro * 7;
       }
       if (cam.aspect < 1) fov += 14;

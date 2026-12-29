@@ -12,7 +12,7 @@ import { crearEntrada } from './entrada.js';
 import { crearSonido } from './sonido.js';
 import { crearMarcador, miles, plano, tiempo } from './marcador.js';
 import { VISTAS } from './camara.js';
-import { ALIADOS, BANDAS, campeon, cobro, dueloListo, medalla, nueva, observar, otraRonda, POLVO, prueba, repetida, resolver, revisar, ROLES, socio, superada, tenienteDe, terminada, tratar, ZONAS_MAPA } from './conquista.js';
+import { ALIADOS, avance, BANDAS, campeon, cobro, dueloListo, medalla, nueva, observar, otraRonda, POLVO, prueba, repetida, resolver, revisar, ROLES, socio, superada, tenienteDe, terminada, tratar, ZONAS_MAPA } from './conquista.js';
 import { PELDANOS } from './escalera.js';
 import { apuestas, pagar } from './apuestas.js';
 import { crearOjo, MANIAS } from './manias.js';
@@ -140,7 +140,7 @@ async function correr(id = null, juega = null) {
   if (estado === 'carga') return; if (enCalle()) apuntarSitio(id); else if (id && op.sitio && op.sitio.id !== id) { op.sitio = { ...op.sitio, id }; guardar(); } apuesta = juega; escuela = null; if (id) { ultima = id; libre = null; } P = id ? prueba(op.conquista, id) : null; const Q = P || (libre ||= { circuito: op.circuito, modo: op.modo, hora: op.hora === 'propia' ? null : op.hora }); if (P && P.hora !== 'calima') horaCalle = P.hora; /* al acabar, la calle sigue a la misma hora */
   const ok = await tras(P ? P.nombre : CIRCUITOS[Q.circuito].nombre, P ? `${MODOS[P.modo].nombre}. ${P.zona ? BANDAS[P.banda].nombre : ''}` : MODOS[Q.modo].nombre, async () => {
     await prepararCircuito(Q.circuito, Q.hora); await escena.traerCoches([miCoche(), ...(P ? [...P.elenco.map(q => q.coche), ...(P.aliado ? [P.aliado.coche] : [])] : cochesDe(Q.modo, miCoche()))]);
-    empezar(Q.modo, P ? { elenco: P.elenco, aliado: P.aliado, vueltas: P.vueltas, desde: P.desde, holgura: P.holgura, ronda: P.ronda } : {}); if (P && op.voces === 'si') { bustos.preparar(P.quien); /* que su cara esté hecha antes de que hable */ }
+    empezar(Q.modo, P ? { elenco: P.elenco, aliado: P.aliado, vueltas: P.vueltas, desde: P.desde, holgura: P.holgura, ronda: P.ronda, avance: P.avance } : { avance: avance(op.conquista) }); if (P && op.voces === 'si') { bustos.preparar(P.quien); /* que su cara esté hecha antes de que hable */ }
   }); if (ok && P?.id === 'vuelta') empolvar(.18);
 }
 const caja = $('#radio'), charla = crearCharla(caja, { retratar: (sitio, quien, gesto, color) => { const solo = !!quien && !!careo?.reparto.de(quien === 'bentor' && careo.reparto.de('polvo') ? 'polvo' : quien); caja.classList.toggle('solo', solo); bustos?.poner(sitio, solo ? null : quien, gesto, color); }, decirlo: x => conNombre(x, op.yo || {}), alHablar: q => { document.body.classList.toggle('hablan', !!q); if (q) sonido.pitido(q.quien ? 1240 : 480, .05, .04); } });

@@ -1,5 +1,5 @@
 // Dibuja las afueras de la ciudad abierta: monte, arcenes, pistas de tierra, viaducto y lo que se reconoce de lejos (faro, molinos, observatorio, aeródromo y volcán).
-import { BufferAttribute, BufferGeometry, Mesh } from './three.min.js';
+import { BufferAttribute, BufferGeometry, DoubleSide, Mesh } from './three.min.js';
 import { Malla } from './malla.js';
 import { materialAtajo, materialSuelo, pesos } from './carretera.js';
 import { MUNDO, PUENTE, VOLCAN } from './afueras.js';
@@ -44,8 +44,8 @@ export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo
     const g = new BufferGeometry(), p = new Float32Array(V.p), n = new Float32Array(V.n), lu = luces.hornear(p, n); for (let i = 0; i < p.length; i += 3) { const b = brasa(p[i], p[i + 1], p[i + 2]); if (b > 0) { lu[i] = Math.min(255, lu[i] + b * 230); lu[i + 1] = Math.min(255, lu[i + 1] + b * 62); lu[i + 2] = Math.min(255, lu[i + 2] + b * 10); } }
     g.setAttribute('position', new BufferAttribute(p, 3)); g.setAttribute('normal', new BufferAttribute(n, 3)); g.setAttribute('aPeso', new BufferAttribute(new Float32Array(V.peso), 4)); g.setAttribute('color', new BufferAttribute(new Float32Array(V.color), 3)); g.setAttribute('aSol', new BufferAttribute(solMonte.hornear(p, n), 4, true)); g.setAttribute('aLuz', new BufferAttribute(lu, 3, true)); g.setIndex(V.k); g.computeBoundingSphere(); for (const k in V) V[k] = null; return g;
   };
-  mats.suelo = materialSuelo(T, Q, { ficha: FICHA_MONTE }); mats.tierra = materialAtajo(T, Q, { ficha: FICHA_MONTE }, 'tierra'); mats.losa = materialAtajo(T, Q, { ficha: FICHA_MONTE }, 'cemento');
-  const poner = (g, mat, dato) => { const m = new Mesh(g, mat); m.matrixAutoUpdate = false; m.receiveShadow = true; if (mat === mats.suelo) m.renderOrder = 2; /* la tierra, después de lo que la tapa: así no se pinta dos veces */ const e = g.boundingSphere; partes.push({ m, x: e.center.x, z: e.center.z, r: e.radius, ...dato }); return m; };
+  mats.suelo = materialSuelo(T, Q, { ficha: FICHA_MONTE }); mats.arcen = materialSuelo(T, Q, { ficha: FICHA_MONTE }); mats.arcen.side = DoubleSide; /* en los finales de tira se le ve la cara de abajo */ mats.tierra = materialAtajo(T, Q, { ficha: FICHA_MONTE }, 'tierra'); mats.losa = materialAtajo(T, Q, { ficha: FICHA_MONTE }, 'cemento');
+  const poner = (g, mat, dato) => { const m = new Mesh(g, mat); m.matrixAutoUpdate = false; m.receiveShadow = true; if (mat === mats.suelo || mat === mats.arcen) m.renderOrder = 2; /* la tierra, después de lo que la tapa: así no se pinta dos veces */ const e = g.boundingSphere; partes.push({ m, x: e.center.x, z: e.center.z, r: e.radius, ...dato }); return m; };
 
   // --- El monte, por losetas. De cerca van finas; de lejos, gruesas y con faldón para que no se vea la junta ---
   const loseta = (x0, z0, paso, falda) => {
@@ -63,7 +63,7 @@ export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo
   const mallas = []; for (let z = MUNDO.Z0; z < MUNDO.Z1 - 20; z += LADO) {
     for (let x = MUNDO.X0; x < MUNDO.X1 - 20; x += LADO) {
       if (apurado()) await respiro(); let via = false; for (let a = 0; a <= LADO && !via; a += 20) for (let b = 0; b <= LADO; b += 20) if (A.borde(x + a, z + b) < 40) { via = true; break; }
-      const f = loseta(x, z, via ? FINO : MEDIO, 2.5); if (!f) continue; const g = loseta(x, z, GRUESO, 14), cx = x + LADO / 2, cz = z + LADO / 2; const a = poner(cuajar(f), mats.suelo, { losa: true }); mallas.push(a); if (g) { const b = poner(cuajar(g), mats.suelo, { losa: true }); mallas.push(b); partes.at(-1).lejana = partes.at(-2); partes.at(-2).fina = true; for (const p of partes.slice(-2)) { p.x = cx; p.z = cz; } }
+      const f = loseta(x, z, via ? FINO : MEDIO, 7); if (!f) continue; const g = loseta(x, z, GRUESO, 14), cx = x + LADO / 2, cz = z + LADO / 2; const a = poner(cuajar(f), mats.suelo, { losa: true }); mallas.push(a); if (g) { const b = poner(cuajar(g), mats.suelo, { losa: true }); mallas.push(b); partes.at(-1).lejana = partes.at(-2); partes.at(-2).fina = true; for (const p of partes.slice(-2)) { p.x = cx; p.z = cz; } }
     }
     await respiro();
   }
@@ -76,8 +76,8 @@ export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo
   // Tira de tierra a lo largo de un borde: lista de [x, z, nx, nz] con la normal hacia fuera
   const tira = L => { let ant = null, V = null; for (let i = 0; i < L.length; i++) { const [x, z, nx, nz] = L[i], W = deTrozo(x, z); let f = fila(V || W, x, z, nx, nz); if (ant) for (let k = 0; k < f.length - 1; k++) { mete(V, ant[k], ant[k + 1], f[k + 1]); mete(V, ant[k], f[k + 1], f[k]); } if (!V || W !== V && i < L.length - 1) { if (V) f = fila(W, x, z, nx, nz); V = W; } ant = f; } };
   for (const c of A.calles) {
-    if (c.tierra) continue; const a = c.corte[0], b = c.largo - c.corte[1], n = Math.max(2, Math.ceil((b - a) / 5));
-    for (const l of [-1, 1]) { let L = []; const echa = () => { if (L.length > 1) tira(L); L = []; }; for (let i = 0; i <= n; i++) { const p = plano.puntoCalle(c, a + (b - a) * i / n, l * (c.w / 2)); if (A.enPuente(c, [p.x, p.z])) { echa(); continue; } L.push([p.x, p.z, -p.tz * l, p.tx * l]); } echa(); }
+    const a = c.corte[0], b = c.largo - c.corte[1], n = Math.max(2, Math.ceil((b - a) / 5));
+    for (const l of [-1, 1]) { let L = []; const echa = () => { if (L.length > 1) tira(L); L = []; }; for (let i = 0; i <= n; i++) { const p = plano.puntoCalle(c, a + (b - a) * i / n, l * (c.w / 2 + (c.tierra ? .5 : 0))); if (A.enPuente(c, [p.x, p.z])) { echa(); continue; } L.push([p.x, p.z, -p.tz * l, p.tx * l]); } echa(); }
   }
   await respiro();
 
@@ -90,7 +90,7 @@ export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo
     for (let q = 1; q <= R; q++) an.push(B.map(([x, z]) => { const X = N.x + (x - N.x) * q / R, Z = N.z + (z - N.z) * q / R; return vert(V, X, Z, -.02, ruta(X, Z), [t0.tx, t0.tz, 0]); })); const m = B.length;
     for (let i = 0; i < m; i++) { const j = (i + 1) % m; mete(V, an[0][0], an[1][i], an[1][j]); for (let q = 1; q < R; q++) { mete(V, an[q][i], an[q + 1][i], an[q + 1][j]); mete(V, an[q][i], an[q + 1][j], an[q][j]); } }
   }
-  for (const V of cunetas.values()) if (V.k.length) mallas.push(poner(cuajar(V), mats.suelo, { lejos: 620 }));
+  for (const V of cunetas.values()) if (V.k.length) mallas.push(poner(cuajar(V), mats.arcen, { lejos: 620 }));
 
   // --- Pistas de tierra ----------------------------------------------------------------------------
   for (const c of A.calles) if (c.tierra) {
