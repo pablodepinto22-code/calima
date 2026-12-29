@@ -326,7 +326,7 @@ export const PROPIOS = {
       T.bloque('carbono', E.F.ancho + .010, .145, .02, .17, .022, 1.98, { r: .010 }); T.tubo('cromo', [[.80, .165, .20], [.99, .165, .02], [1.02, .165, -.16]], .036, { espejo: true, N: 14 }); (E.escapes ||= []).push([1.02, .165, -.16], [-1.02, .165, -.16]);
       // Zaga: pilotos en L tumbada, difusor de carreras y alerón alto
       optica(E, detras(E, poli([[.36, .800], [.86, .815], [.86, .600], [.66, .600], [.64, .715], [.36, .715]])), { atras: true, hondo: .036, guias: [{ P: [[.39, .778], [.825, .790], [.825, .630]], r: .009 }, { P: [[.39, .742], [.665, .748], [.690, .630]], r: .006 }] }); E.labio('negro', E.P - .36, E.P, .757, .075, .002, .02);
-      cortar('carbono', detras(E, poli([[-.90, .13], [.90, .13], [.78, .420], [-.78, .420]])), { mete: .035, luz: () => .7 }); rampa(E, { ancho: .70, y: .160, alto: .24, fondo: .54, n: 5 }); matricula(E, .520, E.zr - .010); T.bloque('piloto', 0, .245, E.zr - .012, .06, .06, .014, { r: .010 });
+      cortar('carbono', detras(E, poli([[-.90, .13], [.90, .13], [.78, .420], [-.78, .420]])), { mete: .035, luz: () => .7 }); rampa(E, { ancho: .70, y: .160, alto: .24, fondo: .54, n: 5 }); matricula(E, .520, E.zr - .010);
       alaPro(E, { y: 1.345, z: -2.08, w: .93, c: .31, cab: .13, pie: .42, base: [.935, -1.92], deriva: [.16, .12], dos: { c: .13 } }); jaula(E, { z: -.36 }); T.tubo('negro', [[0, 1.30, -.6], [0, 1.52, -.74]], .004, { N: 6, espejo: false });
     },
   },
@@ -355,7 +355,7 @@ export const PROPIOS = {
       T.bloque('carbono', E.F.ancho - .02, .115, .06, .18, .022, 2.02, { r: .010 }); for (const z of [-.50, -.62]) T.tubo('cromo', [[.82, .195, z + .24], [.95, .195, z + .08], [1.03, .195, z]], .036, { espejo: true, N: 14 }); (E.escapes ||= []).push([1.03, .195, -.50]);
       // Zaga cortada: una raya de luz fina, panel hueco y labio
       optica(E, detras(E, poli([[-.98, .800], [.98, .800], [.98, .735], [.72, .735], [.68, .765], [-.68, .765], [-.72, .735], [-.98, .735]])), { atras: true, hondo: .030, guias: [{ P: [[0, .783], [.94, .783]], r: .007 }, { P: [[.74, .756], [.94, .756]], r: .007 }] }); toma(E, detras(E, poli([[-.70, .700], [.70, .700], [.62, .480], [-.62, .480]])), { mete: .040, marco: .010 }); matricula(E, .590, E.zr + .020);
-      cortar('carbono', detras(E, poli([[-.94, .12], [.94, .12], [.80, .400], [-.80, .400]])), { mete: .035, luz: () => .7 }); rampa(E, { ancho: .74, y: .140, alto: .25, fondo: .56, n: 6 }); T.bloque('piloto', 0, .330, E.zr - .004, .06, .10, .014, { r: .006 });
+      cortar('carbono', detras(E, poli([[-.94, .12], [.94, .12], [.80, .400], [-.80, .400]])), { mete: .035, luz: () => .7 }); rampa(E, { ancho: .74, y: .140, alto: .25, fondo: .56, n: 6 });
       alaPro(E, { y: 1.185, z: -1.90, w: .92, c: .32, cab: .14, pie: .34, base: [.955, -1.74], deriva: [.14, .12], dos: { c: .12 }, flecha: .04 });
     },
   },
@@ -384,7 +384,7 @@ export const PROPIOS = {
       for (let k = 0; k < 6; k++) { const z = -1.18 - k * .085; T.bloque('carbono', 0, E.R(z) + .004, z, .50 - k * .025, .010, .055, { r: .004, cabeceo: .34 }); }
       // Zaga: espina vertical de luz, dos hojas finas, salida ancha y tres escapes en triángulo
       optica(E, detras(E, poli([[.34, .705], [1.0, .775], [1.0, .725], [.90, .690], [.36, .660]])), { atras: true, hondo: .030, guias: [{ P: [[.38, .685], [.70, .712], [.96, .746]], r: .009 }] }); toma(E, detras(E, poli([[.18, .610], [.92, .640], [.90, .400], [.24, .420]])), { mete: .070, marco: .012 });
-      T.bloque('piloto', 0, .300, E.zr - .002, .030, .20, .014, { r: .006 }); for (const [x, y] of [[-.085, .560], [.085, .560], [0, .455]]) escape(E, x, y, E.zr - .008, .054); cortar('carbono', detras(E, poli([[-.96, .11], [.96, .11], [.80, .370], [-.80, .370]])), { mete: .035, luz: () => .7 }); rampa(E, { ancho: .82, y: .125, alto: .27, fondo: .62, n: 6 }); matricula(E, .715, E.zr - .006, .085);
+      for (const [x, y] of [[-.085, .560], [.085, .560], [0, .455]]) escape(E, x, y, E.zr - .008, .054); cortar('carbono', detras(E, poli([[-.96, .11], [.96, .11], [.80, .370], [-.80, .370]])), { mete: .035, luz: () => .7 }); rampa(E, { ancho: .82, y: .125, alto: .27, fondo: .62, n: 6 }); matricula(E, .715, E.zr - .006, .085);
       alaPro(E, { y: 1.030, z: -1.92, w: .88, c: .30, cab: .12, pie: .46, base: [.840, -1.78], deriva: [.06, .10], flecha: .06 });
     },
   },
@@ -413,7 +413,7 @@ export const PROPIOS = {
       for (let k = 0; k < 7; k++) { const z = -.78 - k * .165; for (const s of [0]) T.bloque('carbono', 0, E.R(z) + .012, z, .60 - k * .030, .012, .110, { r: .003, cabeceo: .26 }); } T.bloque('negro', .26, E.R(-.30) - .010, -.36, .16, .070, .10, { r: .010, luz: .35 });
       // Zaga: una rasgadura de luz en zigzag, hueco completo y difusor de dos pisos
       optica(E, detras(E, poli([[-1.0, .800], [-.30, .740], [0, .775], [.30, .740], [1.0, .800], [1.0, .750], [.30, .692], [0, .727], [-.30, .692], [-1.0, .750]])), { atras: true, hondo: .030, guias: [{ P: [[0, .752], [.30, .716], [.96, .775]], r: .0095 }] }); toma(E, detras(E, poli([[-.90, .660], [.90, .660], [.94, .130], [-.94, .130]])), { mete: .085, marco: .012 });
-      T.bloque('carbono', 0, .420, E.zr + .02, 1.70, .018, .14, { r: .006 }); rampa(E, { ancho: .86, y: .100, alto: .30, fondo: .66, n: 7 }); for (const x of [-.40, .40]) { escape(E, x, .535, E.zr + .004, .060); } T.bloque('piloto', 0, .300, E.zr + .006, .020, .16, .014, { r: .005 }); matricula(E, .545, E.zr - .012, .085);
+      T.bloque('carbono', 0, .420, E.zr + .02, 1.70, .018, .14, { r: .006 }); rampa(E, { ancho: .86, y: .100, alto: .30, fondo: .66, n: 7 }); for (const x of [-.40, .40]) { escape(E, x, .535, E.zr + .004, .060); } matricula(E, .545, E.zr - .012, .085);
       // Dos derivas en vela y el ala entre ellas
       placa(T, 'pintura', [[.86, -1.20], [1.00, -1.60], [1.120, -2.05], [1.125, -2.34]], [[.84, -1.20], [.84, -1.60], [.83, -2.05], [.80, -2.30]], .800, .018); T.bloque('ala', 0, 1.085, -2.20, 1.60, .022, .30, { r: .010, cabeceo: -.13 }); T.bloque('ala', 0, 1.140, -2.36, 1.60, .014, .11, { r: .006, cabeceo: -.34 });
     },
