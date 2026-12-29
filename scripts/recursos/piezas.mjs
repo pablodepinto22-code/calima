@@ -69,7 +69,7 @@ export function aleron(E, { y, z, w = .86, c = .30, cab = .14, pie = .46, base, 
 /** Difusor: rampa que sube hacia atrás y quillas curvas */
 export function difusor(E, { ancho = .62, y = .15, alto = .20, fondo = .46, n = 4, sale = .006 } = {}) { n = Math.max(2, Math.round(n * .62)); // pocas quillas y gruesas: muchas y finas parecían un peine
   const G = []; for (let i = 0; i <= 8; i++) { const u = i / 8; G.push([0, 1, 2, 3, 4].map(j => [ancho * j / 4, y + alto * u ** 1.6, E.zr + fondo * (1 - u) + .015])); } loft(E.T, 'carbono', G, { centro: () => [0, y + 2, E.zr], luz: .75 });
-  for (let i = 0; i < n; i++) { const x = ancho * (i + .5) / n, A = [], B = []; for (let j = 0; j <= 7; j++) { const u = j / 7, z = E.zr + fondo * (1 - u) - sale * u; A.push([y + alto * u ** 1.6 + .005, z]); B.push([y - .012 + alto * .50 * u ** 1.8, z - .012 * u + .05 * u]); } placa(E.T, 'negro', A, B, x, .019); } // en negro mate: de carbono, al sol bajo se encendían todas a la vez
+  for (let i = 0; i < n; i++) { const x = ancho * (i + .5) / n, A = [], B = []; for (let j = 0; j <= 7; j++) { const u = j / 7, z = E.zr + fondo * (1 - u) - sale * u; A.push([y + alto * u ** 1.6 + .005, z]); B.push([y - .012 + alto * .50 * u ** 1.8, z - .012 * u + .05 * u]); } placa(E.T, 'interior', A, B, x, .019, { luz: .42 }); } // en negro mate y a media luz: de carbono, al sol bajo se encendían todas a la vez
   E.T.bloque('negro', 0, y + alto * .52, E.zr + fondo * .46, ancho * 1.94, alto * .72, .02, { r: .004 }); // fondo oscuro del túnel: entre las quillas ya no se ve la carretera
   E.T.bloque('carbono', 0, y + alto - .004, E.zr + .040, ancho * 2 + .02, .018, .046, { r: .006 }); E.T.bloque('piloto', 0, y + alto - .036, E.zr + .046, .11, .032, .018, { r: .006 }); // labio de la rampa, por delante de los escapes, y luz de lluvia
 }
@@ -90,3 +90,39 @@ export function jaula(E, { z = -.42, k = 'carbono', r = .021, meteX = .085, aspa
   E.T.tubo(k, [[xt - .01, yt - .02, z], [xt - .012, E.R((z + P1[0][2]) / 2) - .080, (z + P1[0][2]) / 2], ...P1], r * .9, { espejo: true, N: 8, luz: .9 });
   if (aspa) E.T.tubo(k, [[-xb, yb, z - .01], [xt - .02, yt - .03, z - .01]], r * .85, { espejo: true, N: 8, luz: .9 });
 }
+/** Cola de escape: labio redondeado y un tubo hondo y oscuro por dentro */
+export function cola(T, x, y, z, r) {
+  T.tubo('cromo', [[x, y, z + .16], [x, y, z + .02]], r * .985, { N: 20 }); const c = [x, y, z], d = [0, 0, -1];
+  torno(T, 'cromo', c, d, [[r * .985, -.020], [r * 1.02, -.010], [r * 1.03, -.003], [r * 1.005, .002], [r * .95, .003], [r * .905, -.002], [r * .885, -.022]], { N: 22, espejo: false }); torno(T, 'interior', c, d, [[r * .885, -.020], [r * .86, -.033], [.0001, -.035]], { N: 18, luz: .10, espejo: false });
+}
+// Marco sobre la chapa de la zaga: el punto x, y con «derecha» y «arriba» según se mira el coche por detrás
+const marcoZaga = (E, x, y) => { const q = E.punto(E.P - abs(x), y), s = x < 0 ? -1 : 1, p = [q.p[0] * s, q.p[1], q.p[2]], n = [q.n[0] * s, q.n[1], q.n[2]], de = e => uni(mas(e, n, -(e[0] * n[0] + e[1] * n[1] + e[2] * n[2]))); return { p, n, u: de([-1, 0, 0]), w: de([0, 1, 0]) }; };
+/** Emblema redondo: aro cromado, fondo negro y un volcán */
+export function emblema(E, x, y, r = .029, sale = .001) {
+  const { T } = E, { p, n, u, w } = marcoZaga(E, x, y), c = mas(p, n, sale), en = (a, b, h) => mas(mas(mas(c, u, a), w, b), n, h), op = { N: 24, espejo: false };
+  torno(T, 'cromo', c, n, [[r, -.006], [r, .003], [r * .94, .0052], [r * .82, .0044], [r * .80, .0014]], op); T.tapa('interior', mas(c, n, .0016), n, r * .81, { espejo: false, luz: .6 });
+  const M = { V: [[-.52, -.34], [.52, -.34], [.15, .46], [.05, .34], [-.05, .34], [-.15, .46]].map(([a, b]) => [...en(a * r, b * r, .0036), ...n, 0, 0]), I: [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 5]] }; orienta(M); T.malla('cromo', M, { espejo: false });
+}
+// Letras de palo, en una celda de 1 x 1: [x0, y0, x1, y1]
+const LETRAS = { A: [[0, 0, .42, 1], [.42, 1, .58, 1], [.58, 1, 1, 0], [.18, .34, .82, .34]], B: [[0, 0, 0, 1], [0, 1, .8, 1], [.8, 1, .8, .52], [0, .52, 1, .52], [1, .52, 1, 0], [1, 0, 0, 0]], C: [[1, 1, 0, 1], [0, 1, 0, 0], [0, 0, 1, 0]], D: [[0, 0, 0, 1], [0, 1, .7, 1], [.7, 1, 1, .7], [1, .7, 1, .3], [1, .3, .7, 0], [.7, 0, 0, 0]], E: [[0, 0, 0, 1], [0, 1, 1, 1], [0, .5, .85, .5], [0, 0, 1, 0]], F: [[0, 0, 0, 1], [0, 1, 1, 1], [0, .5, .85, .5]], G: [[1, 1, 0, 1], [0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 1, .48], [1, .48, .55, .48]], H: [[0, 0, 0, 1], [1, 0, 1, 1], [0, .5, 1, .5]], I: [[.5, 0, .5, 1]], J: [[1, 1, 1, 0], [1, 0, 0, 0], [0, 0, 0, .3]], L: [[0, 1, 0, 0], [0, 0, 1, 0]], M: [[0, 0, 0, 1], [0, 1, .5, .4], [.5, .4, 1, 1], [1, 1, 1, 0]], N: [[0, 0, 0, 1], [0, 1, 1, 0], [1, 0, 1, 1]], O: [[0, 0, 0, 1], [0, 1, 1, 1], [1, 1, 1, 0], [1, 0, 0, 0]], P: [[0, 0, 0, 1], [0, 1, 1, 1], [1, 1, 1, .45], [1, .45, 0, .45]], Q: [[0, 0, 0, 1], [0, 1, 1, 1], [1, 1, 1, 0], [1, 0, 0, 0], [.6, .34, 1.1, -.12]], R: [[0, 0, 0, 1], [0, 1, 1, 1], [1, 1, 1, .45], [1, .45, 0, .45], [.45, .45, 1, 0]], S: [[1, 1, 0, 1], [0, 1, 0, .5], [0, .5, 1, .5], [1, .5, 1, 0], [1, 0, 0, 0]], T: [[0, 1, 1, 1], [.5, 1, .5, 0]], U: [[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 1, 1]], Y: [[0, 1, .5, .48], [1, 1, .5, .48], [.5, .48, .5, 0]] };
+/** Nombre en letras cromadas. x: centro (positivo, a la izquierda según se mira por detrás) */
+export function nombre(E, txt, y, { x = 0, alto = .026, paso = .040, g = .0050, sale = .0035 } = {}) {
+  const M = { V: [], I: [] }, ancho = alto * .78;
+  [...txt].forEach((l, i) => {
+    const { p, n, u, w } = marcoZaga(E, x + ((txt.length - 1) / 2 - i) * paso, y), en = (a, b, h) => mas(mas(mas(p, u, a), w, b), n, h);
+    for (const [x0, y0, x1, y1] of LETRAS[l] || []) {
+      let a = [(x0 - .5) * ancho, (y0 - .5) * alto], b = [(x1 - .5) * ancho, (y1 - .5) * alto]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], t = [-d[1], d[0]], q = g / 2;
+      const Q = [[a, -1, -1], [b, 1, -1], [b, 1, 1], [a, -1, 1]].map(([c, s, k]) => [c[0] + d[0] * q * s + t[0] * q * k, c[1] + d[1] * q * s + t[1] * q * k]), o = M.V.length; for (const c of Q) M.V.push([...en(c[0], c[1], sale), ...n, 0, 0]); M.I.push([o, o + 1, o + 2], [o, o + 2, o + 3]);
+      Q.forEach((c, k) => { const e = Q[(k + 1) % 4], m = uni([e[1] - c[1], c[0] - e[0], 0]), N = uni(mas(mas([0, 0, 0], u, m[0]), w, m[1])), o2 = M.V.length; for (const [z, h] of [[c, -.004], [e, -.004], [e, sale], [c, sale]]) M.V.push([...en(z[0], z[1], h), ...N, 0, 0]); M.I.push([o2, o2 + 1, o2 + 2], [o2, o2 + 2, o2 + 3]); });
+    }
+  });
+  orienta(M); E.T.malla('cromo', M, { espejo: false });
+}
+/** Lo que lleva la zaga además de su forma: letras, emblema, catadióptricos, tercera luz de freno y antena. Todo sale de la ficha del coche */
+export function adornos(E) {
+  const { F, T } = E, sale = F.tapa?.sale || 0;
+  if (F.letras) nombre(E, ...F.letras); if (F.emblema) emblema(E, ...F.emblema); if (F.antena) antena(E, F.antena); if (F.freno) { const [y, z, w] = F.freno; T.bloque('piloto', 0, y, E.zr + z, w, .011, .012, { r: .004 }); }
+  if (F.ojos) { const [x, y, a, b] = F.ojos; E.cortar('reflex', v => { if (v[7] > 1.2 || v[2] > 0) return 1; const q = abs(E.atras(v) - x) - a + b * .8, w = abs(v[1] - y) - b + b * .8; return Math.hypot(Math.max(q, 0), Math.max(w, 0)) + Math.min(Math.max(q, w), 0) - b * .8; }, { mete: .002 - sale, fino: .012 }); }
+}
+/** Aleta de antena en el techo. Va con el interior: así no cuenta para medir el techo, donde se apoyan los accesorios del garaje */
+export function antena(E, z, k = 'interior') { const G = []; for (let i = 0; i <= 9; i++) { const u = i / 9, Z = z - u * .150, y = E.R(Z), h = .050 * Math.sin(Math.min(1, u / .84) * 1.5708) ** 1.6 * (1 - Math.max(0, (u - .84) / .16) * .92), w = .021 * (1 - .45 * u) * Math.min(1, u * 5 + .15); G.push([[w, y - .012, Z], [w * .82, y + h * .30, Z - h * .10], [w * .42, y + h * .78, Z - h * .30], [0, y + h, Z - h * .42]]); } loft(E.T, k, G, { centro: i => [-.05, G[i][0][1] - .05, G[i][0][2]] }); }

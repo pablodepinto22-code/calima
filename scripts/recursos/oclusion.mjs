@@ -1,6 +1,6 @@
 // Oclusión ambiental de verdad para los coches: desde cada vértice se lanzan rayos a su alrededor y se mira cuántos tropiezan con el propio coche,
 // las ruedas o la sombra que deja en el suelo. Se hornea aquí una vez y al jugar no cuesta nada: ocupa el mismo byte que antes llevaba un degradado por altura.
-const RAYOS = 72, LEJOS = 1.15, HOJA = 6;
+const RAYOS = 128, LEJOS = 1.15, HOJA = 6;
 
 // Árbol de cajas sobre triángulos sueltos: nodos en listas planas, partidos por la mediana del eje más largo
 function arbol(T) {
@@ -40,7 +40,7 @@ export function hornear(clases, F, via) {
   F.ejes.forEach((z, e) => { for (const s of [-1, 1]) for (let j = 0; j < 20; j++) { const P = (g, x) => [s * x, F.radio + Math.sin(g) * F.radio, z + Math.cos(g) * F.radio], a = j / 10 * Math.PI, b = (j + 1) / 10 * Math.PI, d0 = via[e] - .10, d1 = via[e] + .10; T.push(...P(a, d0), ...P(b, d0), ...P(b, d1), ...P(a, d0), ...P(b, d1), ...P(a, d1)); for (const x of [d0, d1]) T.push(s * x, F.radio, z, ...P(a, x), ...P(b, x)); } });
   const A = arbol(Float32Array.from(T)), W = F.ancho + .04, zc = (F.frente + F.cola) / 2, L = (F.frente - F.cola) / 2 + .04, ya = new Map(), o = [0, 0, 0], d = [0, 0, 0];
   for (const [k, c] of Object.entries(clases)) {
-    const pinta = /^(pintura|cristal)/.test(k);
+    const pinta = /^(pintura|cristal)/.test(k), Q = pinta ? new Float32Array(c.o.length) : null;
     for (let v = 0; v < c.o.length; v++) {
       const x = c.p[v * 3], y = c.p[v * 3 + 1], z = c.p[v * 3 + 2], nx = c.n[v * 3], ny = c.n[v * 3 + 1], nz = c.n[v * 3 + 2], cl = `${Math.round(Math.abs(x) * 2000)},${Math.round(y * 2000)},${Math.round(z * 2000)},${Math.round(nx * Math.sign(x || 1) * 12)},${Math.round(ny * 12)},${Math.round(nz * 12)}`;
       let q = ya.get(cl);
@@ -54,7 +54,11 @@ export function hornear(clases, F, via) {
         ya.set(cl, q = 1 - tapa / RAYOS);
       }
       // Lo demás ya traía su valor (y por debajo de .5 significa rejilla): solo se oscurece
-      c.o[v] = pinta ? Math.max(.06, q) : c.o[v] >= .5 ? Math.max(.51, c.o[v] * (.30 + .70 * q)) : c.o[v] * (.45 + .55 * q);
+      if (pinta) Q[v] = q; c.o[v] = pinta ? Math.max(.06, q) : c.o[v] >= .5 ? Math.max(.51, c.o[v] * (.30 + .70 * q)) : c.o[v] * (.45 + .55 * q);
+    }
+    if (pinta) for (let n = 0; n < 3; n++) { // cada vértice se promedia con sus vecinos: en chapas casi planas el azar de los rayos dejaba rayas
+      const S = new Float32Array(Q.length), W2 = new Float32Array(Q.length), i = c.i; for (let t = 0; t < i.length; t += 3) for (let j = 0; j < 3; j++) { const a = i[t + j], b = i[t + (j + 1) % 3], L = Math.hypot(c.p[a * 3] - c.p[b * 3], c.p[a * 3 + 1] - c.p[b * 3 + 1], c.p[a * 3 + 2] - c.p[b * 3 + 2]), w = Math.exp(-L / .06) + .02; S[a] += Q[b] * w; W2[a] += w; S[b] += Q[a] * w; W2[b] += w; }
+      for (let v = 0; v < Q.length; v++) if (W2[v]) Q[v] = Q[v] * .4 + S[v] / W2[v] * .6; if (n === 2) for (let v = 0; v < Q.length; v++) c.o[v] = Math.max(.06, Q[v]);
     }
   }
 }

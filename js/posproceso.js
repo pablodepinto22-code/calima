@@ -57,10 +57,11 @@ export function crearPosproceso(renderer) {
   { t: { value: null }, px: { value: new Vector2() }, k: { value: 1 } }, { blending: AdditiveBlending, transparent: true });
 
   // Sombra de contacto: cuánto tapan los alrededores a cada punto, a media resolución
-  const mAO = mat(`varying vec2 vU; uniform vec2 px; uniform float uEsc, uFase; uniform vec4 uLuzV; uniform float uContacto; ${PROF}
+  const mAO = mat(`varying vec2 vU; uniform vec2 px; uniform float uEsc, uFase; uniform vec4 uLuzV; uniform float uContacto, uYoC; uniform mat4 uCajaI[1]; uniform vec3 uCajaM[1]; ${PROF}
     void main(){
       // Se lee siempre en el centro de un píxel de la escena: en la frontera entre dos, el suelo liso sale escalonado y se raya
       vec2 U = (floor(vU / px + .25) + .5) * px; float z = hondo(U); if (z > .9999) { gl_FragColor = vec4(1., 1., 0., 1.); return; } vec3 P = vistaDe(U, z); float d = -P.z; if (PASOS < 10 && d > 36.) { gl_FragColor = vec4(1., d / 400., 0., 1.); return; } // en el móvil, solo lo cercano
+      if (uYoC > .5) { vec3 l = abs((uCajaI[0] * vec4(P, 1.)).xyz - vec3(0., uCajaM[0].y + .05, 0.)) - uCajaM[0]; if (max(l.x, max(l.y, l.z)) < 0.) { gl_FragColor = vec4(1., d / 400., 0., 1.); return; } } // el coche propio ya trae su sombra hecha, más fina; esta le dejaba rayas en la chapa
       vec2 hx = vec2(px.x, 0.), hy = vec2(0., px.y); vec3 a = vistaDe(U + hx, hondo(U + hx)) - P, a2 = P - vistaDe(U - hx, hondo(U - hx)), b = vistaDe(U + hy, hondo(U + hy)) - P, b2 = P - vistaDe(U - hy, hondo(U - hy));
       vec3 N = normalize(cross(abs(a.z) < abs(a2.z) ? a : a2, abs(b.z) < abs(b2.z) ? b : b2)); vec2 cu = mod(floor(gl_FragCoord.xy), 2.);
       // En el móvil el ruido se repite cada 2×2: el suavizado, que lee a medio píxel, lo cancela entero
@@ -72,7 +73,7 @@ export function crearPosproceso(renderer) {
         for (int i = 0; i < PASOS; i++) { vec3 a3 = q + L * paso * (float(i) + gr); vec2 u = a3.xy / (-a3.z * uTan) * .5 + .5; if (u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) break; float h = -a3.z - lineal(hondo(u)); if (h > .008 + d * .0016 && h < .22 + d * .012) { k = 1. - float(i) * .55 / float(PASOS); break; } }
         k *= (PASOS < 10 ? smoothstep(32., 20., d) : smoothstep(80., 45., d)) * smoothstep(.02, .16, nl) * uContacto; }
       gl_FragColor = vec4(clamp(1. - s * 1.7 / float(MUESTRAS) * (PASOS < 10 ? smoothstep(36., 22., d) : smoothstep(130., 60., d)), 0., 1.), d / 400., k, 1.);
-    }`, { ...fase, uLuzV: { value: new Vector4(0, 1, 0, 0) }, uContacto: { value: 0 }, px: { value: new Vector2() }, uEsc: { value: 1 }, ...comun }, { defines: { MUESTRAS: 8, PASOS: 10 } });
+    }`, { ...fase, uLuzV: { value: new Vector4(0, 1, 0, 0) }, uContacto: { value: 0 }, px: { value: new Vector2() }, uEsc: { value: 1 }, uYoC: movil.uYoC, uCajaI: movil.uCajaI, uCajaM: movil.uCajaM, ...comun }, { defines: { MUESTRAS: 8, PASOS: 10 } });
 
   // Acumulación temporal: cada fotograma se dibuja con un temblor de menos de un píxel y se suma a los anteriores, llevados a su sitio.
   // Suaviza bordes, brillos y ruido, y reconstruye el tamaño completo desde menos píxeles

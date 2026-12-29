@@ -1,6 +1,6 @@
 // Dibujo de las carrocerías propias. Metros; z hacia delante, y hacia arriba. Las medidas de contorno (a) parten del centro del morro.
 import { caja, poli } from './carrocero.mjs';
-import { aleron as alaPro, butaca, canard, difusor as rampa, hoja, jaula, loft, optica, placa, plano, toma, torno } from './piezas.mjs';
+import { aleron as alaPro, butaca, canard, cola, difusor as rampa, hoja, jaula, loft, optica, placa, plano, toma, torno } from './piezas.mjs';
 const gota = (cx, cy, a, b, g = 0, n = 2.3) => { const c = Math.cos(g), s = Math.sin(g); return (x, y) => { const u = Math.abs((x - cx) * c + (y - cy) * s) / a, v = Math.abs((y - cy) * c - (x - cx) * s) / b, q = (u ** n + v ** n) ** (1 / n); return (q - 1) * Math.min(a, b); }; }; // óvalo girado
 const frente = (f, m = 2.6) => v => v[7] <= m && v[2] > 0 ? f(v[6], v[1]) : 1, detras = (E, f, m = 2.6) => v => v[7] <= m && v[2] < 0 ? f(E.atras(v), v[1]) : 1, arriba = f => v => v[7] > 1.6 ? f(v[0], v[2]) : 1, flanco = (E, f) => v => v[7] <= 1.6 && v[0] > E.F.ancho * .5 ? f(v[2], v[1]) : 1; const caja2 = (cx, cy, a, b, r) => (x, y) => caja(x - cx, y - cy, a, b, r); void [butaca, loft, placa, plano, torno];
 const hipo = Math.hypot, abs = Math.abs;
@@ -12,8 +12,8 @@ const lunas = ({ para = .05, lat = [[.07, .5], [.53, -.07]], luneta = .08, v = [
 // Puerta como línea fina sobre el costado y manilla
 const puerta = (E, z0, z1, y0, y1, r = .06) => { const f = v => v[7] <= 1.02 && v[0] > E.F.ancho * .6 ? caja(v[2] - (z0 + z1) / 2, v[1] - (y0 + y1) / 2, (z1 - z0) / 2, (y1 - y0) / 2, r) : 1; E.cortar('pintura', f, { junta: .0095 }); };
 const manilla = (E, z, y) => { let x = 0; for (const c of ['pintura']) { const p = E.T.c[c].p; for (let i = 0; i < p.length; i += 3) if (abs(p[i + 2] - z) < .06 && abs(p[i + 1] - y) < .05) x = Math.max(x, p[i]); } E.T.bloque('negro', x + .004, y, z, .022, .026, .17, { r: .010 }); };
-const matricula = (E, y, z, alto = .115) => { const d = E.T.de('placa'); for (const [x, q] of [[.26, -1], [-.26, -1], [-.26, 1], [.26, 1]]) { d.p.push(x, y + q * alto / 2, z); d.n.push(0, 0, -1); d.o.push(1); } d.i.push(0, 1, 2, 0, 2, 3); E.T.bloque('negro', 0, y, z + .012, .55, alto + .02, .018, { r: .005 }); E.zPlaca = z; };
-const escape = (E, x, y, z, r = .042) => { E.T.tubo('cromo', [[x, y, z + .16], [x, y, z]], r, { N: 18 }); E.T.disco('negro', x, y, z + .010, r * .92, -1, { luz: .2, espejo: false }); (E.escapes ||= []).push([+x.toFixed(3), y, +z.toFixed(3)]); };
+const matricula = (E, y, z, alto = .115) => { const t = E.F.tapa, d = E.T.de('placa'); if (t?.sale && y < t.lado && !(y > t.y)) z -= t.sale; /* va en el paragolpes, que asoma */ for (const [x, q] of [[.26, -1], [-.26, -1], [-.26, 1], [.26, 1]]) { d.p.push(x, y + q * alto / 2, z); d.n.push(0, 0, -1); d.o.push(1); } d.i.push(0, 1, 2, 0, 2, 3); E.T.bloque('negro', 0, y, z + .012, .55, alto + .02, .018, { r: .005 }); E.zPlaca = z; };
+const escape = (E, x, y, z, r = .042) => { z -= E.F.tapa?.sale || 0; cola(E.T, x, y, z, r); E.cortar(null, v => v[7] < 2.6 && v[2] < 0 ? hipo(v[0] - abs(x), v[1] - y) - r * .95 : 1); /* la chapa se abre donde sale el tubo */ (E.escapes ||= []).push([+x.toFixed(3), y, +z.toFixed(3)]); };
 const trasera = (E, a, y) => E.en(E.P - a, y);
 
 // Alerón: plano, derivas y dos pies. Va en su propia clase para poder cambiarlo en el garaje
@@ -24,6 +24,7 @@ const alerilla = (E, z, y, L = .20, sube = .30) => E.T.bloque('carbono', E.ladoE
 export const PROPIOS = {
   // Motor central: cuña muy baja, aletas que asoman sobre el capó, un canal que atraviesa el costado y la zaga abierta
   guirre: {
+    tapa: { w: .60, y: .795, lado: .650, z: -1.60, sale: .013 }, letras: ['GUIRRE', .665, { paso: .066, alto: .030 }],
     ejes: [1.36, -1.28], radio: .352, ancho: .960, bajo: .100, frente: 2.18, cola: -2.02, nf: 3.3, nr: 4.6, aleta: .038, hueca: .075, cadera: [.010, .036],
     canto: [[-2.02, .05], [-1.65, .10], [-1.28, .13], [-.4, .06], [.7, .07], [1.30, .14], [1.8, .10], [2.18, .04]],
     cintura: [[-2.02, .815], [-1.7, .890], [-1.28, .925], [-.7, .862], [0, .775], [.7, .745], [1.1, .768], [1.36, .772], [1.7, .665], [2.0, .500], [2.18, .375]], techo: [[-1.85, .87], [-1.2, 1.005], [-.6, 1.105], [-.05, 1.140], [.35, 1.112]],
@@ -55,6 +56,7 @@ export const PROPIOS = {
   },
   // Músculo de motor delantero: capó interminable y plano, cabina atrasada, morro vertical con cuatro faros redondos y cola de pato
   malpais: {
+    tapa: { w: .64, y: .855, lado: .692, sale: .014 }, letras: ['MALPAIS', .776, { paso: .062, alto: .032 }], ojos: [.80, .500, .075, .011], antena: -.62,
     ejes: [1.47, -1.33], radio: .372, ancho: .975, bajo: .135, frente: 2.34, cola: -2.20, nf: 5.4, nr: 5.4, aleta: .030, hueca: .040, cadera: [.014, .046],
     canto: [[-2.20, .06], [-1.7, .10], [-1.25, .14], [-.4, .07], [.6, .06], [1.47, .11], [2.0, .07], [2.34, .045]],
     cintura: [[-2.20, .955], [-1.8, .965], [-1.33, .990], [-.75, .945], [-.2, .912], [.5, .900], [1.1, .905], [1.47, .910], [1.9, .875], [2.34, .800]], techo: [[-1.85, 1.02], [-1.2, 1.175], [-.6, 1.270], [-.1, 1.290], [.25, 1.262]],
@@ -114,6 +116,7 @@ export const PROPIOS = {
   },
   // Speedster: curvas de los años cincuenta, sin techo, cortavientos bajo y dos jorobas tras los asientos
   jameo: {
+    tapa: { w: .52, y: .560, lado: .560, sale: .014 }, letras: ['JAMEO', .648, { paso: .054, alto: .026 }], emblema: [0, .728, .027], ojos: [.72, .425, .070, .010],
     ejes: [1.30, -1.26], radio: .345, ancho: .935, bajo: .118, frente: 2.08, cola: -1.92, nf: 2.7, nr: 2.9, aleta: .024, hueca: .055, cadera: [.016, .040],
     canto: [[-1.92, .12], [-1.26, .20], [-.5, .10], [.5, .10], [1.30, .20], [1.75, .17], [2.08, .09]],
     cintura: [[-1.92, .775], [-1.6, .880], [-1.26, .930], [-.7, .862], [-.1, .800], [.5, .785], [.95, .812], [1.30, .828], [1.68, .752], [1.92, .630], [2.08, .515]], techo: [[-1, 1.05], [.1, 1.055], [.4, 1.03]],
@@ -140,6 +143,7 @@ export const PROPIOS = {
   },
   // Cupé veterano, el primero que se conduce: cuña de aristas vivas de los ochenta, cristal grande, paragolpes de goma y ruedas pequeñas
   cernicalo: {
+    tapa: { w: .62, y: .749, lado: .470 }, letras: ['CERNICALO', .535, { x: -.50, paso: .032, alto: .021 }], emblema: [0, .796, .022],
     ejes: [1.24, -1.20], radio: .312, ancho: .835, bajo: .165, hueco: .046, frente: 2.02, cola: -1.90, nf: 6.5, nr: 7, aleta: .022, hueca: .010, cadera: [.012, .016], canto: .034,
     cintura: [[-1.90, .875], [-1.2, .885], [-.3, .855], [.6, .825], [1.24, .775], [2.02, .635]], techo: [[-1.75, .97], [-1.1, 1.14], [-.45, 1.245], [.0, 1.262], [.35, 1.235]],
     morro: [[0, .085], [.22, .02], [.42, 0], [.62, .012], [1, .10]], zaga: [[0, .11], [.22, .015], [.45, 0], [.7, .012], [1, .05]], corona: [[-1.9, .008], [0, .014], [1.2, .022], [2.02, .010]],
@@ -164,6 +168,7 @@ export const PROPIOS = {
   },
   // GT de circuito con el motor detrás: aletas redondas, capó hundido entre ellas, espalda en caída continua y caderas anchas
   tabaiba: {
+    tapa: { w: .56, y: .735, lado: .650, sale: .013 }, letras: ['TABAIBA', .606, { paso: .056, alto: .026 }], emblema: [0, .800, .026],
     ejes: [1.34, -1.30], radio: .356, ancho: .965, bajo: .112, frente: 2.12, cola: -2.04, nf: 3.0, nr: 3.8, aleta: .034, hueca: .050, cadera: [.012, .040],
     canto: [[-2.04, .09], [-1.6, .15], [-1.2, .17], [-.5, .10], [.6, .10], [1.2, .17], [1.7, .16], [2.12, .07]],
     cintura: [[-2.04, .770], [-1.75, .885], [-1.30, .960], [-.8, .925], [-.2, .872], [.5, .835], [1.0, .835], [1.34, .825], [1.65, .750], [1.92, .615], [2.12, .455]], techo: [[-1.95, .87], [-1.5, 1.02], [-1.0, 1.145], [-.5, 1.215], [0, 1.238], [.35, 1.205]],
@@ -195,6 +200,7 @@ export const PROPIOS = {
   },
   // Compacto de rally: dos volúmenes, techo largo, aletas en caja, portón casi vertical y alerón en el techo
   perenquen: {
+    tapa: { w: .425, y: .478, lado: .628, sale: .014 }, letras: ['PERENQUEN', .690, { paso: .050, alto: .025 }], ojos: [.80, .520, .060, .011], antena: -1.30,
     ejes: [1.25, -1.23], radio: .350, ancho: .925, bajo: .130, frente: 2.02, cola: -1.86, nf: 4.2, nr: 5.4, aleta: .030, hueca: .050, cadera: [.034, .046],
     canto: [[-1.86, .07], [-1.23, .13], [-.3, .06], [.6, .06], [1.25, .12], [1.7, .10], [2.02, .06]], aletin: { g: .058, s: .026, k: 'pintura' },
     cintura: [[-1.86, .930], [-1.23, .950], [-.3, .895], [.6, .860], [1.25, .850], [1.65, .785], [2.02, .665]], techo: [[-1.80, 1.225], [-1.4, 1.290], [-.8, 1.338], [-.2, 1.345], [.30, 1.305]],
@@ -224,6 +230,7 @@ export const PROPIOS = {
   },
   // Gran turismo: capó largo y abombado, habitáculo atrasado, caída continua hasta una cola corta y boca ovalada
   mencey: {
+    tapa: { w: .453, y: .600, lado: .600, z: -1.88, sale: .015 }, letras: ['MENCEY', .718, { x: -.30, paso: .034, alto: .023 }], emblema: [0, .752, .030], ojos: [.80, .470, .078, .011], antena: -.70, freno: [.893, .092, .30],
     ejes: [1.50, -1.32], radio: .368, ancho: .955, bajo: .125, frente: 2.36, cola: -2.14, nf: 2.7, nr: 3.0, aleta: .024, hueca: .040, cadera: [.010, .040],
     canto: [[-2.14, .10], [-1.32, .19], [-.5, .09], [.5, .09], [1.50, .17], [2.0, .13], [2.36, .08]],
     cintura: [[-2.14, .815], [-1.75, .900], [-1.32, .945], [-.7, .895], [-.1, .862], [.6, .848], [1.1, .858], [1.50, .858], [1.95, .770], [2.2, .665], [2.36, .570]], techo: [[-1.85, .94], [-1.3, 1.115], [-.75, 1.235], [-.25, 1.285], [.15, 1.265]],
@@ -251,6 +258,7 @@ export const PROPIOS = {
   },
   // Fastback de los setenta: ligero, dos ojos redondos hundidos en una boca corrida, espalda en rampa y cola de pato
   pardela: {
+    tapa: { w: .62, y: .757, lado: .480 }, letras: ['PARDELA', .660, { paso: .058, alto: .026, sale: -.016 }],
     ejes: [1.26, -1.24], radio: .322, ancho: .865, bajo: .150, hueco: .040, frente: 2.08, cola: -1.98, nf: 3.8, nr: 4.2, aleta: .026, hueca: .022, cadera: [.010, .030],
     canto: [[-1.98, .06], [-1.24, .10], [-.3, .06], [.6, .06], [1.26, .10], [2.08, .05]],
     cintura: [[-1.98, .860], [-1.6, .905], [-1.24, .905], [-.6, .850], [0, .825], [.6, .815], [1.26, .800], [1.7, .755], [2.08, .670]], techo: [[-1.86, .90], [-1.4, 1.01], [-.9, 1.130], [-.4, 1.205], [.05, 1.220], [.35, 1.185]],
@@ -276,6 +284,7 @@ export const PROPIOS = {
   },
   // Familiar deportivo: techo largo hasta un portón tumbado, cintura alta y morro bajo con una sola franja de luz
   sabina: {
+    tapa: { w: .805, y: .475, lado: .642, r: .07, sale: .015 }, letras: ['SABINA', .722, { paso: .062, alto: .027 }], ojos: [.75, .530, .060, .011], antena: -1.25, freno: [1.224, .256, .34],
     ejes: [1.42, -1.36], radio: .362, ancho: .950, bajo: .130, frente: 2.24, cola: -2.16, nf: 3.2, nr: 4.0, aleta: .022, hueca: .036, cadera: [.010, .036],
     canto: [[-2.16, .08], [-1.36, .14], [-.4, .07], [.6, .07], [1.42, .15], [1.9, .12], [2.24, .06]],
     cintura: [[-2.16, .955], [-1.36, .975], [-.5, .915], [.4, .870], [1.0, .865], [1.42, .850], [1.85, .765], [2.24, .610]], techo: [[-2.06, 1.13], [-1.6, 1.235], [-1.0, 1.300], [-.4, 1.332], [.05, 1.325], [.35, 1.285]],
@@ -298,6 +307,7 @@ export const PROPIOS = {
   },
   // Berlina de circuito: cuatro puertas, tres volúmenes de regla, aletas ensanchadas en caja y un alerón de lado a lado
   cardon: {
+    tapa: { w: .345, y: .440, lado: .600, sale: .012 }, letras: ['CARDON', .660, { paso: .052, alto: .026 }], ojos: [.72, .500, .060, .010],
     ejes: [1.42, -1.38], radio: .360, ancho: .905, bajo: .120, hueco: .040, frente: 2.22, cola: -2.20, nf: 6, nr: 6.5, aleta: .030, hueca: .016, cadera: [.062, .072], canto: .042, aletin: { g: .070, s: .030, k: 'pintura' },
     cintura: [[-2.20, .930], [-1.38, .945], [-.4, .900], [.6, .875], [1.42, .845], [2.22, .720]], techo: [[-1.62, 1.02], [-1.2, 1.215], [-.8, 1.305], [-.2, 1.325], [.10, 1.310], [.36, 1.260]],
     morro: [[0, .05], [.22, .01], [.45, 0], [.70, .020], [1, .09]], zaga: [[0, .10], [.25, .015], [.5, 0], [.8, .010], [1, .035]], corona: [[-2.20, .008], [0, .014], [1.2, .020], [2.22, .012]],
@@ -322,6 +332,7 @@ export const PROPIOS = {
   },
   // GT de motor delantero: capó interminable con branquias, cabina echada sobre el eje de atrás, escapes al costado y cola cortada
   hubara: {
+    tapa: { w: .64, y: .798, lado: .732, sale: .012 }, emblema: [0, .838, .027], ojos: [.82, .560, .055, .010],
     ejes: [1.58, -1.24], radio: .362, ancho: .975, bajo: .098, frente: 2.46, cola: -1.98, nf: 2.8, nr: 4.4, aleta: .030, hueca: .058, cadera: [.034, .050],
     canto: [[-1.98, .06], [-1.24, .15], [-.4, .08], [.6, .08], [1.58, .17], [2.1, .13], [2.46, .06]],
     cintura: [[-1.98, .890], [-1.6, .945], [-1.24, .955], [-.7, .885], [-.2, .845], [.5, .835], [1.1, .840], [1.58, .835], [2.0, .725], [2.28, .570], [2.46, .430]], techo: [[-1.80, .96], [-1.4, 1.085], [-.95, 1.170], [-.50, 1.198], [-.15, 1.180]],
@@ -350,6 +361,7 @@ export const PROPIOS = {
   },
   // Hiperdeportivo: burbuja adelantada, contrafuertes volando hasta la cola, costado vaciado y una espina de luz
   garoe: {
+    tapa: { w: .52, y: .628, lado: .700, sale: .010 }, 
     ejes: [1.42, -1.34], radio: .364, ancho: .985, bajo: .092, frente: 2.26, cola: -2.10, nf: 2.7, nr: 3.6, aleta: .024, hueca: .115, cadera: [.010, .044],
     canto: [[-2.10, .06], [-1.34, .16], [-.5, .08], [.6, .08], [1.42, .18], [1.9, .12], [2.26, .05]],
     cintura: [[-2.10, .800], [-1.75, .895], [-1.34, .925], [-.8, .860], [-.2, .765], [.5, .735], [1.0, .775], [1.42, .800], [1.8, .690], [2.08, .500], [2.26, .345]], techo: [[-1.95, .84], [-1.4, .985], [-.8, 1.090], [-.2, 1.135], [.25, 1.115], [.6, 1.040]],
@@ -378,6 +390,7 @@ export const PROPIOS = {
   },
   // El coche de Polvo: una cuña partida a cuchillo, morro en flecha, ruedas de atrás carenadas y dos derivas que sostienen el ala
   timanfaya: {
+    tapa: { w: .62, y: .730, lado: .745 },
     ejes: [1.54, -1.40], radio: .366, ancho: 1.0, bajo: .080, frente: 2.44, cola: -2.32, nf: 2.3, nr: 6, aleta: .026, hueca: .090, cadera: [.010, .014],
     canto: [[-2.32, .03], [-1.40, .05], [-.4, .035], [.8, .035], [1.54, .07], [2.44, .025]],
     cintura: [[-2.32, .860], [-1.8, .880], [-1.40, .870], [-.6, .790], [.2, .700], [1.0, .735], [1.54, .775], [1.9, .640], [2.2, .455], [2.44, .270]], techo: [[-2.1, .87], [-1.4, .965], [-.7, 1.045], [-.2, 1.075], [.15, 1.060], [.5, .985]],
@@ -400,13 +413,14 @@ export const PROPIOS = {
       for (let k = 0; k < 7; k++) { const z = -.78 - k * .165; for (const s of [0]) T.bloque('carbono', 0, E.R(z) + .012, z, .60 - k * .030, .012, .110, { r: .003, cabeceo: .26 }); } T.bloque('negro', .26, E.R(-.30) - .010, -.36, .16, .070, .10, { r: .010, luz: .35 });
       // Zaga: una rasgadura de luz en zigzag, hueco completo y difusor de dos pisos
       optica(E, detras(E, poli([[-1.0, .800], [-.30, .740], [0, .775], [.30, .740], [1.0, .800], [1.0, .750], [.30, .692], [0, .727], [-.30, .692], [-1.0, .750]])), { atras: true, hondo: .030, guias: [{ P: [[0, .752], [.30, .716], [.96, .775]], r: .0095 }] }); toma(E, detras(E, poli([[-.90, .660], [.90, .660], [.94, .130], [-.94, .130]])), { mete: .085, marco: .012 });
-      T.bloque('carbono', 0, .420, E.zr + .02, 1.70, .018, .14, { r: .006 }); rampa(E, { ancho: .86, y: .100, alto: .30, fondo: .66, n: 7 }); for (const x of [-.30, .30]) { escape(E, x, .535, E.zr + .004, .060); } T.bloque('piloto', 0, .300, E.zr + .006, .020, .16, .014, { r: .005 }); matricula(E, .545, E.zr - .012, .085);
+      T.bloque('carbono', 0, .420, E.zr + .02, 1.70, .018, .14, { r: .006 }); rampa(E, { ancho: .86, y: .100, alto: .30, fondo: .66, n: 7 }); for (const x of [-.40, .40]) { escape(E, x, .535, E.zr + .004, .060); } T.bloque('piloto', 0, .300, E.zr + .006, .020, .16, .014, { r: .005 }); matricula(E, .545, E.zr - .012, .085);
       // Dos derivas en vela y el ala entre ellas
       placa(T, 'pintura', [[.86, -1.20], [1.00, -1.60], [1.120, -2.05], [1.125, -2.34]], [[.84, -1.20], [.84, -1.60], [.83, -2.05], [.80, -2.30]], .800, .018); T.bloque('ala', 0, 1.085, -2.20, 1.60, .022, .30, { r: .010, cabeceo: -.13 }); T.bloque('ala', 0, 1.140, -2.36, 1.60, .014, .11, { r: .006, cabeceo: -.34 });
     },
   },
   // El premio de los 44 atajos: deportivo de motor central hecho para saltar. Alto de suelo, aletas negras atornilladas, focos en el capó y barra en el techo
   drago: {
+    tapa: { w: .60, y: .895, lado: .702, sale: .012 }, letras: ['DRAGO', .800, { paso: .072, alto: .036 }],
     ejes: [1.38, -1.32], radio: .378, ancho: .960, bajo: .195, frente: 2.14, cola: -1.96, nf: 3.8, nr: 5.0, aleta: .030, hueca: .070, cadera: [.026, .046], hueco: .050,
     canto: [[-1.96, .06], [-1.32, .13], [-.5, .06], [.8, .07], [1.38, .13], [1.8, .10], [2.14, .06]], aletin: { g: .062, s: .034, k: 'carbono' },
     cintura: [[-1.96, .935], [-1.32, 1.000], [-.6, .945], [.2, .885], [.9, .868], [1.38, .880], [1.75, .795], [2.14, .625]], techo: [[-1.75, 1.05], [-1.2, 1.175], [-.6, 1.258], [-.05, 1.285], [.40, 1.250]],
@@ -446,6 +460,7 @@ export const PROPIOS = {
 // Siroco RS: cupé corto de montaña, techo de contraste, antinieblas y pilotos de tres barras.
 PROPIOS.siroco = {
   ...PROPIOS.pardela, ancho: .914, radio: .331, bajo: .135, aleta: .043, nf: 4.6,
+  tapa: { w: .455, y: .350, lado: .632, sale: .013 }, letras: ['SIROCO', .725, { paso: .070, alto: .030 }], ojos: [.70, .455, .060, .011], freno: [1.187, .33, .30],
   cintura: [[-1.98,.91],[-1.24,.975],[-.65,.91],[0,.86],[1.26,.84],[1.72,.780],[2.08,.72]],
   techo: [[-1.86,.94],[-1.53,1.14],[-1,1.255],[-.28,1.283],[.18,1.265],[.42,1.21]],
   cabina: { ...PROPIOS.pardela.cabina, frente: [1,.31], cola: [-1.84,-1.13], ancho: [.76,.61], techoNegro: true },
@@ -469,6 +484,7 @@ PROPIOS.siroco = {
 // Nácar R: gran turismo de techo bajo, capó de doble canal y difusor de rampa.
 PROPIOS.nacar = {
   ...PROPIOS.hubara, ancho: .995, bajo: .09, nf: 3.65, nr: 3.5, radio: .354,
+  tapa: { w: .66, y: .800, lado: .680, sale: .014 }, letras: ['NACAR', .632, { paso: .060, alto: .027 }], emblema: [0, .838, .027], ojos: [.76, .420, .070, .011], antena: -.60,
   techo: [[-1.8,.98],[-1.35,1.086],[-.8,1.154],[-.32,1.166],[.02,1.126]],
   cabina: { ...PROPIOS.hubara.cabina, frente:[.72,-.06], cola:[-1.78,-.81], ancho:[.78,.545], techoNegro:true },
   asiento: -.38,

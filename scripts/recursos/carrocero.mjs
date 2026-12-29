@@ -1,7 +1,7 @@
 // Carrocerías de diseño propio a partir de su perfil: cuerpo, cabina, lunas, faros, puertas y pasos de rueda.
 // Cada superficie es una rejilla lisa de medio coche; las formas se recortan con campos de distancia y al final se refleja.
 // Vértice: [x, y, z, nx, ny, nz, a, v]. Las ópticas, tomas, alerones y butacas están en piezas.mjs.  a: metros de contorno desde el centro del morro. v: 0-1 costado, 1-2 canto, 2-3 tapa.
-import { butaca } from './piezas.mjs';
+import { adornos, butaca } from './piezas.mjs';
 const sua = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const abs = Math.abs, mez = (a, b, f) => a + (b - a) * f, aco = (v, a, b) => Math.min(b, Math.max(a, v));
 // Curva suave por puntos [x, y] ordenados (Hermite monótona: no se pasa de los puntos)
@@ -83,7 +83,7 @@ class Taller {
   de(k) { return this.c[k] ||= { p: [], n: [], o: [], i: [] }; }
   // Añade una malla de medio coche y su reflejo. mete: metros hacia dentro
   malla(k, M, { mete = 0, luz = null, espejo = true } = {}) {
-    const d = this.de(k); for (const s of espejo ? [1, -1] : [1]) { const b = d.p.length / 3; for (const v of M.V) { d.p.push((v[0] - v[3] * mete) * s, v[1] - v[4] * mete, v[2] - v[5] * mete); { const l = Math.hypot(v[3], v[4], v[5]) || 1; d.n.push(v[3] * s / l, v[4] / l, v[5] / l); } d.o.push(luz ? luz(v) : 1); } for (const t of M.I) s > 0 ? d.i.push(b + t[0], b + t[1], b + t[2]) : d.i.push(b + t[0], b + t[2], b + t[1]); }
+    const d = this.de(k); for (const s of espejo ? [1, -1] : [1]) { const b = d.p.length / 3; for (const v of M.V) { const h = typeof mete === 'function' ? mete(v) : mete; d.p.push((v[0] - v[3] * h) * s, v[1] - v[4] * h, v[2] - v[5] * h); { const l = Math.hypot(v[3], v[4], v[5]) || 1; d.n.push(v[3] * s / l, v[4] / l, v[5] / l); } d.o.push(luz ? luz(v) : 1); } for (const t of M.I) s > 0 ? d.i.push(b + t[0], b + t[1], b + t[2]) : d.i.push(b + t[0], b + t[2], b + t[1]); }
   }
   // Pared entre el borde del corte y la pieza hundida
   pared(k, aristas, mete) {
@@ -205,11 +205,24 @@ export function construir(F) {
   const capo = (x, z0, z1, rr = .10) => cortar('pintura', v => Math.max(caja(v[0], v[2] - (z0 + z1) / 2, x, (z1 - z0) / 2, rr), (1.35 - v[7]) * .5), { junta: .0095, luz: () => 1 });
   const ladoEn = (z, y) => { let m = 0, d = 9; for (let c = 0; c <= NCOL; c++) { const p = perfil(c, y), q = Math.abs(p[2] - z); if (q < d) { d = q; m = p[0]; } } return m; };
   const E = { punto, alto, ladoEn, lado, paso, rueda, labio, foco, capo, T, F, cortar, caja, poli, P, S, R, Bz, en, sua, mez, curva, zE, zf: F.frente, zr: F.cola, atras: v => P - v[6] };
-  F.detalles(E);
+  // Zaga: tapa y paragolpes como piezas aparte. w: media anchura de la tapa; y: su borde de abajo; lado: altura de la junta en la aleta; z: bisagra; sale: cuánto asoma el paragolpes
+  const zaga2 = ({ w, y, lado: yl, z = 9, r = .045, sale = 0 }, dz) => {
+    if (w) cortar('pintura', v => { if (v[2] > zE[1]) return 1; const a = v[0] - w + r, b = y - v[1] + r; return Math.max(Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - r, v[2] - z); }, { junta: .0075, fino: .018 });
+    const f = v => Math.max(v[2] - zE[1] + paso + dz, v[1] - yl, (v[7] - 1.3) * .15); if (!sale) return cortar('pintura', f, { junta: .0065, fino: .03 });
+    const h = v => sale * sua(zE[1] - paso - dz, zE[1] - paso - dz - .22, v[2]), [d, fuera] = partir(afinar(C, f, .02), f); C.V = fuera.V; C.I = fuera.I; T.malla('pintura', d, { mete: v => -h(v), luz: luzC });
+    // Canto redondeado en todos los bordes de la pieza, que baja hasta la chapa de detrás
+    const B = new Map(); for (const t of d.I) for (let k = 0; k < 3; k++) { const a = t[k], b = t[(k + 1) % 3], c = a < b ? a * 1048576 + b : b * 1048576 + a; if (B.has(c)) B.delete(c); else B.set(c, [a, b]); }
+    const M = { V: [], I: [] }, m = new Map(), R4 = .0045, lista = [...B.values()].filter(([a, b]) => d.V[a][0] > 1e-4 || d.V[b][0] > 1e-4), N = new Map();
+    for (const [a, b] of lista) { const p = d.V[a], q = d.V[b], u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], n = [u[1] * p[5] - u[2] * p[4], u[2] * p[3] - u[0] * p[5], u[0] * p[4] - u[1] * p[3]]; for (const i of [a, b]) { const s = N.get(i) || [0, 0, 0]; for (let k = 0; k < 3; k++) s[k] += n[k]; N.set(i, s); } }
+    const pt = (i, k) => { const c = i * 4 + k; if (m.has(c)) return m.get(c); const v = d.V[i], n = N.get(i), l = Math.hypot(...n) || 1, H = h(v), [al, fu, w0, w1] = [[H, 0, 1, 0], [H - R4 * .3, R4 * .7, .7, .7], [H - R4, R4, .1, 1], [-.007, R4, 0, 1]][k], P = [0, 1, 2].map(q => v[q] + v[3 + q] * al + n[q] / l * fu), G = [0, 1, 2].map(q => v[3 + q] * w0 + n[q] / l * w1), g = Math.hypot(...G) || 1; M.V.push([Math.max(0, P[0]), P[1], P[2], ...G.map(q => q / g), 0, 0]); m.set(c, M.V.length - 1); return M.V.length - 1; };
+    for (const [a, b] of lista) for (let k = 0; k < 3; k++) { const [i, j, g, e] = [pt(a, k + 1), pt(b, k + 1), pt(b, k), pt(a, k)]; M.I.push([i, j, g], [i, g, e]); }
+    T.malla('pintura', M, { luz: () => .9 }); { const [j, g] = partir(C, v => f(v) - .010); C.V = g.V; C.I = g.I; T.malla('negro', j, { luz: () => .35 }); }
+  };
+  F.detalles(E); adornos(E);
   if (F.juntas !== false) { // paragolpes y aletas como piezas aparte: una línea fina de lado a lado del costado
     const J = F.juntas || {}, dz = J.d ?? .055, yj = J.y ?? [F.bajo + .20, F.bajo + .20];
     cortar('pintura', v => Math.max(zE[0] + paso + dz - v[2], v[1] - S(v[2]) + .11, (v[7] - 1.3) * .15), { junta: .0055, fino: .03 });
-    cortar('pintura', v => Math.max(v[2] - zE[1] + paso + dz, v[1] - S(v[2]) + .13, (v[7] - 1.3) * .15), { junta: .0055, fino: .03 }); void yj;
+    if (F.tapa) zaga2(F.tapa, dz); else cortar('pintura', v => Math.max(v[2] - zE[1] + paso + dz, v[1] - S(v[2]) + .13, (v[7] - 1.3) * .15), { junta: .0055, fino: .03 }); void yj;
     { const z = zE[1] + paso * .72, y = S(z) - .15; cortar('pintura', v => v[7] <= 1.01 && v[0] > W * .6 ? Math.hypot(v[2] - z, v[1] - y) - .072 : 1, { junta: .0095, fino: .012 }); }
   }
   if (!K.abierta && F.limpias !== false) for (const [x0, x1] of [[-.52, .06], [.10, .60]]) { // limpiaparabrisas recostados sobre la luna

@@ -3,7 +3,7 @@ import { BufferAttribute, BufferGeometry, Matrix4, Vector3 } from './three.min.j
 import { aGeometria, pieza } from './recursos.js';
 
 // Orden de los materiales dentro de la malla unida: el sombreador los busca por este número
-export const PZ = ['carbono', 'negro', 'interior', 'cuero', 'piloto', 'ambar', 'faro', 'cromo', 'ala', 'goma', 'llanta', 'disco'];
+export const PZ = ['carbono', 'negro', 'interior', 'cuero', 'piloto', 'ambar', 'faro', 'cromo', 'ala', 'goma', 'llanta', 'disco', 'reflex', 'blanco'];
 const v = new Vector3();
 export function unir(lista) {
   let nv = 0, ni = 0; lista = lista.filter(Boolean); for (const { q } of lista) { nv += q.p.length / 3; ni += q.i.length; }
@@ -129,7 +129,8 @@ function bajos(T, C, tipo, I) {
   }
 }
 // Un cilindro a lo largo del coche, con la boca negra hacia atrás
-function cola(T, x, y, z, r, largo) { const N = 14, aro = (Z, R) => Array.from({ length: N }, (_, i) => [x + Math.cos(i / N * 6.2832) * R, y + Math.sin(i / N * 6.2832) * R, Z]); T.barra('cromo', [aro(z + largo, r), aro(z + .012, r), aro(z, r * 1.06)], { tapas: false }); T.barra('cromo', [aro(z, r * 1.06), aro(z + .004, r * .84)], { tapas: false }); T.fuera('negro', aro(z + .006, r * .86), [x, y, z + 1], .2); }
+function cola(T, x, y, z, r, largo) { const N = 14, aro = (Z, R) => Array.from({ length: N }, (_, i) => [x + Math.cos(i / N * 6.2832) * R, y + Math.sin(i / N * 6.2832) * R, Z]); T.barra('cromo', [aro(z + largo, r), aro(z + .012, r), aro(z, r * 1.06)], { tapas: false }); T.barra('cromo', [aro(z, r * 1.06), aro(z + .004, r * .84)], { tapas: false });
+  const A = aro(z + .004, r * .85), B = aro(z + .055, r * .83); for (let i = 0; i < N; i++) { const k = (i + 1) % N, q = [A[i], B[i], B[k], A[k]], m = [0, 1].map(d => q.reduce((s, p) => s + p[d], 0) / 4); T.fuera('interior', q, [m[0] * 2 - x, m[1] * 2 - y, z + .03], .3); } T.fuera('interior', aro(z + .053, r * .84), [x, y, z + 1], .1); } // por dentro es un tubo oscuro
 /** Colas de escape añadidas a las de serie. Devuelve de dónde salen las llamas */
 function escapes(T, I, tipo) {
   const L = I.escapes || [], y = L[0]?.[1] ?? I.radio * .8, z = L[0]?.[2] ?? I.zMin + .02, sale = [], pon = (x, r, Y = y, Z = z) => { cola(T, x, Y, Z - .035, r, .24); sale.push([+x.toFixed(3), Y, Z - .035]); };
@@ -142,7 +143,7 @@ function techo(T, C, tipo) {
   let zt = 0, yt = -1; for (let z = C.zMin + .6; z < C.zMax - .8; z += .04) { const h = C.alto(0, z); if (h > yt + .002) { yt = h; zt = z; } } const h = (x, z) => C.alto(x, z); if (h(0, zt - .34) < yt - .22) return; // descapotable: no hay techo donde apoyarla
   if (tipo === 'toma') { const M = 12, N = 8, a = zt - .34, b = zt + .20, fila = (t, d) => Array.from({ length: M + 1 }, (_, j) => { const u = j / M * 2 - 1, k = 1 - Math.abs(u) ** 4, z = mez(b, a, t), x = u * (.17 * mez(1, .7, t) - d); return [x, h(x, z) + (.115 - d) * k * (1 - suave(.2, 1, t)) + (d ? .004 : -.004), z - (1 - k) * .02]; }); T.piel('pintura', Array.from({ length: N + 1 }, (_, i) => fila(i / N, 0)), { vuelta: true }); const A = fila(0, 0), B = fila(0, .012), D = fila(.25, .012); T.piel('ala', [B, A]); T.piel('negro', [D, B], { o: i => .15 + .5 * i }); T.cara('negro', [...D].reverse(), .1); }
   else if (tipo === 'focos') { const z = zt + .16, W = .46, y = yt + .075, caja = (k, x0, x1, y0, y1, z0, z1) => T.barra(k, [x0, x1].map(X => [[X, y0, z1], [X, y1, z1], [X, y1, z0], [X, y0, z0]])); caja('negro', -W, W, y - .012, y + .012, z - .014, z + .014); for (const s of [-1, 1]) caja('negro', s * W - .012, s * W + .012, h(s * W, z) - .01, y + .012, z - .014, z + .014); for (let i = 0; i < 4; i++) { const x = (i - 1.5) * .235, N = 14, aro = (Z, R) => Array.from({ length: N }, (_, j) => [x + Math.cos(j / N * 6.2832) * R, y + .072 + Math.sin(j / N * 6.2832) * R, Z]); T.barra('negro', [aro(z - .045, .03), aro(z - .02, .062), aro(z + .02, .066)]); T.fuera('faro', aro(z + .024, .057), [x, y + .072, z - 1], 1); } }
-  else if (tipo === 'tabla') { const y = yt + .085, L = 1.02, N = 20, S = []; for (const z of [zt - .34, zt + .22]) { const W = .40; T.barra('negro', [-W, W].map(X => [[X, y - .028, z + .016], [X, y - .008, z + .016], [X, y - .008, z - .016], [X, y - .028, z - .016]])); for (const s of [-1, 1]) T.barra('negro', [s * W - .012, s * W + .012].map(X => [[X, h(s * W, z) - .01, z + .016], [X, y - .01, z + .016], [X, y - .01, z - .016], [X, h(s * W, z) - .01, z - .016]])); } for (let i = 0; i <= N; i++) { const u = i / N * 2 - 1, w = Math.max(.012, .245 * (1 - Math.abs(u) ** 2.6) * (1 - .12 * u)), z = zt - .06 + u * L, l = y + .035 * Math.max(0, u) ** 3; S.push(Array.from({ length: 10 }, (_, j) => { const a = j / 10 * 6.2832; return [Math.cos(a) * w + .02, l + Math.sin(a) * .024 + .012, z]; })); } T.barra('faro', S); T.barra('ala', [-.007, .007].map(X => [[X + .02, y + .03, zt - .06 - L * .80], [X + .02, y + .19, zt - .06 - L * .95], [X + .02, y + .17, zt - .06 - L * .99], [X + .02, y + .03, zt - .06 - L * .93]])); }
+  else if (tipo === 'tabla') { const y = yt + .085, L = 1.02, N = 20, S = []; for (const z of [zt - .34, zt + .22]) { const W = .40; T.barra('negro', [-W, W].map(X => [[X, y - .028, z + .016], [X, y - .008, z + .016], [X, y - .008, z - .016], [X, y - .028, z - .016]])); for (const s of [-1, 1]) T.barra('negro', [s * W - .012, s * W + .012].map(X => [[X, h(s * W, z) - .01, z + .016], [X, y - .01, z + .016], [X, y - .01, z - .016], [X, h(s * W, z) - .01, z - .016]])); } for (let i = 0; i <= N; i++) { const u = i / N * 2 - 1, w = Math.max(.012, .245 * (1 - Math.abs(u) ** 2.6) * (1 - .12 * u)), z = zt - .06 + u * L, l = y + .035 * Math.max(0, u) ** 3; S.push(Array.from({ length: 10 }, (_, j) => { const a = j / 10 * 6.2832; return [Math.cos(a) * w + .02, l + Math.sin(a) * .024 + .012, z]; })); } T.barra('blanco', S); T.barra('ala', [-.007, .007].map(X => [[X + .02, y + .03, zt - .06 - L * .80], [X + .02, y + .19, zt - .06 - L * .95], [X + .02, y + .17, zt - .06 - L * .99], [X + .02, y + .03, zt - .06 - L * .93]])); }
   else { const a = zt - .46, b = zt - .20, y = z => h(0, z); T.barra('ala', [-.008, .008].map(X => [[X, y(b) - .01, b], [X, y(a) + .15, a + .02], [X, y(a) + .14, a - .05], [X, y(a) - .02, a]])); }
 }
 const medidas = new WeakMap();
@@ -150,7 +151,7 @@ const medidas = new WeakMap();
 export function accesorios(bin, e) {
   const T = new Taller(), I = bin.info, mide = () => { if (!medidas.has(bin)) medidas.set(bin, medirChapa(bin)); return medidas.get(bin); };
   if (e.capo !== 'serie') capo(T, mide(), e.capo); if (!['serie', 'sin'].includes(e.ala)) ala(T, mide(), e.ala); if (e.bajos !== 'serie') bajos(T, mide(), e.bajos, I); if (e.techo && e.techo !== 'serie') techo(T, mide(), e.techo); const llamas = e.escape && e.escape !== 'serie' ? escapes(T, I, e.escape) : I.escapes || [];
-  const q = T.sale(), resto = ['ala', 'negro', 'cromo', 'faro'].filter(k => q[k]).map(k => ({ q: q[k], pz: PZ.indexOf(k) }));
+  const q = T.sale(), resto = ['ala', 'negro', 'interior', 'cromo', 'faro', 'blanco'].filter(k => q[k]).map(k => ({ q: q[k], pz: PZ.indexOf(k) }));
   return { chapa: q.pintura ? aGeometria(q.pintura) : null, resto: resto.length ? unir(resto) : null, llamas };
 }
 // Llanta más grande: el neumático pierde flanco por dentro y conserva el diámetro
