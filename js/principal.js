@@ -417,7 +417,7 @@ function resolverPrueba() {
   resuelta = { puesto, gana, medalla: m, dinero, frases: [], toma: null }; if (op.sitio) op.sitio = revisarSitio({ ...op.sitio, id: null, en: P.id }); /* acabada: ya no está a medias */ const pasa = resolver(op.conquista, P, { puesto, gana }); resuelta.frases = contar(op.conquista, pasa);
   if (manda) { const r = pagar(e, apuesta, zona, gana); resuelta.dinero += r.dinero; resuelta.frases.unshift(...r.frases); } apuesta = null;
   if (gana && visto && !guiando(e)) for (const k of observar(e, banda, visto)) resuelta.frases.push({ mal: true, txt: `${BANDAS[banda].nombre} ya se lo ${BANDAS[banda].plural ? 'saben' : 'sabe'}: ${MANIAS[k].nota}.` });
-  resuelta.toma = pasa.find(q => q.tipo === 'tomada')?.zona || null; guardar();
+  resuelta.toma = pasa.find(q => q.tipo === 'tomada')?.zona || null; if (resuelta.toma && op.conquista.mias.length > 1) resuelta.frases.push({ txt: 'Las bandas que quedan preparan mejor sus coches. Pasa por el taller antes de seguir.' }); guardar();
 }
 // Primero se resuelve la prueba, después habla quien tenga algo que decir y al final salen los números
 /** Para el coche donde está y acerca los de quienes van a hablar */

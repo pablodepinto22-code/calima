@@ -8,6 +8,17 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.45: rivales que crecen, sin tirones
+
+En la rama `afinar`, que sale de `main`. Las partidas siguen valiendo.
+
+- **Rivales** (`igualar` y `endurecer` en `js/carrera.js`, `avance` en `js/conquista.js`): según conquistas la isla, su coche se acerca al que llevas y acaba pasándolo, fallan menos, se despegan menos y no aflojan al final. El primer territorio no cambia. Puertas, hilos y caras a cara también aprietan más. Tras tres derrotas seguidas ceden un poco.
+- **Tirones**: el cuerpo de quien iba a hablar se construía de golpe en mitad de la calle. Ahora `tejerGente` (`js/gente.js`) lo hace a ratos, unos 2-4 ms por imagen, y la conversación avisa antes de quién va a hablar. Los sombreadores de las tarjetas, del turbo y de los dos niveles de ahorro se compilan al cargar.
+- **Suelo del campo** (`js/monte.js`): en los cruces, una de cada siete caras del arcén miraba hacia abajo y se veía lo que hay debajo del mapa. `mete` las orienta todas hacia arriba. Las pistas de tierra también llevan arcén.
+- **Cámara** (`js/camara.js`): cuesta arriba el muelle de la altura llegaba tarde. Se le suma lo que se retrasa y sube un poco más.
+- **Pausa**: «Guardar partida» y «Cómo se juega» (`js/ayuda-juego.js`, con los textos de la escuela).
+- **Fuera la Ronda y la fama**, de momento. Están en el historial, en la rama `isla-viva`.
+
 ### 0.44: más imágenes por segundo
 
 - **Topes por calor** (`CALOR` y `crearFreno` en `js/ritmo.js`): un móvil templado pasaba a 30 imágenes en una pantalla de 60 Hz. Ahora baja la resolución y sigue a 60; a 30 solo se llega muy caliente. El nivel sube al momento y baja tras tres avisos seguidos, porque cambiarlo rehace la imagen.
@@ -481,6 +492,7 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 
 ## Rendimiento
 
+La 0.45 frente a la 0.44: el tirón más largo al recorrer la misma calle pasa de 133 a 23 ms de cálculo, y no se compila ningún sombreador en marcha.
 La 0.44 frente a la 0.43, en Media y con gráfica simulada: 436 a 374 ms por imagen en la calle, un 9 % menos en carrera de noche y un 8 % menos de día. Preparar las órdenes de dibujo pasa de 2,96 a 2,67 ms.
 La 0.42 frente a la 0.41, en Media, por la calle: el mismo tiempo de dibujo dentro del ruido (163 y 172 ms sin gráfica) y 0,05 ms más de reglas; con una patrulla detrás, 161 ms y 0,16 ms más.
 
@@ -563,6 +575,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.45:** 122 carreteras del campo en los dos sentidos (3.744 sitios) buscando huecos en el suelo: queda uno, de 41 píxeles; cuánta carretera tapa el coche al subir; las 91 pruebas acaban, con la isla vacía y casi conquistada; una persona simulada que conduce muy bien, por las seis bandas; las mallas de los personajes, idénticas a las de antes; la dirección, idéntica en dos coches. Sin probar en un móvil real.
 - **Comprobado en la 0.44:** las posiciones de todos los objetos frente a las recalculadas (288.000 comparaciones, ninguna distinta) con el piloto automático en la calle, en carreras y en la primera noche; fotos de noche y de día frente a la 0.43. Sin probar en un móvil real.
 - **Comprobado en la 0.43:** 247 pruebas automáticas y, en un móvil simulado, cerrar y abrir el juego conduciendo, en plena carrera y con la carrera acabada. Sin probar en un móvil real.
 - **Comprobado en la 0.42:** 242 pruebas automáticas; las 91 pruebas del juego de principio a fin, con el mismo puesto medio que en la 0.41 (3,8); la dirección, idéntica en dos coches; en las vueltas siguientes a la isla, el mejor rival le saca al mismo piloto automático 288, 390, 412 y 445 m (vueltas 1, 2, 3 y 5); y en un móvil simulado, persecución, multa, reto, revancha, visita, apuesta ganada y empezar otra Calima. Sin probar en un móvil real.
