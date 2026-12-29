@@ -8,6 +8,17 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.46: nueve carrocerías nuevas
+
+En la rama `carrocerias`, que sale de `afinar`. Las partidas siguen valiendo y la conducción no cambia.
+
+- **Siluetas** (`scripts/recursos/modelos.mjs`): los nueve coches están dibujados de nuevo, cada uno de una familia distinta. Guirre: cuña de motor central. Malpaís: músculo de capó largo. Alisio: prototipo de resistencia con aleta dorsal. Jameo: descapotable de los cincuenta. Cernícalo: cupé cuadrado de los ochenta. Tabaiba: GT de circuito. Perenquén: compacto de rally. Mencey: gran turismo de capó largo. Drago: deportivo alto para saltar, con defensa y focos. Todos son diseños propios.
+- **Piezas** (`scripts/recursos/piezas.mjs`, nuevo): ópticas con cazoleta, focos, guía de luz y tapa transparente; tomas con marco y panal; alerones con perfil de ala y cuello de cisne; difusores, hojas con tirantes, jaula y butacas.
+- **Carrocero**: `valle` hunde el capó entre dos aletas altas, `cadera` ensancha las ruedas, `canto` puede variar a lo largo del coche. El paso de rueda corta también el canto, así que ya no tapa la goma. Las normales salen siempre de longitud uno.
+- **Tapas de los faros**: van dentro de `cristal0` con oclusión 0. El sombreador de lunas las dibuja casi transparentes, y `medirChapa` y el icono las saltan.
+- **Pintura** (`js/materiales.js`): desde la 0.44, el material con barniz se quedaba sin el reflejo de la ciudad, la calzada y las farolas (`tipo === 'std'` dejaba fuera a `'fis'`), y la chapa cercana parecía mate. Ahora la laca vuelve a reflejarlo todo; la capa de color solo lee el mapa, que cuesta menos. De noche, dos hileras de luz recorren la chapa (`ESPEJO` en `js/coche-malla.js`).
+- **Garaje** (`js/piezas-coche.js`): a las tomas de capó y de techo no se les veía la chapa de encima (caras del revés y sin su sombra propia). Las quillas y el filo se apoyan en la chapa y no en el alerón, y las tomas no caen en las salidas de aire de serie.
+
 ### 0.45: rivales que crecen, sin tirones
 
 En la rama `afinar`, que sale de `main`. Las partidas siguen valiendo.
@@ -493,6 +504,7 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 
 ## Rendimiento
 
+La 0.46 frente a la 0.45, en Media, sin tarjeta gráfica y con imágenes alternas: igual en cinco sitios de la isla (±1 %) y en parrilla con seis coches (190 y 192 ms en Paseo de Cristal, 210 y 208 en la costa).
 La 0.45 frente a la 0.44: el tirón más largo al recorrer la misma calle pasa de 133 a 23 ms de cálculo, y no se compila ningún sombreador en marcha. Cada imagen cuesta lo mismo en ciudad y un 4-7 % más cuesta arriba en el campo, porque se ve más carretera.
 La 0.44 frente a la 0.43, en Media y con gráfica simulada: 436 a 374 ms por imagen en la calle, un 9 % menos en carrera de noche y un 8 % menos de día. Preparar las órdenes de dibujo pasa de 2,96 a 2,67 ms.
 La 0.42 frente a la 0.41, en Media, por la calle: el mismo tiempo de dibujo dentro del ruido (163 y 172 ms sin gráfica) y 0,05 ms más de reglas; con una patrulla detrás, 161 ms y 0,16 ms más.
@@ -576,6 +588,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.46:** 255 pruebas automáticas; la dirección, idéntica a la 0.45 en tres coches; y en un móvil simulado, los nueve coches de noche, de día, golpeados y con piezas del garaje. Sin probar en un móvil real.
 - **Comprobado en la 0.45:** 122 carreteras del campo en los dos sentidos (3.744 sitios) buscando huecos en el suelo: queda uno, de 41 píxeles; cuánta carretera tapa el coche al subir; las 91 pruebas acaban, con la isla vacía y casi conquistada; una persona simulada que conduce muy bien, por las seis bandas; las mallas de los personajes, idénticas a las de antes; la dirección, idéntica en dos coches. Sin probar en un móvil real.
 - **Comprobado en la 0.44:** las posiciones de todos los objetos frente a las recalculadas (288.000 comparaciones, ninguna distinta) con el piloto automático en la calle, en carreras y en la primera noche; fotos de noche y de día frente a la 0.43. Sin probar en un móvil real.
 - **Comprobado en la 0.43:** 247 pruebas automáticas y, en un móvil simulado, cerrar y abrir el juego conduciendo, en plena carrera y con la carrera acabada. Sin probar en un móvil real.
