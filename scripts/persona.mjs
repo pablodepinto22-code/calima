@@ -5,13 +5,15 @@ import { crearPiloto, decidir } from '../js/piloto.js';
 
 const env = a => Math.atan2(Math.sin(a), Math.cos(a)), acotar = (v, a, b) => Math.min(b, Math.max(a, v));
 // Con qué coche y qué nivel de mejoras se llega a cada banda
-export const COCHE = { risco: ['cernicalo', 1], bajamar: ['cernicalo', 2], brezo: ['perenquen', 2], picon: ['jameo', 2], alisios: ['malpais', 3], cero: ['alisio', 3] };
+export const COCHE = { risco: ['cernicalo', 1], bajamar: ['cernicalo', 4], brezo: ['pardela', 3], picon: ['perenquen', 2], alisios: ['mencey', 1], cero: ['mencey', 4] };
+/** Un coche que anda más de lo que debería. Solo para probar: en el juego no lo lleva nadie */
+export const conBrio = (m, b) => ({ ...m, potencia: m.potencia * (1 + b), punta: m.punta * (1 + b * .6), agarre: m.agarre * (1 + b * .8), frenada: m.frenada * (1 + b * .8) });
 
 /** Corre una carrera ya creada hasta el final. pulso: null, la persona; un número, un piloto automático con esa destreza y los atajos cogidos. Devuelve los segundos */
-export function corre(e, { pulso = null, tope = 420 } = {}) {
+export function corre(e, { pulso = null, tope = 420, semilla = 7 } = {}) {
   const { t, linea: l, jugador: c } = e; while (e.estado === 'cuenta') e.avanzar(1 / 60, {});
   const yo = pulso ? crearPiloto(pulso, 0, .9) : null; if (yo) { yo.siempre = true; yo.grandes = e.destrozos.grandes; }
-  let z = 7, q = 0, dedo = 0, turbo = false; const r = () => (z = z * 16807 % 2147483647) / 2147483647 - .5, cola = [], P = crearPalanca(200, 300, 57, 844);
+  let z = semilla, q = 0, dedo = 0, turbo = false; const r = () => (z = z * 16807 % 2147483647) / 2147483647 - .5, cola = [], P = crearPalanca(200, 300, 57, 844);
   while (q < tope && !c.tiempoFin && e.estado !== 'fin') {
     let m; if (yo) { m = { ...decidir(yo, c, e.coches, t, l, 0, 1 / 30), firme: false }; if (yo.atasco > 2) { e.reponer(); yo.atasco = 0; } } else {
       const V = c.via, i = Math.floor(((c.s + 7 + c.vel * .55) % t.largo) / t.paso) % t.n, j = V && Math.min(V.n - 1, c.iv + Math.round((7 + c.vel * .5) / V.paso)), d = l.d[i] * .75;

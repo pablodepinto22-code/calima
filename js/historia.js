@@ -3,8 +3,8 @@
 // Alguien manda cada año una carta sin firma: «Se busca a alguien que corra y que sepa parar». Este año le llega a quien juega. La escribe Bentor, que ganó la última Vuelta sin parar a ayudar y espera que alguien le gane. Cada año deja su coche en una cuneta con las luces puestas y le escribe a quien se para: eso hizo quien juega, y perdió una carrera por ello.
 // La Vuelta sale de Ciudad Circuito y acaba allí. Desde aquella noche la cierra una verja con seis cerrojos: cada jefe guarda una llave, con su trozo de hilo por llavero. Solo se abre una noche al año, para quien trae la carta. Quien ganó la última Vuelta tiene una séptima llave, y nadie se acuerda.
 // Esa noche, en la recta de boxes, los seis jefes y Polvo se lo quitan todo a quien juega y cierran. Con el coche viejo de Candelaria toca recuperarlo banda a banda, reunir las seis llaves, abrir la verja y volver a correr contra Polvo donde empezó todo. Las bandas se ganan en cualquier orden, así que cada escena se entiende sin las demás.
-import { guiando, toca } from './primeros.js';
-import { BANDAS, FINALISIMA, campeon, dueloListo, dueno, ganadas, caidos, polvoListo, porGanar, PRUEBAS, retoDe, sale, SUYOS, tenienteDe, terminada, vencidos, ZONAS_MAPA, zonasDe } from './conquista.js';
+import { enGuia, guiando, toca } from './primeros.js';
+import { BANDAS, FINALISIMA, campeon, dueloListo, dueno, ganadas, caidos, polvoListo, bandaEnCurso, proxima, PRUEBAS, retoDe, sale, SUYOS, tenienteDe, terminada, vencidos, zonaDe, ZONAS_MAPA, zonasDe } from './conquista.js';
 import { ESCENAS_NUEVAS } from './escenas.js';
 import { ESCENAS_MANDOS } from './tenientes.js';
 import { CUANTOS } from './atajos.js';
@@ -307,13 +307,13 @@ export function soploDe(e, P, azar = Math.random) { if (!P || !/^(cara|duelo):/.
 export function capitulo(e) { const n = campeon(e) ? 9 : polvoListo(e) ? 8 : e.rendidas.length + 1; return { n, de: 9, titulo: Object.values(ESCENAS).find(S => S.capitulo === n).titulo }; }
 export const vista = (h, k) => { if (!h.vistas.includes(k)) h.vistas.push(k); };
 
-const ORDEN = Object.keys(BANDAS).sort((a, b) => BANDAS[a].nivel - BANDAS[b].nivel);
 /** Lo próximo que conviene hacer: { id, txt, accion } */
 export function siguiente(h, e) {
   if (campeon(e)) return { id: 'vuelta', accion: 'Correr la Vuelta', txt: 'La isla es tuya. En la parrilla de La Vuelta puedes correrla otra vez o empezar otra calima, con las bandas mezcladas.' };
   if (polvoListo(e)) return { id: 'vuelta', accion: 'Correr contra Polvo', txt: 'Has podido con los seis jefes. Solo queda Polvo: dos vueltas a La Gran Vuelta, con la calima encima.' };
   if (terminada(e)) { const q = FINALISIMA.pruebas.find(x => !e.hechas[x.id]), n = vencidos(e); return { id: q.id, accion: 'Ir a Ciudad Circuito', txt: `${n ? `Llevas ${n} de los 6 jefes.` : 'Tienes las seis llaves: la verja está abierta. En Ciudad Circuito te esperan otra vez los seis jefes, y van con todo.'} Toca la prueba de ${BANDAS[q.banda].jefe}.` }; }
-  if (e.pulso) return { id: e.pulso.zona + '.d', accion: 'Defender', txt: `${BANDAS[ZONAS_MAPA[e.pulso.zona].banda].nombre} va a por ${ZONAS_MAPA[e.pulso.zona].nombre}. Defiéndelo.` };
-  const b = ORDEN.find(q => dueloListo(e, q)); if (b) { const id = retoDe(e, b), cara = id.startsWith('cara:'); return { id, accion: cara ? 'Cara a cara' : 'Tirar del hilo', txt: cara ? `Sus tres territorios son tuyos. ${BANDAS[b].jefe} te espera, cara a cara.` : `${BANDAS[b].jefe} se juega su llave y su trozo de hilo contigo.` }; }
-  const f = ORDEN.find(q => !e.rendidas.includes(q)), L = zonasDe(f), z = L.find(q => dueno(e, q) !== 'tu'), n = L.filter(q => dueno(e, q) === 'tu').length; const T = tenienteDe(z), id = guiando(e) ? toca(e, z).id : porGanar(e, z); return { id, accion: 'Correr', txt: `${n ? `Llevas ${n} de los 3 territorios de` : 'Quítale sus 3 territorios a'} ${BANDAS[f].nombre}. Toca ${ZONAS_MAPA[z].nombre}: ${sale(e, z) ? `${T.nombre} acepta el reto` : `vence a ${SUYOS - caidos(e, z)} de los de ${T.nombre}`}.` };
+  const id = guiando(e) && !dueloListo(e, 'risco') ? toca(e, enGuia(e)).id : proxima(e), b = bandaEnCurso(e);
+  if (id.endsWith('.d')) return { id, accion: 'Defender', txt: `${BANDAS[ZONAS_MAPA[e.pulso.zona].banda].nombre} va a por ${ZONAS_MAPA[e.pulso.zona].nombre}. Defiéndelo ya o lo pierdes.` };
+  if (id.includes(':')) { const cara = id.startsWith('cara:'); return { id, accion: cara ? 'Cara a cara' : 'Tirar del hilo', txt: cara ? `Sus tres territorios son tuyos. ${BANDAS[b].jefe} te espera, cara a cara.` : `${BANDAS[b].jefe} se juega su llave y su trozo de hilo contigo.` }; }
+  const z = zonaDe(id), f = ZONAS_MAPA[z].banda, n = zonasDe(f).filter(q => dueno(e, q) === 'tu').length, T = tenienteDe(z); return { id, accion: 'Correr', txt: `${n ? `Llevas ${n} de los 3 territorios de` : 'Quítale sus 3 territorios a'} ${BANDAS[f].nombre}. Toca ${ZONAS_MAPA[z].nombre}: ${sale(e, z) ? `${T.nombre} acepta el reto` : `vence a ${SUYOS - caidos(e, z)} de los de ${T.nombre}`}.` };
 }

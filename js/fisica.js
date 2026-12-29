@@ -10,21 +10,28 @@ import { crearRuedas, pasarRuedas, sacudir } from './ruedas.js';
 // `giro`: cuánto más que el agarre puede girar el coche en manos del jugador. Los rivales no lo usan.
 // kg, metros y fracción del par en el eje delantero. Batallas y anchos según las mallas.
 export const COCHES = {
-  guirre: { id: 'guirre', masa: 1370, largo: 4.2, semi: 1, alto: 1.19, batalla: 2.64, cdg: 0.46, parDel: 0, nombre: 'Guirre GT', tipo: 'Equilibrado', potencia: 242, traccion: 9.9, punta: 78, agarre: 17.0, giro: 1.62, derrape: 1, frenada: 15.8 },
-  perenquen: { id: 'perenquen', masa: 1270, largo: 3.88, semi: 1.01, alto: 1.37, batalla: 2.48, cdg: 0.5, parDel: 0.38, integral: true, nombre: 'Perenquén RS', tipo: 'Agarre y derrape', potencia: 222, traccion: 10.8, punta: 74, agarre: 16.8, giro: 1.62, derrape: 1.12, frenada: 15.4 },
-  malpais: { id: 'malpais', masa: 1690, largo: 4.54, semi: 1.04, alto: 1.3, batalla: 2.8, cdg: 0.53, parDel: 0, nombre: 'Malpaís V8', tipo: 'Potencia', potencia: 264, traccion: 9.6, punta: 81, agarre: 16.6, giro: 1.55, derrape: 1.0, frenada: 15.4 },
-  cernicalo: { id: 'cernicalo', masa: 1080, largo: 3.92, semi: 0.87, alto: 1.26, batalla: 2.44, cdg: 0.47, parDel: 0, nombre: 'Cernícalo 16', tipo: 'Viejo y noble', potencia: 178, traccion: 9.0, punta: 63, agarre: 15.4, giro: 1.50, derrape: 1.12, frenada: 13.8 },
-  tabaiba: { id: 'tabaiba', masa: 1480, largo: 4.16, semi: 1.0, alto: 1.21, batalla: 2.64, cdg: 0.45, parDel: 0.5, integral: true, nombre: 'Tabaiba GT4', tipo: 'Salida y aplomo', potencia: 234, traccion: 11.6, punta: 75, agarre: 16.9, giro: 1.56, derrape: 1.06, frenada: 15.4 },
-  alisio: { id: 'alisio', masa: 1230, largo: 4.9, semi: 1.025, alto: 1.13, batalla: 2.94, cdg: 0.39, parDel: 0, nombre: 'Alisio LM', tipo: 'Velocidad punta', potencia: 284, traccion: 10.2, punta: 88, agarre: 18.0, giro: 1.68, derrape: .84, frenada: 17.2 },
-  jameo: { id: 'jameo', masa: 1120, largo: 4, semi: 1, alto: 1.09, batalla: 2.56, cdg: 0.42, parDel: 0, nombre: 'Jameo Spyder', tipo: 'Derrape', potencia: 212, traccion: 9.8, punta: 71, agarre: 16.0, giro: 1.64, derrape: 1.24, frenada: 15.0 },
-  mencey: { id: 'mencey', masa: 1550, largo: 4.5, semi: 0.995, alto: 1.3, batalla: 2.82, cdg: 0.48, parDel: 0.32, integral: true, nombre: 'Mencey GT', tipo: 'Estable y rápido', potencia: 262, traccion: 10.6, punta: 83, agarre: 17.4, giro: 1.60, derrape: .90, frenada: 16.0 },
-  drago: { id: 'drago', masa: 1310, largo: 4.42, semi: 1.02, alto: 1.2, batalla: 2.7, cdg: 0.43, parDel: 0.3, integral: true, nombre: 'Drago', tipo: 'Hecho para saltar', potencia: 272, traccion: 11.2, punta: 85, agarre: 17.8, giro: 1.68, derrape: 1.0, frenada: 16.6 },
+  guirre: { id: 'guirre', masa: 1370, largo: 4.2, semi: 1, alto: 1.19, batalla: 2.64, cdg: 0.46, parDel: 0, nombre: 'Guirre GT', tipo: 'Equilibrado', potencia: 264, traccion: 10.4, punta: 82, agarre: 17.7, giro: 1.60, derrape: 1.0, frenada: 16.3 },
+  perenquen: { id: 'perenquen', masa: 1270, largo: 3.88, semi: 1.01, alto: 1.37, batalla: 2.48, cdg: 0.5, parDel: 0.38, integral: true, nombre: 'Perenquén RS', tipo: 'Agarre y derrape', potencia: 244, traccion: 11.0, punta: 77, agarre: 17.2, giro: 1.64, derrape: 1.12, frenada: 15.8 },
+  malpais: { id: 'malpais', masa: 1690, largo: 4.54, semi: 1.04, alto: 1.3, batalla: 2.8, cdg: 0.53, parDel: 0, nombre: 'Malpaís V8', tipo: 'Potencia', potencia: 254, traccion: 9.6, punta: 78, agarre: 16.4, giro: 1.55, derrape: 1.02, frenada: 15.0 },
+  cernicalo: { id: 'cernicalo', masa: 1080, largo: 3.92, semi: 0.87, alto: 1.26, batalla: 2.44, cdg: 0.47, parDel: 0, nombre: 'Cernícalo 16', tipo: 'Viejo y noble', potencia: 178, traccion: 9.0, punta: 63, agarre: 15.4, giro: 1.5, derrape: 1.12, frenada: 13.8 },
+  tabaiba: { id: 'tabaiba', masa: 1480, largo: 4.16, semi: 1.0, alto: 1.21, batalla: 2.64, cdg: 0.45, parDel: 0.5, integral: true, nombre: 'Tabaiba GT4', tipo: 'Salida y aplomo', potencia: 222, traccion: 11.0, punta: 73, agarre: 16.8, giro: 1.56, derrape: 1.06, frenada: 15.2 },
+  alisio: { id: 'alisio', masa: 1230, largo: 4.9, semi: 1.025, alto: 1.13, batalla: 2.94, cdg: 0.39, parDel: 0, nombre: 'Alisio LM', tipo: 'Velocidad punta', potencia: 314, traccion: 11.0, punta: 93, agarre: 18.8, giro: 1.7, derrape: 0.84, frenada: 18.0 },
+  jameo: { id: 'jameo', masa: 1120, largo: 4, semi: 1, alto: 1.09, batalla: 2.56, cdg: 0.42, parDel: 0, nombre: 'Jameo Spyder', tipo: 'Derrape', potencia: 198, traccion: 9.6, punta: 68, agarre: 15.9, giro: 1.62, derrape: 1.24, frenada: 14.4 },
+  mencey: { id: 'mencey', masa: 1550, largo: 4.5, semi: 0.995, alto: 1.3, batalla: 2.82, cdg: 0.48, parDel: 0.32, integral: true, nombre: 'Mencey GT', tipo: 'Estable y rápido', potencia: 290, traccion: 10.8, punta: 87, agarre: 17.8, giro: 1.62, derrape: 0.92, frenada: 16.8 },
+  drago: { id: 'drago', masa: 1310, largo: 4.42, semi: 1.02, alto: 1.2, batalla: 2.7, cdg: 0.43, parDel: 0.3, integral: true, nombre: 'Drago', tipo: 'Hecho para saltar', potencia: 304, traccion: 11.6, punta: 90, agarre: 18.3, giro: 1.7, derrape: 1.0, frenada: 17.4 },
+  // Los que alargan la escala: por debajo, por el medio y por arriba
+  pardela: { id: 'pardela', masa: 1190, largo: 4.06, semi: 0.913, alto: 1.24, batalla: 2.5, cdg: .47, parDel: 0, nombre: 'Pardela 24', tipo: 'Ligero y vivo', potencia: 214, traccion: 9.8, punta: 71, agarre: 16.2, giro: 1.60, derrape: 1.16, frenada: 14.7 },
+  sabina: { id: 'sabina', masa: 1520, largo: 4.4, semi: 0.987, alto: 1.36, batalla: 2.78, cdg: .5, parDel: .4, integral: true, nombre: 'Sabina SW', tipo: 'Familiar con prisa', potencia: 256, traccion: 10.6, punta: 80, agarre: 17.2, giro: 1.58, derrape: 1.0, frenada: 16.0 },
+  cardon: { id: 'cardon', masa: 1480, largo: 4.42, semi: 1.0, alto: 1.33, batalla: 2.8, cdg: .48, parDel: 0, nombre: 'Cardón DT', tipo: 'Berlina de circuito', potencia: 280, traccion: 11.0, punta: 84, agarre: 17.7, giro: 1.58, derrape: 1.04, frenada: 16.5 },
+  hubara: { id: 'hubara', masa: 1390, largo: 4.44, semi: 1.015, alto: 1.2, batalla: 2.82, cdg: .46, parDel: 0, nombre: 'Hubara GTR', tipo: 'Capó largo, a fondo', potencia: 302, traccion: 10.6, punta: 90, agarre: 18.2, giro: 1.66, derrape: .94, frenada: 17.3 },
+  garoe: { id: 'garoe', masa: 1340, largo: 4.36, semi: 1.009, alto: 1.13, batalla: 2.76, cdg: .42, parDel: .35, integral: true, nombre: 'Garoé', tipo: 'Hiperdeportivo', potencia: 334, traccion: 11.8, punta: 96, agarre: 19.0, giro: 1.70, derrape: .92, frenada: 18.4 },
+  timanfaya: { id: 'timanfaya', masa: 1290, largo: 4.76, semi: 1.03, alto: 1.08, batalla: 2.94, cdg: .41, parDel: .3, integral: true, nombre: 'Timanfaya', tipo: 'Lo más rápido de la isla', potencia: 356, traccion: 12.2, punta: 99, agarre: 19.3, giro: 1.74, derrape: .94, frenada: 18.8 },
 };
 export const MARCHAS = [0, 13, 23, 34, 46, 60, 90];
 export const RPM_MAX = 8200;
 const G = 9.81, ROCE_GIRO = .27;
 // Lo que se suma al giro de la ficha en manos del jugador, y cuánto más a mucha velocidad, que es donde más se echaba en falta
-const VIVO = 1.09, VIVO_DEPRISA = .07;
+export const VIVO = 1.09; const VIVO_DEPRISA = .07;
 const acotar = (v, a, b) => Math.min(b, Math.max(a, v));
 const envolver = a => Math.atan2(Math.sin(a), Math.cos(a));
 

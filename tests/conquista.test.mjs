@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ALIADOS, aliadosDe, BANDAS, FINALISIMA, campeon, cochesDe, dueloListo, ganadas, medalla, nueva, PIDE, polvoListo, porGanar, prueba, PRUEBAS, PULSO, repetida, resolver, retoDe, revisar, superada, tenienteDe, terminada, vencidos, ZONAS_MAPA, zonasDe } from '../js/conquista.js';
-import { conBrio, crearCarrera, MODOS, PASO } from '../js/carrera.js';
+import { crearCarrera, MODOS, PASO } from '../js/carrera.js';
+import { conBrio } from '../scripts/persona.mjs';
 import { RUTAS, ruta } from '../js/rutas.js';
 import { LAMINA, TERRITORIOS } from '../js/territorios.js';
 import { COCHES } from '../js/fisica.js';
 import { crearPiloto } from '../js/piloto.js';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
+import { nuevaHistoria, siguiente } from '../js/historia.js';
 
 const correr = (e, id, puesto) => resolver(e, prueba(e, id), { puesto });
 const gana = (e, id) => { const P = prueba(e, id); return resolver(e, P, { puesto: 1, gana: true }); };
@@ -30,7 +32,7 @@ test('un territorio cae con dos de los suyos y su teniente; perder o repetir no 
 test('el jefe solo te recibe con sus tres zonas perdidas: primero cara a cara, luego al hilo, y al ganarlo se une a ti', () => {
   const e = nueva(); for (const z of zonasDe('risco')) { assert.ok(!dueloListo(e, 'risco')); while (!e.mias.includes(z)) { if (e.pulso) gana(e, e.pulso.zona); else gana(e, z); } }
   if (e.pulso) gana(e, e.pulso.zona); assert.ok(dueloListo(e, 'risco')); assert.equal(retoDe(e, 'risco'), 'cara:risco'); const C = prueba(e, 'cara:risco'); assert.equal(C.modo, 'circuito'); assert.equal(C.elenco.length, 1); assert.ok(!C.aliado); resolver(e, C, { puesto: 2 }); assert.equal(retoDe(e, 'risco'), 'cara:risco'); assert.ok(!repetida(e, C)); resolver(e, C, { puesto: 1 }); assert.equal(retoDe(e, 'risco'), 'duelo:risco'); assert.ok(repetida(e, C)); const P = prueba(e, 'duelo:risco'); assert.equal(P.modo, 'duelo'); assert.equal(P.elenco.length, 1);
-  resolver(e, P, { puesto: 2, gana: false }); assert.ok(!e.rendidas.length); resolver(e, P, { puesto: 1, gana: true }); assert.deepEqual(e.rendidas, ['risco']); assert.ok(aliadosDe(e).includes('yaiza') && cochesDe(e).includes('mencey')); assert.ok(!dueloListo(e, 'risco'));
+  resolver(e, P, { puesto: 2, gana: false }); assert.ok(!e.rendidas.length); resolver(e, P, { puesto: 1, gana: true }); assert.deepEqual(e.rendidas, ['risco']); assert.ok(aliadosDe(e).includes('yaiza') && cochesDe(e).includes('pardela')); assert.ok(!dueloListo(e, 'risco'));
 });
 test('un pulso sin defender devuelve el territorio a su banda; defendido, se queda', () => {
   const con = () => { const e = nueva(); e.mias = ['flores']; for (const q of ZONAS_MAPA.flores.pruebas) if (q.manda || q !== ZONAS_MAPA.flores.pruebas[0]) e.hechas[q.id] = 1; e.pulso = { zona: 'flores', queda: PULSO.plazo }; return e; }, otra = ZONAS_MAPA.cono.pruebas[0].id;
@@ -49,9 +51,9 @@ test('la isla se puede terminar, y una partida guardada se recupera igual aunque
   const trampa = revisar({ v: 1, rendidas: ['risco'], hechas: { vuelta: 1, 'final.risco': 1 } }); assert.ok(!campeon(trampa) && !vencidos(trampa));
   for (const mala of [null, {}, { v: 9 }, { v: 1, mias: 'x', influencia: { flores: 'a', otra: 5 }, aliado: 'nadie', coche: 'alisio', pulso: { zona: 'no' } }]) { const q = revisar(mala); assert.deepEqual(q.mias, []); assert.equal(q.coche, 'cernicalo'); assert.equal(q.aliado, 'guaci'); assert.equal(q.pulso, null); }
 });
-test('no hay dos coches iguales en ninguna prueba de la conquista', () => {
+test('en ninguna prueba de la conquista se repite un coche más de dos veces', () => {
   const e = nueva(); e.rendidas = Object.keys(BANDAS); e.mias = Object.keys(ZONAS_MAPA);
-  for (const c of Object.keys(COCHES)) for (const a of Object.keys(ALIADOS)) { e.coche = c; e.aliado = a; for (const z of [...Object.keys(PRUEBAS), ...FINALISIMA.pruebas.map(q => q.id), 'vuelta', ...Object.keys(BANDAS).map(b => 'cara:' + b)]) { const P = prueba(e, z), l = [...P.elenco.map(q => q.coche), ...(P.aliado ? [P.aliado.coche] : [])]; assert.equal(new Set([c, ...l]).size, l.length + 1, `${z} ${c} ${a}: ${l}`); } }
+  for (const c of Object.keys(COCHES)) for (const a of Object.keys(ALIADOS)) { e.coche = c; e.aliado = a; for (const z of [...Object.keys(PRUEBAS), ...FINALISIMA.pruebas.map(q => q.id), 'vuelta', ...Object.keys(BANDAS).map(b => 'cara:' + b)]) { const P = prueba(e, z), l = [...P.elenco.map(q => q.coche), ...(P.aliado ? [P.aliado.coche] : [])]; const q = [c, ...l]; assert.ok(q.every(o => q.filter(x => x === o).length < 3), `${z} ${c} ${a}: ${l}`); } }
 });
 test('último fuera: caen de uno en uno y gana quien aguanta', () => {
   const e = nueva(), P = prueba(e, Object.values(PRUEBAS).find(q => q.modo === 'eliminacion').id), k = lanzar(P, 'cernicalo', .99); let caidos = []; const T = hasta(k, 200, q => { caidos.push(...q.sucesos.filter(s => s.tipo === 'eliminado').map(s => s.nombre)); q.sucesos.length = 0; return {}; }); caidos.push(...k.sucesos.filter(s => s.tipo === 'eliminado').map(s => s.nombre));
@@ -89,4 +91,20 @@ test('Polvo no espera a nadie: con un coche corriente no se le gana', () => {
 test('puertas: quien conduce bien llega; quien se queda quieto, no', () => {
   const P = prueba(nueva(), Object.values(PRUEBAS).find(q => q.modo === 'puertas').id), k = lanzar(P, 'alisio', 1.08); k.jugador.modelo = conBrio(k.jugador.modelo, .3); hasta(k, 400); assert.equal(k.estado, 'fin'); assert.ok(!k.agotado, `puerta ${k.puerta}`); assert.ok(k.puerta >= k.puertas.length - 1);
   const lento = lanzar(P, 'cernicalo', .45); hasta(lento, 400); assert.equal(lento.estado, 'fin'); assert.ok(lento.agotado);
+});
+
+test('la siguiente carrera sale de la banda con la que estás, no del orden de la lista', () => {
+  const h = { ...nuevaHistoria() }, sigue = e => siguiente(h, e).id, banda = id => id.includes(':') ? id.split(':')[1] : ZONAS_MAPA[PRUEBAS[id.replace(/\.d$/, '.1')].zona].banda;
+  const e = nueva(); let p = sigue(e); for (let n = 0; n < 2; n++) { resolver(e, prueba(e, p), { puesto: 1, gana: true }); p = sigue(e); } assert.equal(banda(p), 'risco');
+  const otra = ZONAS_MAPA[zonasDe('bajamar')[0]].pruebas.filter(q => !q.manda); resolver(e, prueba(e, otra[0].id), { puesto: 1, gana: true }); const va = sigue(e); assert.equal(banda(va), 'bajamar'); assert.notEqual(va, otra[0].id);
+  resolver(e, prueba(e, va), { puesto: 5, gana: false }); assert.equal(sigue(e), va, 'la que acabas de perder te espera');
+  for (let n = 0; n < 40 && !e.rendidas.includes('bajamar'); n++) { const s = sigue(e); assert.ok(banda(s) === 'bajamar' || s.endsWith('.d'), s); resolver(e, prueba(e, s), { puesto: 1, gana: true }); } assert.ok(e.rendidas.includes('bajamar')); assert.equal(banda(sigue(e)), 'risco', 'al acabar con una, vuelve a la que dejaste a medias');
+  const g = revisar(JSON.parse(JSON.stringify(e))); assert.equal(sigue(g), sigue(e), 'y se acuerda al volver a abrir el juego');
+});
+test('a Polvo se le gana su coche, una sola vez, y no hay otra forma de tenerlo', () => {
+  const e = nueva(); e.rendidas = Object.keys(BANDAS); e.mias = Object.keys(ZONAS_MAPA); assert.ok(!cochesDe(e).includes('timanfaya')); resolver(e, prueba(e, 'vuelta'), { puesto: 2, gana: false }); assert.ok(!cochesDe(e).includes('timanfaya'));
+  assert.equal(resolver(e, prueba(e, 'vuelta'), { puesto: 1, gana: true })[0].coche, 'timanfaya'); assert.equal(resolver(e, prueba(e, 'vuelta'), { puesto: 1, gana: true })[0].coche, null); assert.equal(cochesDe(revisar(JSON.parse(JSON.stringify(e)))).filter(c => c === 'timanfaya').length, 1);
+});
+test('una partida de cuando había tres niveles de mejora no pierde nada', () => {
+  const v = JSON.parse(JSON.stringify(nueva())); delete v.bolsa.escala; v.bolsa.mejoras = { cernicalo: { motor: 3, gomas: 2, frenos: 1 } }; const e = revisar(v), m = e.bolsa.mejoras.cernicalo; assert.deepEqual([m.motor, m.gomas, m.frenos], [5, 3, 2]); assert.deepEqual(revisar(JSON.parse(JSON.stringify(e))).bolsa.mejoras.cernicalo, m, 'y solo se convierte una vez');
 });

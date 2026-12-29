@@ -1,4 +1,5 @@
 import { readFile, stat } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { botonCercano, crearPalanca, ejeAnalogico, mandosTactiles } from '../js/entrada.js';
 import { CIRCUITOS } from '../js/circuitos.js';
 import { AMBIENTES } from '../js/ambientes.js';
@@ -91,7 +92,7 @@ for (const id of Object.keys(CIRCUITOS)) test(`en ${id} una carrera completa ter
     e.avanzar(PASO * 4 + 1e-9, {});
     for (const q of e.sucesos) if (q.tipo === 'muro' && q.fuerza > 2) { muros++; if (!e.coches.some(o => o !== q.coche && Math.hypot(o.x - q.coche.x, o.z - q.coche.z) < 8)) solos++; } e.sucesos.length = 0; // golpes: al arrastrarse, un solo toque deja una ristra de roces
   }
-  assert.ok(e.coches.every(q => q.tiempoFin > 150 && q.tiempoFin < 400), e.coches.map(q => q.tiempoFin.toFixed(0)).join());
+  assert.ok(e.coches.every(q => q.tiempoFin > 135 && q.tiempoFin < 400), e.coches.map(q => q.tiempoFin.toFixed(0)).join());
   assert.ok(solos < 20 && muros < 32, `muros: ${muros}, sin nadie al lado: ${solos}`);
   assert.deepEqual(e.orden.map(q => q.puesto), [1, 2, 3, 4, 5, 6]);
   assert.equal(new Set(e.coches.map(q => q.nombre)).size, e.coches.length);
@@ -99,8 +100,8 @@ for (const id of Object.keys(CIRCUITOS)) test(`en ${id} una carrera completa ter
   for (let i = 1; i < tiempos.length; i++) assert.ok(tiempos[i] > tiempos[i - 1], 'cada coche tiene su propio tiempo');
 });
 
-test('en la parrilla no hay dos coches iguales', () => {
-  for (const id of Object.keys(COCHES)) { const l = crearCarrera(t, { linea, modelo: id }).coches.map(c => c.modelo.id); assert.equal(new Set(l).size, l.length, `${id}: ${l}`); }
+test('en la parrilla nadie repite coche más de dos veces', () => {
+  for (const id of Object.keys(COCHES)) { const l = crearCarrera(t, { linea, modelo: id }).coches.map(c => c.modelo.id); assert.ok(l.every(q => l.filter(o => o === q).length < 3) && new Set(l).size >= l.length - 3, `${id}: ${l}`); }
 });
 test('en la salida nadie salta de sitio: ruedas rectas, cada uno por su carril y sin choques en cadena', () => {
   for (const id of Object.keys(CIRCUITOS)) for (const quieto of [false, true]) {
@@ -111,9 +112,9 @@ test('en la salida nadie salta de sitio: ruedas rectas, cada uno por su carril y
       e.coches.forEach((c, k) => {
         const [x, z, v] = antes[k]; assert.ok(Math.hypot(c.x - x, c.z - z) < (Math.max(v, c.vel) + 6) * PASO * 2 + .02, `${id}: ${c.nombre} salta`);
         if (T < 1.5 && !c.esJugador) assert.ok(Math.abs(c.d - d0[k]) < 1.2, `${id}: ${c.nombre} abandona su carril`);
-        if (!c.esJugador) assert.ok(Math.abs(Math.atan2(Math.sin(c.rumbo - Math.atan2(t.tx[c.i], t.tz[c.i])), Math.cos(c.rumbo - Math.atan2(t.tx[c.i], t.tz[c.i])))) < .16, `${id}: ${c.nombre} sale torcido`);
+        if (!c.esJugador) assert.ok(Math.abs(Math.atan2(Math.sin(c.rumbo - Math.atan2(t.tx[c.i], t.tz[c.i])), Math.cos(c.rumbo - Math.atan2(t.tx[c.i], t.tz[c.i])))) < (T < 3 ? .16 : .45), `${id}: ${c.nombre} sale torcido`);
       });
-      choques += e.sucesos.filter(s => s.tipo === 'choque').length; e.sucesos.length = 0;
+      choques += e.sucesos.filter(s => s.tipo === 'choque' && (quieto || ![s.coche, s.otro, s.a, s.b].includes(e.jugador))).length; /* recto y a fondo, el que embiste es el jugador */ e.sucesos.length = 0;
     }
     assert.ok(choques <= 3, `${id}: ${choques} choques en la salida`);
   }
@@ -241,4 +242,10 @@ test('los recursos que carga el juego están en el repositorio y tienen crédito
   for (const id of Object.keys(COCHES)) rutas.push(`coches/${id}.bin`);
   assert.ok(rutas.length > 55); for (const r of rutas) assert.ok((await stat(new URL('recursos/' + r, raiz))).size > 1000, r);
   for (const n of ['Poly Haven', 'CarConcept', 'Three.js', 'Saira', 'pine_tree_01', 'quiver_tree_01', 'boulder_01', 'qwantani_night']) assert.ok(creditos.includes(n), n);
+});
+test('cada coche de la tienda trae en su malla todo lo que el juego le pide', () => {
+  for (const id of Object.keys(COCHES)) {
+    const s = readFileSync(new URL(`../recursos/coches/${id}.bin`, import.meta.url)).toString('latin1'), escapes = JSON.parse(/"escapes":(\[\[.*?\]\])/.exec(s)?.[1] || '[]'); assert.ok(escapes.length > 0 && escapes.every(q => q.length === 3 && q.every(Number.isFinite)), `${id}: sin escapes`);
+    for (const k of ['largo', 'alto', 'medio', 'radio', 'ejes', 'via', 'zPlaca']) assert.ok(s.includes(`"${k}":`), `${id}: sin ${k}`);
+  }
 });

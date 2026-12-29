@@ -4,7 +4,7 @@ import { BANDAS, FINALISIMA, campeon, dueloListo, nueva, polvoListo, prueba, res
 import { capitulo, ESCENAS, GENTE, nuevaHistoria, pendientes, revisarHistoria, siguiente, vista } from '../js/historia.js';
 import { crearPersona, GESTOS3, PERSONAS, POSES, triangulos } from '../js/personas.js';
 import { crearNoche, ELENCO0, RUTA0, SALE0, VOCES0 } from '../js/noche.js';
-import { iguales } from '../js/economia.js';
+import { iguales, NIVELES } from '../js/economia.js';
 import { crearEscuela, LECCIONES } from '../js/escuela.js';
 import { crearCarrera } from '../js/carrera.js';
 import { crearRadio, FRASES } from '../js/radio.js';
@@ -42,7 +42,7 @@ test('por la radio, la primera noche va en orden y cabe', () => {
   assert.ok(VOCES0.every(([f, q, x], i) => GENTE[q] && x.length <= 70 && f < 1 && (!i || f > VOCES0[i - 1][0])));
 });
 test('lo que te quitan la primera noche vuelve al rendir a cada banda', () => {
-  const e = nueva(4), n0 = e.bolsa.dinero; for (const b of Object.keys(BANDAS)) { const q = resolver(e, prueba(e, 'duelo:' + b), { puesto: 1, gana: true }).find(x => x.tipo === 'rendida'); assert.ok(q.devuelve.que && (q.devuelve.txt || q.devuelve.dinero), b); } assert.ok(e.bolsa.dinero > n0 + 4000); assert.ok(e.bolsa.coches.includes('alisio')); assert.equal(e.bolsa.mejoras.alisio.motor, 3); assert.ok(e.bolsa.mejoras.cernicalo.gomas >= 1 && e.bolsa.mejoras.cernicalo.direccion >= 1);
+  const e = nueva(4), n0 = e.bolsa.dinero; for (const b of Object.keys(BANDAS)) { const q = resolver(e, prueba(e, 'duelo:' + b), { puesto: 1, gana: true }).find(x => x.tipo === 'rendida'); assert.ok(q.devuelve.que && (q.devuelve.txt || q.devuelve.dinero), b); } assert.ok(e.bolsa.dinero > n0 + 4000); assert.ok(e.bolsa.coches.includes('alisio')); assert.equal(e.bolsa.mejoras.alisio.motor, NIVELES); assert.ok(e.bolsa.mejoras.cernicalo.gomas >= 1 && e.bolsa.mejoras.cernicalo.direccion >= 1);
 });
 test('las viñetas existen, su texto cabe y cada banda cuenta un recuerdo', () => {
   for (const [k, S] of Object.entries(ESCENAS)) for (const txt of S.recuerdos || []) { assert.ok(txt.length > 3 && txt.length <= 90, `${k}: ${txt}`); }

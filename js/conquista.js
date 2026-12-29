@@ -5,21 +5,22 @@
 import { BARRIOS, ruta } from './rutas.js';
 import { MARCAS } from './marcas.js';
 import { hallados } from './atajos.js';
-import { ganar, iguales, INICIAL, MEJORAS, nivel, NIVELES, nuevaBolsa, PRECIOS, revisarBolsa } from './economia.js';
+import { ganar, iguales, INICIAL, MEJORAS, mejorar, nivel, NIVELES, nota, nuevaBolsa, PRECIOS, revisarBolsa } from './economia.js';
+import { elegir, parrilla, preparar, suelo, techo } from './niveles.js';
 import { COCHES } from './fisica.js';
 import { barajar, DE_PRUEBA, ESCALERA, PELDANOS } from './escalera.js';
 import { apuntar, nuevasManias, revisarManias, sabe } from './manias.js';
 import { recuperarTodo } from './apuestas.js';
 
-// nivel: cómo conducen. taller: mejoras que llevan sus coches. bote: lo que se paga al ganarles
-// mano: destreza de la banda en carrera, medida con scripts/barrido.mjs. brio: cuánto más andan sus coches. temple: lo que aprieta de más su jefe cuando va en serio
+// nivel: cómo conducen. bote: lo que se paga al ganarles
+// mano: destreza de la banda en carrera, medida con scripts/barrido.mjs. suelo: el nivel de coche más bajo con el que se presentan (de 0 a 100). temple: lo que aprieta de más su jefe cuando va en serio
 export const BANDAS = {
-  alisios: { nombre: 'Los Alisios', jefe: 'Nira', plural: true, lema: 'El viento no pide paso', color: '#2fb4ff', coche: 'alisio', pintura: 'salitre', barrio: BARRIOS.torres, duelo: 'nudo', nivel: .93, mano: 1.012, temple: .040, brio: 1.075, taller: 2, bote: 3600 },
-  bajamar: { nombre: 'Bajamar', jefe: 'Doramas', lema: 'Lo que baja, vuelve', color: '#ffd93b', coche: 'malpais', pintura: 'marea', barrio: BARRIOS.darsena, duelo: 'bocana', nivel: .872, mano: .930, temple: .008, brio: 1.005, taller: 0, bote: 1900 },
-  risco: { nombre: 'Risco Vivo', jefe: 'Yaiza', lema: 'Cuesta arriba se ve quién eres', color: '#ff4f93', coche: 'mencey', pintura: 'tajinaste', barrio: BARRIOS.riscos, duelo: 'mirador', nivel: .83, mano: .862, temple: .01, brio: .955, taller: -1, bote: 1200 },
-  picon: { nombre: 'Picón', jefe: 'Tino', lema: 'Negro por fuera, fuego por dentro', color: '#ff8a1e', coche: 'jameo', pintura: 'brasa', barrio: BARRIOS.picon, duelo: 'cono', nivel: .90, mano: .975, temple: .02, brio: 1.055, taller: 1, bote: 2700 },
-  brezo: { nombre: 'Brezo', jefe: 'Ubay', lema: 'La niebla no se aparta: se atraviesa', color: '#8fdc5a', coche: 'perenquen', pintura: 'laurel', barrio: BARRIOS.brezal, duelo: 'acantilado', nivel: .885, mano: .985, temple: .01, brio: 1.05, taller: 1, bote: 2400 },
-  cero: { nombre: 'Kilómetro Cero', jefe: 'Arminda', lema: 'Aquí se empieza a contar', color: '#b592ff', coche: 'guirre', pintura: 'basalto', barrio: BARRIOS.hangares, duelo: 'llanura', nivel: .94, mano: 1.075, temple: .040, brio: 1.165, taller: 2, bote: 4200 },
+  alisios: { nombre: 'Los Alisios', jefe: 'Nira', plural: true, lema: 'El viento no pide paso', color: '#2fb4ff', coche: 'alisio', pintura: 'salitre', barrio: BARRIOS.torres, duelo: 'nudo', nivel: .93, mano: .990, temple: .040, suelo: 48, bote: 3600 },
+  bajamar: { nombre: 'Bajamar', jefe: 'Doramas', lema: 'Lo que baja, vuelve', color: '#ffd93b', coche: 'malpais', pintura: 'marea', barrio: BARRIOS.darsena, duelo: 'bocana', nivel: .872, mano: .925, temple: .008, suelo: 19, bote: 1900 },
+  risco: { nombre: 'Risco Vivo', jefe: 'Yaiza', lema: 'Cuesta arriba se ve quién eres', color: '#ff4f93', coche: 'pardela', pintura: 'tajinaste', barrio: BARRIOS.riscos, duelo: 'mirador', nivel: .83, mano: .885, temple: .01, suelo: 6, bote: 1200 },
+  picon: { nombre: 'Picón', jefe: 'Tino', lema: 'Negro por fuera, fuego por dentro', color: '#ff8a1e', coche: 'cardon', pintura: 'brasa', barrio: BARRIOS.picon, duelo: 'cono', nivel: .90, mano: .970, temple: .10, techo: 1.15, suelo: 37, bote: 2700 },
+  brezo: { nombre: 'Brezo', jefe: 'Ubay', lema: 'La niebla no se aparta: se atraviesa', color: '#8fdc5a', coche: 'perenquen', pintura: 'laurel', barrio: BARRIOS.brezal, duelo: 'acantilado', nivel: .885, mano: .950, temple: .04, suelo: 28, bote: 2400 },
+  cero: { nombre: 'Kilómetro Cero', jefe: 'Arminda', lema: 'Aquí se empieza a contar', color: '#b592ff', coche: 'garoe', pintura: 'basalto', barrio: BARRIOS.hangares, duelo: 'llanura', nivel: .94, mano: 1.015, temple: .07, techo: 1.13, suelo: 60, bote: 4200 },
 };
 // Los territorios y sus cuatro pruebas: [modo, ruta, hora y, según el modo, vueltas o la fracción de la ruta en la que se sale]
 const CON_VUELTAS = { circuito: true };
@@ -60,12 +61,12 @@ let reparte = 0; export function ponerRonda(n) { if (reparte === n) return; repa
 ponerRonda(1); export const RONDAS = 5; // a partir de la quinta ya no se pone más difícil
 export const ALIADOS = {
   guaci: { nombre: 'Guaci', coche: 'cernicalo', otro: 'perenquen', pintura: 'retama', rol: 'baquiano', destreza: .90 },
-  yaiza: { nombre: 'Yaiza', coche: 'mencey', otro: 'jameo', pintura: 'tajinaste', rol: 'estela', destreza: .93, de: 'risco' },
+  yaiza: { nombre: 'Yaiza', coche: 'pardela', otro: 'jameo', pintura: 'tajinaste', rol: 'estela', destreza: .93, de: 'risco' },
   doramas: { nombre: 'Doramas', coche: 'malpais', otro: 'tabaiba', pintura: 'marea', rol: 'cierre', destreza: .94, de: 'bajamar' },
-  tino: { nombre: 'Tino', coche: 'jameo', otro: 'malpais', pintura: 'brasa', rol: 'cierre', destreza: .95, de: 'picon' },
+  tino: { nombre: 'Tino', coche: 'cardon', otro: 'malpais', pintura: 'brasa', rol: 'cierre', destreza: .95, de: 'picon' },
   nira: { nombre: 'Nira', coche: 'alisio', otro: 'mencey', pintura: 'salitre', rol: 'estela', destreza: .97, de: 'alisios' },
   ubay: { nombre: 'Ubay', coche: 'perenquen', otro: 'tabaiba', pintura: 'laurel', rol: 'baquiano', destreza: .95, de: 'brezo' },
-  arminda: { nombre: 'Arminda', coche: 'guirre', otro: 'alisio', pintura: 'basalto', rol: 'cierre', destreza: .97, de: 'cero' },
+  arminda: { nombre: 'Arminda', coche: 'garoe', otro: 'guirre', pintura: 'basalto', rol: 'cierre', destreza: .97, de: 'cero' },
 };
 export const ROLES = {
   estela: { nombre: 'Rompevientos', texto: 'Se te pone delante y te abre el aire' },
@@ -78,10 +79,9 @@ export const ROLES = {
 const TALENTO = { aday: 'baquiano', gara: 'estela', nauzet: 'estela', rayco: 'cierre', chaxi: 'ariete', idaira: 'manitas', airam: 'baquiano', dacil: 'manitas', iballa: 'estela', yeray: 'ariete', cathaysa: 'cierre', ayoze: 'manitas', echedey: 'cierre', sira: 'estela', moneiba: 'baquiano', naira: 'ariete', ancor: 'cierre', bentejui: 'estela' }, DE_OFICIO = { mecanico: 'manitas', vigia: 'baquiano', maton: 'ariete' };
 /** La ficha de quien corre contigo: Guaci, un jefe que se ha rendido o un teniente perdonado */
 export function socio(id) { if (ALIADOS[id]) return ALIADOS[id]; const Q = PELDANOS[id]; if (!Q) return ALIADOS.guaci; const B = BANDAS[ZONAS_MAPA[Q.casa].banda]; return { nombre: Q.nombre, apodo: Q.apodo, coche: Q.coche, otro: Q.coche === 'mencey' ? 'jameo' : 'mencey', pintura: B.pintura, rol: TALENTO[id] || DE_OFICIO[Q.oficio] || 'estela', destreza: Math.min(.97, .89 + (B.nivel - .83) * .6), zona: Q.zona, teniente: true }; }
-const TODOS = ['perenquen', 'guirre', 'cernicalo', 'tabaiba', 'mencey', 'jameo', 'malpais', 'alisio'];
 export const PULSO = { cada: .22, plazo: 3 }, VENTAJA = 26; // metros que gana en la salida un teniente con vigía
 
-export const nueva = (semilla = 7) => ({ v: 2, hechas: {}, mias: [], caras: [], rendidas: [], pulso: null, tratos: {}, pruebas: 0, victorias: 0, racha: 0, atajos: [], aliado: 'guaci', coche: INICIAL, semilla, ronda: 1, manias: nuevasManias(), bolsa: nuevaBolsa() });
+export const nueva = (semilla = 7) => ({ v: 2, hechas: {}, mias: [], caras: [], rendidas: [], pulso: null, tratos: {}, pruebas: 0, victorias: 0, racha: 0, atajos: [], aliado: 'guaci', coche: INICIAL, va: null, semilla, ronda: 1, manias: nuevasManias(), bolsa: nuevaBolsa() });
 // Lo guardado puede venir de otra versión o estar a medias: se queda solo lo que se entiende
 export function revisar(g) {
   const num = (v, d = 0) => Number.isFinite(v) ? v : d, e = nueva(); e.ronda = g?.v === 2 ? Math.max(1, Math.min(99, Math.trunc(num(g.ronda, 1)))) : 1; ponerRonda(e.ronda); if (!g || g.v !== 2) return e; /* las partidas de antes de las seis ciudades empiezan de cero */ e.manias = revisarManias(g.manias, Object.keys(BANDAS));
@@ -93,7 +93,7 @@ export function revisar(g) {
   if (g.tratos && typeof g.tratos === 'object') for (const z of e.mias) if (TRATOS[g.tratos[z]]) e.tratos[z] = g.tratos[z];
 
   if (g.pulso && e.mias.includes(g.pulso.zona) && !e.rendidas.includes(ZONAS_MAPA[g.pulso.zona].banda)) e.pulso = { zona: g.pulso.zona, queda: Math.max(1, num(g.pulso.queda, 1)) };
-  e.atajos = hallados(g.atajos); e.pruebas = num(g.pruebas); e.victorias = num(g.victorias); e.semilla = num(g.semilla, 7); e.racha = Math.max(-9, Math.min(30, Math.trunc(num(g.racha)))); if (aliadosDe(e).includes(g.aliado)) e.aliado = g.aliado; e.bolsa = revisarBolsa(g.bolsa, { zonas: e.mias.length, coches: [...e.rendidas.map(b => BANDAS[b].coche), ...(g.coche === 'guirre' || g.coche === 'perenquen' || g.coche === 'tabaiba' && e.mias.length >= 3 ? [g.coche] : [])] }); if (cochesDe(e).includes(g.coche)) e.coche = g.coche; return e;
+  e.atajos = hallados(g.atajos); e.pruebas = num(g.pruebas); e.victorias = num(g.victorias); e.semilla = num(g.semilla, 7); e.racha = Math.max(-9, Math.min(30, Math.trunc(num(g.racha)))); if (aliadosDe(e).includes(g.aliado)) e.aliado = g.aliado; e.bolsa = revisarBolsa(g.bolsa, { zonas: e.mias.length, coches: [...e.rendidas.map(b => BANDAS[b].coche), ...(g.coche === 'guirre' || g.coche === 'perenquen' || g.coche === 'tabaiba' && e.mias.length >= 3 ? [g.coche] : [])] }); if (cochesDe(e).includes(g.coche)) e.coche = g.coche; e.va = PRUEBAS[g.va] || /^(cara|duelo):/.test(g.va) && BANDAS[g.va.split(':')[1]] ? g.va : null; return e;
 }
 /** Cuántos de los tres de abajo han caído en un territorio */
 export const caidos = (e, z) => ZONAS_MAPA[z].pruebas.filter(q => !q.manda && e.hechas[q.id]).length;
@@ -105,6 +105,14 @@ export const ganadas = (e, z) => Math.min(SUYOS, caidos(e, z)) + (e.hechas[manda
 export const abierta = (e, id) => !PRUEBAS[id]?.manda || !!e.hechas[id] || sale(e, zonaDe(id));
 /** Lo primero que queda por ganar en un territorio: los de abajo y, con dos vencidos, el teniente */
 export const porGanar = (e, z) => { const L = ZONAS_MAPA[z].pruebas, T = mandaDe(z); return sale(e, z) && !e.hechas[T] ? T : (L.find(q => !q.manda && !e.hechas[q.id]) || L[0]).id; };
+const bandaDe = id => id ? BANDAS[id.split(':')[1]] ? id.split(':')[1] : ZONAS_MAPA[zonaDe(id)].banda : null, ORDEN = Object.keys(BANDAS).sort((a, b) => BANDAS[a].nivel - BANDAS[b].nivel);
+/** La banda por la que vas: la de tu última carrera mientras le quede algo. Si no, la que lleves más avanzada, y a igualdad la más floja */
+export function bandaEnCurso(e) { const b = bandaDe(e.va), hechas = q => zonasDe(q).reduce((n, z) => n + ganadas(e, z), 0); if (b && !e.rendidas.includes(b)) return b; return ORDEN.filter(q => !e.rendidas.includes(q)).sort((p, q) => hechas(q) - hechas(p))[0] || null; }
+/** Lo próximo de esa banda: el jefe si ya toca; si no, el territorio en el que estabas y, cuando es tuyo, el siguiente suyo. Una carrera recién perdida se vuelve a proponer */
+export function proxima(e) {
+  if (e.pulso && e.pulso.queda <= 1) return e.pulso.zona + '.d'; /* última ocasión de defenderlo */ const b = bandaEnCurso(e); if (!b) return null; if (dueloListo(e, b)) return retoDe(e, b);
+  const L = zonasDe(b), z0 = PRUEBAS[e.va] && zonaDe(e.va), z = L.includes(z0) && dueno(e, z0) !== 'tu' ? z0 : L.find(q => dueno(e, q) !== 'tu'); return z === z0 && e.racha < 0 && e.racha > -2 && !e.hechas[e.va] && abierta(e, e.va) ? e.va : porGanar(e, z);
+}
 /** Los oficios que le quedan al teniente: los de quienes siguen en pie */
 export const oficiosEnPie = (e, z) => ESCALERA[z].suyos.filter(q => !e.hechas[q.prueba]).map(q => q.oficio);
 // Con un teniente vencido hay que decidir. Si le perdonas, nadie de su territorio vuelve a por ti y te cuenta por dónde flojea su jefe. Si le cobras, tienes dinero ya, y una cuenta pendiente
@@ -130,9 +138,11 @@ export const repetida = (e, P) => !P.defensa && (P.id.startsWith('cara:') ? e.ca
 
 export const marcas = id => MARCAS[id] || null;
 
-// Nadie repite coche en la parrilla: si el suyo está cogido, sale con otro
-const reparto = e => { const usados = new Set([e.coche]); return (...l) => { const k = [...l, ...TODOS].find(q => !usados.has(q)); usados.add(k); return k; }; };
-// La última carrera: dos vueltas a los tres circuitos enlazados, con la calima encima, los dos solos. brio: cuánto más anda su coche que uno mejorado al máximo
+// Con qué se presentan: coches de la tienda con mejoras de la tienda, del nivel del territorio o, si el tuyo es mejor, cerca del tuyo. Nunca traen más coche del que dice su ficha
+export const tuNivel = e => nota(mejorar(COCHES[e.coche], e.bolsa.mejoras[e.coche]));
+const nivelEn = (e, piso, k) => { const tuyo = tuNivel(e); return Math.min(100, tuyo > piso ? piso + (tuyo - piso) * k : piso); };
+// Procura que no se repitan coches en la parrilla
+const reparto = e => { const usados = parrilla(e.coche); return (q, nivel, suyo = false) => { if (suyo && !usados.has(q.coche) && techo(q.coche) > nivel - 4) { usados.set(q.coche, 1); nivel = Math.max(nivel, suelo(q.coche)); return { coche: q.coche, mejoras: preparar(q.coche, nivel) }; } const coche = elegir(q.coche, nivel, usados, q.nombre); return { coche, mejoras: preparar(coche, nivel) }; }; };
 // Lo que se queda cada cual cuando pierdes. Al rendir a su banda, lo recuperas: { mejora } para el coche que lleves, { dinero } o { coche } con todo lo suyo
 export const SE_QUEDA = {
   yaiza: { que: 'tus ruedas', mejora: 'gomas' }, doramas: { que: 'tu dinero', dinero: 5000 }, tino: { que: 'tu motor', mejora: 'motor' },
@@ -140,17 +150,18 @@ export const SE_QUEDA = {
 };
 /** Devuelve lo que se quedó el jefe de una banda la primera noche: { que, txt } */
 function devolver(e, b) {
-  const S = SE_QUEDA[BANDAS[b].jefe.toLowerCase()], B = e.bolsa; if (e.ronda > 1) return null; /* eso ya lo recuperaste */ if (S.coche) { B.mejoras[S.coche] = iguales(3); return { que: S.que, txt: 'está como lo dejaste: con todo al máximo' }; }
+  const S = SE_QUEDA[BANDAS[b].jefe.toLowerCase()], B = e.bolsa; if (e.ronda > 1) return null; /* eso ya lo recuperaste */ if (S.coche) { B.mejoras[S.coche] = iguales(NIVELES); return { que: S.que, txt: 'está como lo dejaste: con todo al máximo' }; }
   if (S.dinero) { ganar(B, S.dinero); return { que: S.que, dinero: S.dinero }; } const n = nivel(B, e.coche, S.mejora); if (n >= NIVELES) { ganar(B, 3000); return { que: S.que, dinero: 3000 }; }
   (B.mejoras[e.coche] ||= {})[S.mejora] = n + 1; return { que: S.que, txt: `${MEJORAS[S.mejora].nombre} sube un nivel en tu ${COCHES[e.coche].nombre}` };
 }
-export const POLVO = { nombre: 'Polvo', color: '#e0b07a', coche: 'malpais', otro: 'alisio', pintura: 'jable', destreza: 1.10, brio: 1.12, arrojo: 1, firma: 'polvo' };
-// En cada vuelta nueva a la isla todos corren un poco más, y traen el coche mejor preparado
-const dureza = e => Math.min(RONDAS, e.ronda) * .014 - .014, deMas = e => Math.min(2, e.ronda - 1);
+export const POLVO = { nombre: 'Polvo', color: '#e0b07a', coche: 'timanfaya', pintura: 'jable', destreza: 1.12, arrojo: 1, firma: 'polvo' };
+// En cada vuelta nueva a la isla todos conducen un poco mejor, y vienen con más coche
+const dureza = e => Math.min(RONDAS, e.ronda) * .014 - .014, deMas = e => Math.min(3, e.ronda - 1) * 8;
+// La última carrera: dos vueltas a los tres circuitos enlazados, con la calima encima, los dos solos. Lleva su Timanfaya a tope: lo que ves en su ficha es lo que corre
 function laVuelta(e) {
-  return { id: 'vuelta', avance: 1, zona: null, hora: 'calima', desde: null, banda: 'cero', modo: 'circuito', defensa: false, circuito: 'gran', vueltas: 2, bote: 25000, elenco: [{ ...POLVO, brio: POLVO.brio + dureza(e) * .5, coche: reparto(e)(POLVO.coche, POLVO.otro), mejoras: iguales(3), implacable: true }], aliado: null, marcas: null, nombre: 'La Vuelta de Calima' };
+  const mejoras = preparar(POLVO.coche, Math.max(88, tuNivel(e) + 2)); return { id: 'vuelta', tuyo: tuNivel(e), rivales: nota(mejorar(COCHES[POLVO.coche], mejoras)), avance: 1, zona: null, hora: 'calima', desde: null, banda: 'cero', modo: 'circuito', defensa: false, circuito: 'gran', vueltas: 2, bote: 25000, elenco: [{ ...POLVO, destreza: 1.085 + dureza(e), mejoras, implacable: true }], aliado: null, marcas: null, nombre: 'La Vuelta de Calima' };
 }
-/** Cuánta isla es tuya, de 0 a 1. Los rivales preparan su coche según esto. El primer territorio no cuenta: es para aprender */
+/** Cuánta isla es tuya, de 0 a 1. Los rivales conducen mejor según esto. El primer territorio no cuenta: es para aprender */
 export const avance = e => Math.max(0, Math.min(1, (e.mias.length - 1) / (Object.keys(ZONAS_MAPA).length - 3))) ** .75;
 // Lo que hay que correr: 'zona.número', una zona a secas (la defensa si la hay, o lo primero sin ganar), 'zona.d' para defenderla,
 // 'cara:banda' y 'duelo:banda' (las dos partes de cada jefe), 'final.banda' (la zona final) o 'vuelta' (la última carrera, contra Polvo)
@@ -159,19 +170,19 @@ export function prueba(e, id) {
   const [clase, suya] = id.split(':'), jefazo = suya ? clase : null, final = FINALES[id], z = jefazo || final ? null : zonaDe(id), Z = z && ZONAS_MAPA[z], defensa = !!z && e.pulso?.zona === z && (id === z || id.endsWith('.d')); if (z) id = defensa ? z + '.d' : PRUEBAS[id] ? id : porGanar(e, z);
   const b = suya || final?.banda || Z.banda, B = BANDAS[b], [rc, vc, hc] = CARAS[b];
   const Q = jefazo === 'cara' ? { modo: 'circuito', circuito: rc, vueltas: vc, hora: hc } : jefazo ? { modo: 'duelo', circuito: B.duelo, hora: b === 'bajamar' ? 'lluvia' : 'noche' } : final || (defensa ? { ...Z.pruebas.find(q => q.modo === 'circuito') || Z.pruebas[0], modo: 'circuito', vueltas: 1, desde: null, hora: 'lluvia' } : PRUEBAS[id]), modo = Q.modo;
-  const racha = apuro(e), pone = z ? defensa ? tenienteDe(z) : DE_PRUEBA[id] : null, mandaEl = !!pone?.manda, a = final ? 1 : avance(e), /* una banda floja visitada al final ya no lo es tanto */ nivel = (final ? 1.08 : Math.min(1.09, B.mano + Math.max(0, 1.04 - B.mano) * a * .5 + zonasDe(b).filter(q => e.mias.includes(q)).length * .006 - (modo === 'radares' ? .14 : 0) + (defensa ? .012 : 0))) + racha + dureza(e), taller = final ? 3 : Math.min(3, B.taller + 1 + deMas(e)), brio = (final ? 1.18 : B.brio) + dureza(e), clava = jefazo ? 3 - perdonados(e, b) : 0, /* cada teniente que no has perdonado le cuenta al jefe cómo corres */ jefe = { nombre: B.jefe, coche: B.coche, destreza: Math.min(1.13 + dureza(e), nivel + (jefazo || final ? B.temple + .03 : .008) + clava * .004), arrojo: .85, brio: brio + (jefazo ? .03 : 0) + clava * .012, firma: B.jefe.toLowerCase(), pintura: B.pintura, mejoras: iguales(Math.min(3, taller + (jefazo ? 1 : 0))) };
+  const racha = apuro(e), pone = z ? defensa ? tenienteDe(z) : DE_PRUEBA[id] : null, mandaEl = !!pone?.manda, a = final ? 1 : avance(e), /* una banda floja visitada al final ya no lo es tanto */ nivel = (final ? .97 : Math.min(1.09, B.mano + Math.max(0, 1.04 - B.mano) * a * .5 + zonasDe(b).filter(q => e.mias.includes(q)).length * .006 - (modo === 'radares' ? .14 : 0) + (defensa ? .012 : 0))) + racha + dureza(e), piso = (final ? 76 : B.suelo + zonasDe(b).indexOf(z) * 2 * !!z) + deMas(e), tropa = nivelEn(e, piso, .85), capaz = nivelEn(e, piso, .97), clava = jefazo ? 3 - perdonados(e, b) : 0, /* cada teniente que no has perdonado le cuenta al jefe cómo corres */ jefe = { nombre: B.jefe, coche: B.coche, destreza: Math.min((final ? 1.015 : Math.min(B.techo || 1.10, B.mano + .15)) + dureza(e), nivel + (jefazo || final ? B.temple + .08 : .008)) + clava * .006, arrojo: .85, firma: B.jefe.toLowerCase(), pintura: B.pintura, trae: capaz, suyo: true };
   // Quien pone la prueba va en cabeza. Le acompañan los suyos que siguen en pie y, si faltan manos, los de otros territorios de la banda. El teniente solo corre lo suyo, y contigo dentro de Ciudad Circuito
   const enPie = z ? ESCALERA[z].suyos.filter(q => q !== pone && !e.hechas[q.prueba]) : [], fuera = zonasDe(b).filter(q => q !== z).flatMap(q => ESCALERA[q].suyos), banda = final ? [...B.tenientes, ...fuera] : [...(mandaEl ? enPie.filter(q => q.oficio === 'maton') : enPie), ...fuera];
-  const tiene = mandaEl && !defensa ? oficiosEnPie(e, z) : [], ficha = (q, k) => ({ nombre: q.nombre, coche: q.coche, destreza: nivel - .004 - k * .010, arrojo: q.arrojo, brio, mejoras: iguales(final ? 3 : taller), ...(tiene.includes('maton') && q.oficio === 'maton' && q.zona === z ? { firma: 'maton', arrojo: 1 } : {}) });
-  const gente = banda.slice(0, 5).map(ficha), cabeza = pone && { ...ficha(pone, 0), destreza: nivel + (mandaEl ? .016 : .008), arrojo: Math.max(.8, pone.arrojo), pintura: B.pintura, brio: brio + (tiene.includes('mecanico') ? .045 : 0), mejoras: iguales(Math.min(3, taller + (tiene.includes('mecanico') ? 1 : 0))), ...(tiene.includes('vigia') ? { delante: VENTAJA } : {}) }, conAliado = !jefazo && ['circuito', 'eliminacion', 'travesia', 'radares', 'tropel'].includes(modo), suya2 = socio(e.aliado), contra = final && (suya2.de === b || suya2.teniente && ZONAS_MAPA[suya2.zona].banda === b) || elegidos(gente, cabeza).includes(suya2.nombre), A = contra ? ALIADOS.guaci : suya2, aprendido = modo === 'duelo' ? [] : sabe(e.manias, b);
+  const tiene = mandaEl && !defensa ? oficiosEnPie(e, z) : [], ficha = (q, k) => ({ nombre: q.nombre, coche: q.coche, destreza: nivel - .004 - k * .010, arrojo: q.arrojo, trae: tropa - k * .6, ...(tiene.includes('maton') && q.oficio === 'maton' && q.zona === z ? { firma: 'maton', arrojo: 1 } : {}) });
+  const gente = banda.slice(0, 5).map(ficha), cabeza = pone && { ...ficha(pone, 0), destreza: nivel + (mandaEl ? .016 : .008), arrojo: Math.max(.8, pone.arrojo), pintura: B.pintura, trae: Math.min(100, (mandaEl ? capaz : tropa) + (tiene.includes('mecanico') ? 4 : 0)), ...(tiene.includes('vigia') ? { delante: VENTAJA } : {}) }, conAliado = !jefazo && ['circuito', 'eliminacion', 'travesia', 'radares', 'tropel'].includes(modo), suya2 = socio(e.aliado), contra = final && (suya2.de === b || suya2.teniente && ZONAS_MAPA[suya2.zona].banda === b) || elegidos(gente, cabeza).includes(suya2.nombre), A = contra ? ALIADOS.guaci : suya2, aprendido = modo === 'duelo' ? [] : sabe(e.manias, b);
   // En un tropel sale la banda entera, con alguien más que han llamado para la ocasión
-  const vecina = Object.keys(BANDAS)[(Object.keys(BANDAS).indexOf(b) + 1) % 6], REF = ESCALERA[zonasDe(vecina)[0]].suyos[0], refuerzo = { nombre: REF.nombre, coche: REF.coche, destreza: nivel - .05, arrojo: .5, mejoras: iguales(taller ? taller - 1 : 0) };
+  const vecina = Object.keys(BANDAS)[(Object.keys(BANDAS).indexOf(b) + 1) % 6], REF = ESCALERA[zonasDe(vecina)[0]].suyos[0], refuerzo = { nombre: REF.nombre, coche: REF.coche, destreza: nivel - .05, arrojo: .5, trae: tropa - 4 };
   // En una caza huye quien la pone; en la zona final, el jefe
-  const dar = reparto(e), presa = final ? { ...jefe, destreza: 1.05, mejoras: iguales(3) } : { ...cabeza, destreza: nivel }, uno = cabeza || jefe, sale = modo === 'caza' ? [presa] : modo === 'duelo' || jefazo ? [jefe] : modo === 'tropel' ? [uno, ...gente.slice(0, 4), refuerzo] : conAliado ? [uno, ...gente].slice(0, 4) : [];
+  const dar = reparto(e), presa = final ? { ...jefe, destreza: 1.05 } : { ...cabeza, destreza: nivel }, uno = cabeza || jefe, sale = modo === 'caza' ? [presa] : modo === 'duelo' || jefazo ? [jefe] : modo === 'tropel' ? [uno, ...gente.slice(0, 4), refuerzo] : conAliado ? [uno, ...gente].slice(0, 4) : [];
   // Con el coche de la lona recién sacado, las primeras pruebas perdonan más. Después, nadie espera
   const verde = final || jefazo ? 0 : Math.max(0, 1 - Object.keys(e.hechas).length / 2);
-  const elenco = sale.map((q, k) => ({ ...q, coche: dar(q.coche), ...(aprendido.length && k < 3 ? { aprendido } : {}), ...(verde ? { destreza: q.destreza - .02 * verde, calma: 1 - verde * .35 } : {}) })), aliado = conAliado ? { nombre: A.nombre, coche: dar(A.coche, A.otro), pintura: A.pintura, destreza: A.destreza + (final ? .02 : 0), arrojo: .6, rol: A.rol, mejoras: iguales(taller) } : null;
-  return { id, zona: z, ronda: e.ronda, avance: a, aprendido, socio: aliado ? contra ? 'guaci' : e.aliado : null, quien: pone?.id || B.jefe.toLowerCase(), manda: mandaEl, cerrada: !defensa && !!z && !abierta(e, id), oficios: tiene, final: !!final, banda: b, modo, defensa, circuito: Q.circuito, hora: Q.hora ?? null, vueltas: Q.vueltas ?? (modo === 'duelo' ? ruta(Q.circuito).largos : null), desde: Q.desde ?? null, holgura: (1.065 + (.94 - B.nivel) * .94) * (1 - .02 - .10 * a), bote: Math.round((final ? 6000 : B.bote * (jefazo ? 1 : .75)) * (1 + (Math.min(RONDAS, e.ronda) - 1) * .35)), elenco, aliado, marcas: z && !defensa ? marcas(id) : null, nombre: jefazo === 'cara' ? `Cara a cara con ${B.jefe}` : jefazo ? `El hilo de ${B.jefe}` : final ? `La prueba de ${B.jefe}` : defensa ? Z.nombre : Q.nombre };
+  const elenco = sale.map((q, k) => ({ ...q, ...dar(q, q.trae, q.suyo), ...(aprendido.length && k < 3 ? { aprendido } : {}), ...(verde ? { destreza: q.destreza - .02 * verde, calma: 1 - verde * .35 } : {}) })), aliado = conAliado ? { nombre: A.nombre, ...dar(A, capaz), pintura: A.pintura, destreza: A.destreza + (final ? .02 : 0), arrojo: .6, rol: A.rol } : null;
+  return { id, zona: z, tuyo: tuNivel(e), rivales: Math.max(0, ...elenco.map(q => nota(mejorar(COCHES[q.coche], q.mejoras)))), ronda: e.ronda, avance: a, aprendido, socio: aliado ? contra ? 'guaci' : e.aliado : null, quien: pone?.id || B.jefe.toLowerCase(), manda: mandaEl, cerrada: !defensa && !!z && !abierta(e, id), oficios: tiene, final: !!final, banda: b, modo, defensa, circuito: Q.circuito, hora: Q.hora ?? null, vueltas: Q.vueltas ?? (modo === 'duelo' ? ruta(Q.circuito).largos : null), desde: Q.desde ?? null, holgura: (1.065 + (.94 - B.nivel) * .94) * (1 - .02 - .10 * a), bote: Math.round((final ? 6000 : B.bote * (jefazo ? 1 : .75)) * (1 + (Math.min(RONDAS, e.ronda) - 1) * .35)), elenco, aliado, marcas: z && !defensa ? marcas(id) : null, nombre: jefazo === 'cara' ? `Cara a cara con ${B.jefe}` : jefazo ? `El hilo de ${B.jefe}` : final ? `La prueba de ${B.jefe}` : defensa ? Z.nombre : Q.nombre };
 }
 // Medalla de una contrarreloj: 1 oro, 2 plata, 3 bronce, 0 nada. La prueba se gana con oro o plata
 export const medalla = (P, valor) => { if (!P.marcas) return 0; const i = P.marcas.findIndex(m => valor <= m); return i + 1; };
@@ -190,8 +201,9 @@ export const apuro = e => Math.min(.035, Math.max(0, e.racha || 0) * .006);
 const suerte = e => { e.semilla = (e.semilla * 16807) % 2147483647; return e.semilla / 2147483647; };
 /** Aplica el resultado de una prueba. puesto: 1 a n contando solo rivales (o la medalla). Devuelve lo ocurrido, para contarlo. */
 export function resolver(e, P, { puesto, gana = superada(P, puesto) }) {
+  if (!P.defensa && P.id !== 'vuelta' && !P.final) e.va = P.id;
   const pasa = [], B = BANDAS[P.banda]; e.pruebas++; if (gana) e.victorias++; e.racha = gana ? Math.min(30, Math.max(0, e.racha || 0) + 1) : Math.max(-9, Math.min(0, e.racha || 0) - 1);
-  if (P.id === 'vuelta') { if (gana) e.hechas.vuelta = 1; pasa.push({ tipo: 'vuelta', gana }); return pasa; }
+  if (P.id === 'vuelta') { /* su coche no se vende: se gana */ const suyo = gana && !e.bolsa.coches.includes(POLVO.coche) ? POLVO.coche : null; if (gana) e.hechas.vuelta = 1; if (suyo) e.bolsa.coches.push(suyo); pasa.push({ tipo: 'vuelta', gana, coche: suyo }); return pasa; }
   if (P.final) { if (gana) e.hechas[P.id] = 1; pasa.push({ tipo: 'jefe', banda: P.banda, gana, van: vencidos(e) }); if (gana && polvoListo(e) && !campeon(e)) pasa.push({ tipo: 'polvo' }); return pasa; }
   if (P.id.startsWith('cara:')) { if (gana && !e.caras.includes(P.banda)) e.caras.push(P.banda); pasa.push({ tipo: 'cara', banda: P.banda, gana }); }
   else if (P.modo === 'duelo') { if (e.rendidas.includes(P.banda)) return pasa; if (gana) { e.rendidas.push(P.banda); const suyo = B.coche, tenia = e.bolsa.coches.includes(suyo); if (!tenia) e.bolsa.coches.push(suyo); if (e.pulso && ZONAS_MAPA[e.pulso.zona].banda === P.banda) e.pulso = null; pasa.push({ tipo: 'rendida', banda: P.banda, coche: suyo, dinero: tenia ? ganar(e.bolsa, PRECIOS[suyo] / 2) : 0, aliado: Object.keys(ALIADOS).find(a => ALIADOS[a].de === P.banda), devuelve: devolver(e, P.banda) }); if (terminada(e)) pasa.push({ tipo: 'isla' }); } else pasa.push({ tipo: 'dueloPerdido', banda: P.banda }); }

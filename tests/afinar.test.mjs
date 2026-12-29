@@ -1,11 +1,12 @@
-// Rivales que crecen contigo, suelo sin huecos, cámara en las cuestas y ayuda de la pausa
+// Carreras justas: mismo coche, mismos metros; suelo sin huecos, cámara en las cuestas y ayuda de la pausa
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { avance, nueva, prueba, zonasDe, ZONAS_MAPA } from '../js/conquista.js';
-import { crearCarrera, igualar } from '../js/carrera.js';
+import { crearCarrera } from '../js/carrera.js';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
-import { iguales } from '../js/economia.js';
+import { iguales, mejorar } from '../js/economia.js';
+import { avanzarCoche, COCHES, crearCoche } from '../js/fisica.js';
 import { afilado } from '../js/posproceso.js';
 import { comoSeJuega } from '../js/ayuda-juego.js';
 import { crearCamara } from '../js/camara.js';
@@ -20,13 +21,25 @@ test('la misma prueba es más dura con más isla ganada, y perder no la ablanda'
   const id = ZONAS_MAPA[zonasDe('brezo')[0]].pruebas[0].id, a = prueba(con(1), id), b = prueba(con(14), id); assert.ok(b.avance > a.avance && b.holgura < a.holgura);
   for (const r of [-1, -3, -9]) { const e = con(14); e.racha = r; assert.deepEqual(prueba(e, id), b); }
 });
-test('un rival nunca empeora al igualarse contigo, y al final su coche pasa al tuyo', () => {
-  const suyo = { potencia: 1, punta: 60, agarre: 15, traccion: 1, frenada: 1 }, tuyo = { potencia: 2, punta: 80, agarre: 18, traccion: 1.2, frenada: 1.1 };
-  assert.equal(igualar(suyo, tuyo, 0), suyo); let antes = suyo; for (const a of [.2, .5, .8, 1]) { const m = igualar(suyo, tuyo, a); for (const k in suyo) assert.ok(m[k] >= antes[k]); antes = m; } for (const k in tuyo) assert.ok(antes[k] > tuyo[k]);
-  const mejor = igualar(tuyo, suyo, .5); for (const k in tuyo) assert.equal(mejor[k], tuyo[k]);
+const ISLA = crearTrazado(), LLANO = { ...ISLA, ancho: new Float64Array(ISLA.n).fill(600) }, QUIEN = [['cernicalo', 0], ['pardela', 2], ['malpais', 5], ['garoe', 3], ['timanfaya', 5]];
+test('en recta, un rival y tú con el mismo coche hacéis los mismos metros: nadie corre más por ser quien es', () => {
+  for (const [id, n] of QUIEN) {
+    const t = crearTrazado('flores'), mide = m => { const c = crearCoche(id, LLANO, 40, 0), v = []; c.modelo = m; for (let i = 0; i < 540; i++) { avanzarCoche(c, { gas: 1, freno: 0, giro: 0, nitro: i > 200 }, 1 / 60, LLANO); if (i % 60 === 59) v.push(+c.vel.toFixed(6), +c.nitro.toFixed(6)); } return v; };
+    const e = crearCarrera(t, { linea: crearTrazada(t), modo: 'duelo', modelo: id, mejoras: iguales(n), avance: 1, elenco: [{ nombre: 'R', coche: id, mejoras: iguales(n), destreza: 1.15, arrojo: 1, firma: 'polvo' }] });
+    const r = e.coches.find(c => !c.esJugador); const a = mide(r.modelo), b = mide(e.jugador.modelo); assert.deepEqual(a, b, id); assert.ok(a[a.length - 2] > 35, `${id}: ${a}`);
+  }
 });
-test('mejorar tu coche no deja atrás a los rivales con la isla casi ganada', () => {
-  const t = crearTrazado('flores'), linea = crearTrazada(t), punta = avance => crearCarrera(t, { modo: 'circuito', linea, modelo: 'mencey', mejoras: iguales(3), elenco: [{ nombre: 'R', coche: 'cernicalo', destreza: 1 }], avance }).coches.find(c => !c.esJugador).modelo; assert.ok(punta(1).potencia > punta(0).potencia && punta(1).agarre > punta(0).agarre);
+test('lo que anda un rival es lo que pone en la ficha de su coche, ni más ni menos, y no cambia en toda la carrera', () => {
+  const t = crearTrazado('flores'), linea = crearTrazada(t);
+  for (const destreza of [.86, 1, 1.15]) for (const [id, n] of QUIEN) for (const avance of [0, 1]) {
+    const e = crearCarrera(t, { linea, modo: 'duelo', modelo: 'mencey', mejoras: iguales(3), avance, elenco: [{ nombre: 'R', coche: id, mejoras: iguales(n), destreza }] }), r = e.coches.find(c => !c.esJugador), papel = mejorar(COCHES[id], iguales(n)), antes = JSON.stringify(r.modelo);
+    for (const k of ['potencia', 'punta', 'frenada', 'traccion', 'masa', 'giro', 'gasto']) assert.equal(r.modelo[k], papel[k], `${id} ${k}`);
+    assert.ok(r.modelo.agarre <= papel.agarre * papel.giro * 1.2, 'gira con el margen que tienes tú');
+    if (avance && destreza === 1.15 && n === 5) { while (e.estado === 'cuenta') e.avanzar(1 / 30, {}); for (const salto of [600, -900]) { e.jugador.recorrido += salto; for (let T = 0; T < 4; T += 1 / 30) e.avanzar(1 / 30, { gas: 1 }); assert.equal(JSON.stringify(r.modelo), antes); } }
+  }
+});
+test('con el mismo coche, el que mejor conduce da antes la vuelta', () => {
+  for (const id of ['flores', 'cumbre']) { const t = crearTrazado(id), linea = crearTrazada(t), T = [.86, .95, 1.05, 1.14].map(destreza => { const e = crearCarrera(t, { linea, modo: 'crono', vueltas: 1, modelo: 'cernicalo', elenco: [{ nombre: 'R', coche: 'perenquen', mejoras: iguales(2), destreza, arrojo: .2 }] }), r = e.coches.find(c => !c.esJugador); while (e.estado === 'cuenta') e.avanzar(1 / 30, { freno: 1 }); for (let q = 0; q < 300 && !r.tiempoFin; q += 1 / 30) { e.avanzar(1 / 30, { freno: 1 }); e.sucesos.length = 0; } return r.tiempoFin; }); for (let i = 1; i < 4; i++) assert.ok(T[i] < T[i - 1] - .3, `${id}: ${T.map(v => v.toFixed(1))}`); assert.ok(T[0] - T[3] > 3, 'se nota la mano'); }
 });
 test('cuesta arriba la cámara sube y no se hunde detrás del coche', () => {
   const mide = pend => { const cam = { aspect: 2, position: { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } }, lookAt() {}, updateProjectionMatrix() {}, rotateX() {}, rotateY() {}, rotateZ() {}, rotation: { z: 0 }, up: { set() {} } }, C = crearCamara(cam), v = 50, c = { vel: v, vx: 0, vz: v, aLong: 0, aLat: 0, rumbo: 0 }, p = { x: 0, y: 0, z: 0, rumbo: 0, pend }; C.saltar(c); for (let i = 0; i < 240; i++) { p.z += v / 60; p.y += v / 60 * pend; C.seguir(p, c, null, 1 / 60); } return cam.position.y - cam.position.z * pend; /* sobre la carretera que tiene debajo */ };

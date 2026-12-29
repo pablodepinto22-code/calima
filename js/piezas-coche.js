@@ -149,7 +149,7 @@ const medidas = new WeakMap();
 // Devuelve { chapa, resto }: geometrías de los accesorios elegidos, o null
 export function accesorios(bin, e) {
   const T = new Taller(), I = bin.info, mide = () => { if (!medidas.has(bin)) medidas.set(bin, medirChapa(bin)); return medidas.get(bin); };
-  if (e.capo !== 'serie') capo(T, mide(), e.capo); if (!['serie', 'sin'].includes(e.ala)) ala(T, mide(), e.ala); if (e.bajos !== 'serie') bajos(T, mide(), e.bajos, I); if (e.techo && e.techo !== 'serie') techo(T, mide(), e.techo); const llamas = e.escape && e.escape !== 'serie' ? escapes(T, I, e.escape) : I.escapes;
+  if (e.capo !== 'serie') capo(T, mide(), e.capo); if (!['serie', 'sin'].includes(e.ala)) ala(T, mide(), e.ala); if (e.bajos !== 'serie') bajos(T, mide(), e.bajos, I); if (e.techo && e.techo !== 'serie') techo(T, mide(), e.techo); const llamas = e.escape && e.escape !== 'serie' ? escapes(T, I, e.escape) : I.escapes || [];
   const q = T.sale(), resto = ['ala', 'negro', 'cromo', 'faro'].filter(k => q[k]).map(k => ({ q: q[k], pz: PZ.indexOf(k) }));
   return { chapa: q.pintura ? aGeometria(q.pintura) : null, resto: resto.length ? unir(resto) : null, llamas };
 }

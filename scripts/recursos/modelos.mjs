@@ -249,6 +249,162 @@ export const PROPIOS = {
       { const G = []; for (let i = 0; i <= 14; i++) { const x = i / 14 * .66, z = E.zr + .17 + .16 * (x / .66) ** 3, y = E.alto(x, z + .06); G.push([[x, y - .004, z + .12], [x, y + .016, z + .02], [x, y + .040 * (1 - (x / .70) ** 6), z - .055], [x, y + .030 * (1 - (x / .70) ** 6), z - .062], [x, y - .030, z - .030]]); } loft(T, 'pintura', G, { cierra: true, tapas: true }); }
     },
   },
+  // Fastback de los setenta: ligero, dos ojos redondos hundidos en una boca corrida, espalda en rampa y cola de pato
+  pardela: {
+    ejes: [1.26, -1.24], radio: .322, ancho: .865, bajo: .150, hueco: .040, frente: 2.08, cola: -1.98, nf: 3.8, nr: 4.2, aleta: .026, hueca: .022, cadera: [.010, .030],
+    canto: [[-1.98, .06], [-1.24, .10], [-.3, .06], [.6, .06], [1.26, .10], [2.08, .05]],
+    cintura: [[-1.98, .860], [-1.6, .905], [-1.24, .905], [-.6, .850], [0, .825], [.6, .815], [1.26, .800], [1.7, .755], [2.08, .670]], techo: [[-1.86, .90], [-1.4, 1.01], [-.9, 1.130], [-.4, 1.205], [.05, 1.220], [.35, 1.185]],
+    morro: [[0, .10], [.22, .035], [.5, .015], [.80, 0], [1, .05]], zaga: [[0, .14], [.25, .03], [.5, .01], [.8, 0], [1, .03]], corona: [[-1.98, .01], [0, .016], [1.2, .020], [2.08, .012]], valle: [[.05, .55], null],
+    costado: [[0, .055], [.14, .016], [.46, 0], [.62, .004], [.76, .024], [1, .056]], nervios: [{ v: [.70, .60], a: .014, sube: .05, baja: .12 }], quilla: .004,
+    bulto: (x, z) => z > .6 ? .016 * (1 - Math.min(1, Math.max(0, (abs(x) - .20) / .07))) * Math.min(1, (z - .6) / .3) : 0,
+    cabina: { frente: [.92, .20], cola: [-1.84, -.52], ancho: [.725, .540], nf: 4, nr: 3.4, comba: .022, combaCola: -.02, altura: .42, canto: .045, techoNegro: false, lunas: lunas({ para: .04, lat: [[.07, .50], [.53, .80]], luneta: .12, v: [.10, .94], vl: [.12, .90], vt: [.24, .92] }) },
+    asiento: -.10,
+    detalles(E) {
+      const { T, cortar } = E;
+      for (const [x, r] of [[.655, .082], [.462, .062]]) optica(E, frente((X, Y) => hipo(X - x, Y - .575) - r), { hondo: .055, focos: [[x, .575, r * .62, .034]], guias: [{ P: Array.from({ length: 15 }, (_, i) => [x + Math.cos(i / 14 * 6.283) * r * .82, .575 + Math.sin(i / 14 * 6.283) * r * .82]), r: .0055 }] });
+      toma(E, frente(caja2(0, .575, .775, .100, .045)), { mete: .065, marco: .010, k: 'cromo', sale: .004 }); for (const y of [.520, .548, .576, .604, .632]) E.labio('carbono', 0, .365, y, .008, -.030, .02); T.disco('cromo', 0, .575, E.zf - .030, .036, 1, { espejo: false });
+      E.labio('cromo', 0, .90, .425, .030, .034, .05); for (const x of [.30]) T.bloque('negro', x, .425, E.zf + .012, .05, .090, .05, { r: .014 }); toma(E, frente(caja2(0, .275, .44, .050, .020)), { mete: .055, marco: .008 }); optica(E, frente(caja2(.700, .290, .085, .034, .014)), { hondo: .028, k: 'ambar', guias: [{ P: [[.640, .290], [.760, .290]], r: .013 }] }); E.labio('negro', 0, .96, .175, .040, .030, .10);
+      toma(E, arriba(poli([[.23, 1.05], [.36, 1.05], [.34, 1.22], [.25, 1.22]])), { mete: .028, marco: .008, sale: .002 }); E.capo(.58, .96, 1.94, .08);
+      puerta(E, -.42, .80, .24, .92, .05); manilla(E, -.27, .725); T.bloque('negro', E.F.ancho - .030, .185, .01, .08, .036, 1.80, { r: .012 });
+      for (let k = 0; k < 4; k++) toma(E, flanco(E, poli([[-.62 - k * .052, .845], [-.645 - k * .052, .845], [-.665 - k * .052, .735], [-.640 - k * .052, .735]])), { mete: .022, marco: 0, luz: .25 });
+      // Persiana sobre la luneta, cola de pato y cuatro pilotos redondos
+      for (let k = 0; k < 5; k++) { const z = -.84 - k * .150, q = Math.atan2(E.R(z + .06) - E.R(z - .06), .12); T.bloque('negro', 0, E.R(z) - .008 - k * .017, z, .84 - k * .02, .012, .118, { r: .005, cabeceo: q + .10 }); }
+      for (const [x, r] of [[.640, .074], [.455, .060]]) optica(E, detras(E, (X, Y) => hipo(X - x, Y - .660) - r), { atras: true, hondo: .038, focos: [[x, .660, r * .55, .026]], guias: [{ P: Array.from({ length: 15 }, (_, i) => [x + Math.cos(i / 14 * 6.283) * r * .80, .660 + Math.sin(i / 14 * 6.283) * r * .80]), r: .008 }] }); cortar('negro', detras(E, caja2(0, .660, .755, .098, .045)), { mete: .020 });
+      { const G = []; for (let i = 0; i <= 14; i++) { const x = i / 14 * .74, z = E.zr + .12 + .10 * (x / .74) ** 4, y = E.alto(x, z + .05), h = .085 * (1 - (x / .80) ** 8); G.push([[x, E.alto(x, z + .13) - .030, z + .13], [x, E.alto(x, z + .10) + .006, z + .10], [x, y + .022, z + .04], [x, y + h, z - .070], [x, y + h - .012, z - .080], [x, y - .030, z - .020]]); } loft(T, 'pintura', G, { cierra: true, tapas: true }); }
+      E.labio('cromo', E.P - .90, E.P, .455, .030, .034, .05); matricula(E, .330, E.zr - .020); for (const x of [.56, .66]) escape(E, x, .235, E.zr - .010, .034);
+    },
+  },
+  // Familiar deportivo: techo largo hasta un portón tumbado, cintura alta y morro bajo con una sola franja de luz
+  sabina: {
+    ejes: [1.42, -1.36], radio: .362, ancho: .950, bajo: .130, frente: 2.24, cola: -2.16, nf: 3.2, nr: 4.0, aleta: .022, hueca: .036, cadera: [.010, .036],
+    canto: [[-2.16, .08], [-1.36, .14], [-.4, .07], [.6, .07], [1.42, .15], [1.9, .12], [2.24, .06]],
+    cintura: [[-2.16, .955], [-1.36, .975], [-.5, .915], [.4, .870], [1.0, .865], [1.42, .850], [1.85, .765], [2.24, .610]], techo: [[-2.06, 1.13], [-1.6, 1.235], [-1.0, 1.300], [-.4, 1.332], [.05, 1.325], [.35, 1.285]],
+    morro: [[0, .08], [.22, .01], [.45, 0], [.75, .055], [1, .17]], zaga: [[0, .16], [.28, .03], [.5, 0], [.8, .015], [1, .06]], corona: [[-2.16, .01], [0, .02], [.9, .014], [1.42, -.045], [1.9, -.020], [2.24, .012]], valle: [[.12, .50], null],
+    costado: [[0, .056], [.12, .012], [.42, 0], [.58, .006], [.76, .028], [1, .068]], nervios: [{ v: [.74, .60], a: .014, sube: .04, baja: .16 }, { v: [.24, .19], a: .016, sube: .10, baja: .035 }], quilla: .004,
+    cabina: { frente: [1.06, .18], cola: [-2.08, -1.60], ancho: [.755, .570], nf: 3.4, nr: 4.2, comba: .032, combaCola: .01, altura: .43, canto: .055, techoNegro: true, lunas: lunas({ para: .045, lat: [[.07, .40], [.425, .68], [.705, .90]], luneta: .13, v: [.10, .95], vl: [.14, .90], vt: [.18, .90] }) },
+    asiento: -.10,
+    detalles(E) {
+      const { T, cortar } = E;
+      optica(E, frente(poli([[-.98, .665], [.0, .640], [.98, .665], [.985, .600], [.62, .580], [.0, .592], [-.62, .580], [-.985, .600]])), { hondo: .040, focos: [[.715, .620, .026], [.800, .626, .026], [.885, .632, .026]], guias: [{ P: [[0, .617], [.62, .612]], r: .006 }, { P: [[.66, .646], [.955, .652]], r: .007 }] });
+      toma(E, frente(poli([[-.42, .200], [.42, .200], [.56, .470], [-.56, .470]])), { mete: .085, marco: .014 }); for (let i = -4; i <= 4; i++) for (const y of [.265, .335, .405]) T.bloque('carbono', i * .105 + (y === .335 ? .05 : 0), y, E.punto(Math.min(.5, abs(i * .105)), y).p[2] - .045, .070, .010, .02, { r: .003, espejo: false });
+      toma(E, frente(poli([[.68, .215], [.94, .235], [.98, .455], [.86, .470], [.76, .330]])), { mete: .055, marco: .012 }); hoja(E, { hasta: 1.10, y: .150, sale: .045, tirante: 0 });
+      E.capo(.60, 1.06, 2.02, .14); puerta(E, .02, .92, .24, 1.0, .05); puerta(E, -.98, -.02, .24, 1.0, .06); manilla(E, .16, .800); manilla(E, -.84, .815); toma(E, flanco(E, poli([[.97, .700], [1.03, .690], [1.00, .420], [.93, .430]])), { mete: .035, marco: .009 });
+      T.bloque('carbono', E.F.ancho - .04, .155, .03, .13, .022, 1.90, { r: .010 }); for (const s of [0]) 
+      // Portón: hoja de luz corrida con las puntas hacia abajo, visera y cuatro escapes
+      optica(E, detras(E, poli([[-1.0, .865], [1.0, .865], [1.0, .640], [.90, .640], [.86, .790], [-.86, .790], [-.90, .640], [-1.0, .640]])), { atras: true, hondo: .034, guias: [{ P: [[0, .828], [.90, .828], [.945, .670]], r: .010 }] });
+      cortar('carbono', detras(E, poli([[-.92, .14], [.92, .14], [.80, .395], [-.80, .395]])), { mete: .032, luz: () => .7 }); rampa(E, { ancho: .54, y: .180, alto: .20, n: 4 }); matricula(E, .560, E.zr - .010); for (const x of [-.70, -.585, .585, .70]) escape(E, x, .305, E.zr + .010, .048);
+      { const G = []; for (let i = 0; i <= 12; i++) { const x = i / 12 * .56, z = -1.70 + .05 * (x / .56) ** 4, y = E.R(-1.60) - .004 - .030 * (x / .56) ** 2; G.push([[x, y - .020, z + .16], [x, y + .010, z + .06], [x, y + .004, z - .20], [x, y - .012, z - .20], [x, y - .075, z + .02]]); } loft(T, 'carbono', G, { cierra: true, tapas: true }); }
+    },
+  },
+  // Berlina de circuito: cuatro puertas, tres volúmenes de regla, aletas ensanchadas en caja y un alerón de lado a lado
+  cardon: {
+    ejes: [1.42, -1.38], radio: .360, ancho: .905, bajo: .120, hueco: .040, frente: 2.22, cola: -2.20, nf: 6, nr: 6.5, aleta: .030, hueca: .016, cadera: [.062, .072], canto: .042, aletin: { g: .070, s: .030, k: 'pintura' },
+    cintura: [[-2.20, .930], [-1.38, .945], [-.4, .900], [.6, .875], [1.42, .845], [2.22, .720]], techo: [[-1.62, 1.02], [-1.2, 1.215], [-.8, 1.305], [-.2, 1.325], [.10, 1.310], [.36, 1.260]],
+    morro: [[0, .05], [.22, .01], [.45, 0], [.70, .020], [1, .09]], zaga: [[0, .10], [.25, .015], [.5, 0], [.8, .010], [1, .035]], corona: [[-2.20, .008], [0, .014], [1.2, .020], [2.22, .012]],
+    costado: [[0, .045], [.14, .012], [.46, 0], [.64, .008], [.70, .022], [1, .048]], planta: [[-2.20, .97], [-1.38, 1.01], [0, 1], [1.42, 1.01], [2.22, .97]],
+    bulto: (x, z) => z > .9 ? .026 * (1 - Math.min(1, Math.max(0, (abs(x) - .30) / .05))) * Math.min(1, (z - .9) / .25) : 0,
+    cabina: { frente: [.96, .16], cola: [-1.60, -1.02], ancho: [.750, .585], nf: 4.6, nr: 5, comba: .020, combaCola: 0, altura: .44, canto: .048, techoNegro: false, lunas: lunas({ para: .04, lat: [[.07, .485], [.515, .885]], luneta: .08, v: [.10, .94], vl: [.10, .90], vt: [.12, .92] }) },
+    asiento: -.10,
+    detalles(E) {
+      const { T, cortar } = E;
+      // Cuatro faros redondos tras un cristal corrido y dos riñones altos sin copiar a nadie: aquí, una reja en panel
+      for (const [x, r] of [[.760, .066], [.590, .062]]) optica(E, frente((X, Y) => hipo(X - x, Y - .625) - r), { hondo: .050, focos: [[x, .625, r * .60, .030]], guias: [{ P: Array.from({ length: 9 }, (_, i) => [x + Math.cos(3.3 + i / 8 * 2.8) * r * .82, .625 + Math.sin(3.3 + i / 8 * 2.8) * r * .82]), r: .007 }] }); cortar('negro', frente(caja2(0, .625, .845, .078, .012)), { mete: .024 });
+      for (let i = -5; i <= 5; i++) T.bloque('carbono', i * .082, .625, E.zf - .040, .010, .130, .02, { r: .003, espejo: false }); T.bloque('cromo', .30, .655, E.zf - .026, .12, .022, .008, { r: .003, espejo: false });
+      toma(E, frente(caja2(0, .330, .56, .100, .020)), { mete: .090, marco: .012 }); for (const y of [.285, .330, .375]) E.labio('carbono', 0, .53, y, .010, -.020, .03); toma(E, frente(poli([[.66, .240], [.90, .240], [.92, .440], [.70, .440]])), { mete: .055, marco: .012 }); hoja(E, { hasta: 1.10, y: .135, sale: .085, tirante: .36 });
+      for (const x of [.20]) toma(E, arriba(poli([[x, 1.36], [x + .17, 1.30], [x + .17, 1.52], [x, 1.58]])), { mete: .040, marco: .010, sale: .003 }); E.capo(.62, 1.00, 2.08, .05); for (const z of [2.0]) for (const x of [.44]) T.disco('cromo', x, E.alto(x, z) + .006, z, .020, 1, {});
+      puerta(E, -.06, .86, .23, .985, .04); puerta(E, -.96, -.10, .23, .985, .05); manilla(E, .08, .800); manilla(E, -.82, .805);
+      T.bloque('carbono', E.F.ancho + .010, .145, .02, .17, .022, 1.98, { r: .010 }); T.tubo('cromo', [[.80, .165, .20], [.99, .165, .02], [1.02, .165, -.16]], .036, { espejo: true, N: 14 }); (E.escapes ||= []).push([1.02, .165, -.16], [-1.02, .165, -.16]);
+      // Zaga: pilotos en L tumbada, difusor de carreras y alerón alto
+      optica(E, detras(E, poli([[.36, .800], [.86, .815], [.86, .600], [.66, .600], [.64, .715], [.36, .715]])), { atras: true, hondo: .036, guias: [{ P: [[.39, .778], [.825, .790], [.825, .630]], r: .009 }, { P: [[.39, .742], [.665, .748], [.690, .630]], r: .006 }] }); E.labio('negro', E.P - .36, E.P, .757, .075, .002, .02);
+      cortar('carbono', detras(E, poli([[-.90, .13], [.90, .13], [.78, .420], [-.78, .420]])), { mete: .035, luz: () => .7 }); rampa(E, { ancho: .70, y: .160, alto: .24, fondo: .54, n: 5 }); matricula(E, .520, E.zr - .010); T.bloque('piloto', 0, .245, E.zr - .012, .06, .06, .014, { r: .010 });
+      alaPro(E, { y: 1.345, z: -2.08, w: .93, c: .31, cab: .13, pie: .42, base: [.935, -1.92], deriva: [.16, .12], dos: { c: .13 } }); jaula(E, { z: -.36 }); T.tubo('negro', [[0, 1.30, -.6], [0, 1.52, -.74]], .004, { N: 6, espejo: false });
+    },
+  },
+  // GT de motor delantero: capó interminable con branquias, cabina echada sobre el eje de atrás, escapes al costado y cola cortada
+  hubara: {
+    ejes: [1.58, -1.24], radio: .362, ancho: .975, bajo: .098, frente: 2.46, cola: -1.98, nf: 2.8, nr: 4.4, aleta: .030, hueca: .058, cadera: [.034, .050],
+    canto: [[-1.98, .06], [-1.24, .15], [-.4, .08], [.6, .08], [1.58, .17], [2.1, .13], [2.46, .06]],
+    cintura: [[-1.98, .890], [-1.6, .945], [-1.24, .955], [-.7, .885], [-.2, .845], [.5, .835], [1.1, .840], [1.58, .835], [2.0, .725], [2.28, .570], [2.46, .430]], techo: [[-1.80, .96], [-1.4, 1.085], [-.95, 1.170], [-.50, 1.198], [-.15, 1.180]],
+    morro: [[0, 0], [.25, .005], [.5, .035], [.75, .080], [1, .150]], zaga: [[0, .17], [.28, .04], [.5, .015], [.75, 0], [1, .02]], corona: [[-1.98, .008], [-1.2, .025], [0, .02], [.8, .012], [1.58, -.045], [2.0, .0], [2.46, .010]], valle: [[.13, .55], null],
+    costado: [[0, .058], [.12, .012], [.40, 0], [.56, .010], [.74, .034], [1, .076]], nervios: [{ v: [.66, .54], a: .016, sube: .05, baja: .20 }], quilla: .008,
+    bulto: (x, z) => z > .2 ? .040 * Math.exp(-((x / .26) ** 6)) * Math.min(1, (z - .2) / .5) * Math.min(1, Math.max(0, (1.78 - z) / .5)) : 0,
+    cabina: { frente: [.42, -.32], cola: [-1.78, -.92], ancho: [.725, .520], nf: 3.0, nr: 3.2, comba: .034, combaCola: -.020, altura: .38, canto: .048, techoNegro: false, lunas: lunas({ para: .045, lat: [[.07, .62], [.655, .84]], luneta: .10, v: [.10, .95], vl: [.16, .88], vt: [.24, .92] }) },
+    asiento: -.68,
+    detalles(E) {
+      const { T, cortar } = E;
+      // Boca baja y ancha; faros altos y afilados que siguen la aleta, con tres láminas
+      toma(E, frente(poli([[-.60, .185], [.60, .185], [.72, .265], [.62, .395], [-.62, .395], [-.72, .265]])), { mete: .10, marco: .014 }); for (const x of [-.36, -.18, 0, .18, .36]) T.bloque('carbono', x, .290, E.punto(abs(x), .29).p[2] - .055, .010, .19, .05, { r: .003, espejo: false }); E.labio('carbono', 0, .62, .290, .010, -.030, .04);
+      optica(E, frente(poli([[.700, .560], [.780, .645], [.930, .735], [1.030, .750], [1.010, .680], [.860, .585]]), 1.5), { hondo: .055, focos: [[.790, .612, .030], [.880, .668, .030], [.962, .722, .024]], guias: [{ P: [[.728, .572], [.860, .604], [.985, .692]], r: .007 }] });
+      toma(E, frente(poli([[.82, .195], [1.01, .215], [1.03, .455], [.90, .420]])), { mete: .055, marco: .012 }); hoja(E, { hasta: 1.16, y: .115, sale: .075, tirante: .40 }); canard(E, .84, 1.02, .480, .525, .060);
+      // Capó: dos salidas largas a los lados de la joroba y branquias sobre las ruedas
+      toma(E, arriba(poli([[.34, 1.02], [.52, .96], [.56, 1.40], [.40, 1.50]])), { mete: .045, marco: .012, sale: .003 }); for (const k of [.25, .5, .75]) { const z = 1.0 + k * .46; T.bloque('carbono', .455 + k * .03, E.alto(.46, z) - .012, z, .17, .008, .035, { r: .003, cabeceo: .35 }); }
+      cortar('negro', v => v[7] > 1.15 && v[2] > 1.2 ? Math.max(caja(v[0] - .80, v[2] - 1.56, .075, .200, .03), .012 - abs(((v[2] % .066) + .066) % .066 - .033)) : 1, { mete: .03, luz: () => .3 }); E.capo(.62, .50, 2.20, .18);
+      toma(E, flanco(E, poli([[.74, .790], [1.10, .740], [1.04, .400], [.92, .370], [.84, .560]])), { mete: .085, marco: .012 }); for (const y of [.52, .62]) T.bloque('carbono', E.F.ancho - .040, y, .95, .018, .012, .20, { r: .004, cabeceo: .14 }); puerta(E, -.74, .38, .24, .97, .07); manilla(E, -.60, .770);
+      // Escapes por delante de la rueda trasera
+      T.bloque('carbono', E.F.ancho - .02, .115, .06, .18, .022, 2.02, { r: .010 }); for (const z of [-.50, -.62]) T.tubo('cromo', [[.82, .195, z + .24], [.95, .195, z + .08], [1.03, .195, z]], .036, { espejo: true, N: 14 }); (E.escapes ||= []).push([1.03, .195, -.50]);
+      // Zaga cortada: una raya de luz fina, panel hueco y labio
+      optica(E, detras(E, poli([[-.98, .800], [.98, .800], [.98, .735], [.72, .735], [.68, .765], [-.68, .765], [-.72, .735], [-.98, .735]])), { atras: true, hondo: .030, guias: [{ P: [[0, .783], [.94, .783]], r: .007 }, { P: [[.74, .756], [.94, .756]], r: .007 }] }); toma(E, detras(E, poli([[-.70, .700], [.70, .700], [.62, .480], [-.62, .480]])), { mete: .040, marco: .010 }); matricula(E, .590, E.zr + .020);
+      cortar('carbono', detras(E, poli([[-.94, .12], [.94, .12], [.80, .400], [-.80, .400]])), { mete: .035, luz: () => .7 }); rampa(E, { ancho: .74, y: .140, alto: .25, fondo: .56, n: 6 }); T.bloque('piloto', 0, .330, E.zr - .004, .06, .10, .014, { r: .006 });
+      alaPro(E, { y: 1.185, z: -1.90, w: .92, c: .32, cab: .14, pie: .34, base: [.955, -1.74], deriva: [.14, .12], dos: { c: .12 }, flecha: .04 });
+    },
+  },
+  // Hiperdeportivo: burbuja adelantada, contrafuertes volando hasta la cola, costado vaciado y una espina de luz
+  garoe: {
+    ejes: [1.42, -1.34], radio: .364, ancho: .985, bajo: .092, frente: 2.26, cola: -2.10, nf: 2.7, nr: 3.6, aleta: .024, hueca: .115, cadera: [.010, .044],
+    canto: [[-2.10, .06], [-1.34, .16], [-.5, .08], [.6, .08], [1.42, .18], [1.9, .12], [2.26, .05]],
+    cintura: [[-2.10, .800], [-1.75, .895], [-1.34, .925], [-.8, .860], [-.2, .765], [.5, .735], [1.0, .775], [1.42, .800], [1.8, .690], [2.08, .500], [2.26, .345]], techo: [[-1.95, .84], [-1.4, .985], [-.8, 1.090], [-.2, 1.135], [.25, 1.115], [.6, 1.040]],
+    morro: [[0, .03], [.22, 0], [.5, .035], [.75, .090], [1, .170]], zaga: [[0, .24], [.28, .06], [.55, 0], [.8, .02], [1, .08]], corona: [[-2.10, .0], [-1.34, -.035], [-.6, .0], [.6, -.010], [1.0, -.070], [1.42, -.105], [1.75, -.020], [2.0, .0], [2.26, .008]], valle: [[.18, .56], [.30, .55]],
+    costado: [[0, .040], [.10, .004], [.42, 0], [.58, .016], [.76, .036], [1, .074]], planta: [[-2.10, .985], [-1.34, 1], [-.2, .955], [1.42, 1], [2.26, .95]], quilla: .004,
+    cabina: { frente: [1.36, .42], cola: [-1.96, -.36], ancho: [.690, .455], nf: 2.4, nr: 2.4, comba: .050, combaCola: -.050, altura: .42, hunde: .05, canto: .080, techoNegro: true, lunas: lunas({ para: -.01, lat: [[.07, .46]], luneta: .30, v: [.18, .96], vl: [.24, .90], vt: [.40, .90], r: .07 }) },
+    asiento: .10, asientoX: .30,
+    detalles(E) {
+      const { T, cortar } = E;
+      // Faro en Y: una rama sube por la aleta y otra entra hacia el centro
+      optica(E, frente(poli([[.600, .430], [.780, .470], [.900, .640], [1.010, .735], [1.030, .660], [.940, .520], [.985, .430], [.930, .395], [.800, .420]]), 1.6), { hondo: .045, focos: [[.800, .447, .022], [.880, .500, .024], [.925, .580, .024]], guias: [{ P: [[.640, .432], [.800, .462], [.885, .565], [.985, .695]], r: .0075 }, { P: [[.900, .480], [.955, .425]], r: .006 }] });
+      toma(E, frente(poli([[-.34, .150], [.34, .150], [.26, .300], [-.26, .300]])), { mete: .07, marco: .012 }); toma(E, frente(poli([[.44, .150], [.98, .165], [1.0, .335], [.80, .345], [.56, .290]])), { mete: .085, marco: .014 }); hoja(E, { hasta: 1.16, y: .112, sale: .070, tirante: .36 }); T.bloque('carbono', .70, .245, E.punto(.70, .245).p[2] - .06, .40, .012, .06, { r: .004 });
+      // Branquias en la aleta, detrás del eje
+      toma(E, arriba((X, Z) => Math.max(caja(X - .76, Z - 1.10, .075, .150, .02), .012 - abs(((Z % .06) + .06) % .06 - .03))), { mete: .030, marco: 0, luz: .3 });
+      // Costado hueco con hoja flotante de carbono
+      toma(E, flanco(E, poli([[-.30, .700], [-.82, .830], [-.90, .420], [-.66, .230], [-.36, .330]])), { mete: .13, marco: .014 }); toma(E, flanco(E, poli([[.74, .600], [1.02, .660], [1.00, .230], [.80, .230]])), { mete: .09, marco: .010 }); puerta(E, -.26, .70, .22, .90, .10); { const P = [[.250, .62], [.330, -.10], [.560, -.62], [.700, -.90]]; placa(T, 'carbono', P, P.map(([y, z]) => [y - .055, z + .01]), E.F.ancho - .004, .012); }
+      T.bloque('carbono', E.F.ancho - .05, .108, .04, .19, .020, 1.90, { r: .009 }); placa(T, 'carbono', [[.120, -.40], [.190, -.72], [.270, -.88]], [[.100, -.40], [.100, -.72], [.105, -.88]], E.F.ancho + .034, .010);
+      // Contrafuertes: dos cintas que caen del techo a la aleta de atrás
+      { const G = []; for (let i = 0; i <= 14; i++) { const u = i / 14, z = -.52 - u * 1.10, x = .415 + .27 * u ** 1.3, y = E.R(-.52) - .045 + (E.alto(.72, -1.62) + .010 - E.R(-.52) + .045) * (u * u * (3 - 2 * u)), w = .040 + .030 * u; G.push([[x - w, y, z], [x - w * .6, y + .020, z], [x + w * .6, y + .018, z], [x + w, y - .004, z], [x + w * .5, y - .030, z], [x - w * .6, y - .026, z]]); } loft(T, 'pintura', G, { cierra: true, tapas: true }); }
+      for (let k = 0; k < 6; k++) { const z = -1.18 - k * .085; T.bloque('carbono', 0, E.R(z) + .004, z, .50 - k * .025, .010, .055, { r: .004, cabeceo: .34 }); }
+      // Zaga: espina vertical de luz, dos hojas finas, salida ancha y tres escapes en triángulo
+      optica(E, detras(E, poli([[.34, .705], [1.0, .775], [1.0, .725], [.90, .690], [.36, .660]])), { atras: true, hondo: .030, guias: [{ P: [[.38, .685], [.70, .712], [.96, .746]], r: .009 }] }); toma(E, detras(E, poli([[.18, .610], [.92, .640], [.90, .400], [.24, .420]])), { mete: .070, marco: .012 });
+      T.bloque('piloto', 0, .300, E.zr - .002, .030, .20, .014, { r: .006 }); for (const [x, y] of [[-.085, .560], [.085, .560], [0, .455]]) escape(E, x, y, E.zr - .008, .054); cortar('carbono', detras(E, poli([[-.96, .11], [.96, .11], [.80, .370], [-.80, .370]])), { mete: .035, luz: () => .7 }); rampa(E, { ancho: .82, y: .125, alto: .27, fondo: .62, n: 6 }); matricula(E, .715, E.zr - .006, .085);
+      alaPro(E, { y: 1.030, z: -1.92, w: .88, c: .30, cab: .12, pie: .46, base: [.840, -1.78], deriva: [.06, .10], flecha: .06 });
+    },
+  },
+  // El coche de Polvo: una cuña partida a cuchillo, morro en flecha, ruedas de atrás carenadas y dos derivas que sostienen el ala
+  timanfaya: {
+    ejes: [1.54, -1.40], radio: .366, ancho: 1.0, bajo: .080, frente: 2.44, cola: -2.32, nf: 2.3, nr: 6, aleta: .026, hueca: .090, cadera: [.010, .014],
+    canto: [[-2.32, .03], [-1.40, .05], [-.4, .035], [.8, .035], [1.54, .07], [2.44, .025]],
+    cintura: [[-2.32, .860], [-1.8, .880], [-1.40, .870], [-.6, .790], [.2, .700], [1.0, .735], [1.54, .775], [1.9, .640], [2.2, .455], [2.44, .270]], techo: [[-2.1, .87], [-1.4, .965], [-.7, 1.045], [-.2, 1.075], [.15, 1.060], [.5, .985]],
+    morro: [[0, 0], [.3, .012], [.6, .070], [1, .200]], zaga: [[0, .20], [.3, .04], [.55, 0], [1, .02]], corona: [[-2.32, -.02], [-1.4, -.03], [-.4, -.01], [.6, -.02], [1.0, -.07], [1.54, -.090], [1.85, -.015], [2.2, .0], [2.44, 0]], valle: [[.24, .60], [.30, .60]],
+    costado: [[0, .010], [.12, 0], [.46, .002], [.54, .040], [.80, .058], [1, .085]], planta: [[-2.32, 1], [-1.40, 1.01], [-.3, .95], [1.54, 1], [2.44, .93]], nervios: [{ v: [.56, .50], a: .026, sube: .02, baja: .10 }], quilla: 0,
+    cabina: { frente: [1.52, .36], cola: [-2.10, -.42], ancho: [.640, .400], nf: 2.6, nr: 3.4, comba: .020, combaCola: -.02, altura: .45, hunde: .06, canto: .030, techoNegro: true, lunas: lunas({ para: .0, lat: [[.07, .44]], luneta: null, v: [.16, .96], vl: [.24, .90], r: .035 }) },
+    asiento: .06, asientoX: .27,
+    detalles(E) {
+      const { T, cortar } = E;
+      // Mirada: dos rendijas cruzadas bajo el canto, sin faro a la vista
+      optica(E, frente(poli([[.420, .345], [.980, .590], [1.010, .515], [.560, .310]]), 1.6), { hondo: .036, focos: [[.690, .410, .020], [.790, .454, .020], [.890, .500, .020]], guias: [{ P: [[.470, .345], [.970, .562]], r: .0075 }] });
+      toma(E, frente(poli([[-.98, .110], [.98, .110], [.94, .190], [.50, .225], [.0, .175], [-.50, .225], [-.94, .190]])), { mete: .10, marco: .012 }); hoja(E, { hasta: 1.22, y: .095, sale: .100, tirante: .46 }); canard(E, .88, 1.05, .300, .365, .070); canard(E, .90, 1.05, .210, .260, .060);
+      // Capó: chevrón de carbono y salidas en uve
+      cortar('carbono', v => v[2] > 1.2 ? Math.max(abs(abs(v[0]) - .10 - (2.40 - v[2]) * .30) - .045, (.70 - v[7]) * .4) : 1, { mete: .004 });
+      for (const [z, x] of [[1.50, .80]]) toma(E, arriba((X, Z) => Math.max(caja(X - x, Z - z, .085, .195, .012), .012 - abs(((Z % .066) + .066) % .066 - .033))), { mete: .035, marco: 0, luz: .3 });
+      // Costado: corte de cuchillo que abre la toma y falda en sierra
+      toma(E, flanco(E, poli([[.86, .590], [1.12, .610], [1.08, .170], [.78, .170]])), { mete: .10, marco: .010 }); toma(E, flanco(E, poli([[-.10, .640], [-.86, .770], [-.92, .520], [-.70, .340]])), { mete: .12, marco: .012 }); puerta(E, -.08, .76, .20, .84, .03); T.bloque('faro', E.F.ancho - .020, .455, .30, .008, .008, .62, { r: .003, cabeceo: -.10 });
+      T.bloque('carbono', E.F.ancho - .05, .092, .06, .24, .020, 2.02, { r: .009 }); for (const z of [.40, .05, -.30, -.65]) placa(T, 'carbono', [[.100, z + .16], [.185, z - .12]], [[.092, z + .16], [.092, z - .12]], E.F.ancho + .050, .009);
+      // Lomo: láminas en espina y toma doble tras la cabina
+      for (let k = 0; k < 7; k++) { const z = -.78 - k * .165; for (const s of [0]) T.bloque('carbono', 0, E.R(z) + .012, z, .60 - k * .030, .012, .110, { r: .003, cabeceo: .26 }); } T.bloque('negro', .26, E.R(-.30) - .010, -.36, .16, .070, .10, { r: .010, luz: .35 });
+      // Zaga: una rasgadura de luz en zigzag, hueco completo y difusor de dos pisos
+      optica(E, detras(E, poli([[-1.0, .800], [-.30, .740], [0, .775], [.30, .740], [1.0, .800], [1.0, .750], [.30, .692], [0, .727], [-.30, .692], [-1.0, .750]])), { atras: true, hondo: .030, guias: [{ P: [[0, .752], [.30, .716], [.96, .775]], r: .0095 }] }); toma(E, detras(E, poli([[-.90, .660], [.90, .660], [.94, .130], [-.94, .130]])), { mete: .085, marco: .012 });
+      T.bloque('carbono', 0, .420, E.zr + .02, 1.70, .018, .14, { r: .006 }); rampa(E, { ancho: .86, y: .100, alto: .30, fondo: .66, n: 7 }); for (const x of [-.30, .30]) { escape(E, x, .535, E.zr + .004, .060); } T.bloque('piloto', 0, .300, E.zr + .006, .020, .16, .014, { r: .005 }); matricula(E, .545, E.zr - .012, .085);
+      // Dos derivas en vela y el ala entre ellas
+      placa(T, 'pintura', [[.86, -1.20], [1.00, -1.60], [1.120, -2.05], [1.125, -2.34]], [[.84, -1.20], [.84, -1.60], [.83, -2.05], [.80, -2.30]], .800, .018); T.bloque('ala', 0, 1.085, -2.20, 1.60, .022, .30, { r: .010, cabeceo: -.13 }); T.bloque('ala', 0, 1.140, -2.36, 1.60, .014, .11, { r: .006, cabeceo: -.34 });
+    },
+  },
   // El premio de los 44 atajos: deportivo de motor central hecho para saltar. Alto de suelo, aletas negras atornilladas, focos en el capó y barra en el techo
   drago: {
     ejes: [1.38, -1.32], radio: .378, ancho: .960, bajo: .195, frente: 2.14, cola: -1.96, nf: 3.8, nr: 5.0, aleta: .030, hueca: .070, cadera: [.026, .046], hueco: .050,

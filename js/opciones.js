@@ -2,6 +2,7 @@
 import { aliadosDe, ROLES, socio } from './conquista.js';
 import { MODOS } from './carrera.js';
 import { comprarCoche, comprarMejora, comprarPieza, INICIAL, MEJORAS, mejorar, nivel, NIVELES, NO_SE_VENDE, nota, PRECIOS, precioMejora, precioPieza, RESTAURAR, restaurar } from './economia.js';
+import { reloj, rotulo, techo } from './niveles.js';
 import { COCHES } from './fisica.js';
 import { ACABADOS, ALAS, ALTURAS, BAJOS, CAIDAS, CAPOS, COLORES, CON_ALA, ESCAPES, FAROS, limpiarPlaca, sinOxido, alAzar, deSerie, LLANTAS, LUNAS, MANDOS, NEONES, PINZAS, PLACA, SIN_TECHO, TALLAS, TECHOS, TINTES, TOPE, VINILOS } from './garaje.js';
 import { miles } from './marcador.js';
@@ -9,10 +10,12 @@ import { miles } from './marcador.js';
 // Desde dónde se mira el coche en cada apartado. a: ángulo desde el morro; h: altura; d: distancia
 export const VISTAS = { tres: { a: .62, h: 1.15, d: 6.6 }, lado: { a: 1.3, h: 1.0, d: 7.0 }, rueda: { a: .95, h: .75, d: 6 }, cola: { a: 2.45, h: 1.25, d: 6.4 }, capo: { a: .42, h: 2.0, d: 5.8 }, ala: { a: 2.6, h: 1.75, d: 6 }, bajo: { a: .95, h: .62, d: 6 }, placa: { a: 2.95, h: .95, d: 5.2 }, techo: { a: .9, h: 2.1, d: 6.2 }, escape: { a: 2.75, h: .75, d: 4.8 }, morro: { a: .25, h: 1.0, d: 5.8 } };
 const LUZ = { no: 'Sin luz', fuego: 'Fuego', ascua: 'Ascua', sol: 'Sol', ambar: 'Ámbar', lima: 'Lima', menta: 'Menta', agua: 'Agua', cielo: 'Cielo', indigo: 'Índigo', violeta: 'Violeta', rosa: 'Rosa', luna: 'Luna' };
-const CIFRAS = { Empuje: m => (m.potencia - 165) / 170, Punta: m => (m.punta - 60) / 34, Agarre: m => (m.agarre - 14.4) / 5.2, Giro: m => (m.giro - 1.3) / .75, Frenos: m => (m.frenada - 13) / 6.6 };
+// Cada barra con su cifra de verdad: es la misma cuenta con la que corre el coche, el tuyo y el de los rivales
+const CIFRAS = { '0 a 100': m => (4.1 - reloj(m).cien) / 2.2, Punta: m => (m.punta - 58) / 48, Agarre: m => (m.agarre - 14.4) / 6.8, Giro: m => (m.giro - 1.3) / 1.05, Frenos: m => (m.frenada - 13) / 8.8 };
+const DATO = { '0 a 100': m => `${reloj(m).cien.toFixed(1).replace('.', ',')} s`, Punta: m => `${reloj(m).punta} km/h`, Agarre: m => m.agarre.toFixed(1).replace('.', ','), Giro: m => (m.giro * 10).toFixed(1).replace('.', ','), Frenos: m => m.frenada.toFixed(1).replace('.', ',') };
 const mayus = k => k[0].toUpperCase() + k.slice(1), el = (et, clase, txt) => { const n = document.createElement(et); if (clase) n.className = clase; if (txt !== undefined) n.textContent = txt; return n; };
 /** Las cinco cifras del coche en barras. En claro, lo que se ganaría */
-export function barras(M, Q = M) { const f = el('div', 'cifras'); for (const [n, h] of Object.entries(CIFRAS)) { const l = el('div', 'cifra'), i = el('i'), a = el('u', 'mas'), u = el('u'), pc = v => Math.max(3, Math.min(100, h(v) * 100)) + '%'; a.style.width = pc(Q); u.style.width = pc(M); i.append(a, u); l.append(el('span', '', n), i); f.append(l); } return f; }
+export function barras(M, Q = M) { const f = el('div', 'cifras'); for (const [n, h] of Object.entries(CIFRAS)) { const l = el('div', 'cifra'), i = el('i'), a = el('u', 'mas'), u = el('u'), pc = v => Math.max(3, Math.min(100, h(v) * 100)) + '%'; a.style.width = pc(Q); u.style.width = pc(M); i.append(a, u); l.append(el('span', '', n), i, el('b', '', DATO[n](Q))); f.append(l); } return f; }
 
 /**
  * J: lo que la tienda necesita de la partida.
@@ -58,13 +61,13 @@ export function crearTiendas(J) {
     taller() {
       if (dentro) return [...MANOS[dentro].hacer(), volver()];
       const id = J.id(), q = bolsa.mejoras[id], M = mejorar(COCHES[id], q); return [{
-        nombre: 'Mejoras', opciones: Object.entries(MEJORAS).map(([k, D]) => { const n = nivel(bolsa, id, k), p = precioMejora(bolsa, id, k); return { id: k, nombre: D.nombre, precio: p === null ? 'Al máximo' : miles(p), no: p === null || !tengo(p), verbo: 'Montar', nota: `${D.texto}. Nivel ${n} de ${NIVELES}. ${p === null ? '' : falta(p)}`, get extra() { return barras(M, p === null ? M : mejorar(COCHES[id], { ...q, [k]: n + 1 })); } }; }),
+        nombre: 'Mejoras', opciones: Object.entries(MEJORAS).map(([k, D]) => { const n = nivel(bolsa, id, k), p = precioMejora(bolsa, id, k); return { id: k, nombre: D.nombre, precio: p === null ? 'Al máximo' : miles(p), no: p === null || !tengo(p), verbo: 'Montar', nota: `${D.texto}. Pieza ${n} de ${NIVELES}. Tu coche es ${rotulo(nota(M))}${p === null ? '' : `, y pasaría a ${rotulo(nota(mejorar(COCHES[id], { ...q, [k]: n + 1 })))}`}. ${p === null ? '' : falta(p)}`, get extra() { return barras(M, p === null ? M : mejorar(COCHES[id], { ...q, [k]: n + 1 })); } }; }),
         alMirar: () => J.mirar(VISTAS.tres), alAceptar: o => comprarMejora(bolsa, id, o.id) ? void J.guardar() : false,
       }, elegir()];
     },
     pintura: () => MANOS.pintura.hacer(), ruedas: () => MANOS.ruedas.hacer(), luces: () => MANOS.luces.hacer(), piezas: () => MANOS.piezas.hacer(),
     coches: () => [{
-      nombre: 'Coches', actual: J.id(), opciones: Object.keys(PRECIOS).filter(k => !NO_SE_VENDE.includes(k) || bolsa.coches.includes(k)).map(k => { const mio = bolsa.coches.includes(k), p = PRECIOS[k], C = COCHES[k], M = mejorar(C, bolsa.mejoras[k]); return { id: k, nombre: C.nombre, precio: k === e.coche ? 'Lo llevas' : mio ? 'Es tuyo' : miles(p), no: !mio && !tengo(p), hecho: k === e.coche, verbo: mio ? 'Llevármelo' : 'Comprar', nota: `${C.tipo}. Nota ${nota(M)}. ${mio ? '' : falta(p)}`, get extra() { return barras(mejorar(COCHES[e.coche], bolsa.mejoras[e.coche]), M); } }; }),
+      nombre: 'Coches', actual: J.id(), opciones: Object.keys(PRECIOS).filter(k => !NO_SE_VENDE.includes(k) || bolsa.coches.includes(k)).map(k => { const mio = bolsa.coches.includes(k), p = PRECIOS[k], C = COCHES[k], M = mejorar(C, bolsa.mejoras[k]); return { id: k, nombre: C.nombre, precio: k === e.coche ? 'Lo llevas' : mio ? 'Es tuyo' : miles(p), no: !mio && !tengo(p), hecho: k === e.coche, verbo: mio ? 'Llevármelo' : 'Comprar', nota: `${C.tipo}. Nivel ${rotulo(nota(M))}, hasta ${rotulo(techo(k))} con todas las mejoras. ${mio ? '' : falta(p)}`, get extra() { return barras(mejorar(COCHES[e.coche], bolsa.mejoras[e.coche]), M); } }; }),
       alMirar: o => { J.mirar(VISTAS.tres); J.traer(o.id); }, alDejar: () => J.traer(e.coche), alAceptar: o => { if (!bolsa.coches.includes(o.id) && !comprarCoche(bolsa, o.id)) return false; J.cambiar(o.id); },
     }],
     equipo: () => [{ nombre: 'Tu pareja de carrera', actual: e.aliado, opciones: aliadosDe(e).map(k => { const A = socio(k), R = ROLES[A.rol]; return { id: k, nombre: A.nombre, precio: k === e.aliado ? 'Corre contigo' : '', hecho: k === e.aliado, verbo: 'Que venga', nota: `${A.teniente ? `${A.apodo}. ` : ''}${R.nombre}. ${R.texto}.`, dibujo: J.cara(k) }; }), alAceptar: o => { e.aliado = o.id; J.guardar(); } }],

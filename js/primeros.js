@@ -25,6 +25,8 @@ export const consejo = (modo, n = 0) => { const L = CONSEJOS[modo] || CONSEJOS.c
 const QUE = { circuito: 'una carrera a vueltas: gana quien llega primero', puertas: 'contra el reloj: cada puerta te da segundos', travesia: 'una carrera de un sitio a otro, sin vueltas', tropel: 'ocho coches a la vez: gana quien llega primero', caza: 'alcanzar a quien huye', radares: 'pasar por los radares más rápido que nadie', crono: 'a solas contra el reloj: oro o plata', eliminacion: 'cada poco cae quien va en cola' };
 
 export const barata = (e, B = e.bolsa) => Math.min(...Object.keys(MEJORAS).map(k => precioMejora(B, e.coche, k) ?? Infinity));
+/** El territorio por el que vas durante la guía: en el que has corrido, mientras no sea tuyo */
+export const enGuia = e => { const L = zonasDe(PRIMERA).filter(q => dueno(e, q) !== 'tu'), z = e.va && !e.va.includes(':') ? e.va.split('.')[0] : null; return L.includes(z) ? z : L[0]; };
 /** La prueba que toca en un territorio: los de abajo y, en cuanto sale, el teniente. Tras dos derrotas seguidas se propone otra */
 export function toca(e, z) { const L = ZONAS_MAPA[z].pruebas.filter(q => !e.hechas[q.id] && abierta(e, q.id)); if (sale(e, z)) L.sort((a, b) => (b.manda || 0) - (a.manda || 0)); return L.length ? L[Math.floor(Math.max(0, -(e.racha || 0)) / 2) % L.length] : ZONAS_MAPA[z].pruebas[0]; }
 
@@ -40,7 +42,7 @@ export function paso(h, e) {
     const id = retoDe(e, PRIMERA); return id.startsWith('cara:') ? pon('cara', 6, 'Cara a cara con Yaiza', 'Tienes las chapas de sus tres tenientes. Gánale a solas y se jugará su trozo del hilo.', id, ['guaci', 'serio', 'Yaiza te espera. A solas, sin nadie más. Lleva el coche a tope.'], { modo: 'circuito' })
       : pon('hilo', 7, 'El duelo del hilo', 'Quien va delante tira del hilo. Llévatelo entero y Yaiza se rinde.', id, ['candelaria', 'serio', 'Ahora, el hilo. Ponte delante pronto y no la dejes volver.'], { modo: 'duelo' });
   }
-  const z = Z.find(q => dueno(e, q) !== 'tu'), q = toca(e, z), k = ganadas(e, z), N = ZONAS_MAPA[z].nombre, n = 3 + mias;
+  const z = enGuia(e), q = toca(e, z), k = ganadas(e, z), N = ZONAS_MAPA[z].nombre, n = 3 + mias;
   if ((e.racha || 0) <= -2 && e.bolsa.dinero >= barata(e)) return pon('mejora', n, 'Vuelve al taller', 'Tienes dinero para otra mejora. Con el coche mejor, esa carrera cambia.', 'taller', ['candelaria', 'normal', 'Se te resiste, ¿eh? Tráeme el coche, que tienes para otra mejora.'], { llevas: k, pide: PIDE, zona: z });
   const jefa = tenienteDe(z), Q = PELDANOS[q.quien]; if (q.manda) return pon(z, n, `A por ${jefa.nombre}`, `Gánale y el territorio es tuyo. Toca ${QUE[q.modo]}.`, q.id, ['guaci', 'serio', `Ya sale ${jefa.nombre}. ${ayudan(e, z)}`], { modo: q.modo, llevas: k, pide: PIDE, zona: z });
   return pon(z, n, N, [`Reta a ${Q.nombre}. A ${jefa.nombre} ${OFICIOS[Q.oficio].corto}. Toca ${QUE[q.modo]}.`, `Reta a ${Q.nombre}, de la gente de ${jefa.nombre}. Toca ${QUE[q.modo]}.`].find((x, i) => i || x.length <= 95), q.id, VOZ[z], { modo: q.modo, llevas: k, pide: PIDE, zona: z });

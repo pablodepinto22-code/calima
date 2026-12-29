@@ -4,7 +4,7 @@ import { alturaEn, bosquejo, crearTrazada, crearTrazado, localizar } from './tra
 import { COCHES, crearCoche, recolocar } from './fisica.js';
 import { crearCarrera, cochesDe, MODOS } from './carrera.js';
 import { crearPaseo, TRAFICO, trazadoPaseo } from './paseo.js';
-import { ganar, iguales, INICIAL, mejorar, nuevaBolsa, premio, respetar, soloPagado } from './economia.js';
+import { ganar, iguales, INICIAL, mejorar, NIVELES, nota, nuevaBolsa, premio, respetar, soloPagado } from './economia.js';
 import { CIRCUITOS as MONTE } from './circuitos.js';
 import { RUTAS, ruta } from './rutas.js';
 import { CALIDADES, crearEscena } from './escena.js';
@@ -140,7 +140,7 @@ const apuntarSitio = (id = null) => { const s = sitioDeCoche(enCalle() ? t.plano
 async function correr(id = null, juega = null) {
   if (estado === 'carga') return; if (enCalle()) apuntarSitio(id); else if (id && op.sitio && op.sitio.id !== id) { op.sitio = { ...op.sitio, id }; guardar(); } apuesta = juega; escuela = null; if (id) { ultima = id; libre = null; } P = id ? prueba(op.conquista, id) : null; const Q = P || (libre ||= { circuito: op.circuito, modo: op.modo, hora: op.hora === 'propia' ? null : op.hora }); if (P && P.hora !== 'calima') horaCalle = P.hora; /* al acabar, la calle sigue a la misma hora */
   const ok = await tras(P ? P.nombre : CIRCUITOS[Q.circuito].nombre, P ? `${MODOS[P.modo].nombre}. ${P.zona ? BANDAS[P.banda].nombre : ''}` : MODOS[Q.modo].nombre, async () => {
-    await prepararCircuito(Q.circuito, Q.hora); await escena.traerCoches([miCoche(), ...(P ? [...P.elenco.map(q => q.coche), ...(P.aliado ? [P.aliado.coche] : [])] : cochesDe(Q.modo, miCoche()))]);
+    await prepararCircuito(Q.circuito, Q.hora); await escena.traerCoches([miCoche(), ...(P ? [...P.elenco.map(q => q.coche), ...(P.aliado ? [P.aliado.coche] : [])] : cochesDe(Q.modo, miCoche(), nota(modeloMio())))]);
     empezar(Q.modo, P ? { elenco: P.elenco, aliado: P.aliado, vueltas: P.vueltas, desde: P.desde, holgura: P.holgura, ronda: P.ronda, avance: P.avance } : { avance: cuantaIsla(op.conquista) }); if (P && op.voces === 'si') { bustos.pedir(P.quien); /* que su cara esté hecha antes de que hable */ }
   }); if (ok && P?.id === 'vuelta') empolvar(.18);
 }
@@ -165,7 +165,7 @@ function finEscuela() {
 $('#leccion .pasar').onclick = () => { if (estado === 'juego' && escuela?.saltar) clase(escuela.saltar()); };
 
 // --- La primera noche: una cinemática, una carrera imposible y todo lo que se pierde -----
-const REGALO = { coche: 'alisio', mejoras: iguales(3), estilo: revisarEstilo('alisio', { color: 'noche', acabado: 'perla', vinilo: 'plumas', va: 'alisio', vb: 'salitre', llanta: 'estrella', tinte: 'plata', talla: 'grande', pinza: 'azul', neon: 'agua', ala: 'alta', capo: 'toma', bajos: 'filo', altura: 'baja' }) }, CLASES = ['gas', 'giro', 'turbo', 'freno'];
+const REGALO = { coche: 'alisio', mejoras: iguales(NIVELES), estilo: revisarEstilo('alisio', { color: 'noche', acabado: 'perla', vinilo: 'plumas', va: 'alisio', vb: 'salitre', llanta: 'estrella', tinte: 'plata', talla: 'grande', pinza: 'azul', neon: 'agua', ala: 'alta', capo: 'toma', bajos: 'filo', altura: 'baja' }) }, CLASES = ['gas', 'giro', 'turbo', 'freno'];
 const JEFES0 = Object.values(BANDAS).map(B => B.jefe.toLowerCase()), PRIMERAS = ['prologo', 'prologo:apuesta', 'prologo:cae'];
 let primera = null; // { repetida, voz, noche, prisa, llevar }
 async function prologo(repetida = false) {

@@ -2,9 +2,10 @@
 import { bajar } from './recursos.js';
 const ac = (v, a, b) => Math.min(b, Math.max(a, v)), al = n => Math.floor(Math.random() * n);
 // turbo: cuánto silba
-const CARACTER = { guirre: { turbo: .35 }, perenquen: { turbo: 1 }, malpais: { turbo: 0 }, cernicalo: { turbo: .45 }, tabaiba: { turbo: .9 }, alisio: { turbo: 0 }, jameo: { turbo: .3 }, mencey: { turbo: .4 }, drago: { turbo: .6 } };
+const CARACTER = { guirre: { turbo: .35 }, perenquen: { turbo: 1 }, malpais: { turbo: 0 }, cernicalo: { turbo: .45 }, tabaiba: { turbo: .9 }, alisio: { turbo: 0 }, jameo: { turbo: .3 }, mencey: { turbo: .4 }, drago: { turbo: .6 }, pardela: { turbo: .2 }, sabina: { turbo: .9 }, cardon: { turbo: .3 }, hubara: { turbo: .15 }, garoe: { turbo: .8 }, timanfaya: { turbo: 1 } };
 /** El Drago comparte motor, y voz, con otro de la casa */
-export const VOZ = id => id === 'drago' ? 'guirre' : id;
+const PRESTADA = { drago: 'guirre', pardela: 'jameo', sabina: 'tabaiba', cardon: 'malpais', hubara: 'mencey', garoe: 'guirre', timanfaya: 'alisio' }, TIMBRE = { pardela: 1.07, sabina: .92, cardon: 1.10, hubara: .90, garoe: 1.10, timanfaya: .86 }; // el mismo motor grabado, más agudo o más grave
+export const VOZ = id => PRESTADA[id] || id;
 export const VARIANTES = { roce: 3, golpe: 3, choque: 3, madera: 3, metal: 3, goma: 2, tela: 2, paja: 2, piedra: 3, fruta: 2, cristal: 2, petardo: 4, valvula: 2 };
 
 /** Cuánto suena cada capa de régimen: solo dos a la vez, y la suma de energías no cambia */
@@ -74,7 +75,7 @@ export function crearSonido() {
     const P = previa, dt = Math.min(.1, ctx.currentTime - (P.t || 0)); P.t = ctx.currentTime; const K = CARACTER[c.modelo.id] || CARACTER.guirre, rpm = Math.max(850, c.rpm) * (c.vel < .5 && c.gas > .6 ? 1 + .045 * Math.sin(P.t * 9) * Math.sin(P.t * 3.1) : 1), regimen = rpm / 8200;
     const gas = c.corte > 0 ? 0 : ac(c.gas * (1 - c.freno), 0, 1); P.gas += (gas - P.gas) * (1 - Math.exp(-dt * (gas > P.gas ? 16 : 9)));
     const w = mezclaRegimen(rpm, datos.rpm), si = Math.sin(P.gas * Math.PI / 2), no = Math.cos(P.gas * Math.PI / 2);
-    for (const q of N.capas) { ir(q.s.playbackRate, rpm / q.rpm, .018); ir(q.g.gain, w[q.k] * (q.gas ? si : no * .8), .025); }
+    for (const q of N.capas) { ir(q.s.playbackRate, rpm / q.rpm * (TIMBRE[c.modelo.id] || 1), .018); ir(q.g.gain, w[q.k] * (q.gas ? si : no * .8), .025); }
     ir(N.tono.frequency, 1100 + regimen * 2600 + P.gas * 4200, .04); ir(N.gM.gain, (.40 + .34 * P.gas + .22 * regimen) * (c.corte > 0 ? .6 : 1), .03);
     // El turbo coge fuerza con el gas y suelta la presión al levantar
     const sopla = P.gas * ac((rpm - 2200) / 3600, 0, 1); P.turbo += (sopla - P.turbo) * (1 - Math.exp(-dt * (sopla > P.turbo ? 2.6 : 5))); ir(N.silbo.frequency, 1500 + P.turbo * 5200 + rpm * .12, .05); ir(N.gS.gain, K.turbo * P.turbo ** 2 * .022, .05);
@@ -102,7 +103,7 @@ export function crearSonido() {
       const cy = Math.cos(camara.rumbo), sy = Math.sin(camara.rumbo);
       for (const o of N.otros) {
         const dx = o.c.x - c.x, dz = o.c.z - c.z, d = Math.hypot(dx, dz), acerca = ((o.c.vx - c.vx) * dx + (o.c.vz - c.vz) * dz) / (d + 1);
-        ir(o.s.playbackRate, Math.max(.2, o.c.rpm / 4400 * (1 - ac(acerca / 340, -.12, .12))), .04); ir(o.fi.frequency, 420 + 4200 / (1 + d * .06), .06); ir(o.g.gain, d > 90 || o.c.fuera ? 0 : .42 / (1 + d * .13), .06); ir(o.pan.pan, ac((-dx * cy + dz * sy) / (d + 4), -.9, .9), .06);
+        ir(o.s.playbackRate, Math.max(.2, o.c.rpm / 4400 * (TIMBRE[o.c.modelo.id] || 1) * (1 - ac(acerca / 340, -.12, .12))), .04); ir(o.fi.frequency, 420 + 4200 / (1 + d * .06), .06); ir(o.g.gain, d > 90 || o.c.fuera ? 0 : .42 / (1 + d * .13), .06); ir(o.pan.pan, ac((-dx * cy + dz * sy) / (d + 4), -.9, .9), .06);
       }
       const seca = 1 - c.agua * .7, des = c.enSuelo ? Math.min(1, Math.max(0, (Math.abs(c.vL) - 1.8) / 8) + c.patina * 1.4) : 0, tierra = c.via?.tierra ? 1 : 0, chirria = des * seca * (1 - tierra);
       ir(N.goma.g.gain, chirria * .55, .05); ir(N.goma.s.playbackRate, .86 + v * .30 + des * .10, .08); ir(N.goma2.g.gain, chirria * chirria * .42, .05); ir(N.goma2.s.playbackRate, .90 + v * .22, .08);
