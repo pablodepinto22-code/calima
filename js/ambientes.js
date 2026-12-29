@@ -8,13 +8,13 @@ export const AMBIENTES = {
     suelo: [.30, .27, .205], cenit: [.50, .56, .67], foto: [1.10, 1.06, 1.0], sat: .84, dens: .00019, expo: 1.35, disco: 1, faros: 0, mojado: 0, farolas: 0, noche: 0, tono: [1.02, 1, .97], contraste: 1,
   },
   ocaso: {
-    cielo: 'cielo_ocaso', elev: 13, az: [-.86, .51], u: .6046, color: [1, .62, .32], fuerza: 5.6, lejos: [.44, .36, .46], cerca: [2.3, 1.22, .55],
-    suelo: [.26, .17, .13], cenit: [.36, .37, .56], foto: [.82, .72, .74], sat: 1.12, dens: .00026, expo: 1.40, disco: .8, faros: .55, mojado: 0, farolas: .55, noche: .35, neon: .45, tono: [1.05, .99, .93], contraste: 1.05,
+    cielo: 'cielo_ocaso', elev: 13, az: [-.86, .51], u: .606, color: [1, .62, .32], fuerza: 5.6, lejos: [.44, .36, .46], cerca: [2.3, 1.22, .55],
+    suelo: [.26, .17, .13], cenit: [.36, .37, .56], foto: [.82, .72, .74], sat: 1.12, dens: .00026, expo: 1.40, disco: .4, faros: .55, mojado: 0, farolas: .55, noche: .35, neon: .28, tono: [1.05, .99, .93], contraste: 1.05,
   },
   // Nubes rotas y sol bajo: la carretera brilla a contraluz y las sombras la cruzan de lado a lado
   claros: {
-    cielo: 'cielo_claros', elev: 14.5, az: [-.86, .51], u: .6373, color: [1, .80, .56], fuerza: 9.4, lejos: [.36, .42, .56], cerca: [2.2, 1.80, 1.34],
-    suelo: [.125, .112, .098], cenit: [.205, .232, .318], foto: [4.62, 4.60, 5.02], sat: .84, dens: .00019, expo: 1.06, disco: 1, faros: .25, mojado: 0, frio: .78, farolas: .15, noche: .10, neon: 0, tono: [1.0, 1, 1.01], contraste: 1.13, relleno: .78, nubes: .92,
+    cielo: 'cielo_claros', elev: 13.5, az: [-.86, .51], u: .5841 /* en el hueco más claro, junto a la nube que tapa el sol de la foto */, color: [1, .80, .56], fuerza: 9.4, lejos: [.30, .34, .46], cerca: [1.30, 1.04, .82],
+    suelo: [.155, .138, .120], cenit: [.285, .315, .420], foto: [.90, .83, .87], sat: 1.02, dens: .00019, expo: 1.06, disco: .55, faros: .25, mojado: 0, frio: .78, farolas: .15, noche: .10, neon: 0, tono: [1.0, 1, 1.01], contraste: 1.13, relleno: 1.0, nubes: .92,
   },
   bruma: {
     cielo: 'cielo_bruma', elev: 52, az: [-.5, .866], u: .6193, color: [.93, .97, 1], fuerza: 1.15, lejos: [.56, .62, .65], cerca: [.74, .78, .78],
@@ -42,7 +42,7 @@ export const AMBIENTES = {
 // Luz de la versión realista: una luz principal fuerte y con dirección, relleno frío del cielo y sombras que siguen teniendo detalle
 for (const [k, v] of Object.entries({
   tarde: { fuerza: 11, color: [1, .86, .66], cenit: [.41, .485, .62], suelo: [.28, .24, .185], lejos: [.46, .56, .70], cerca: [1.02, .92, .78], foto: [2.9, 3.05, 2.95] /* el cielo da tanta luz como el suelo al sol, no menos */, sat: .88, dens: .00013, expo: 1.18, tono: [1.02, 1, .98], contraste: 1.10, relleno: 1.02, nubes: .78 },
-  ocaso: { fuerza: 9.0, color: [1, .55, .25], cenit: [.27, .345, .54], suelo: [.24, .165, .105], lejos: [.33, .34, .46], cerca: [2.3, 1.18, .46], foto: [.92, .90, .98], sat: 1.15, dens: .00018, expo: 1.10, tono: [1.05, 1.0, .92], contraste: 1.09, relleno: 1.02, nubes: .60 },
+  ocaso: { fuerza: 9.0, color: [1, .55, .25], cenit: [.30, .315, .49], suelo: [.24, .165, .105], lejos: [.27, .22, .35], cerca: [1.35, .62, .26], foto: [.62, .40, .41], sat: 1.25, dens: .00018, expo: 1.10, tono: [1.05, 1.0, .92], contraste: 1.09, relleno: 1.02, nubes: .80 },
   bruma: { fuerza: 1.5, cenit: [.54, .62, .70], suelo: [.15, .17, .14], dens: .0030, expo: 1.04, sat: 1 },
   noche: { fuerza: 1.15, color: [.50, .68, 1], cenit: [.046, .066, .125], suelo: [.040, .034, .034], lejos: [.044, .046, .076], cerca: [.105, .076, .082], foto: [.026, .042, .086], dens: .00026, expo: 1.56, neon: .36, tono: [1, 1, 1.02] },
   lluvia: { fuerza: .7, color: [.50, .68, 1], cenit: [.050, .068, .120], suelo: [.042, .038, .042], lejos: [.060, .058, .086], cerca: [.125, .085, .088], foto: [.030, .042, .078], dens: .00070, expo: 1.52, neon: .42 },

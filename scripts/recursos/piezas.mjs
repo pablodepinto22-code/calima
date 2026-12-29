@@ -52,16 +52,16 @@ export function optica(E, f, { hondo = .045, focos = [], guias = [], atras = fal
 }
 /** Toma de aire: rejilla de panal al fondo y un marco que sobresale */
 export function toma(E, f, { mete = .07, marco = .014, k = 'carbono', sale = .005, luz = .4, fino } = {}) { E.cortar('negro', f, { mete, luz: () => luz, ...(fino ? { fino } : {}) }); if (marco) E.cortar(k, v => f(v) - marco, { mete: -sale, luz: () => 1, ...(fino ? { fino } : {}) }); }
-// Perfil de ala: cara de arriba casi plana y panza por debajo. Mitad del ala (se refleja)
-const PERFIL = [[.5, .0], [.46, .020], [.34, .032], [.10, .030], [-.20, .022], [-.44, .034], [-.5, .046], [-.495, .034], [-.40, .010], [-.16, -.022], [.12, -.040], [.34, -.034], [.46, -.018]];
-export function plano(E, { w, y, z, c, cab = .14, k = 'ala', flecha = .05, cae = .03, punta = .86 }) {
+// Perfil de ala: cara de arriba casi plana, panza por debajo y un labio vertical en el borde de salida, que es lo que se ve desde atrás. Mitad del ala (se refleja)
+const PERFIL = [[.5, .0], [.465, .026], [.34, .040], [.10, .038], [-.20, .030], [-.43, .042], [-.470, .050], [-.480, .098], [-.5, .100], [-.5, .040], [-.40, .006], [-.16, -.034], [.12, -.056], [.34, -.046], [.465, -.024]];
+export function plano(E, { w, y, z, c, cab = .14, k = 'ala', flecha = .05, cae = .03, punta = .94 }) {
   const co = Math.cos(cab), se = Math.sin(cab), G = []; for (let i = 0; i <= 12; i++) { const u = i / 12, K = c * mez(1, punta, u ** 3); G.push(PERFIL.map(([a, b]) => { const q = a * K, h = b * K; return [u * w, y - cae * u * u + h * co - q * se, z + q * co + h * se - flecha * u * u]; })); } loft(E.T, k, G, { cierra: true });
 }
 /** Alerón completo. cuello: los pies cogen el ala por arriba. pie: x; base: [y, z] donde nace en la chapa; dos: segundo plano */
 export function aleron(E, { y, z, w = .86, c = .30, cab = .14, pie = .46, base, cuello = true, deriva = [.10, .11], dos = null, flecha = .05, cae = .03, kPie = 'ala' }) {
   const { T } = E; plano(E, { w, y, z, c, cab, flecha, cae }); if (dos) plano(E, { w, y: y + (dos.y ?? .085), z: z - (dos.z ?? .20), c: dos.c || .13, cab: dos.cab || .42, flecha, cae });
-  const zz = z - flecha, H = y - cae, ab = Math.min(.105, deriva[0] * .62), ar = dos ? deriva[1] : deriva[1] * .42, de = c * .52, at = dos ? c * .86 : c * .60, L = (q, a, b) => [q, mez(zz + de, zz - at, a) + b]; // derivas a la medida del ala, con el morro redondo y el canto de abajo en curva
-  placa(T, 'ala', [L(H + .004, 0, .004), L(H + ar * .55, .10, 0), L(H + ar * .86, .30, 0), L(H + ar, .55, 0), L(H + ar * 1.03, .82, 0), L(H + ar * .98, 1, 0)], [L(H - .010, 0, 0), L(H - ab * .62, .10, 0), L(H - ab * .95, .30, 0), L(H - ab, .55, 0), L(H - ab * .78, .82, 0), L(H - ab * .30, 1, 0)], w + .005, .012, { dx: -.012 });
+  const zz = z - flecha, H = y - cae, ab = Math.min(.105, deriva[0] * .62), ar = dos ? deriva[1] : deriva[1] * .42, de = c * .52, at = dos ? c * .86 : c * .60, L = (q, a, b) => [q, mez(zz + de, zz - at, a) + b]; // derivas de competición: chapa recta que sube hacia atrás, con las esquinas matadas
+  const FD = [0, .055, .30, .93, 1], borde = (h, V) => FD.map((f, i) => L(H + h * V[i], f, 0)); placa(T, 'ala', borde(ar + .016, [.34, .50, .66, 1, .88]), borde(-ab, [.42, .60, 1, 1, .88]), w + .005, .014);
   if (!pie) return; const [yb, zb] = base, N = 12, A = [], B = [], pt = cuello ? [[yb - .02, zb + .10], [mez(yb, y, .55), zb + .11], [y + .075, z + c * .34], [y + .070, z + c * .06], [y + .022, z - c * .02]] : [[yb - .02, zb + .08], [mez(yb, y, .5), mez(zb, z, .5) + .06], [y - .004, z + c * .20]], pb = cuello ? [[yb - .02, zb - .04], [mez(yb, y, .55), zb + .02], [y + .025, z + c * .40], [y + .038, z + c * .22], [y + .022, z + c * .12]] : [[yb - .02, zb - .07], [mez(yb, y, .5), mez(zb, z, .5) - .05], [y - .004, z - c * .16]];
   const spl = (P, t) => { const n = P.length - 1, q = Math.min(n - .0001, t * n), i = Math.floor(q), f = q - i, g = j => P[Math.max(0, Math.min(n, j))]; return [0, 1].map(d => .5 * (2 * g(i)[d] + (g(i + 1)[d] - g(i - 1)[d]) * f + (2 * g(i - 1)[d] - 5 * g(i)[d] + 4 * g(i + 1)[d] - g(i + 2)[d]) * f * f + (3 * g(i)[d] - g(i - 1)[d] - 3 * g(i + 1)[d] + g(i + 2)[d]) * f ** 3)); };
   for (let i = 0; i <= N; i++) { A.push(spl(pt, i / N)); B.push(spl(pb, i / N)); } placa(T, kPie, A, B, pie, .016);
@@ -70,6 +70,7 @@ export function aleron(E, { y, z, w = .86, c = .30, cab = .14, pie = .46, base, 
 export function difusor(E, { ancho = .62, y = .15, alto = .20, fondo = .46, n = 4, sale = .006 } = {}) { n = Math.max(2, Math.round(n * .62)); // pocas quillas y gruesas: muchas y finas parecían un peine
   const G = []; for (let i = 0; i <= 8; i++) { const u = i / 8; G.push([0, 1, 2, 3, 4].map(j => [ancho * j / 4, y + alto * u ** 1.6, E.zr + fondo * (1 - u) + .015])); } loft(E.T, 'carbono', G, { centro: () => [0, y + 2, E.zr], luz: .75 });
   for (let i = 0; i < n; i++) { const x = ancho * (i + .5) / n, A = [], B = []; for (let j = 0; j <= 7; j++) { const u = j / 7, z = E.zr + fondo * (1 - u) - sale * u; A.push([y + alto * u ** 1.6 + .005, z]); B.push([y - .012 + alto * .50 * u ** 1.8, z - .012 * u + .05 * u]); } placa(E.T, 'negro', A, B, x, .019); } // en negro mate: de carbono, al sol bajo se encendían todas a la vez
+  E.T.bloque('negro', 0, y + alto * .52, E.zr + fondo * .46, ancho * 1.94, alto * .72, .02, { r: .004 }); // fondo oscuro del túnel: entre las quillas ya no se ve la carretera
   E.T.bloque('carbono', 0, y + alto - .004, E.zr + .040, ancho * 2 + .02, .018, .046, { r: .006 }); E.T.bloque('piloto', 0, y + alto - .036, E.zr + .046, .11, .032, .018, { r: .006 }); // labio de la rampa, por delante de los escapes, y luz de lluvia
 }
 /** Hoja delantera de dos alturas con tirantes */
