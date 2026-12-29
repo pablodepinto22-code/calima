@@ -11,8 +11,13 @@ const f = v => v.toFixed(3);
 // pbC: color con claridad media 1 y oclusión; pbN: relieve, rugosidad y metal; pbNormal: tuerce la normal con ese relieve en cualquier malla
 export const GLSL_PBR = /* glsl */`
   uniform sampler2DArray uPbrC, uPbrN; const float PB_M[${CAPAS.length}] = float[${CAPAS.length}](${Object.values(METROS).map(v => f(1 / v)).join()});
+#ifdef CON_SESGO
+  vec4 pbC(vec2 u, float k){ return texture(uPbrC, vec3(u, k), uSesgo) * vec4(2.857, 2.857, 2.857, 1.); }
+  vec4 pbN(vec2 u, float k){ return texture(uPbrN, vec3(u, k), uSesgo); }
+#else
   vec4 pbC(vec2 u, float k){ return texture(uPbrC, vec3(u, k)) * vec4(2.857, 2.857, 2.857, 1.); }
   vec4 pbN(vec2 u, float k){ return texture(uPbrN, vec3(u, k)); }
+#endif
   // En las paredes, solo de cerca (24 m; 42 en Alta y Máxima): más allá el relieve no se distingue y leerlo es lo que más cuesta. El nivel sale de la distancia, sin derivadas
   vec4 pbNcerca(vec2 u, float k, float d){ vec4 q = vec4(.5, .5, .6, 0.); float m = uDetalle > .5 ? 42. : 24.; if (d < m) q = mix(textureLod(uPbrN, vec3(u, k), max(0., log2(d * PB_M[int(k + .5)] * 1.1) - .3)), q, smoothstep(m * .6, m, d)); return q; }
   vec3 pbNormal(vec3 n, vec3 P, vec2 u, vec2 d){

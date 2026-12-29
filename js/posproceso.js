@@ -100,11 +100,11 @@ export function crearPosproceso(renderer) {
         for (int i = 0; i < TOMAS; i++) { vec2 q = i == 4 ? vec2(0.) : vec2(float(i % 2) * 2. - 1., float(i / 2) * 2. - 1.) * RADIO; vec3 m = texture2D(tAO, clamp(vU + q * px, px * 2., 1. - px * 2.) * uReg).rgb; float k = exp(-abs(m.y * 400. - zl) * (6. / (1. + zl * .3))) + 1e-4; ao += m.x * k; co += m.z * k; w += k; } f = ao / w * (1. - co / w); }
       #endif
       vec2 uc = (vec2(cc) + .5) * px, a = vU + antesDe(uc, zc, vistaDe(uc, zc)) - uc; float ve = length((a - vU) * uSal), al = 1.; bool hay = uAlfa > .5 && a.x > 0. && a.x < 1. && a.y > 0. && a.y < 1.;
-      cur = mix(cur, sb / wb, hay ? smoothstep(6., 28., ve) * .85 : 1.); // sin historia o muy deprisa, mejor suave que dentado
+      cur = mix(cur, sb / wb, hay ? smoothstep(12., 60., ve) * .45 : 1.); // sin historia o muy deprisa, mejor suave que dentado
       // Lo oscurecido por la oclusión se aplica antes de acumular, para que su grano también se limpie
       vec3 nu = alza(deY(cur)); float br = max(nu.r, max(nu.g, nu.b)), ff = mix(f, 1., smoothstep(.9, 3., br)); nu *= ff;
       if (hay) {
-        vec3 h = aY(baja(alza(hist(a)) / max(ff, .05))); if (any(isnan(h)) || any(isinf(h))) h = m1; vec3 e = sg * mix(1.6, 1.05, smoothstep(2., 24., ve)) + .0015, q = h - m1, t = abs(q / e); float k = max(t.x, max(t.y, t.z)); h = k > 1. ? m1 + q / k : h; cur = mix(cur, sb / wb, smoothstep(1.2, 5., k) * .8);
+        vec3 h = aY(baja(alza(hist(a)) / max(ff, .05))); if (any(isnan(h)) || any(isinf(h))) h = m1; vec3 e = sg * mix(1.6, 1.05, smoothstep(2., 24., ve)) + .0015, q = h - m1, t = abs(q / e); float k = max(t.x, max(t.y, t.z)); h = k > 1. ? m1 + q / k : h; cur = mix(cur, sb / wb, smoothstep(1.4, 6., k) * .55);
         al = clamp(mix(.055, .13, smoothstep(1., 30., ve)) * mix(.25, 1., wm), .018, 1.); nu = alza(mix(max(deY(h), 0.), baja(alza(deY(cur))), al)) * ff;
       }
       gl_FragColor = vec4(min(nu, vec3(60.)), 1.);

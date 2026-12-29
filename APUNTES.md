@@ -8,6 +8,18 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.52: rivales que usan todo su coche, imagen nítida en el móvil y guía de serie
+
+En la rama `mas-dificil`, que sale de `guia-mapa` y lleva unida `rebufo-mejoras`.
+
+- **Dificultad.** Con el mismo coche, los rivales del principio daban la vuelta un 14 % más lentos de lo que el coche permite. Ahora llegan al mismo límite de agarre y de frenada que el jugador (`aprender` en `js/piloto.js`), casi no levantan el pie cuando van por delante (`DUREZA`) y los jefes toman el atajo si pierden. Ninguno corre más de lo que pone en su ficha.
+- **Nivel de los rivales** (`js/conquista.js`): tenientes y jefes van a la altura de tu coche; la tropa se queda unos puntos por detrás. Las tres primeras carreras siguen siendo más suaves.
+- **Marcas de tiempo** más justas, calculadas con un jugador simulado experto (`experto` en `scripts/persona.mjs`).
+- **De `rebufo-mejoras` se cambian dos cosas**: su regla del nivel de los rivales, que los aflojaba, y la curva extra del joystick a mucha velocidad, que hacía girar menos.
+- **Nitidez.** En Media la escena se dibujaba a 856 × 396 y se estiraba hasta la pantalla. Ahora son 1256 × 580, juntados en el tiempo sobre 1,9 millones de píxeles, y la última pasada va al tamaño de la pantalla. Las texturas se piden para el tamaño final y no para el que se dibuja (`afinarTexturas` en `js/materiales.js`). En pantallas táctiles no hay desenfoque de movimiento.
+- **45-50 imágenes en el móvil** (fluidez «Nítida», la de serie): `topeParejo` busca las menos imágenes que se reparten por igual sin bajar de 45. Son 45 a 90 Hz, 48 a 144 Hz y 60 a 60 o 120 Hz. La app pide a la pantalla 90 o 144 Hz. Si el móvil no llega o se calienta, cede primero la definición; a 30 solo se baja cuando ya no queda nada más que quitar.
+- **Lo que cuesta**: con la gráfica simulada, cada imagen de Media sale por algo más del doble que en la 0.51. Falta medir el calor en un móvil real.
+- **Guía del suelo puesta para todos**, también para quien ya jugaba (`puesta52`). Quien la quita la deja quitada. Se ha ensanchado: con dos metros, el propio coche la tapaba justo al ir bien.
 ### 0.51: cambiar de coche y un mapa que dice adónde ir
 
 En la rama `guia-mapa`, que sale de `main` con la 0.50 ya unida.
@@ -527,7 +539,7 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 ## Decisiones
 
 - **Un solo aspecto, el realista.** No se añaden dibujos de tebeo ni contornos de tinta.
-- **Sin ayudas al empezar.** Quien las quiera las enciende en Ajustes, no al revés. Una ayuda nueva nace apagada.
+- **Al empezar solo viene puesta la guía del suelo**, y quien no la quiera la quita. Las demás ayudas nacen apagadas y se encienden en Ajustes.
 - **La música se escribe, no se graba.** Así pesa poco, cambia con la carrera y no necesita recursos ajenos.
 - **Sin proceso de build.** El navegador carga los módulos tal cual y la aplicación de Android lleva dentro los mismos archivos.
 - **Lógica separada del dibujo.** Física, carrera, conquista, garaje y ritmo se prueban con Node, sin gráficos.
@@ -651,6 +663,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.52:** 276 pruebas automáticas, las 91 carreras se terminan y la primera noche sigue siendo imposible. En el navegador, las cuatro calidades y la calle sin errores, y la guía en verde y en rojo. Sin probar en un móvil real.
 - **Comprobado en la 0.51:** 267 pruebas automáticas. En el navegador, el duelo de Yaiza hasta salir del taller con su coche, y el mapa en móvil apaisado, en vertical y en pantalla grande. Sin probar en un móvil real.
 - **Comprobado en la 0.50:** 264 pruebas automáticas, entre ellas que un rival y tú, con el mismo coche, hacéis los mismos metros en recta; las 91 pruebas de la isla se terminan; la primera noche no se gana ni con el doble de motor; el giro del jugador, igual que en la 0.47; los quince coches vistos en la tienda. Una persona simulada con coche parejo gana 10 de 16 carreras al principio y 7 u 8 al final. Sin probar en un móvil real.
 - **Comprobado en la 0.49:** las pruebas automáticas, con una nueva que compara la misma carrera tras una, tres y nueve derrotas: es idéntica. Sin probar en un móvil real.

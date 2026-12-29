@@ -41,11 +41,14 @@ export const refrescos = (T, tope) => tope ? Math.max(1, Math.round(1000 / tope 
 export const toca = (desde, tope, T = 1000 / 60) => !tope || desde >= (refrescos(T, tope) - .5) * T;
 /**
  * Lo que se recorta según lo caliente que esté el móvil, de 0 (frío) a 4. Se empieza pronto y con poco: enfriar cuesta mucho más que no llegar a calentarse.
- * lienzo: tamaño de la imagen entera, que abarata todos los pasos. escala: solo el de la escena. fps: tope de imágenes; el 40 solo vale en pantallas rápidas, donde va parejo
+ * lienzo: tamaño de la imagen entera, que abarata todos los pasos. escala: solo el de la escena. Lo que cede es la definición: de 45 imágenes no se baja por calor
  */
-export const CALOR = [{ fps: 0, lienzo: 1, escala: 1, ahorro: 0 }, { fps: 0, lienzo: .9, escala: 1, ahorro: 0 }, { fps: 0, lienzo: .8, escala: .95, ahorro: 1 }, { fps: 40, lienzo: .78, escala: .9, ahorro: 1 }, { fps: 30, lienzo: .72, escala: .85, ahorro: 1 }];
-/** Tope de imágenes de un nivel de calor en una pantalla que refresca cada T ms. 0: ninguno. En una de 60 Hz, 40 serían 30, así que ese nivel no lo pide */
-export const topeDeCalor = (n, T) => { const f = CALOR[n].fps; return f === 40 ? T > 9.5 ? 0 : T < 7.5 ? 48 : 40 : f || (n && T < 7.5 ? 48 : 0); };
+export const CALOR = [{ lienzo: 1, escala: 1, ahorro: 0 }, { lienzo: .95, escala: .93, ahorro: 0 }, { lienzo: .9, escala: .87, ahorro: 1 }, { lienzo: .82, escala: .82, ahorro: 1 }, { lienzo: .66, escala: .8, ahorro: 1 }];
+export const MINIMO = 45;
+/** Las menos imágenes que, repartidas por igual en una pantalla que refresca cada T ms, no bajan de 45: 48 a 144 Hz, 45 a 90 y 60 a 60 o a 120 */
+export const topeParejo = T => 1000 / (T * Math.max(1, Math.floor(1000 / MINIMO / T + .06)));
+/** Tope de imágenes de un nivel de calor. 0: ninguno */
+export const topeDeCalor = (n, T) => n > 1 ? topeParejo(T) : 0;
 /** Lo que hace falta dibujar según lo que se esté haciendo: parado en un menú no hay prisa. 0: lo que mande lo demás */
 export const topeDeEstado = estado => ({ pausa: 8, tienda: 30, habla: 30, final: 30 }[estado] || 0);
 /**

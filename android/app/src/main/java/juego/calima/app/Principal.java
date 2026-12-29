@@ -31,7 +31,7 @@ public class Principal extends Activity {
     private static final long CADA = 8000; // milisegundos entre una toma de temperatura y otra
     private WebView vista;
     private PowerManager energia;
-    private boolean contenido, rapida;
+    private boolean contenido;
     private final Handler reloj = new Handler(Looper.getMainLooper());
     private final Runnable termometro = this::tomarTemperatura;
 
@@ -42,7 +42,7 @@ public class Principal extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setVolumeControlStream(AudioManager.STREAM_MUSIC); // los botones de volumen mandan sobre el juego
         energia = getSystemService(PowerManager.class);
-        pedirPantalla(60f);
+        pedirPantalla();
         if (Build.VERSION.SDK_INT >= 28) {
             WindowManager.LayoutParams p = getWindow().getAttributes();
             p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
@@ -86,16 +86,21 @@ public class Principal extends Activity {
         vista.loadUrl(INICIO);
     }
 
-    /** El juego va a 60 imágenes: refrescar la pantalla a 120 o 144 solo gasta batería. Con el móvil caliente va a 40, y a 120 Hz cada imagen dura tres refrescos justos */
-    private void pedirPantalla(float hz) {
+    /** Busca una pantalla en la que 45-50 imágenes se repartan por igual: 144 Hz (una cada tres refrescos) o 90 (una cada dos). Si no la hay, 60. Lo que no se gasta en imágenes se gasta en nitidez */
+    private void pedirPantalla() {
         Display d = getWindowManager().getDefaultDisplay();
         Display.Mode ahora = d.getMode(), mejor = null;
+        int notaMejor = 0;
         for (Display.Mode m : d.getSupportedModes()) {
-            if (m.getPhysicalWidth() != ahora.getPhysicalWidth() || m.getPhysicalHeight() != ahora.getPhysicalHeight() || m.getRefreshRate() < hz - 1f) continue;
-            if (mejor == null || m.getRefreshRate() < mejor.getRefreshRate()) mejor = m;
+            if (m.getPhysicalWidth() != ahora.getPhysicalWidth() || m.getPhysicalHeight() != ahora.getPhysicalHeight()) continue;
+            int hz = Math.round(m.getRefreshRate()), nota = hz == 90 ? 3 : hz == 144 ? 2 : hz == 60 ? 1 : 0; // a 90 la pantalla gasta menos que a 144
+            if (nota > notaMejor) {
+                notaMejor = nota;
+                mejor = m;
+            }
         }
+        if (mejor == null) return; // sin ninguno de esos modos, se queda como está
         WindowManager.LayoutParams p = getWindow().getAttributes();
-        if (mejor == null || hz > 60f && mejor.getRefreshRate() > hz + 1f) return; // sin ese modo, se queda como está
         p.preferredRefreshRate = mejor.getRefreshRate();
         p.preferredDisplayModeId = mejor.getModeId();
         getWindow().setAttributes(p);
@@ -115,13 +120,9 @@ public class Principal extends Activity {
                 else if (cerca >= .70f) calor = Math.max(calor, 1);
             }
         }
-        // El juego decide en qué nivel se queda (baja despacio) y aquí se ponen la pantalla y el ritmo del sistema a juego
+        // El juego decide en qué nivel se queda (baja despacio) y aquí se pone el ritmo del sistema a juego
         vista.evaluateJavascript("globalThis.calimaCalor ? calimaCalor(" + calor + ") : 0", r -> {
-            boolean caliente = "3".equals(r), contener = (caliente || "4".equals(r)) && energia != null && energia.isSustainedPerformanceModeSupported();
-            if (caliente != rapida) {
-                rapida = caliente;
-                pedirPantalla(caliente ? 120f : 60f);
-            }
+            boolean contener = ("3".equals(r) || "4".equals(r)) && energia != null && energia.isSustainedPerformanceModeSupported();
             if (contener != contenido) {
                 contenido = contener;
                 getWindow().setSustainedPerformanceMode(contener);
