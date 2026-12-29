@@ -3,33 +3,41 @@ const TRAMO = 30; // fotogramas que se promedian antes de decidir
 const acotar = (v, a, b) => Math.min(b, Math.max(a, v));
 /**
  * meta: milisegundos por fotograma que se buscan. fijada: el jugador ha elegido la calidad y no se le cambia.
- * paso(ms) devuelve null o lo que hay que hacer: 'escala' (nueva resolución), 'ahorro' (quitar lo que menos se nota) o 'baja' (un nivel menos de calidad)
+ * paso(ms, gpu) devuelve null o lo que hay que hacer: 'escala' (nueva resolución), 'ahorro' (quitar lo que menos se nota), 'baja' (un nivel menos de calidad) o 'lento' (menos imágenes).
+ * gpu: lo que tarda la gráfica, si se sabe. Con eso se actúa antes de perder imágenes, solo se sube cuando hay sitio y no se emborrona si quien frena es el procesador.
+ * Lo que se ve borroso es lo último que se toca: antes se quitan efectos.
  */
+const NITIDO = .66, SUELO = .58; // hasta dónde baja la definición con todos los efectos y sin ellos
 export function crearRitmo({ meta = 1000 / 60, escala = 1, ahorro = 0, fijada = false, techo = 1 } = {}) {
-  let lentos = 0, n = 0, suma = 0, buenas = 0, espera = 4, subida = 0, previa = 0, igual = 0;
+  let lentos = 0, fallos = 0, racha = 0, n = 0, suma = 0, sg = 0, ng = 0, buenas = 0, espera = 4, subida = 0, origen = 0, previa = 0, igual = 0, buena = 0;
   const e = {
-    meta, techo, escala: acotar(+escala || 1, .5, techo), ahorro: ahorro ? 1 : 0, fijada, media: 0,
-    olvidar() { lentos = n = suma = buenas = previa = igual = 0; },
-    paso(ms) {
+    meta, techo, escala: acotar(+escala || 1, .5, techo), ahorro: ahorro ? 1 : 0, fijada, media: 0, gpu: 0,
+    olvidar() { lentos = fallos = racha = n = suma = sg = ng = buenas = previa = igual = 0; },
+    paso(ms, gpu = 0) {
       if (!(ms > 0) || !Number.isFinite(ms)) return null;
       // Ignorar una carga aislada, pero actuar si el equipo sigue por debajo de 4 FPS.
       lentos = ms > 250 ? lentos + 1 : 0;
-      if (lentos === 1) return null;
+      if (lentos === 1) return null; if (gpu > 0) { sg += gpu; ng++; } if (ms > e.meta * 1.3) fallos++;
       suma += Math.min(ms, e.meta * 3); /* un tirón suelto, al cargar algo, no es ir lento: no debe costar resolución */ if (++n < TRAMO && lentos < 6) return null;
-      const m = e.media = suma / n; lentos = 0; n = suma = 0; if (subida) subida--;
-      if (m > e.meta * 1.12) {
-        buenas = 0; if (subida) { espera = Math.min(64, espera * 2); subida = 0; } // subir no salió bien: la próxima vez se espera más
-        igual = previa && m > previa * .97 ? igual + 1 : 0; previa = m; const min = e.ahorro ? .5 : .7;
+      const m = e.media = suma / n; let g = e.gpu = ng > n / 2 ? sg / ng : 0; if (g > m * 1.4) g = 0; /* hay gráficas que cuentan mal */ const saltos = fallos; racha = racha * .7 + saltos / n; lentos = fallos = n = suma = sg = ng = 0; if (subida) subida--;
+      const tarde = m > e.meta * 1.12, justa = g ? g > e.meta * .92 : racha > .12, /* sin cronómetro, se nota en que falla alguna una y otra vez */ otro = tarde && g > 0 && g < e.meta * .7; // otro: la gráfica va sobrada, así que el freno es el procesador
+      if (tarde || justa) {
+        const k = Math.sqrt(e.meta * (g ? .84 : 1) / (g || m)); buenas = 0;
+        if (subida && buena && !otro) { espera = Math.min(256, espera * 2); subida = 0; e.escala = buena; buena = 0; previa = m; return 'escala'; } // subir no salió bien: se vuelve a donde iba bien, y la próxima vez se espera más
+        igual = previa && m > previa * .97 ? igual + 1 : 0; racha = 0; previa = m; const min = e.ahorro ? SUELO : NITIDO;
         // Si bajar píxeles no cambia nada, el freno está en otro sitio y no se emborrona más la imagen
-        if (e.escala > min + .005 && igual < 3) { e.escala = Math.max(min, e.escala * acotar(Math.sqrt(e.meta / m), .8, .94)); return 'escala'; }
-        if (!e.ahorro) { e.ahorro = 1; previa = igual = 0; return 'ahorro'; }
-        if (!e.fijada && m > e.meta * 1.25) { previa = igual = 0; e.escala = .85; e.ahorro = 0; espera = 4; return 'baja'; }
+        if (!otro && e.escala > min + .005 && igual < 3) { origen ||= e.escala; e.escala = Math.max(min, e.escala * acotar(k, .8, .95)); return 'escala'; }
+        if (!tarde && !saltos) return null; // con la gráfica al límite, cada imagen perdida es un tirón: mejor quitar un efecto
+        if (!e.ahorro) { e.ahorro = 1; previa = igual = 0; return 'ahorro'; } if (!tarde) return null;
+        if (!e.fijada && m > e.meta * 1.25) { previa = igual = 0; e.escala = .9; e.ahorro = 0; espera = 4; return 'baja'; }
         if (m > e.meta * 1.3 && !e.lento) { e.lento = true; previa = igual = 0; return 'lento'; } /* ya no queda qué quitar: menos imágenes, pero todas iguales */
-        if (igual >= 3 && e.escala < .7) { e.escala = .7; return 'escala'; }
+        if (igual >= 3 && e.escala < origen) { e.escala = origen; origen = 0; return 'escala'; } // no sirvió de nada: se devuelve
         return null;
       }
-      previa = igual = 0;
-      if (m <= e.meta * 1.05 && e.escala < e.techo) { if (++buenas >= espera) { buenas = 0; subida = 3; e.escala = Math.min(e.techo, e.escala > .93 ? 1 : e.escala * 1.08); return 'escala'; } } else buenas = 0;
+      previa = igual = origen = 0;
+      if (m <= e.meta * 1.05 && e.escala < e.techo && (!g || g < e.meta * .74)) {
+        if (++buenas >= (g ? 2 : espera)) { buenas = 0; subida = 3; buena = e.escala; const cuanto = g ? Math.min(1.12, Math.sqrt(e.meta * .82 / g)) : 1.08; e.escala = Math.min(e.techo, !g && e.escala > .93 ? 1 : e.escala * cuanto); return 'escala'; }
+      } else buenas = 0;
       return null;
     },
   };

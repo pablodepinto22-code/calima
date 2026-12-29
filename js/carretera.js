@@ -58,10 +58,10 @@ const LUZ_TRASERA = /* glsl */`
 export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0, ligero = false } = {}, t) {
   const sorteo = detalle && temporal > 0 && temporal < 1, lamparas = oclusion && !ligero ? 5 : 3;
   const entre = (Math.round(FAROLAS / t.paso) * t.paso).toFixed(3), ficha = t.ficha;
-  const rayas = `float bl = linea(abs(q.x) - (medio - .62), .075), ej = linea(q.x, .065) * step(abs(fract(q.y / 12.) - .5) * 2., .42);
+  const rayas = `float bl = linea(abs(q.x) - (medio - .62), .075), wy = fwidth(q.y), ej = linea(q.x, .065) * filo(.42 - abs(fract(q.y / 12.) - .5) * 2., wy / 6.);
         ${ficha.ciudad ? '' : 'float meta = (abs(q.y - 60.) < 1.6 && abs(q.x) < medio - .8) ? step(.5, fract((floor(q.x / .8) + floor((q.y - 60.) / .8)) * .5)) : 0.;'}
-        ${ficha.ciudad ? `float meta = 0., fin = vRuta.w; bl *= step(5.6, fin) * step(abs(q.x), 90.); ej *= step(9., fin); if (medio > 7.5) ej = max(ej, max(linea(abs(q.x) - medio * .5, .055) * step(abs(fract(q.y / 9.) - .5) * 2., .34) * step(9., fin), linea(abs(q.x) - .16, .06) * step(9., fin))); bl = max(bl, step(abs(fin - 5.9), .22) * step(.3, abs(q.x)) * step(abs(q.x), medio - .7));` : ''}
-        float ceb = 0.; ${ficha.ciudad ? 'ceb = step(abs(fin - 2.7), 1.6) * step(abs(q.x), medio - .7);' : ''} ${t.ficha.cebras.map(s => `ceb = max(ceb, step(abs(q.y - ${s.toFixed(1)}), 2.) * step(abs(q.x), medio - 1.));`).join(' ')} ceb *= step(.5, fract(q.x / 1.1 + .25));`;
+        ${ficha.ciudad ? `float meta = 0., fin = vRuta.w; bl *= step(5.6, fin) * step(abs(q.x), 90.); ej *= step(9., fin); if (medio > 7.5) ej = max(ej, max(linea(abs(q.x) - medio * .5, .055) * filo(.34 - abs(fract(q.y / 9.) - .5) * 2., wy / 4.5) * step(9., fin), linea(abs(q.x) - .16, .06) * step(9., fin))); bl = max(bl, filo(.22 - abs(fin - 5.9), fwidth(fin)) * step(.3, abs(q.x)) * step(abs(q.x), medio - .7));` : ''}
+        float ceb = 0.; ${ficha.ciudad ? 'ceb = filo(1.6 - abs(fin - 2.7), fwidth(fin)) * step(abs(q.x), medio - .7);' : ''} ${t.ficha.cebras.map(s => `ceb = max(ceb, filo(2. - abs(q.y - ${s.toFixed(1)}), wy) * step(abs(q.x), medio - 1.));`).join(' ')} ceb *= filo(.25 - abs(fract(q.x / 1.1 + .25) - .75), fwidth(q.x) / 1.1);`;
   return material({ color: 0xffffff, roughness: 1, metalness: 0 }, {
     clave: 'calzada' + detalle + sorteo + lamparas + t.ficha.nombre, luz: true,
     uniforms: { tA: { value: T.asfalto.c }, tAn: { value: T.asfalto.n }, tB: { value: T.asfalto2.c }, tBn: { value: T.asfalto2.n } },
@@ -71,6 +71,7 @@ export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0,
       fPars: `varying vec4 vRuta; varying vec3 vDir; uniform sampler2D tA, tAn, tB, tBn, uRuido; float gRug, gPint, gAgua = 0.; vec2 gNor; ${GLSL_REFLEJO} ${AGUA}
         // Cada zona de la calzada toma un trozo distinto de la fotografía: así las grietas no se repiten
         ${sorteo ? 'float gAzar;' : ''} vec4 suelto(sampler2D s, vec2 u, vec2 a, vec2 b, float f, vec2 dx, vec2 dy){ ${sorteo ? 'return textureGrad(s, u + (f > gAzar ? b : a), dx, dy);' : ''} if (f < .004) return textureGrad(s, u + a, dx, dy); if (f > .996) return textureGrad(s, u + b, dx, dy); return mix(textureGrad(s, u + a, dx, dy), textureGrad(s, u + b, dx, dy), f); }
+        float filo(float d, float w){ return clamp(d / max(w, 1e-4) + .5, 0., 1.); } // borde de un píxel justo: un escalón a secas sale dentado
         float linea(float x, float medio){ float a = fwidth(x) * .75; return 1. - smoothstep(medio - a, medio + a, abs(x)); }`,
       albedo: `
         vec2 q = vRuta.xy; float medio = vRuta.z * .5;

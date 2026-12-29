@@ -24,11 +24,26 @@ const R11G11B10 = 35899, RGB = 1022; // la mitad de memoria y de tráfico que RG
 
 /** Lo estrecha que es la campana con que se juntan los píxeles. r: píxeles de pantalla por cada uno dibujado. Con tope: si no, a mucha distancia ningún vecino contaba y la imagen se llenaba de puntos blancos */
 export const afilado = r => Math.min(6.5, 1.9 * r * r);
+/** Lo que tarda la gráfica en cada imagen, donde el navegador deja medirlo. 0: no se sabe. Se lee con retraso y sin esperar, que esperar es un tirón */
+export function crearCrono(gl) {
+  let ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'), libres = [], cola = [], activa = null, ms = 0, n = 0;
+  gl.canvas?.addEventListener?.('webglcontextrestored', () => { ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'); libres = []; cola = []; activa = null; ms = 0; });
+  return {
+    get ms() { return ms; },
+    empieza() {
+      if (!ext || gl.isContextLost()) return;
+      while (cola.length && gl.getQueryParameter(cola[0], gl.QUERY_RESULT_AVAILABLE)) { const q = cola.shift(), v = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; libres.push(q); if (!gl.getParameter(ext.GPU_DISJOINT_EXT) && v > .3 && v < 250) ms = ms ? ms + (v - ms) * .2 : v; }
+      if (cola.length > 3 || ++n % 4) return; activa = libres.pop() || gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, activa);
+    },
+    acaba() { if (!activa) return; gl.endQuery(ext.TIME_ELAPSED_EXT); cola.push(activa); activa = null; },
+  };
+}
 export function crearPosproceso(renderer) {
+  const crono = crearCrono(renderer.getContext());
   const cam = new OrthographicCamera(-1, 1, 1, -1, 0, 1), esc = new Scene(), quad = new Mesh(new PlaneGeometry(2, 2)); quad.frustumCulled = false; esc.add(quad);
   const op = { type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false };
   const ligero = renderer.extensions.has('EXT_color_buffer_float') ? { type: R11G11B10, format: RGB } : {};
-  const mat = (fragmentShader, uniforms, extra) => new ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, depthTest: false, depthWrite: false, blending: NoBlending, ...extra });
+  const mat = (fragmentShader, uniforms, { vs = VS, ...extra } = {}) => new ShaderMaterial({ vertexShader: vs, fragmentShader, uniforms, depthTest: false, depthWrite: false, blending: NoBlending, ...extra });
   let rt, copia, tAO, tRayos, niveles = [], historia = [], nivel = { movimiento: true, muestras: 4, bloom: 5, reflejo: 0, oclusion: 0, temporal: 0 };
   const reg = new Vector2(1, 1), comun = { uCerca: { value: new Vector2() }, uReg: { value: reg }, uTan: { value: new Vector2(1, 1) }, tProf: { value: null } }, movil = { uReproy: { value: new Matrix4() }, uCajaI: { value: Array.from({ length: CAJAS }, () => new Matrix4()) }, uCajaP: { value: Array.from({ length: CAJAS }, () => new Matrix4()) }, uCajaM: { value: Array.from({ length: CAJAS }, () => new Vector3()) }, uCajaC: { value: Array.from({ length: CAJAS }, () => new Vector4()) }, uCajas: { value: 0 }, uCajaZ: { value: 0 }, uYoC: { value: 0 } }, fase = { uFase: uniformes.uFase };
 
@@ -95,9 +110,12 @@ export function crearPosproceso(renderer) {
       #ifdef OCLUSION
       { float zl = lineal(hondo(vU)), ao = 0., co = 0., w = 0.;
         #ifdef LIGERO
-        if (zl > 48.) { ao = w = 1.; } else
+        // Una lectura en la esquina de cuatro puntos los promedia, y con eso se va el grano, que se repite cada 2×2. Donde hay un borde no se fía
+        ao = w = 1.; if (zl < 48.) { vec2 ta = vec2(textureSize(tAO, 0)); vec3 m = texture2D(tAO, clamp(floor(vU * uReg * ta + .5) / ta, vec2(0.), uReg - 1. / ta)).rgb; float k = smoothstep(.22, .06, abs(m.y * 400. - zl) / (1. + zl * .25)); ao = mix(1., m.x, k); co = m.z * k; }
+        #else
+        for (int i = 0; i < TOMAS; i++) { vec2 q = i == 4 ? vec2(0.) : vec2(float(i % 2) * 2. - 1., float(i / 2) * 2. - 1.) * RADIO; vec3 m = texture2D(tAO, clamp(vU + q * px, px * 2., 1. - px * 2.) * uReg).rgb; float k = exp(-abs(m.y * 400. - zl) * (6. / (1. + zl * .3))) + 1e-4; ao += m.x * k; co += m.z * k; w += k; }
         #endif
-        for (int i = 0; i < TOMAS; i++) { vec2 q = i == 4 ? vec2(0.) : vec2(float(i % 2) * 2. - 1., float(i / 2) * 2. - 1.) * RADIO; vec3 m = texture2D(tAO, clamp(vU + q * px, px * 2., 1. - px * 2.) * uReg).rgb; float k = exp(-abs(m.y * 400. - zl) * (6. / (1. + zl * .3))) + 1e-4; ao += m.x * k; co += m.z * k; w += k; } f = ao / w * (1. - co / w); }
+        f = ao / w * (1. - co / w); }
       #endif
       vec2 uc = (vec2(cc) + .5) * px, a = vU + antesDe(uc, zc, vistaDe(uc, zc)) - uc; float ve = length((a - vU) * uSal), al = 1.; bool hay = uAlfa > .5 && a.x > 0. && a.x < 1. && a.y > 0. && a.y < 1.;
       cur = mix(cur, sb / wb, hay ? smoothstep(12., 60., ve) * .45 : 1.); // sin historia o muy deprisa, mejor suave que dentado
@@ -114,7 +132,7 @@ export function crearPosproceso(renderer) {
     float l = s / w; vec2 a = texelFetch(tAntes, ivec2(0), 0).rg; gl_FragColor = uPaso < 0. ? vec4(l, l, 0., 1.) : vec4(mix(a.x, l, 1. - exp(-uPaso * 1.6)), mix(a.y, l, 1. - exp(-uPaso * .05)), 0., 1.); }`, { t: { value: null }, tAntes: { value: null }, uPaso: { value: -1 } });
   const pupila = [0, 1].map(() => new WebGLRenderTarget(1, 1, { ...op, minFilter: NearestFilter, magFilter: NearestFilter })); let pu = 0;
 
-  const mFinal = mat(`varying vec2 vU; uniform sampler2D tEsc, tBlo, tRayos; uniform float uNoche, uMov, uTiempo, uVel, uRafaga, uNitro, uExp, uFundido, uGolpe, uAspecto, uContraste; uniform vec3 uTono; uniform vec2 uPx, uRegC; uniform vec3 uRayos; uniform sampler2D tPupila; ${PROF} ${VELOCIDAD}
+  const mFinal = mat(`varying vec2 vU; uniform sampler2D tEsc, tBlo, tRayos; uniform float uNoche, uMov, uTiempo, uVel, uRafaga, uNitro, uExp, uFundido, uGolpe, uAspecto, uContraste; uniform vec3 uTono; uniform vec2 uPx, uRegC; uniform vec3 uRayos; flat varying float vPup; uniform sampler2D tAO; uniform float uOclu; ${PROF} ${VELOCIDAD}
     float az(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056,.00583715)))); }
     vec3 esc(vec2 u){ return min(texture2D(tEsc, clamp(u, uPx * .25, 1. - uPx * .25) * uRegC).rgb, vec3(60.)); }
     #ifdef SUAVE
@@ -164,11 +182,15 @@ export function crearPosproceso(renderer) {
         }
       }
       #endif
+      #ifdef OCLUYE
+      // Sin acumulación, la sombra de contacto se aplica aquí. Cuatro lecturas a medio punto cancelan el grano, que se repite cada dos
+      if (uOclu > .5) { float zl = lineal(hondo(u)); if (zl < 48.) { vec2 ta = vec2(textureSize(tAO, 0)); vec2 e = .5 / ta, c = u * uReg, hasta = uReg - e; vec3 m = (texture2D(tAO, min(c + e, hasta)).rgb + texture2D(tAO, clamp(c - e, e, hasta)).rgb + texture2D(tAO, clamp(c + vec2(e.x, -e.y), e, hasta)).rgb + texture2D(tAO, clamp(c + vec2(-e.x, e.y), e, hasta)).rgb) * .25; float k = smoothstep(.22, .06, abs(m.y * 400. - zl) / (1. + zl * .25)); col *= mix(mix(1., m.x, k) * (1. - m.z * k), 1., smoothstep(.9, 3., max(col.r, max(col.g, col.b)))); } }
+      #endif
       col = mix(col, texture2D(tBlo, u).rgb * BLO, .055 + .03 * uNitro); // la luz que esparce la lente sale de la propia imagen: no añade energía
       #ifdef RAYOS
       if (uRayos.z > .003) col += texture2D(tRayos, u).rgb;
       #endif
-      vec2 pp = texelFetch(tPupila, ivec2(0), 0).rg; col *= uExp * clamp(exp((pp.y - pp.x) * .42), .74, 1.42);
+      col *= uExp * vPup;
       col *= .80; { float m = max(col.r, max(col.g, col.b)); col = mix(col, vec3(m), smoothstep(1.6, 14., m) * .55); } col = mix(foto(col), aces(col * mix(1.14, 1.3, uNoche)), mix(.9, .5, uNoche)); // solo lo que deslumbra de verdad se va a blanco
       // Etalonaje: sombras frescas, luces de miel y el tono de cada ambiente
       float L = dot(col, vec3(.2126,.7152,.0722)); col = mix(vec3(L), col, 1.07); col *= uTono; col = mix(col, col * col * (3. - 2. * col), clamp((uContraste - 1.) * 2., 0., 1.));
@@ -179,8 +201,8 @@ export function crearPosproceso(renderer) {
       gl_FragColor = vec4(col * uFundido, 1.);
     }`, {
     uNoche: uniformes.uNoche, tEsc: { value: null }, tBlo: { value: null }, uMov: { value: 0 }, uTiempo: { value: 0 }, uRafaga: { value: 0 }, uVel: { value: 0 }, uNitro: { value: 0 }, uExp: { value: 1 }, uFundido: { value: 1 },
-    uGolpe: { value: 0 }, uTono: { value: new Vector3(1, 1, 1) }, uContraste: { value: 1 }, uAspecto: { value: 1.6 }, uPx: { value: new Vector2() }, uRayos: { value: new Vector3() }, tRayos: { value: null }, uRegC: { value: new Vector2(1, 1) }, tPupila: { value: null }, ...comun, ...movil,
-  }, { defines: { MOVIMIENTO: 6 } });
+    uGolpe: { value: 0 }, uTono: { value: new Vector3(1, 1, 1) }, uContraste: { value: 1 }, uAspecto: { value: 1.6 }, uPx: { value: new Vector2() }, uRayos: { value: new Vector3() }, tRayos: { value: null }, uRegC: { value: new Vector2(1, 1) }, tPupila: { value: null }, tAO: { value: null }, uOclu: { value: 0 }, ...comun, ...movil,
+  }, { defines: { MOVIMIENTO: 6 }, vs: 'uniform sampler2D tPupila; flat varying float vPup; varying vec2 vU; void main(){ vU = uv; vec2 pp = texelFetch(tPupila, ivec2(0), 0).rg; vPup = clamp(exp((pp.y - pp.x) * .42), .74, 1.42); gl_Position = vec4(position.xy, 0., 1.); }' });
   // Rayos del sol: se extienden en pequeño, que son difusos
   const mRayos = mat(`varying vec2 vU; uniform sampler2D t; uniform vec3 uRayos; uniform float uAspecto;
     void main(){ vec2 d = (uRayos.xy - vU) / 12.; vec3 s = vec3(0.); float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), k = 1.;
@@ -205,18 +227,19 @@ export function crearPosproceso(renderer) {
     const pr = nivel.ligero ? 4 : 2; let a = Math.ceil(w / pr), b = Math.ceil(h / pr);
     for (let i = 0; i < nivel.bloom && a > 4 && b > 4; i++) { niveles.push(new WebGLRenderTarget(a, b, { ...op, ...ligero })); a = Math.ceil(a / 2); b = Math.ceil(b / 2); }
     comun.tProf.value = rt.depthTexture;
-    const def = { ...(nivel.movimiento ? { MOVIMIENTO: nivel.movimiento } : {}), ...(nivel.nitidez ? { NITIDEZ: nivel.nitidez.toFixed(2) } : {}), BLO: (1 / Math.max(1, niveles.length)).toFixed(4), ...(nivel.rayos ? { RAYOS: 1 } : {}), ...(!nivel.temporal && !nivel.muestras ? { SUAVE: 1 } : {}) };
+    const def = { ...(nivel.movimiento ? { MOVIMIENTO: nivel.movimiento } : {}), ...(nivel.nitidez ? { NITIDEZ: nivel.nitidez.toFixed(2) } : {}), BLO: (1 / Math.max(1, niveles.length)).toFixed(4), ...(nivel.rayos ? { RAYOS: 1 } : {}), ...(!nivel.temporal && !nivel.muestras ? { SUAVE: 1 } : {}), ...(nivel.temporal ? {} : { OCLUYE: 1 }) };
     if (JSON.stringify(mFinal.defines) !== JSON.stringify(def)) { mFinal.defines = def; mFinal.needsUpdate = true; } const dt = { ...(nivel.oclusion ? { OCLUSION: 1 } : {}), ...(nivel.ligero ? { LIGERO: 1 } : {}) }; if (JSON.stringify(mTiempo.defines) !== JSON.stringify(dt)) { mTiempo.defines = dt; mTiempo.needsUpdate = true; } if (nivel.oclusion && mAO.defines.MUESTRAS !== nivel.oclusion) { mAO.defines.MUESTRAS = nivel.oclusion; mAO.defines.PASOS = nivel.oclusion < 8 ? 5 : 10; mAO.needsUpdate = true; }
   }
 
   return {
-    tamano, region, u: mFinal.uniforms, get objetivo() { return rt; }, get medidas() { return [rw, rh]; }, olvidar() { hayPrev = false; },
+    tamano, region, u: mFinal.uniforms, get objetivo() { return rt; }, get medidas() { return [rw, rh]; }, get gpu() { return crono.ms; }, olvidar() { hayPrev = false; },
     /** Compila los pasos que se estrenan ya en marcha, como el que junta varias imágenes */
     preparar() { const m = quad.material, L = [mTiempo, mAO, mCopia, mRayos, mFinal, mBaja, mSube, mPupila]; const ant = renderer.getRenderTarget(); for (const q of L) { quad.material = q; renderer.setRenderTarget(q === mFinal ? null : rt); /* el color de salida cambia el programa */ renderer.compile(esc, cam); } renderer.setRenderTarget(ant); quad.material = m; },
     dibujar(escena, camara, tiempo, dt, moviles = []) {
+      crono.empieza();
       const U = uniformes, moja = copia && (nivel.reflejo >= 16 || U.uMojado.value > .01), E = camara.projectionMatrix.elements, tem = historia.length > 0, f = mFinal.uniforms, [jx, jy] = tem ? TEMBLOR[cuadro % FASES] : [0, 0];
       U.uPrevC.value = copia?.texture || null; U.uPrevVP.value.copy(vpPrev); U.uPrevV.value.copy(regPrev); U.uPrevI.value.set(camara.near, camara.far, moja && hayPrev ? nivel.reflejo : 0, nivel.reflejo > 16 ? .26 : nivel.reflejo > 12 ? .42 : .92);
-      U.uFase.value = tem ? 5.588238 * (cuadro % 64) : 0; cuadro++;
+      U.uGrano.value = tem ? 1 : 0; U.uFase.value = tem ? 5.588238 * (cuadro % 64) : 0; cuadro++;
       E[8] -= jx * 2 / rw; E[9] -= jy * 2 / rh; renderer.setRenderTarget(rt); renderer.render(escena, camara); E[8] += jx * 2 / rw; E[9] += jy * 2 / rh;
       comun.uCerca.value.set(camara.near, camara.far); comun.uTan.value.set(1 / E[0], 1 / E[5]);
       vp.multiplyMatrices(camara.projectionMatrix, camara.matrixWorldInverse); inv.copy(vp).invert(); movil.uReproy.value.multiplyMatrices(vpPrev, inv);
@@ -225,7 +248,7 @@ export function crearPosproceso(renderer) {
         // De día la luz que manda es el sol; de noche, la farola más cercana
         if (sol) { luzV.copy(U.uSol.value).transformDirection(camara.matrixWorldInverse); a.uLuzV.value.set(luzV.x, luzV.y, luzV.z, 0); a.uContacto.value = (.18 + .37 * U.uDisco.value) * (1 - U.uTunel.value); } else { luzV.set(l.x, l.y, l.z).applyMatrix4(camara.matrixWorldInverse); a.uLuzV.value.set(luzV.x, luzV.y, luzV.z, 1); a.uContacto.value = Math.min(.42, l.w * .5); }
         pinta(mAO, tAO); }
-      let src = rt.texture, w = rw, h = rh; f.uRegC.value.copy(reg);
+      let src = rt.texture, w = rw, h = rh; f.uRegC.value.copy(reg); f.tAO.value = tAO?.texture || null; f.uOclu.value = tAO && !tem ? 1 : 0;
       if (tem) { const u = mTiempo.uniforms, r = W / rw; u.tEsc.value = rt.texture; u.tHist.value = historia[1].texture; u.tAO.value = tAO?.texture || null; u.px.value.set(1 / rw, 1 / rh); u.uJit.value.set(jx, jy); u.uSal.value.set(W, H); u.uAlfa.value = hayPrev ? 1 : 0; u.uAfila.value = hayPrev ? afilado(r) : 1.4; pinta(mTiempo, historia[0]); src = historia[0].texture; historia.reverse(); w = W; h = H; f.uRegC.value.copy(UNO); }
       const color = src, cw = w, ch = h;
       if (moja) { mCopia.uniforms.tEsc.value = color; pinta(mCopia, copia); regPrev.copy(reg); }
@@ -239,7 +262,7 @@ export function crearPosproceso(renderer) {
       if (nivel.rayos) { solP.copy(U.uSol.value).multiplyScalar(4000).add(camara.position).applyMatrix4(vp); const fr = U.uSol.value.dot(camara.getWorldDirection(frente)); f.uRayos.value.set(solP.x * .5 + .5, solP.y * .5 + .5, U.uDisco.value * Math.max(0, fr - .15) * 1.2 * (1 - U.uTunel.value)); }
       if (tRayos && f.uRayos.value.z > .003) { mRayos.uniforms.t.value = niveles[Math.min(1, niveles.length - 1)].texture; pinta(mRayos, tRayos); f.tRayos.value = tRayos.texture; }
       hayPrev = true; f.tEsc.value = color; f.tBlo.value = niveles[0].texture; f.uTiempo.value = tiempo % 10; f.uPx.value.set(2 / cw, 2 / ch);
-      pinta(mFinal, null);
+      pinta(mFinal, null); crono.acaba();
     },
   };
 }

@@ -512,18 +512,18 @@ function atender(x) {
 let calor = CALOR[0]; const freno = crearFreno(), compas = crearCompas();
 const tope = () => { const T = compas.pantalla; let f = op.fluidez === 'max' ? 0 : op.fluidez === 'nitida' ? topeParejo(T) : +op.fluidez; if (freno.lento) f = Math.min(f || 60, T < 9.5 ? 40 : 30); const q = topeDeCalor(freno.calor, T); return q ? Math.min(f || 1e3, q) : f; }, metaDe = () => { const T = compas.pantalla, f = tope(); return Math.max(refrescos(T, f) * T, f ? 0 : 1000 / 62); };
 function nuevoRitmo() {
-  if (!escena) return; const g = op.ritmo.calidad === op.calidad ? op.ritmo : {}; ritmo = crearRitmo({ meta: metaDe(), escala: Math.min(g.escala ?? 1, calor.escala), ahorro: g.ahorro || calor.ahorro, fijada: op.fijada || op.calidad === 'baja', techo: calor.escala }); escena.encoger(calor.lienzo); escena.reescalar(ritmo.escala); escena.ahorrar(ritmo.ahorro);
+  if (!escena) return; const g = op.ritmo.calidad === op.calidad && op.ritmo.v === 53 ? op.ritmo : {}; ritmo = crearRitmo({ meta: metaDe(), escala: Math.min(g.escala ?? escena.inicio, calor.escala), ahorro: g.ahorro || calor.ahorro, fijada: op.fijada || op.calidad === 'baja', techo: calor.escala }); escena.encoger(calor.lienzo); escena.reescalar(ritmo.escala); escena.ahorrar(ritmo.ahorro);
 }
 // La app de Android avisa de lo caliente que está el móvil: 0 frío, 4 mucho. Se le devuelve el nivel en el que se queda el juego, para que ponga la pantalla a juego
 globalThis.calimaCalor = n => { if (freno.aviso(n)) { calor = CALOR[freno.calor]; nuevoRitmo(); } return freno.calor; };
 function vigilar(ms) {
-  if (freno.paso(ms / 1000) || Math.abs(ritmo.meta - metaDe()) > 1) { nuevoRitmo(); return; } const que = ritmo.paso(ms); if (ritmo.media && op.contador === 'si') { const x = `${Math.round(1000 / ritmo.media)} FPS, ${escena.medidas.join(' × ')}${freno.calor ? ', calor ' + freno.calor : ''}`; if ($('#fps').textContent !== x) $('#fps').textContent = x; } if (!que) return;
+  if (freno.paso(ms / 1000) || Math.abs(ritmo.meta - metaDe()) > 1) { nuevoRitmo(); return; } const que = ritmo.paso(ms, escena.gpu); if (ritmo.media && op.contador === 'si') { const x = `${Math.round(1000 / ritmo.media)} FPS, ${escena.medidas.join(' × ')}, ${ritmo.gpu ? `gráfica ${ritmo.gpu.toFixed(0)} ms, ` : ''}procesador ${procesador.toFixed(0)} ms, pantalla ${Math.round(1000 / compas.pantalla)} Hz${ritmo.ahorro ? ', ahorro' : ''}${freno.calor ? ', calor ' + freno.calor : ''}`; if ($('#fps').textContent !== x) $('#fps').textContent = x; } if (!que) return;
   if (que === 'lento') { freno.frenar(); nuevoRitmo(); return; }
   if (que === 'baja') { op.calidad = { maxima: 'alta', alta: 'media' }[escena.calidad] || 'baja'; escena.ponerCalidad(op.calidad); ritmo.fijada = op.calidad === 'baja'; }
-  escena.reescalar(ritmo.escala); escena.ahorrar(ritmo.ahorro); if (calor === CALOR[0]) { op.ritmo = { calidad: op.calidad, escala: +ritmo.escala.toFixed(3), ahorro: ritmo.ahorro }; guardar(); }
+  escena.reescalar(ritmo.escala); escena.ahorrar(ritmo.ahorro); if (calor === CALOR[0]) { op.ritmo = { calidad: op.calidad, escala: +ritmo.escala.toFixed(3), ahorro: ritmo.ahorro, v: 53 }; guardar(); }
 }
 
-let aviso = 0, gasAntes = true, rotuloFreno = 'Freno'; const HUECO = { x: 0, y: .3, lejos: 1.12, t: 0 }, HUECO_FIN = { x: .22, y: .12, lejos: 1.1 }, CENTRO = { x: 0, y: .1 };
+let aviso = 0, procesador = 0, gasAntes = true, rotuloFreno = 'Freno'; const HUECO = { x: 0, y: .3, lejos: 1.12, t: 0 }, HUECO_FIN = { x: .22, y: .12, lejos: 1.1 }, CENTRO = { x: 0, y: .1 };
 // Android puede retirar la GPU al cambiar de aplicación. Three restaura sus
 // recursos y el jugador decide cuándo reanudar, sin perder tiempo de carrera.
 let sinContexto = false;
@@ -538,7 +538,7 @@ $('#lienzo').addEventListener('webglcontextrestored', () => {
 });
 function bucle(ahora) {
   requestAnimationFrame(bucle); if (sinContexto) return; compas.aviso(ahora - aviso); aviso = ahora; { const f = tope(), q = dedo ? topeDeEstado(estado) : 0; if (!toca(ahora - previo, q ? Math.min(f || 1e3, q) : f, compas.pantalla)) return; }
-  const ms = ahora - previo, dt = compas.paso(ms) / 1000; previo = ahora;
+  const ms = ahora - previo, dt = compas.paso(ms) / 1000, t0 = performance.now(); previo = ahora;
   if (document.hidden || !listo || estado === 'carga' || estado === 'gps' || estado === 'portada') return;
   if (estado === 'editor') { editor.paso(dt); bustos.dibujar(dt, innerHeight); musica.actualizar('menu', carrera, P); return; }
   const m = entrada.leer(), yo = carrera.jugador; let anda = dt; const da = yo.reversa || !yo.pisaba && yo.vel < 1.6 && carrera.estado !== 'cuenta' ? 'Atrás' : 'Freno'; if (da !== rotuloFreno) $('[data-mando=freno] span').textContent = rotuloFreno = da; // parado, volver a pisarlo mete la marcha atrás
@@ -558,7 +558,7 @@ function bucle(ahora) {
   else if (estado === 'pausa') anda = 0;
   if (mostrador.abierto) mostrador.paso(dt, m); else if (estado === 'habla' || estado === 'cine' || estado === 'final') { const g = m.gas > .5; if (g && !gasAntes) charla.saltar(); gasAntes = g; } if (estado !== 'pausa') charla.paso(dt); if (estado === 'carga' || estado === 'gps') return;
   if (estado !== 'pausa') careo.paso(dt); const posa = estado === 'tienda' || estado === 'habla' || estado === 'final'; if (estado === 'tienda' && (HUECO.t -= dt) < 0) { HUECO.t = .25; HUECO.meta = mostrador.hueco(); } HUECO.y += ((HUECO.meta ?? .3) - HUECO.y) * Math.min(1, dt * 5); escena.dibujar(carrera, anda, { presentacion: posa, movimiento: estado !== 'pausa' && !(estado === 'cine' && !primera?.llevar), foco: estado === 'tienda' ? null : posa ? foco() : null, guia: op.guia === 'si' && estado === 'juego' ? linea : null, hueco: estado === 'tienda' ? HUECO : estado === 'final' && !$('#parte').hidden ? HUECO_FIN : CENTRO });
-  bustos.dibujar(estado === 'pausa' ? 0 : dt, innerHeight); sonido.actualizar(estado === 'juego' || estado === 'final' || !!primera?.llevar, carrera.zona(), escena.camaraJuego); musica.actualizar({ habla: 'relato', cine: 'relato', tienda: 'menu' }[estado] || estado, carrera, P);
+  bustos.dibujar(estado === 'pausa' ? 0 : dt, innerHeight); sonido.actualizar(estado === 'juego' || estado === 'final' || !!primera?.llevar, carrera.zona(), escena.camaraJuego); musica.actualizar({ habla: 'relato', cine: 'relato', tienda: 'menu' }[estado] || estado, carrera, P); procesador += (performance.now() - t0 - procesador) * .04;
 }
 
 // Botón Atrás de Android: devuelve true si el juego lo ha usado

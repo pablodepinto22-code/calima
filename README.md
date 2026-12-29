@@ -131,7 +131,7 @@ Los materiales, cielos y plantas parten de fotografías y escaneos libres. Las p
 - [x] Tres barrios de noche, reflejos y luz nuevos, minimapa redondo y conquista de la isla con compañero y duelos.
 - [x] Garaje para personalizar los ocho coches y dibujo más ligero, con resolución que se adapta al equipo.
 - [x] Materiales con detalle 2K, lluvia sobre la calzada, suspensión y choques según la masa y las dimensiones de cada vehículo.
-- [x] Ciudad abierta con trece rutas, economía, deportivos de peor a mejor, rivales más duros e imagen con acumulación temporal.
+- [x] Ciudad abierta con trece rutas, economía, deportivos de peor a mejor, rivales más duros e imagen con acumulación temporal en el ordenador.
 - [x] Circuitos cerrados en carrera, atajos entre edificios con rampas, dirección suave a alta velocidad y texturas comprimidas para móvil.
 - [x] Turbo que se agota, coches que se abollan y se rompen, e isla entera con diez circuitos fuera de la ciudad.
 - [x] Aspecto dibujado, historia, escuela, mapa conjunto de la isla y setenta y dos pruebas.

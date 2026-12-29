@@ -8,6 +8,16 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.53: nítido en marcha y sin tirones en el móvil
+
+En la rama `nitido-fluido`, que sale de `main` con la 0.52.
+
+- **Por qué se veía borroso.** Para reconstruir la imagen se mezclaba con las anteriores. Parado quedaba bien, pero a 100 km/h lavaba ladrillos, ventanas y rótulos. Además, al no llegar la gráfica, el ajuste automático bajaba la definición.
+- **Imagen limpia en pantallas táctiles** (`js/escena.js`): cada fotograma sale entero, sin mezclar. Los bordes los suaviza la gráfica con cuatro muestras. El lienzo de Media es de 2,3 millones de puntos y la escena empieza al 70 % de lado de 1,7 millones, y sube si sobra gráfica. En el ordenador sigue la acumulación.
+- **Lo que tapaba la mezcla y hubo que arreglar:** el puntillado de los reflejos del suelo mojado (ahora se apagan al final de su alcance y donde el rayo pasa por detrás de algo), el grano de la sombra de contacto, y los bordes de la pintura del suelo, de las palmeras y de las hojas.
+- **Tirones** (`js/ritmo.js`): donde el navegador deja medir la gráfica (`crearCrono` en `js/posproceso.js`), la definición se ajusta antes de perder imágenes y solo sube si hay sitio. Antes había que fallar para enterarse, y volvía a probar cada poco. Ahora se quitan efectos (reflejos, parte del resplandor) antes de emborronar, y si quien frena es el procesador la definición no se toca.
+- **Contador de FPS**: enseña también lo que tardan la gráfica y el procesador, los hercios de la pantalla y si está en ahorro.
+- **Lo que cuesta**: con la gráfica simulada, cada imagen de Media sale cerca de un 20 % más barata que en la 0.52 en la noche mojada de Cuesta de las Flores.
 ### 0.52: rivales que usan todo su coche, imagen nítida en el móvil y guía de serie
 
 En la rama `mas-dificil`, que sale de `guia-mapa` y lleva unida `rebufo-mejoras`.
@@ -663,6 +673,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.53:** 277 pruebas automáticas. En el navegador, las cuatro calidades del móvil y dos del ordenador sin errores. Un móvil simulado de cinco potencias se queda estable. La física y los rivales no cambian. Sin probar en un móvil real.
 - **Comprobado en la 0.52:** 276 pruebas automáticas, las 91 carreras se terminan y la primera noche sigue siendo imposible. En el navegador, las cuatro calidades y la calle sin errores, y la guía en verde y en rojo. Sin probar en un móvil real.
 - **Comprobado en la 0.51:** 267 pruebas automáticas. En el navegador, el duelo de Yaiza hasta salir del taller con su coche, y el mapa en móvil apaisado, en vertical y en pantalla grande. Sin probar en un móvil real.
 - **Comprobado en la 0.50:** 264 pruebas automáticas, entre ellas que un rival y tú, con el mismo coche, hacéis los mismos metros en recta; las 91 pruebas de la isla se terminan; la primera noche no se gana ni con el doble de motor; el giro del jugador, igual que en la 0.47; los quince coches vistos en la tienda. Una persona simulada con coche parejo gana 10 de 16 carreras al principio y 7 u 8 al final. Sin probar en un móvil real.

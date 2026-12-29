@@ -6,6 +6,7 @@ const v3 = (x = 0, y = 0, z = 0) => ({ value: new Vector3(x, y, z) });
 export const uniformes = {
   uArido: { value: null }, uPoro: { value: null }, uFisuras: { value: null }, uLaca: { value: null },
   uDetalle: { value: 0 }, uLluvia: { value: 0 }, uFreno: { value: 0 }, uCuenta: { value: -4 },
+  uGrano: { value: 1 }, // 0: nadie promedia el grano, así que no se usa
   uFase: { value: 0 }, // desplaza el grano en cada fotograma para que la acumulación temporal lo promedie
   uTiempo: { value: 0 }, uTunel: { value: 0 }, uSol: { value: SOL }, uCielo: { value: null }, uRuido: { value: null }, uDens: { value: .00019 },
   uSombra: { value: new Vector4(0, 0, 0, 60) }, // centro y radio de la zona con sombras dibujadas
@@ -41,19 +42,20 @@ export const GLSL_FOTO = /* glsl */`
 
 // Sigue el rayo reflejado por la imagen del fotograma anterior. Devuelve color y cuánto fiarse de él.
 export const GLSL_REFLEJO = /* glsl */`
-  uniform sampler2D uPrevC; uniform mat4 uPrevVP; uniform vec4 uPrevI; uniform vec2 uPrevV;
+  uniform sampler2D uPrevC; uniform mat4 uPrevVP; uniform vec4 uPrevI; uniform vec2 uPrevV; uniform float uGrano;
   vec2 gTiembla = vec2(0.); // la copia es pequeña: se lee con un temblor de un píxel suyo y la acumulación temporal funde los escalones de las siluetas
   float prevDist(vec2 u){ vec2 S = vec2(textureSize(uPrevC, 0)); return texelFetch(uPrevC, ivec2(clamp(u * uPrevV * S + gTiembla, vec2(0.), S - 1.)), 0).a; }
   vec4 reflejoPantalla(vec3 P, vec3 R, float rugoso){
     vec4 qP = uPrevVP * vec4(P, 1.), qR = uPrevVP * vec4(R, 0.); // el rayo ya proyectado: cada paso es una suma, no una matriz
-    float az = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uFase, vec2(.06711056, .00583715)))), t = .49 + .07 * az, ant = 0., paso = .55; gTiembla = (vec2(az, fract(az * 57.31)) - .5) * 1.4; vec4 q; vec2 u = vec2(0.); bool toca = false;
+    float az = mix(.5, fract(52.9829189 * fract(dot(gl_FragCoord.xy + uFase, vec2(.06711056, .00583715)))), uGrano), t = .49 + .07 * az, ant = 0., paso = .55; gTiembla = (vec2(az, fract(az * 57.31)) - .5) * 1.4 * uGrano; vec4 q; vec2 u = vec2(0.); bool toca = false; float fin = 0.;
     for (int i = 0; i < 26; i++) {
       if (float(i) >= uPrevI.z) break; q = qP + qR * t; if (q.w < uPrevI.x) break; u = q.xy / q.w * .5 + .5; if (u.x < 0. || u.x > 1. || u.y > 1. || u.y < 0.) break;
-      float d = q.w - prevDist(u); if (d > 0. && d < paso * 1.6 + .5) { toca = true; break; } ant = t; paso = max(.55, t * uPrevI.w); t += paso;
+      float d = q.w - prevDist(u); if (d > 0. && d < paso * 1.6 + .5) { toca = true; fin = t; for (int j = i + 1; j < 26; j++) { if (float(j) >= uPrevI.z) break; fin += max(.55, fin * uPrevI.w); } break; } ant = t; paso = max(.55, t * uPrevI.w); t += paso;
     }
     if (!toca) return vec4(0.);
     float a = ant, b = t; for (int i = 0; i < 5; i++) { float m = (a + b) * .5; q = qP + qR * m; u = q.xy / q.w * .5 + .5; if (q.w > prevDist(u)) b = m; else a = m; }
-    vec2 o = min(u, 1. - u); return vec4(min(textureLod(uPrevC, u * uPrevV, clamp(log2(1. + rugoso * b * 1.25) - .6, 0., 3.5)).rgb, vec3(14.)), smoothstep(0., .07, o.x) * smoothstep(0., .10, o.y) * smoothstep(170., 90., b));
+    q = qP + qR * b; float sobra = q.w - prevDist(q.xy / q.w * .5 + .5); // si el rayo pasó por detrás de algo sin tocarlo, sobra distancia y no hay que creerle; y al final de su alcance se apaga en vez de cortarse
+    vec2 o = min(u, 1. - u); return vec4(min(textureLod(uPrevC, u * uPrevV, clamp(log2(1. + rugoso * b * 1.25) - .6, 0., 3.5)).rgb, vec3(14.)), smoothstep(0., .07, o.x) * smoothstep(0., .10, o.y) * smoothstep(170., 90., b) * smoothstep(1., .55, b / fin) * smoothstep(.5 + b * .06, .15 + b * .02, sobra));
   }`;
 
 ShaderChunk.common += '\nuniform float uFase;';
@@ -118,8 +120,8 @@ const NITIDAS = `uniform mediump float uSesgo, uSesgoG;
 #define texture2D(s, u) texture(s, u, uSesgo)
 #define textureGrad(s, u, x, y) textureGrad(s, u, (x) * uSesgoG, (y) * uSesgoG)
 `;
-/** alto: píxeles de alto que se dibujan; final: los de la imagen que se ve */
-export function afinarTexturas(alto, final) { const b = Math.max(-1, Math.min(0, Math.log2(alto / final))) * .8; uniformes.uSesgo.value = b; uniformes.uSesgoG.value = 2 ** b; }
+/** alto: píxeles de alto que se dibujan; final: los de la imagen que se ve; k: cuánto se pide. Sin acumulación, poco: lo que sobra chispea */
+export function afinarTexturas(alto, final, k = .8) { const b = Math.max(-1, Math.min(0, Math.log2(alto / final))) * k; uniformes.uSesgo.value = b; uniformes.uSesgoG.value = 2 ** b; }
 export function material(opciones, { tipo = 'std', sol = true, luz = false, emi = false, faros = true, trasluz = 0, parches = {}, uniforms = {}, clave = '' } = {}) {
   const p = parches;
   const m = new CLASES[tipo](opciones);

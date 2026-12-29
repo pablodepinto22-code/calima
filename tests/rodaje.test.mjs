@@ -80,3 +80,17 @@ test('las medidas del Siroco y del Nácar se corresponden con su carrocería y e
     for (const [k,v] of Object.entries(SERIE[id])) assert.equal(deSerie(id)[k], v);
   }
 });
+
+test('la gráfica medida evita perder imágenes y no se emborrona si frena el procesador', () => {
+  const meta = 1000 / 48, corre = (r, f, n) => { const q = []; for (let i = 0; i < n; i++) { const [ms, g] = f(r, i), a = r.paso(ms, g); if (a) q.push(a); } return q; };
+  // Al límite, pero todavía sin perder ninguna: baja antes de que se note y ahí se queda
+  const a = crearRitmo({ meta, escala: .9 }); corre(a, r => [meta, 26 * r.escala ** 2], 2000); assert.ok(a.escala < .86 && a.escala >= .66 && 26 * a.escala ** 2 < meta * .95, a.escala); assert.equal(a.ahorro, 0);
+  const antes = a.escala, vuelve = corre(a, r => [meta, 26 * r.escala ** 2], 6000); assert.ok(vuelve.length <= 1 && Math.abs(a.escala - antes) < .05, 'no anda subiendo y bajando');
+  // Gráfica sobrada: sube hasta arriba. Procesador lento: la definición no se toca
+  const b = crearRitmo({ meta, escala: .7 }); corre(b, r => [meta, 8 * r.escala ** 2], 2000); assert.equal(b.escala, 1);
+  const c = crearRitmo({ meta, escala: .8, fijada: true }); const q = corre(c, () => [meta * 1.25, 6], 3000); assert.equal(c.escala, .8); assert.ok(q.includes('ahorro'));
+  // Sin cronómetro, una imagen perdida una y otra vez también cuenta
+  const d = crearRitmo({ meta, escala: .66, fijada: true }); corre(d, (r, i) => [i % 18 ? meta : meta * 1.5, 0], 2500); assert.equal(d.ahorro, 1);
+  // Antes de emborronar de verdad se quitan efectos
+  const e = crearRitmo({ meta, escala: 1 }); let minimo = 1; for (let i = 0; i < 4000 && !e.ahorro; i++) { e.paso(Math.max(meta, 80 * e.escala ** 2), 80 * e.escala ** 2); minimo = Math.min(minimo, e.escala); } assert.equal(e.ahorro, 1); assert.ok(minimo >= .66, minimo);
+});
