@@ -2,9 +2,9 @@
 import { bajar } from './recursos.js';
 const ac = (v, a, b) => Math.min(b, Math.max(a, v)), al = n => Math.floor(Math.random() * n);
 // turbo: cuánto silba
-const CARACTER = { guirre: { turbo: .35 }, perenquen: { turbo: 1 }, malpais: { turbo: 0 }, cernicalo: { turbo: .45 }, tabaiba: { turbo: .9 }, alisio: { turbo: 0 }, jameo: { turbo: .3 }, mencey: { turbo: .4 }, drago: { turbo: .6 }, pardela: { turbo: .2 }, sabina: { turbo: .9 }, cardon: { turbo: .3 }, hubara: { turbo: .15 }, garoe: { turbo: .8 }, timanfaya: { turbo: 1 } };
+const CARACTER = { siroco: { turbo: 1 }, nacar: { turbo: .25 }, guirre: { turbo: .35 }, perenquen: { turbo: 1 }, malpais: { turbo: 0 }, cernicalo: { turbo: .45 }, tabaiba: { turbo: .9 }, alisio: { turbo: 0 }, jameo: { turbo: .3 }, mencey: { turbo: .4 }, drago: { turbo: .6 }, pardela: { turbo: .2 }, sabina: { turbo: .9 }, cardon: { turbo: .3 }, hubara: { turbo: .15 }, garoe: { turbo: .8 }, timanfaya: { turbo: 1 } };
 /** El Drago comparte motor, y voz, con otro de la casa */
-const PRESTADA = { drago: 'guirre', pardela: 'jameo', sabina: 'tabaiba', cardon: 'malpais', hubara: 'mencey', garoe: 'guirre', timanfaya: 'alisio' }, TIMBRE = { pardela: 1.07, sabina: .92, cardon: 1.10, hubara: .90, garoe: 1.10, timanfaya: .86 }; // el mismo motor grabado, más agudo o más grave
+const PRESTADA = { siroco: 'perenquen', nacar: 'alisio', drago: 'guirre', pardela: 'jameo', sabina: 'tabaiba', cardon: 'malpais', hubara: 'mencey', garoe: 'guirre', timanfaya: 'alisio' }, TIMBRE = { siroco: 1.11, nacar: .935, pardela: 1.07, sabina: .92, cardon: 1.10, hubara: .90, garoe: 1.10, timanfaya: .86 }; // el mismo motor grabado, más agudo o más grave
 export const VOZ = id => PRESTADA[id] || id;
 export const VARIANTES = { roce: 3, golpe: 3, choque: 3, madera: 3, metal: 3, goma: 2, tela: 2, paja: 2, piedra: 3, fruta: 2, cristal: 2, petardo: 4, valvula: 2 };
 

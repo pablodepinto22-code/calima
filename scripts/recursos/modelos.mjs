@@ -442,3 +442,52 @@ export const PROPIOS = {
     },
   },
 };
+
+// Siroco RS: cupé corto de montaña, techo de contraste, antinieblas y pilotos de tres barras.
+PROPIOS.siroco = {
+  ...PROPIOS.pardela, ancho: .914, radio: .331, bajo: .135, aleta: .043, nf: 4.6,
+  cintura: [[-1.98,.91],[-1.24,.975],[-.65,.91],[0,.86],[1.26,.84],[1.72,.780],[2.08,.72]],
+  techo: [[-1.86,.94],[-1.53,1.14],[-1,1.255],[-.28,1.283],[.18,1.265],[.42,1.21]],
+  cabina: { ...PROPIOS.pardela.cabina, frente: [1,.31], cola: [-1.84,-1.13], ancho: [.76,.61], techoNegro: true },
+  detalles(E) {
+    const { T } = E;
+    toma(E, frente(caja2(0,.35,.495,.116,.024)), { mete:.09, marco:.014 });
+    for (const y of [.29,.35,.41]) E.labio('carbono',0,.46,y,.012,-.04,.04);
+    optica(E, frente(caja2(.61,.635,.21,.057,.032)), { hondo:.055, focos:[[.704,.63,.036],[.584,.63,.028]], guias:[{ P:[[.422,.656],[.767,.656],[.792,.61]],r:.008 }] });
+    optica(E, frente(gota(.694,.35,.091,.091)), { k:'ambar', hondo:.052, focos:[[.694,.35,.058]] });
+    E.labio('carbono',0,.98,.158,.036,.038,.115);
+    for (let i=0;i<3;i++) toma(E,arriba(caja2(.29,1.08+i*.115,.13,.033,.016)),{ mete:.024, marco:.005 });
+    E.capo(.60,1.01,1.92,.1); puerta(E,-.64,.804,.25,.96); manilla(E,-.50,.775);
+    T.bloque('negro',.88,.17,.02,.105,.055,1.81,{ r:.018 });
+    for (const x of [.53,.655,.78]) optica(E,detras(E,caja2(x,.731,.046,.09,.024)),{ atras:true,hondo:.04,guias:[{ P:[[x,.667],[x,.795]],r:.018 }] });
+    toma(E,detras(E,caja2(0,.48,.35,.10,.018)),{ mete:.034,marco:.01 });
+    matricula(E,.48,E.zr-.015); escape(E,.68,.247,E.zr-.03,.055);
+    T.bloque('carbono',0,1.166,-1.55,1.29,.033,.24,{ espejo:false,r:.015 });
+  },
+};
+
+// Nácar R: gran turismo de techo bajo, capó de doble canal y difusor de cinco aletas.
+PROPIOS.nacar = {
+  ...PROPIOS.hubara, ancho: .995, bajo: .09, nf: 3.65, nr: 3.5, radio: .354,
+  techo: [[-1.8,.98],[-1.35,1.086],[-.8,1.154],[-.32,1.166],[.02,1.126]],
+  cabina: { ...PROPIOS.hubara.cabina, frente:[.72,-.06], cola:[-1.78,-.81], ancho:[.78,.545], techoNegro:true },
+  asiento: -.38,
+  bulto: (x,z) => -.044 * Math.exp(-(((abs(x)-.355)/.135)**2 + ((z-1.39)/.59)**4)),
+  detalles(E) {
+    const { T } = E;
+    toma(E,frente(caja2(0,.262,.44,.087,.032)),{ mete:.112,marco:.012 });
+    toma(E,frente(poli([[.52,.185],[.95,.208],[.895,.462],[.69,.418]])),{ mete:.074,marco:.016 });
+    for(const y of [.265,.335]) E.labio('carbono',.655,.864,y,.01,-.025,.07);
+    optica(E,frente(poli([[.61,.495],[.78,.616],[1.02,.715],[.97,.608],[.763,.508]]),1.55),{ hondo:.042,focos:[[.788,.56,.026],[.87,.609,.026]],guias:[{ P:[[.654,.51],[.80,.604],[.995,.69]],r:.009 }] });
+    hoja(E,{ hasta:1.13,y:.11,sale:.065,tirante:.42 }); E.capo(.63,.78,2.18,.13);
+    toma(E,arriba(poli([[.264,1.12],[.456,1.01],[.418,1.445],[.32,1.48]])),{ mete:.045,marco:.009 });
+    puerta(E,-.76,.66,.23,.96); manilla(E,-.655,.754);
+    toma(E,flanco(E,poli([[.76,.36],[.99,.40],[1.12,.75],[.845,.70]])),{ mete:.07,marco:.012 });
+    T.bloque('carbono',.962,.127,.1,.115,.052,1.98,{ r:.018 });
+    optica(E,detras(E,caja2(0,.741,.94,.06,.031)),{ atras:true,hondo:.032,guias:[{ P:[[0,.769],[.82,.769],[.891,.714],[.49,.714]],r:.008 }] });
+    matricula(E,.515,E.zr-.016);
+    for(const x of [0,.205,.41]) T.bloque('carbono',x,.163,E.zr+.09,.017,.142,.395,{ espejo:x!==0,r:.006,cabeceo:-.16 });
+    for(const x of [.62,.739]) escape(E,x,.273,E.zr-.045,.044);
+    alaPro(E,{ y:1.028,z:-1.84,w:.905,c:.205,cab:.09,pie:.48,base:[.888,-1.72],deriva:[.08,.065] });
+  },
+};

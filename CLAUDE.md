@@ -1,6 +1,16 @@
-# Rebufo · Continuidad de la versión 0.13
+# Rebufo · Continuidad de la versión 0.51
 
-El juego se llama Rebufo desde la 0.11; Calima es la isla. Se conservan `juego.calima.app`, la clave de guardado `calima` y `globalThis.calima` para no perder partidas. La 0.12 abre la isla entera, agota el turbo y rompe los coches a golpes. La 0.13 añade el aspecto dibujado (el de serie), las farolas que caen, la historia y la escuela. Los apuntes completos están en [APUNTES.md](APUNTES.md). El usuario quiere más realismo visual y físico, carreras difíciles y solo deportivos, y permite que el juego ocupe lo que haga falta. Se mantienen la conducción arcade, los seis circuitos primeros, los ocho coches, la conquista y el garaje.
+La rama `rebufo-mejoras` parte de la 0.50 (`b6d1310`). Calima es la isla. El juego incluye 17 deportivos, 42 circuitos, 91 pruebas de campaña y seis bandas. Conserva la clave de guardado `calima` y la consola `globalThis.calima`. En Android, el identificador de instalación es `juego.calima.realista` y el espacio de nombres es `juego.calima.app`. La versión 0.51 usa el código 52 y la caché web `calima-54r`.
+
+El objetivo sigue siendo una conducción arcade precisa y un aspecto realista. Se pueden ampliar los recursos sin un límite de 30 MB. Hay que vigilar especialmente la memoria de Android. Consulta [APUNTES.md](APUNTES.md) para el historial.
+
+## Novedades de la 0.51
+
+- El Siroco RS y el Nácar R están en `scripts/recursos/modelos.mjs`. Las mallas ya se incluyen. Para regenerarlas con meshoptimizer 1.0.1 instalado, ejecuta `node scripts/recursos/propios.mjs recursos/coches siroco nacar`. Mantén sincronizadas las dimensiones en `js/fisica.js`.
+- El rodaje limpio del paseo se calcula en `js/rodaje.js`. Solo se guarda el número de premios cobrados por modelo en `bolsa.rodaje`. El garaje y el marcador muestran ese progreso. En `js/conquista.js`, `nivelRival` permite conservar hasta cuatro puntos más de ventaja al mejorar el coche.
+- El contravolante de teclado cruza antes el centro. Con mando o pantalla táctil hay más precisión en recta a alta velocidad. En `js/paseo.js` el tráfico anticipa frenadas y aumenta la distancia de seguridad en mojado.
+- Los faros siguen la dirección y el cabeceo. Los discos se iluminan al frenar con intensidad y se enfrían en marcha. El calor es visual. La laca mojada muestra regueros con las capas de detalle activas.
+- `js/ritmo.js` distingue tirones aislados de caídas sostenidas. `js/escena.js` libera las cuatro texturas extra al desactivar el detalle. `js/principal.js` pausa la conducción si se pierde el contexto WebGL.
 
 ## Cómo retomar el trabajo
 
@@ -30,15 +40,12 @@ Abre http://localhost:8080 para probar la versión web. Para generar el archivo 
 - **Sonido**. `js/sonido.js` lee `recursos/sonidos.bin`. Los bucles de un mismo motor arrancan a la vez y giran a `rpm / rpm del bucle`: si se desfasan, se anulan entre sí. Al añadir una clase de objeto rompible hace falta su sonido, y una prueba lo vigila.
 - **Calentar**. Lo que se añada a la escena después de cargar debe pasar por `calentar` o dará un tirón al verse.
 - **Texturas ASTC**. Cada imagen de `recursos/tex`, `plantas` y `detalle` tiene su versión en `recursos/astc`. Una prueba avisa si falta.
-- **Dos aspectos**. `DIBUJO` en `js/estilo.js` decide qué texturas se bajan y qué parche usa cada material (`dibujo` en `material()`). Un material nuevo tiene que verse bien en los dos.
 - **Historia**. Las escenas están en `ESCENAS` (`js/historia.js`). Las bandas se ganan en cualquier orden: ninguna escena puede dar por contada otra. No supongas el género de quien juega.
 - **Dinero**. Precios y premios están en `js/economia.js`. Los coches van de peor a mejor en el orden de su precio, y una prueba lo vigila.
 
 ## Comprobaciones y pendientes
 
-En la 0.13 pasan la revisión de sintaxis y 110 pruebas. Las de física están en `tests/fisica.test.mjs`. En la prueba de frenado del Guirre GT desde 126 km/h hasta menos de 3,6 km/h se midieron 42,7 m en seco y 44,0 m con lluvia. Los seis coches terminaron las carreras simuladas en los seis circuitos.
-
-Se revisaron capturas WebGL 2 en Chromium con renderizado por software. El HTML portátil se probó sin peticiones externas mediante una respuesta local porque el navegador del entorno bloqueaba file://. Las pruebas gráficas manuales quedan fuera de npm test.
+Ejecuta `node --test tests/rodaje.test.mjs` para comprobar los dos modelos, la dirección, los premios, la migración del guardado, el nivel rival y el ahorro de recursos. Las capturas WebGL 2 en Chromium por software permiten revisar materiales y mallas. No permiten estimar los FPS de un móvil.
 
 1. Probar en un Android físico el inicio, el consumo de memoria, los controles y los FPS sostenidos.
 2. Comparar Vuelta a la Isla de día y Las Torres bajo la lluvia. Comprobar el cambio entre Máxima y Baja, el reflejo de los faros, la entrada a túneles y la salida de los atajos.

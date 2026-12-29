@@ -108,7 +108,7 @@ export async function cargarDetalle(reducidas, avance = () => {}) {
     }
     return mapas;
   } catch (error) {
-    for (const m of Object.values(mapas)) m.image.close?.();
+    for (const m of Object.values(mapas)) { m.dispose(); m.image?.close?.(); }
     throw error;
   }
 }

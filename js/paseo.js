@@ -1,5 +1,6 @@
 // Ciudad abierta sin carrera: conduces por donde quieras, con algo de tráfico y sitios marcados a los que ir.
 // Se maneja igual que una carrera (coches, jugador, avanzar, sucesos), así que el dibujo y el sonido no notan la diferencia.
+import { humedad } from './firme.js';
 import { avanzarCoche, chocar, crearCoche } from './fisica.js';
 import { crearDestrozos } from './destruccion.js';
 import { caja } from './callejero.js';
@@ -122,7 +123,18 @@ export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = n
     }
     const a = T.P[Math.min(T.P.length - 1, T.k + 1)], b = T.P[Math.min(T.P.length - 1, T.k + 2)], p = T.P[T.k], ux = b === a ? a[0] - p[0] : b[0] - a[0], uz = b === a ? a[1] - p[1] : b[1] - a[1], l = Math.hypot(ux, uz) || 1, w = T.v.calle.w * .23 + arrima, x = a[0] - uz / l * w, z = a[1] + ux / l * w;
     const error = -envolver(Math.atan2(x - c.x, z - c.z) - c.rumbo) + acotar(m.quiebro, -.42, .42), sn = Math.sin(c.rumbo), co = Math.cos(c.rumbo); if (Math.abs(error) > .22 && !m.quiebro) tope = 6.5; if (T.k > T.P.length - (T.v.calle.fuera ? 9 : 6) || T.k < 3) tope = Math.min(tope, 8.5); if (m.susto) tope = Math.min(tope, 9);
-    for (const o of coches) if (o !== c) { const dx = o.x - c.x, dz = o.z - c.z, av = dx * sn + dz * co, la = Math.abs(-dx * co + dz * sn); if (av > 0 && av < 7 + c.vel * 1.1 && la < 2.2) tope = Math.min(tope, Math.max(0, (o.vx * sn + o.vz * co)) * (av < 8 ? .5 : .95)); }
+    const mojado = humedad(t);
+    for (const o of coches) {
+      if (o === c) continue;
+      const dx = o.x - c.x, dz = o.z - c.z, d = dx * sn + dz * co, lateral = Math.abs(dz * sn - dx * co);
+      if (d <= 0 || lateral >= 2.2) continue;
+      const avanza = o.vx * sn + o.vz * co;
+      if (d < 7 + c.vel * 1.1) tope = Math.min(tope, Math.max(0, avanza) * (d < 8 ? .5 : .95));
+      // El tráfico anticipa la frenada de quien va delante y deja más espacio con lluvia.
+      if (o.freno >= .1 && avanza >= 0 && d <= 9 + c.vel * (1.45 + .6 * mojado)) {
+        tope = Math.min(tope, avanza + Math.max(0, d - 6 - c.vel * (.65 + mojado * .45)) * .45);
+      }
+    }
     const ex = c.vel - tope; M.giro = acotar(error * 2.4, -1, 1); M.gas = ex < 0 ? acotar(-ex * .3, .08, .55) : 0; M.freno = ex > 1 ? acotar(ex / 6, .1, .8) : tope < .5 && c.vel < 2 ? .3 : 0; m.quieto = c.vel < 1 ? m.quieto + dt : 0; return M;
   }
 

@@ -3,6 +3,7 @@ import { apurado, respiro } from './ceder.js';
 import { alturaEn, bosquejo, crearTrazada, crearTrazado, localizar } from './trazado.js';
 import { COCHES, crearCoche, recolocar } from './fisica.js';
 import { crearCarrera, cochesDe, MODOS } from './carrera.js';
+import { crearRodaje, cobrarRodaje, HITOS } from './rodaje.js';
 import { crearPaseo, TRAFICO, trazadoPaseo } from './paseo.js';
 import { ganar, iguales, INICIAL, mejorar, NIVELES, nota, nuevaBolsa, premio, respetar, soloPagado } from './economia.js';
 import { CIRCUITOS as MONTE } from './circuitos.js';
@@ -93,7 +94,8 @@ function estilosDe(coches, mio) {
   return coches.map(c => { if (c.esJugador) return mio; const J = vestirJefe(c.nombre, c.modelo.id); if (J) { usadas.add(J.color); return J; } const p = c.pintura && !usadas.has(c.pintura) ? c.pintura : usadas.has(PINTURA[c.modelo.id]) ? otras.find(x => !usadas.has(x)) : PINTURA[c.modelo.id]; usadas.add(p); return { color: p }; });
 }
 function montarCarrera(modo, { coche = miCoche(), estilo = miEstilo(coche), mejoras = bolsa.mejoras[coche], ...extra } = {}) {
-  const comun = { modelo: coche, puesta: estilo.puesta, mejoras, soloChapa: op.danos === 'chapa' }; carrera = modo === PASEO ? crearPaseo(t, { ...comun, ...extra }) : crearCarrera(t, { modo, linea, ...comun, ...extra }); carrera.hallados = op.conquista.atajos; carrera.mirada = 0;
+  const comun = { modelo: coche, puesta: estilo.puesta, mejoras, soloChapa: op.danos === 'chapa' }; carrera = modo === PASEO ? crearPaseo(t, { ...comun, ...extra }) : crearCarrera(t, { modo, linea, ...comun, ...extra }); if (modo === PASEO) carrera.rodaje = crearRodaje();
+  carrera.hallados = op.conquista.atajos; carrera.mirada = 0;
   escena.ponerSitios(modo === PASEO ? extra.sitios : null); escena.ponerVerja(terminada(op.conquista), Object.entries(BANDAS).map(([b, B]) => op.conquista.rendidas.includes(b) ? B.color : null)); careo.quitar(); escena.camaraLibre = null; escena.despeja = 4.1; $('#saltar').hidden = true; escena.camaraJuego.orbita = null; escena.luzTaller = 0; hueste = null; idos.length = 0; vida?.cerrar(); vida = null; ojo = null;
   escena.ponerCoches(carrera, estilosDe(carrera.coches, estilo)); carrera.avanzar(1 / 120, {}); escena.camaraJuego.saltar(carrera.jugador); escena.camaraJuego.mira = dedo && innerHeight < innerWidth ? .5 : .92; // con el móvil tumbado, el velocímetro va bajo el coche
 }
@@ -305,6 +307,17 @@ let avisada = false; function anteLaVerja(yo) {
   marcador.avisar(`Verja cerrada: ${n} de 6 llaves`, '', 3600); if (!charla.habla) charla.decir({ quien: 'guaci', gesto: 'serio', txt: n ? `Cada luz es un cerrojo. ${f === 1 ? 'Solo queda uno' : `Nos quedan ${f}`}, {n}.`.replace('{n}', op.yo?.nombre || 'venga') : 'Aquí te lo quitaron todo. Seis cerrojos, seis jefes. Volveremos con las llaves.' });
 }
 let tSitio = 0; function callejear(dt, S, m) {
+  const coche = carrera.jugador, id = coche.modelo.id;
+  const hito = carrera.rodaje.paso(coche, dt, S);
+  carrera.verRodaje = !vida?.acompana && !contando && !carrera.trato.sitio;
+  if (hito) {
+    const prima = cobrarRodaje(bolsa, id, hito);
+    if (prima) {
+      ganar(bolsa, prima); guardar();
+      marcador.avisar('Rodaje limpio · ' + HITOS[hito - 1] + ' m  +' + prima, 'bien', 2200);
+    }
+  }
+  carrera.cobrados = bolsa.rodaje[id] || 0;
   if ((tSitio -= dt) <= 0) { tSitio = 4; apuntarSitio(); }
   if (vida) { vivir(dt, S, m); if (estado !== 'juego') return; }
   if ((giraFlecha -= dt) <= 0) { giraFlecha = .06; marcador.flecha(carrera.falta > 14 ? flecha(carrera.guia, carrera.jugador) : 0); }
@@ -493,20 +506,32 @@ function atender(x) {
 let calor = CALOR[0]; const freno = crearFreno(), compas = crearCompas();
 const tope = () => { const T = compas.pantalla; let f = op.fluidez === 'max' ? 0 : +op.fluidez; if (freno.lento) f = Math.min(f || 60, T < 9.5 ? 40 : 30); const q = topeDeCalor(freno.calor, T); return q ? Math.min(f || 1e3, q) : f; }, metaDe = () => { const T = compas.pantalla, f = tope(); return Math.max(refrescos(T, f) * T, f ? 0 : 1000 / 62); };
 function nuevoRitmo() {
-  if (!escena) return; const g = op.ritmo.calidad === op.calidad ? op.ritmo : {}; ritmo = crearRitmo({ meta: metaDe(), escala: Math.min(g.escala ?? 1, calor.escala), ahorro: g.ahorro || calor.ahorro, fijada: op.fijada, techo: calor.escala }); escena.encoger(calor.lienzo); escena.reescalar(ritmo.escala); escena.ahorrar(ritmo.ahorro);
+  if (!escena) return; const g = op.ritmo.calidad === op.calidad ? op.ritmo : {}; ritmo = crearRitmo({ meta: metaDe(), escala: Math.min(g.escala ?? 1, calor.escala), ahorro: g.ahorro || calor.ahorro, fijada: op.fijada || op.calidad === 'baja', techo: calor.escala }); escena.encoger(calor.lienzo); escena.reescalar(ritmo.escala); escena.ahorrar(ritmo.ahorro);
 }
 // La app de Android avisa de lo caliente que está el móvil: 0 frío, 4 mucho. Se le devuelve el nivel en el que se queda el juego, para que ponga la pantalla a juego
 globalThis.calimaCalor = n => { if (freno.aviso(n)) { calor = CALOR[freno.calor]; nuevoRitmo(); } return freno.calor; };
 function vigilar(ms) {
   if (freno.paso(ms / 1000) || Math.abs(ritmo.meta - metaDe()) > 1) { nuevoRitmo(); return; } const que = ritmo.paso(ms); if (ritmo.media && op.contador === 'si') { const x = `${Math.round(1000 / ritmo.media)} FPS, ${escena.medidas.join(' × ')}${freno.calor ? ', calor ' + freno.calor : ''}`; if ($('#fps').textContent !== x) $('#fps').textContent = x; } if (!que) return;
   if (que === 'lento') { freno.frenar(); nuevoRitmo(); return; }
-  if (que === 'baja') { if (escena.calidad === 'baja') return; op.calidad = { maxima: 'alta', alta: 'media' }[escena.calidad] || 'baja'; escena.ponerCalidad(op.calidad); }
+  if (que === 'baja') { op.calidad = { maxima: 'alta', alta: 'media' }[escena.calidad] || 'baja'; escena.ponerCalidad(op.calidad); ritmo.fijada = op.calidad === 'baja'; }
   escena.reescalar(ritmo.escala); escena.ahorrar(ritmo.ahorro); if (calor === CALOR[0]) { op.ritmo = { calidad: op.calidad, escala: +ritmo.escala.toFixed(3), ahorro: ritmo.ahorro }; guardar(); }
 }
 
 let aviso = 0, gasAntes = true, rotuloFreno = 'Freno'; const HUECO = { x: 0, y: .3, lejos: 1.12, t: 0 }, HUECO_FIN = { x: .22, y: .12, lejos: 1.1 }, CENTRO = { x: 0, y: .1 };
+// Android puede retirar la GPU al cambiar de aplicación. Three restaura sus
+// recursos y el jugador decide cuándo reanudar, sin perder tiempo de carrera.
+let sinContexto = false;
+$('#lienzo').addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  sinContexto = true;
+  if (estado === 'juego' && carrera.estado !== 'fin') pausar();
+});
+$('#lienzo').addEventListener('webglcontextrestored', () => {
+  sinContexto = false;
+  previo = aviso = performance.now();
+});
 function bucle(ahora) {
-  requestAnimationFrame(bucle); compas.aviso(ahora - aviso); aviso = ahora; { const f = tope(), q = dedo ? topeDeEstado(estado) : 0; if (!toca(ahora - previo, q ? Math.min(f || 1e3, q) : f, compas.pantalla)) return; }
+  requestAnimationFrame(bucle); if (sinContexto) return; compas.aviso(ahora - aviso); aviso = ahora; { const f = tope(), q = dedo ? topeDeEstado(estado) : 0; if (!toca(ahora - previo, q ? Math.min(f || 1e3, q) : f, compas.pantalla)) return; }
   const ms = ahora - previo, dt = compas.paso(ms) / 1000; previo = ahora;
   if (document.hidden || !listo || estado === 'carga' || estado === 'gps' || estado === 'portada') return;
   if (estado === 'editor') { editor.paso(dt); bustos.dibujar(dt, innerHeight); musica.actualizar('menu', carrera, P); return; }

@@ -1,6 +1,6 @@
 # Rebufo
 
-**Rebufo** (hasta la 0.10 se llamaba Calima, que sigue siendo el nombre de la isla) es un juego original de carreras por islas volcánicas, para móvil y navegador: una isla abierta, con ciudad, autopista, montaña, costa y volcán, que se conquista zona a zona, cuarenta y dos circuitos con objetos que se rompen, ocho deportivos que se compran, se mejoran y se personalizan, y ocho modos de carrera. Nombres, bandas, barrios, coches, mapa y arte son propios. HTML, CSS y ES Modules con Three.js, sin proceso de build. La aplicación de Android lleva dentro los mismos archivos.
+**Rebufo** (hasta la 0.10 se llamaba Calima, que sigue siendo el nombre de la isla) es un juego original de carreras por islas volcánicas, para móvil y navegador: una isla abierta, con ciudad, autopista, montaña, costa y volcán, que se conquista zona a zona, cuarenta y dos circuitos con objetos que se rompen, diecisiete deportivos que se compran, se mejoran y se personalizan, y nueve modos competitivos y conducción libre. Nombres, bandas, barrios, coches, mapa y arte son propios. HTML, CSS y ES Modules con Three.js, sin proceso de build. La aplicación de Android lleva dentro los mismos archivos.
 
 ```
 npm start      # http://localhost:8080

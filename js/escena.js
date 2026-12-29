@@ -53,18 +53,30 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   usarComprimidas(!!renderer.extensions.get('WEBGL_compressed_texture_astc'));
   const R = await cargarComunes(f => progreso(f * (Q.detalle ? .20 : .30), 'Cargando el juego'), { reducidas });
   uniformes.uRuido.value = texturaRuido();
-  let descarga, hayDetalle = false;
-  async function detalle(avance) {
-    uniformes.uDetalle.value = Q.detalle && hayDetalle ? 1 : 0;
-    if (!Q.detalle || hayDetalle) return;
-    try {
-      descarga ||= cargarDetalle((navigator.deviceMemory || 8) <= 3, avance);
-      for (const [k, mapa] of Object.entries(await descarga)) uniformes[k].value = mapa;
-      hayDetalle = true; uniformes.uDetalle.value = Q.detalle ? 1 : 0;
-    } catch (error) {
-      // Una copia sin conexión anterior aún puede correr con las fotografías base.
-      console.warn('Se usan las texturas base', error.message); descarga = null;
+  let descarga, capas;
+  function soltarCapas(mapas) {
+    for (const [k, mapa] of Object.entries(mapas)) {
+      if (uniformes[k].value === mapa) uniformes[k].value = null;
+      mapa.dispose(); mapa.image?.close?.();
     }
+  }
+  async function detalle(avance) {
+    uniformes.uDetalle.value = 0;
+    if (!Q.detalle) {
+      if (capas) soltarCapas(capas);
+      capas = null;
+      return;
+    }
+    // Una sola descarga aunque el jugador cambie de calidad mientras se decodifica.
+    if (descarga) return descarga;
+    descarga = cargarDetalle((navigator.deviceMemory || 8) <= 3, avance).then(mapas => {
+      if (!Q.detalle) { soltarCapas(mapas); return; }
+      capas = mapas;
+      for (const [k, mapa] of Object.entries(capas)) uniformes[k].value = mapa;
+      uniformes.uDetalle.value = 1;
+    }).catch(error => console.warn('Se usan las texturas base', error.message))
+      .finally(() => { descarga = null; });
+    return descarga;
   }
   await detalle(f => progreso(.20 + f * .10, 'Preparando texturas'));
   const env = new Scene(), bola = new Mesh(new SphereGeometry(50, 64, 32), new ShaderMaterial({ side: BackSide, uniforms: uniformes, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }', fragmentShader: `varying vec3 d; uniform float uNoche, uFarolas; ${GLSL_CIELO} ${GLSL_FOTO} void main(){ vec3 n = normalize(d); vec3 c = min(cieloFoto(n, 1.), vec3(5.)); c = mix(c, uSuelo * .88, smoothstep(.015,-.05,n.y));
@@ -209,7 +221,11 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     m.chasis.rotation.set(c.cabeceo, 0, c.balanceo); m.chasis.position.y = c.hunde + m.altura;
     // Cada rueda gira según su lado de la curva y lo que patina; las de delante, con dirección Ackermann
     m.rodar(c, c.volante * .42 * (1 - Math.min(.65, c.vel / 110)) - (c.derrapando ? c.angulo * .8 : 0), dt);
-    const frena = c.freno > .05 || c.mano ? 1 : 0;
+    const frena = c.mano ? 1 : Math.min(1, c.freno * 2.5);
+    // El disco acumula energía de frenado y se enfría con la velocidad y el agua.
+    const calor = c.enSuelo ? c.freno * Math.max(0, c.vF) * c.modelo.masa / 196000 : 0;
+    k.calor = Math.min(1, ((k.calor || 0) + calor * dt) * Math.exp(-dt * (.055 + c.vel * .0016 + c.agua * .24)));
+    m.discos(Math.max(0, (k.calor - .43) / .57) ** 2);
     m.frenar(.3 + frena * 5 + uniformes.uFaros.value * 1.2);
     for (const l of k.llamas) { l.visible = c.usandoNitro || c.corte > .06; l.material.uniforms.uF.value = c.usandoNitro ? 1 : .55; }
     { const z = E.zMin + .12, a = l => [p.x + s * z - q * l, p.y + .68 + av * z + de * l, p.z + q * z + s * l]; k.estela.seguir(movimiento && c.usandoNitro && c.vel > 14, a(E.medio * .72), a(-E.medio * .72), dt); }
@@ -329,7 +345,13 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       const s = Math.sin(p.rumbo), q = Math.cos(p.rumbo);
       uniformes.uCuenta.value = presentacion ? -4 : carrera.reloj;
       uniformes.uFreno.value = presentacion ? 0 : c.mano ? 1 : c.freno;
-      uniformes.uFaroPos.value.set(p.x + s * 1.2, p.y + .75, p.z + q * 1.2); uniformes.uFaroDir.value.set(s, p.pend - .035, q).normalize(); uniformes.uYo.value.set(p.x, p.y, p.z);
+      // El eje de la carrocería sigue sirviendo para reflejos y pilotos.
+      // Solo los haces delanteros giran, con un tope de unos nueve grados.
+      const curva = presentacion ? 0 : c.volante * .16 * Math.min(1, c.vel / 9);
+      uniformes.uCurvaFaro.value += (curva - uniformes.uCurvaFaro.value) * (1 - Math.exp(-12 * dt));
+      uniformes.uFaroPos.value.set(p.x + s * 1.2, p.y + c.modelo.alto * .55 + c.hunde, p.z + q * 1.2);
+      uniformes.uFaroDir.value.set(s, p.pend - .035 - c.cabeceo * .42, q).normalize();
+      uniformes.uYo.value.set(p.x, p.y, p.z);
       // La zona de sombras se adelanta al coche y se ancla a los téxeles para que no tiemble
       const S = Q.zona, paso = S * 2 / Q.sombra; camara.getWorldDirection(v3); const cx = camara.position.x + v3.x * S * .62, cz = camara.position.z + v3.z * S * .62;
       luzSol.target.position.set(cx, p.y, cz); luzSol.position.copy(luzSol.target.position).addScaledVector(SOL, 95); luzSol.updateMatrixWorld(); luzSol.target.updateMatrixWorld();

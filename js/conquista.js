@@ -140,7 +140,13 @@ export const marcas = id => MARCAS[id] || null;
 
 // Con qué se presentan: coches de la tienda con mejoras de la tienda, del nivel del territorio o, si el tuyo es mejor, cerca del tuyo. Nunca traen más coche del que dice su ficha
 export const tuNivel = e => nota(mejorar(COCHES[e.coche], e.bolsa.mejoras[e.coche]));
-const nivelEn = (e, piso, k) => { const tuyo = tuNivel(e); return Math.min(100, tuyo > piso ? piso + (tuyo - piso) * k : piso); };
+// Conserva parte de la inversión en el coche. El primer tramo de mejora se
+// nota más, sin que un coche de clase S deje atrás a todas las bandas.
+export function nivelRival(tuyo, piso, k) {
+  const exceso = Math.max(0, tuyo - piso);
+  return Math.min(100, piso + exceso * k - Math.min(4, exceso * .20));
+}
+const nivelEn = (e, piso, k) => nivelRival(tuNivel(e), piso, k);
 // Procura que no se repitan coches en la parrilla
 const reparto = e => { const usados = parrilla(e.coche); return (q, nivel, suyo = false) => { if (suyo && !usados.has(q.coche) && techo(q.coche) > nivel - 4) { usados.set(q.coche, 1); nivel = Math.max(nivel, suelo(q.coche)); return { coche: q.coche, mejoras: preparar(q.coche, nivel) }; } const coche = elegir(q.coche, nivel, usados, q.nombre); return { coche, mejoras: preparar(coche, nivel) }; }; };
 // Lo que se queda cada cual cuando pierdes. Al rendir a su banda, lo recuperas: { mejora } para el coche que lleves, { dinero } o { coche } con todo lo suyo
