@@ -10,7 +10,7 @@ import { punto, zonaEn } from './carretera.js';
 
 // Con la luz en negativo, el árbol está en flor: así el dato no ocupa sitio aparte
 const LUZ = 'totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.68,.38) * max(vLu, -vLu - 1.) * 1.3;';
-const EN_FLOR = 'if (vLu < -.5) { float hf0 = smoothstep(-.004, .012, diffuseColor.g - diffuseColor.r * .92), lf = dot(diffuseColor.rgb, vec3(.30, .60, .10)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.50, .13, .20), vec3(1.02, .66, .72), smoothstep(.02, .16, lf)) * (.62 + 2.1 * lf), hf0); }';
+const EN_FLOR = 'if (vLu < -.5) { float hf0 = smoothstep(-.004, .012, diffuseColor.g - diffuseColor.r * .92) * smoothstep(.64, .52, diffuseColor.b / (diffuseColor.g + 1e-4)) /* la corteza gris no florece */, lf = dot(diffuseColor.rgb, vec3(.30, .60, .10)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.50, .13, .20), vec3(1.02, .66, .72), smoothstep(.02, .16, lf)) * (.62 + 2.1 * lf), hf0); }';
 // Follaje realista: verde menos amarillo, cada árbol con su tono y, visto de canto, la lámina de hojas se deshace en vez de salir como un brochazo
 const VERDE = 'diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.30, .60, .10))) * vec3(.92, 1.04, .80), diffuseColor.rgb, .70);', CANTO = '{ vec3 gn = cross(dFdx(vCalima), dFdy(vCalima)); diffuseColor.a *= smoothstep(.10, .42, abs(dot(normalize(gn + 1e-9), normalize(vCalima)))); }';
 // Hojas de su tamaño: cada lámina repite su recuadro de la hoja de ramas casi dos veces, y una de cada dos va en espejo para que no se note
@@ -94,7 +94,9 @@ export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces 
   const matL = material({ color: 0xffffff, side: DoubleSide, alphaToCoverage: true }, {
     tipo: 'lam', sol: false, trasluz: .52, clave: 'lamina' + t.ficha.paisaje, faros: false, uniforms: uL,
     parches: {
-      vPars: VERT, vFin: 'vec2 uvI; vec3 der, hac = cameraPosition - aP.xyz; transformed = lamina(hac, uvI, der); vI = uvI; vNI = normalize(der * gX * 1.7 + vec3(0., position.y * 1.3 - .45, 0.) + normalize(vec3(hac.x, 0., hac.z)) * .65); vQ = length(hac); vTin = uTinte[int(aD.x + .5)] * aD.z; vLu = aD.w;',
+      vPars: 'uniform vec3 uSol; ' + VERT, vFin: 'vec2 uvI; vec3 der, hac = cameraPosition - aP.xyz; transformed = lamina(hac, uvI, der); vI = uvI; vNI = normalize(der * gX * 1.7 + vec3(0., position.y * 1.3 - .45, 0.) + normalize(vec3(hac.x, 0., hac.z)) * .65); vQ = length(hac); vTin = uTinte[int(aD.x + .5)] * aD.z; vLu = aD.w;',
+      // La lámina mira a la cámara y su sombra, al sol: se cruzan en el tronco y media copa quedaba a oscuras con un corte recto. Se pregunta por la sombra desde fuera de la copa
+      vSombra: 'worldPosition.xyz += uSol * (uEsp[int(aD.x + .5) * 2] * aP.w * 1.15);',
       fPars: `uniform sampler2D tImp, uRuido; uniform float uCerca; varying vec2 vI; varying vec3 vNI; varying float vQ; varying vec3 vTin; varying float vLu; ${RUIDO_PANTALLA}`,
       albedo: `if (vQ < uCerca + 3. && tramado(gl_FragCoord.xy) > smoothstep(uCerca - 2., uCerca + 2., vQ)) discard;
         vec4 ci = texture2D(tImp, vI); vec2 uh = vI * vec2(8., ${NE}.) * 3.1; if (vQ < 140.) { float ver = smoothstep(-.004, .012, ci.g - ci.r * .92) * smoothstep(140., 60., vQ), hn = clamp((dot(texture2D(uRuido, uh).gb, vec2(.5)) - .5) * 2.4, -1., 1.) * ver; ci.a += hn * .55 - .10 * ver; ci.rgb *= 1. + .85 * hn; } { float co = mix(.42, .26, smoothstep(40., 260., vQ)), le = smoothstep(150., 420., vQ), pie = le * smoothstep(.42, .26, fract(vI.y * ${NE}.)); diffuseColor.a = mix(smoothstep(co - .06, co + max(fwidth(ci.a), .02), ci.a), min(1., ci.a * (1.7 + 2. * pie)), le); if (diffuseColor.a < .10) discard; ci.rgb *= 1. - .55 * pie; } /* lejos, hojas y tronco son más finos que un punto: cada uno cubre su parte. Sin esto la copa quedaba en manchas sueltas, flotando sin tronco */ diffuseColor.rgb = ci.rgb * vTin; ${VERDE} ${EN_FLOR}`, emision: LUZ,

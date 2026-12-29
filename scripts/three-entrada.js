@@ -1,6 +1,4 @@
-// Entrada para generar js/three.min.js (solo lo que usa el juego):
-//   npm i three@0.187 esbuild
-//   npx esbuild scripts/three-entrada.js --bundle --format=esm --minify --outfile=js/three.min.js
+// Lo que el juego usa de three.js. Con esto, scripts/three.mjs genera js/three.min.js
 export {
   WebGLRenderer, WebGLRenderTarget, Scene, PerspectiveCamera, OrthographicCamera, Vector2, Vector3, Vector4,
   Color, Matrix3, Matrix4, Quaternion, Euler, Mesh, InstancedMesh, Points, Group, Object3D, BufferGeometry, BufferAttribute,

@@ -89,7 +89,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/efectos.js`, `js/camara.js`: humo, huellas, chispas, polvo y cámaras.
 - **Partida**: `js/principal.js` (primera noche, calle, carreras y bucle; no hay menú), `js/entrada.js` (teclado, mando y táctil), `js/sonido.js` (motores por capas de régimen, choques y roturas grabados), `js/musica.js` (secuenciador que toca los temas y sube de intensidad), `js/marcador.js`, `js/minimapa.js` (redondo, gira con el coche), `js/iconos.js` (iconos del mapa), `js/mapa-isla.js` (pantalla de la conquista) y `js/garaje-panel.js` (pantalla del garaje).
 - `js/mallas.js`: abre las mallas comprimidas de los coches con `js/meshopt_decoder.js` (meshoptimizer 1.3, WebAssembly) o, si no se permite, con `js/meshopt_decoder_reference.js` (JavaScript puro).
-- `js/three.min.js`: Three.js 0.187 (licencia MIT en `js/three-LICENSE.txt`) recortado con `scripts/three-entrada.js`.
+- `js/three.min.js`: Three.js 0.187 (licencia MIT en `js/three-LICENSE.txt`) recortado a lo que pide `scripts/three-entrada.js` y con un ahorro para mallas quietas. Se genera con `scripts/three.mjs`.
 
 ## Controles
 

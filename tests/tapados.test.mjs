@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { crearTapados, cuadros } from '../js/tapados.js';
 import { azar } from '../js/ruido.js';
 
@@ -39,4 +40,16 @@ test('en una ciudad al azar, de lo escondido no se ve ni un punto', () => {
     for (const q of L) if (!q.m.visto) { escondidas++; for (let j = 0; j < 24; j++) { const s = r() * 2 - 1, l = j % 4, u = l === 0 ? s : l === 1 ? 1 : l === 2 ? s : -1, v = l === 0 ? -1 : l === 1 ? s : l === 2 ? 1 : s, py = q.h * r(), dx = q.x + u * q.R - cx, dz = q.z + v * q.R - cz, f = dx * fx + dz * fz; if (f < 0 || ancho && Math.abs(dx * fz - dz * fx) > f * ancho) continue; /* fuera de la pantalla */ assert.ok(corta(cx, cy, cz, q.x + u * q.R, py, q.z + v * q.R), `se veía un punto a ${Math.hypot(q.x - cx, q.z - cz).toFixed(0)} m`); } }
   }
   assert.ok(escondidas > 300, `escondidas ${escondidas}`);
+});
+
+test('three.min.js lleva los ahorros que usa el juego (se genera con scripts/three.mjs, no con esbuild a secas)', () => {
+  const s = readFileSync(new URL('../js/three.min.js', import.meta.url), 'utf8');
+  for (const n of ['quieta', 'vistas', '__gl', 'comunes']) assert.ok(s.includes(n), `falta ${n}`);
+});
+
+test('ver() deja solo lo que se ve, detrás de lo que ya había en la lista', () => {
+  const T = crearTapados([{ x: 0, z: 30, c: 1, s: 0, hx: 40, hz: 4, alto: 30 }]), pon = (nombre, x, z, activa = true) => T.sumar({ malla: nombre, trozos: [[x, z, 3, 5]], activa: () => activa, poner() {} });
+  pon('delante', 0, 15); pon('detrás del edificio', 0, 140); pon('a la espalda', 0, -40); pon('apagada', 0, 16, false);
+  T.mirar(0, 2, 0, 0, 1, .8); assert.deepEqual(T.ver(['cielo'], 1), ['cielo', 'delante']);
+  T.mirar(0, 2, 0, 0, -1, .8); assert.deepEqual(T.ver(['cielo', 'sobra', 'sobra'], 1), ['cielo', 'a la espalda']);
 });

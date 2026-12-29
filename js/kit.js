@@ -180,12 +180,13 @@ export const NOMBRES = Object.keys(PIEZAS);
 /** Solo para las pruebas y para mirarlas sueltas */
 export const modelar = k => { const m = new Pieza(); PIEZAS[k][0](m); return m; };
 
-const pars = `attribute vec4 aTono, aCapa, iDato, iLuz; varying vec3 vMundo, vNorM, vLuz, vEmi; varying vec4 vTono; varying vec2 vCap; uniform float uAlcance, uCampo;`;
+const pars = `attribute vec4 aTono, aCapa, iDato, iLuz; attribute float aLejos; varying vec3 vMundo, vNorM, vLuz, vEmi; varying vec4 vTono; varying vec2 vCap; uniform float uPiezas;`; // aLejos: hasta dónde se ve cada clase; en negativo, plantas del campo
 // ligero: en Baja y Media las piezas se alumbran sin brillos (a la distancia a la que se ven no se distinguen) y dejan de dibujarse antes
-const materialKit = (alcance, campo, ligero) => material(ligero ? {} : { roughness: .8 }, { tipo: ligero ? 'lam' : 'std', clave: 'kit', uniforms: { uAlcance: { value: alcance }, uCampo: { value: campo ? 1 : 0 } }, parches: {
+// Un solo material para todas las clases: cambiar de material en cada orden de dibujo costaba más procesador que dibujar
+const materialKit = (piezas, ligero) => material(ligero ? {} : { roughness: .8 }, { tipo: ligero ? 'lam' : 'std', clave: 'kit', uniforms: { uPiezas: { value: piezas } }, parches: {
   vPars: pars,
   // Al llegar a su distancia límite la pieza se hunde en la pared: ni aparece ni desaparece de golpe
-  vFin: `{ vec3 es = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); float qe = smoothstep(uAlcance, uAlcance * .8, distance(cameraPosition.xz, instanceMatrix[3].xz)); if (uCampo > .5) { transformed *= qe; float so = aCapa.w * .00392 * position.y; transformed.xz += vec2(sin(uTiempo * 1.9 + iLuz.w * 40. + position.x * 2.), cos(uTiempo * 1.5 + iLuz.w * 31.)) * so * .06; } else transformed.z *= qe;
+  vFin: `{ vec3 es = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); float al = abs(aLejos) * uPiezas, qe = smoothstep(al, al * .8, distance(cameraPosition.xz, instanceMatrix[3].xz)); if (aLejos < 0.) { transformed *= qe; float so = aCapa.w * .00392 * position.y; transformed.xz += vec2(sin(uTiempo * 1.9 + iLuz.w * 40. + position.x * 2.), cos(uTiempo * 1.5 + iLuz.w * 31.)) * so * .06; } else transformed.z *= qe;
     vMundo = position * es + vec3(iLuz.w * 17., iLuz.w * 9., 0.); vNorM = normal; vTono = vec4(aTono.rgb * mix(vec3(1.), iDato.rgb, aTono.a), 0.); vCap = vec2(aCapa.x, (aCapa.z - 128.) / 127.); vSol.y *= iDato.a; vLuz = iLuz.rgb * 8. * vSol.y; vEmi = aTono.rgb * aCapa.y * .05; }`,
   fPars: `varying vec3 vMundo, vNorM, vLuz, vEmi; varying vec4 vTono; varying vec2 vCap; float gMet, gDes; vec2 gRel; vec3 gTa, gBa; ${GLSL_PBR}`,
   albedo: `float ca = floor(vCap.x + .5); vec2 um = pbCara(vMundo, vNorM) * PB_M[int(ca)]; vec4 pc = pbC(um, ca), pn = pbNcerca(um, ca, length(vCalima)); gMet = 1. - vSol.w; diffuseColor.rgb = vTono.rgb * mix(vec3(1.), pc.rgb, gMet > .1 ? .45 : .8); gAO *= pc.a; gRel = (pn.xy * 2. - 1.) * 1.1;
@@ -197,9 +198,9 @@ const materialKit = (alcance, campo, ligero) => material(ligero ? {} : { roughne
 const CASILLA = 64, VE = 170, MIRA = new Vector3();
 /** luces: lámparas horneadas. cielo(x, y, z): cuánto cielo se ve ahí, de 0 a 1. piezas: qué parte de su distancia se dibuja cada pieza (menos en las calidades bajas) */
 export function crearKit({ luces = null, cielo = () => .85, ligero = false, piezas = 1 } = {}) {
-  const grupo = new Group(), T = {}, celdas = new Map(), vivos = new Set(), vistas = new Set(); let siembra = null, propios = []; let ult = [1e9, 0, 0, 0], pend = false; grupo.matrixAutoUpdate = false;
+  const grupo = new Group(), T = {}, celdas = new Map(), vivos = new Set(), vistas = new Set(); let siembra = null, propios = []; let ult = [1e9, 0, 0, 0], pend = false, mat = materialKit(piezas, ligero); grupo.matrixAutoUpdate = false;
   for (const [k, [, lejos, cabe, sombra, campo]] of Object.entries(PIEZAS)) {
-    const alcance = lejos * piezas, g = modelar(k).geometria(), I = new InstancedMesh(g, materialKit(alcance, campo, ligero), cabe); I.instanceMatrix.setUsage(DynamicDrawUsage); const D = new InstancedBufferAttribute(new Uint8Array(cabe * 4), 4, true), L = new InstancedBufferAttribute(new Uint8Array(cabe * 4), 4, true); D.setUsage(DynamicDrawUsage); L.setUsage(DynamicDrawUsage); g.setAttribute('iDato', D); g.setAttribute('iLuz', L);
+    const alcance = lejos * piezas, g = modelar(k).geometria(), I = new InstancedMesh(g, mat, cabe); g.setAttribute('aLejos', new BufferAttribute(new Float32Array(g.attributes.position.count).fill(campo ? -lejos : lejos), 1)); I.instanceMatrix.setUsage(DynamicDrawUsage); const D = new InstancedBufferAttribute(new Uint8Array(cabe * 4), 4, true), L = new InstancedBufferAttribute(new Uint8Array(cabe * 4), 4, true); D.setUsage(DynamicDrawUsage); L.setUsage(DynamicDrawUsage); g.setAttribute('iDato', D); g.setAttribute('iLuz', L);
     I.count = 0; I.visible = false; I.frustumCulled = false; I.matrixAutoUpdate = false; I.receiveShadow = true; I.name = 'kit-' + k; grupo.add(I); T[k] = { I, D, L, alcance, lejos, campo, cabe, n: 0, sombra: !!sombra };
   }
   function hacer(c) {
@@ -218,7 +219,7 @@ export function crearKit({ luces = null, cielo = () => .85, ligero = false, piez
     sembrar(f) { siembra = f; },
     solear(si) { for (const t of Object.values(T)) t.I.castShadow = si && t.sombra; },
     /** Cambia de calidad sin rehacer las piezas */
-    calidad(l, p = piezas) { if (l === ligero && p === piezas) return; ligero = l; piezas = p; for (const t of Object.values(T)) { t.alcance = t.lejos * p; t.I.material.dispose(); t.I.material = materialKit(t.alcance, t.campo, l); } ult = [1e9, 0, 0, 0]; },
+    calidad(l, p = piezas) { if (l === ligero && p === piezas) return; ligero = l; piezas = p; mat.dispose(); mat = materialKit(p, l); for (const t of Object.values(T)) { t.alcance = t.lejos * p; t.I.material = mat; } ult = [1e9, 0, 0, 0]; },
     /** Una vez por imagen, con la cámara que mira */
     mirar(camara) { camara.getWorldDirection(MIRA); const l = Math.hypot(MIRA.x, MIRA.z), { x, z } = camara.position, salto = Math.hypot(x - ult[0], z - ult[1]) > 40; api.actualizar(x, z, MIRA.x / (l || 1), MIRA.z / (l || 1), l < .5 ? 9 : Math.tan(camara.fov * .00873) * camara.aspect, salto ? 14 : 5); return l; },
     /** Viste de una vez lo que rodea a un punto: al montar, detrás de la pantalla de carga */
@@ -231,7 +232,7 @@ export function crearKit({ luces = null, cielo = () => .85, ligero = false, piez
       L.sort((p, q) => p.h - q.h); for (const q of L) if (!q.l) { if (cupo-- <= 0) { pend = true; continue; } hacer(q); }
       for (const t of Object.values(T)) t.n = 0;
       for (const q of L) if (q.l) for (const l of q.l) { const t = T[l.k]; if (q.h > t.alcance) continue; const n = Math.min(l.n, t.cabe - t.n); if (n <= 0) continue; const e = n < l.n; t.I.instanceMatrix.array.set(e ? l.M.subarray(0, n * 16) : l.M, t.n * 16); t.D.array.set(e ? l.D.subarray(0, n * 4) : l.D, t.n * 4); t.L.array.set(e ? l.L.subarray(0, n * 4) : l.L, t.n * 4); t.n += n; }
-      for (const t of Object.values(T)) { t.I.count = t.n; t.I.visible = t.n > 0; if (t.n) for (const [q, k] of [[t.I.instanceMatrix, 16], [t.D, 4], [t.L, 4]]) { q.clearUpdateRanges(); q.addUpdateRange(0, t.n * k); q.needsUpdate = true; } }
+      for (const t of Object.values(T)) { t.I.count = t.n; t.I.visible = t.n > 0; if (t.n) for (const [q, k] of [[t.I.instanceMatrix, 16], [t.D, 4], [t.L, 4]]) { q.clearUpdateRanges(); q.addUpdateRange(0, t.n * k); q.needsUpdate = true; t.I.geometry.quieta = 1; } } // quieta: hasta el próximo cambio, three.js no la repasa (scripts/three.mjs)
       if (vivos.size > 260) for (const q of vivos) if (Math.hypot(q.x - x, q.z - z) - q.r > VE + 90) { q.l = null; vivos.delete(q); }
     },
   };

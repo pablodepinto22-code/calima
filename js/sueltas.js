@@ -19,7 +19,7 @@ export function crearSueltas(escena) {
     const T = p.T, r = Math.min(1.2, Math.max(T.hx, T.hy, T.hz)), x = p.x - o.x, y = p.y - o.y, z = p.z - o.z; if (x * x + y * y + z * z < (1.6 + r) ** 2) return true; if (!c) return false;
     const a = c.x - o.x, b = c.y + .6 - o.y, d = c.z - o.z, l = a * a + b * b + d * d, u = (x * a + y * b + z * d) / l; return l < 260 && u > 0 && u < .86 && (x - a * u) ** 2 + (y - b * u) ** 2 + (z - d * u) ** 2 < (1.15 * u + .35 + r) ** 2;
   };
-  const tocar = (g, a, n) => { g.index.addUpdateRange(a, n); g.index.needsUpdate = true; };
+  const tocar = (g, a, n) => { g.quieta = 0; /* deja de ser de las que no cambian (quieto.js) */ g.index.addUpdateRange(a, n); g.index.needsUpdate = true; };
   function arrancar(p) {
     const s = { partes: [], quieta: false }; N.compose(V.set(p.x0, p.y0, p.z0), Q.set(...p.q0), UNO).invert();
     for (const { malla, a, b } of p.dibujo) {

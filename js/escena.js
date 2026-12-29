@@ -125,9 +125,12 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   // Los seis colores de `ambiente`: el mapa de reflejos en su nivel más borroso, mirado de frente por cada lado
   const lados = new WebGLRenderTarget(6, 1, { type: HalfFloatType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false }), caja6 = new Scene(), ojo6 = new PerspectiveCamera(), mLados = new ShaderMaterial({ uniforms: { uE: { value: null } }, depthTest: false, depthWrite: false, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform samplerCube uE; void main(){ int i = int(gl_FragCoord.x); vec3 d = vec3(0.); d[i / 2] = i % 2 == 0 ? 1. : -1.; gl_FragColor = vec4(textureLod(uE, d, 16.).rgb, 1.); }' }), hoja6 = new Mesh(new PlaneGeometry(2, 2), mLados); hoja6.frustumCulled = false; caja6.add(hoja6);
   function promediar() { const gl = renderer.getContext(), v = new Float32Array(24); mLados.uniforms.uE.value = reflejos.texture; renderer.setRenderTarget(lados); renderer.render(caja6, ojo6); gl.readPixels(0, 0, 6, 1, gl.RGBA, gl.FLOAT, v); renderer.setRenderTarget(null); const k = A.relleno || 1; uniformes.uAmb.value.forEach((c, i) => c.set(v[i * 4] * k, v[i * 4 + 1] * k, v[i * 4 + 2] * k)); }
+  // El cielo fotografiado ilumina y se refleja; el disco del sol va aparte
+  function reflejar() { const pm = new PMREMGenerator(renderer), antes = reflejos; reflejos = pm.fromScene(env, 0, .1, 100); escena.environment = reflejos.texture; promediar(); antes?.dispose(); pm.dispose(); }
+  // Android puede quitar la gráfica mientras se usa otra aplicación. Al volver, three.js repone mallas y texturas, pero no lo que se dibujó una sola vez: los reflejos y la tabla de color, sin la que todo sale negro
+  lienzo.addEventListener('webglcontextrestored', () => { pos.rehacer(); if (reflejos) { reflejos = null; reflejar(); } });
   async function rematar(avance) {
-    // El cielo fotografiado ilumina y se refleja; el disco del sol va aparte
-    { const pm = new PMREMGenerator(renderer), antes = reflejos; reflejos = pm.fromScene(env, 0, .1, 100); escena.environment = reflejos.texture; promediar(); antes?.dispose(); pm.dispose(); }
+    reflejar();
     pos.u.uTono.value.set(...A.tono); pos.u.uContraste.value = A.contraste; pos.u.uExp.value = A.expo; efectos.limpiar(); pos.olvidar(); uniformes.uTunel.value = 0;
     avance(.96, 'Calentando motores'); await respiro();
     // Prepara los materiales antes de correr para que no haya tirones al descubrir zonas
@@ -201,10 +204,12 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     arcos.poner(carrera); for (const k of coches) soltarCoche(k); coches = carrera.coches.map((c, i) => vestirse(c, estilos[i]));
     calentar(coches.map(k => k.m.raiz)); efectos.limpiar(); hogueras.length = 0; pos.olvidar();
   }
+  // Primero la chapa de todos los coches y luego lo demás: la gráfica cambia de programa dos veces y no dos por coche
+  const porTurnos = raiz => raiz.traverse(o => { if (o.isMesh && !o.renderOrder) { const k = o.material.customProgramCacheKey?.() || ''; o.renderOrder = k.includes('pintura') ? -2.2 : k.includes('conjunto') ? -2.1 : -2; } });
   const soltarCoche = c => { c.luces?.liberar(); escena.remove(c.m.raiz); c.m.liberar(); c.estela.quitar(); for (const l of c.llamas) { l.geometry.dispose(); l.material.dispose(); } };
   function vestirse(c, estilo) {
       const m = crearCocheMalla(R, c.modelo.id, estilo, { calidad: Q.coche, yo: c.esJugador }), llamas = m.escapes.map(p => { const l = crearLlama(); l.position.set(...p); m.chasis.add(l); return l; });
-      m.raiz.traverse(o => { if (o.isMesh && !o.renderOrder) o.renderOrder = -2; }); escena.add(m.raiz); return { c, m, llamas, estela: crearEstela(escena), salida: 0, huellas: [{}, {}], pos: { x: 0, y: 0, z: 0, rumbo: 0, pend: 0 }, caja: { raiz: m.raiz, antes: null, medio: new Vector3(m.spec.medio + .10, m.spec.alto / 2 + .02, m.spec.largo / 2 + .14) } };
+      porTurnos(m.raiz); escena.add(m.raiz); return { c, m, llamas, estela: crearEstela(escena), salida: 0, huellas: [{}, {}], pos: { x: 0, y: 0, z: 0, rumbo: 0, pend: 0 }, caja: { raiz: m.raiz, antes: null, medio: new Vector3(m.spec.medio + .10, m.spec.alto / 2 + .02, m.spec.largo / 2 + .14) } };
   }
   // Coches que entran y salen con la partida en marcha: quien te espera, quien te acompaña
   const sumar = (c, estilo) => { if (coches.some(k => k.c === c)) return; const k = vestirse(c, estilo); coches.push(k); }, restar = c => { const i = coches.findIndex(k => k.c === c); if (i >= 0) soltarCoche(coches.splice(i, 1)[0]); };
@@ -212,7 +217,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   const env2 = a => Math.atan2(Math.sin(a), Math.cos(a)), HUMO = [.80, .79, .77], TERRON = [.40, .29, .18], POLVO = [.70, .54, .36], AGUA = [.70, .86, .98], HOJAS = [.36, .56, .28];
   // Cambia el aspecto del coche del jugador sin tocar lo demás
   function vestir(estilo, id = null) {
-    const k = coches.find(o => o.c.esJugador); if (!k) return; const m = crearCocheMalla(R, id || k.c.modelo.id, estilo, { calidad: Q.coche, yo: true }); m.raiz.traverse(o => { if (o.isMesh && !o.renderOrder) o.renderOrder = -2; });
+    const k = coches.find(o => o.c.esJugador); if (!k) return; const m = crearCocheMalla(R, id || k.c.modelo.id, estilo, { calidad: Q.coche, yo: true }); porTurnos(m.raiz);
     m.raiz.position.copy(k.m.raiz.position); m.raiz.rotation.copy(k.m.raiz.rotation); k.llamas.forEach((l, i) => { const q = m.escapes[i % m.escapes.length]; if (q) l.position.set(...q); m.chasis.add(l); }); escena.remove(k.m.raiz); k.m.liberar(); k.m = m; k.dano = null; k.caja.raiz = m.raiz; escena.add(m.raiz);
   }
   let reloj = 0; function moverCoche(k, alfa, dt, movimiento) {

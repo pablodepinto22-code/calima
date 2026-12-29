@@ -278,7 +278,7 @@ export function crearPosproceso(renderer) {
   }
 
   return {
-    tamano, region, u: mFinal.uniforms, get objetivo() { return rt; }, get medidas() { return [rw, rh]; }, get gpu() { return crono.ms; }, olvidar() { hayPrev = false; },
+    tamano, region, u: mFinal.uniforms, get objetivo() { return rt; }, get medidas() { return [rw, rh]; }, get gpu() { return crono.ms; }, olvidar() { hayPrev = false; }, /** La gráfica ha perdido lo dibujado: la tabla de color se calcula otra vez */ rehacer() { hayPrev = false; puesta[0] = NaN; },
     /** Compila los pasos que se estrenan ya en marcha, como el que junta varias imágenes */
     preparar() { const m = quad.material, L = [mTiempo, mAO, mCopia, mRayos, mBorra, mFinal, mBaja, mSube, mPupila, mTabla]; const ant = renderer.getRenderTarget(); for (const q of L) { quad.material = q; renderer.setRenderTarget(q === mFinal ? null : rt); /* el color de salida cambia el programa */ renderer.compile(esc, cam); } renderer.setRenderTarget(ant); quad.material = m; },
     dibujar(escena, camara, tiempo, dt, moviles = []) {

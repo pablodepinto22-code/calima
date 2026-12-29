@@ -213,8 +213,12 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
 
   // --- Lo que queda detrás de los edificios no se dibuja. De día, lo cercano que echa sombra se queda: la sombra sí puede verse
   const vio = [0, 0, 0, 9, 0, 0, 0], tapados = crearTapados(macizos); {
-    const hay = new Set(), anotar = m => { if (hay.has(m) || !m.geometry) return; hay.add(m); const g = m.geometry, copias = m.isInstancedMesh || g.isInstancedBufferGeometry, e = copias && (m.boundingSphere || g.boundingSphere); if (copias && !e) return;
-      tapados.sumar({ ...(m.userData.trozos ? { trozos: m.userData.trozos } : copias ? { esfera: [e.center.x, e.center.y, e.center.z, e.radius] } : { pos: g.attributes.position.array, indice: g.index?.array }), activa: () => m.visible, desdeQue: () => m.castShadow ? 180 : 0, poner: si => { m.layers.mask = si ? 1 : 0; } }); };
+    const hay = new Set(), anotar = m => { if (hay.has(m) || !m.geometry) return; hay.add(m); const g = m.geometry, copias = m.isInstancedMesh || g.isInstancedBufferGeometry; let e = copias && (m.boundingSphere || g.boundingSphere); if (copias && !e) return;
+      if (!copias && m.position.lengthSq()) { g.computeBoundingSphere(); const b = g.boundingSphere; e = { center: m.position, radius: b.radius + b.center.length() }; } // las aspas de los molinos: su geometría va alrededor del eje y giran
+      tapados.sumar({ malla: m, ...(m.userData.trozos ? { trozos: m.userData.trozos } : e ? { esfera: [e.center.x, e.center.y, e.center.z, e.radius] } : { pos: g.attributes.position.array, indice: g.index?.array }), activa: () => m.visible, desdeQue: () => m.castShadow ? 180 : 0, poner: si => { m.layers.mask = si ? 1 : 0; } }); };
+    // De los casi tres mil hijos del grupo se ven unos cien: three.js recorre solo esa lista (`vistas`, scripts/three.mjs). `otras`: las que no lleva nadie, que van siempre
+    let otras = null; const rehacer = () => { otras = grupo.vistas = null; }; grupo.addEventListener('childadded', rehacer); grupo.addEventListener('childremoved', rehacer); const olvidar = tapados.olvidar; tapados.olvidar = () => { olvidar(); grupo.vistas = null; };
+    tapados.listar = () => { if (!otras) { const s = new Set(tapados.mallas.map(m => m.malla)); otras = grupo.children.filter(o => !s.has(o)); } const L = grupo.vistas || otras.slice(); tapados.ver(L, otras.length); grupo.vistas = L; };
     for (const p of partes) { anotar(p.m); if (apurado()) await respiro(); } for (const m of [...campoA.mallas, ...veg.laminas2]) { anotar(m); if (apurado()) await respiro(); }
   }
 
@@ -262,7 +266,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
       const fx = MIRA.x / l, fz = MIRA.z / l, y = camara.position.y; if (!vio[5] && Math.hypot(x - vio[0], y - vio[1], z - vio[2]) < 1.3 && fx * vio[3] + fz * vio[4] > .9998 && camara.fov === vio[6]) { vio[5] = 1; return; }
       vio[0] = x; vio[1] = y; vio[2] = z; vio[3] = fx; vio[4] = fz; vio[5] = 0; vio[6] = camara.fov;
       // Mirando hacia arriba o hacia abajo, el encuadre abarca más en planta
-      const alto = Math.tan(camara.fov * .00873), abre = l - alto * Math.abs(MIRA.y); tapados.mirar(x, y, z, fx, fz, abre > .3 ? alto * camara.aspect / abre * 1.06 : 0);
+      const alto = Math.tan(camara.fov * .00873), abre = l - alto * Math.abs(MIRA.y); tapados.mirar(x, y, z, fx, fz, abre > .3 ? alto * camara.aspect / abre * 1.06 : 0); tapados.listar();
     },
   };
 }

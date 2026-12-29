@@ -21,6 +21,8 @@ export const uniformes = {
   uCoches: { value: Array.from({ length: 6 }, () => new Vector4()) }, // coches cercanos: x, y, z y rumbo; en el aspecto dibujado cada uno lleva su mancha de sombra
   uLamp: { value: [new Vector4(0, 1e4, 0, 0), new Vector4(0, 1e4, 0, 0), new Vector4(0, 1e4, 0, 0)] }, // farolas más cercanas al jugador: posición e intensidad
 };
+// Son iguales para todos los materiales mientras se dibuja una imagen: la gráfica los recibe una vez por programa (scripts/three.mjs). Las texturas no entran, que se enchufan cada vez
+for (const u of Object.values(uniformes)) if (u.value !== null && !u.value.isTexture) u.comun = true;
 export function ponerAmbiente(a, cielo) {
   const e = a.elev * Math.PI / 180, l = Math.hypot(...a.az), [x, z] = a.az.map(v => v / l), u = uniformes;
   SOL.set(x * Math.cos(e), Math.sin(e), z * Math.cos(e)).normalize(); u.uAz.value.set(x, z); u.uGiro.value = a.u - Math.atan2(z, x) / (Math.PI * 2); u.uCielo.value = cielo;
@@ -123,7 +125,7 @@ const CLASES = { std: MeshStandardMaterial, fis: MeshPhysicalMaterial, lam: Mesh
  *  tipo: std | fis | lam (lam: vegetación, más barato, con cielo analítico)
  *  sol: lee `aSol` (sol visible, cielo visible, techo) horneado por vértice
  *  luz: lee `aLuz` (lámparas horneadas); emi: lee `aEmi`
- *  parches: vPars, vFin, fPars, albedo, rugosidad, normal, emision, fin, reflejo
+ *  parches: vPars, vFin, vSombra, fPars, albedo, rugosidad, normal, emision, fin, reflejo
  */
 // La escena se dibuja con menos píxeles que la pantalla, y la gráfica elegiría para ese tamaño unas texturas más pequeñas y lavadas.
 // Se le piden las que tocan para el tamaño final: la acumulación temporal junta el detalle de varias imágenes
@@ -150,6 +152,7 @@ export function material(opciones, { tipo = 'std', sol = true, luz = false, emi 
       ${p.vPars || ''}`);
     tras('vertexShader', 'begin_vertex', `${sol ? 'vSol = aSol;' : ''} ${luz ? 'vLuz = aLuz * 8.; { vec3 pm = (modelMatrix * vec4(position, 1.)).xyz; for (int i = 0; i < 6; i++) if (uFundidas[i].w > 0.) vLuz *= 1. - .82 * smoothstep(19., 5., distance(pm.xz, uFundidas[i].xz)); }' : ''} ${emi ? 'vEmi = aEmi;' : ''}\n${p.vFin || ''}`);
     // La sombra lejana y el rebote se leen a tres metros de la pared, ya en la calle. Las nubes, manchas de cien metros que corren con el viento, dejan pasar parte del sol
+    if (p.vSombra) s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', `#ifdef USE_SHADOWMAP\n${p.vSombra}\n#endif\n#include <shadowmap_vertex>`); // desde dónde se mira si algo le tapa el sol
     tras('vertexShader', 'fog_vertex', `vReb = vec3(-100., 0., 1.); if (uRebK.x + uNubes > .01) { vec2 rp = (vec4(mvPosition.xyz - viewMatrix[3].xyz, 0.) * viewMatrix).xz;
       if (uRebK.x > .5) vReb.xy = textureLod(uReb, (rp + (vec4(transformedNormal, 0.) * viewMatrix).xz * 3. - uRebCaja.xy) * uRebCaja.zw, 0.).rg - vec2(100., 0.);
       if (uNubes > .01) { vReb.z = 1. - uNubes * smoothstep(.45, .56, textureLod(uRuido, rp / 540. + uTiempo * vec2(.011, .006), 2.).r); vReb.y *= vReb.z; } }`);
