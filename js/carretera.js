@@ -120,11 +120,11 @@ export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0,
         vec2 fr = fract(q * vec2(.25,.045) + vec2(0., .5)); float bor = par * (1. - smoothstep(0., .02, min(min(fr.x, 1. - fr.x), min(fr.y, 1. - fr.y) * 5.5)));
         alb *= 1. - .26 * par; gNor *= 1. - .35 * par;
         float cr = abs(texture2D(uRuido, q * vec2(.021,.012) + .6).r + (r2.b - .5) * .012 - .5), an = fwidth(cr), brea = (1. - smoothstep(.0009, .0018 + an, cr)) * min(1., .0022 / (an + .0009)) * smoothstep(.55,.68, r1.g); // cordón de brea: estrecho y brillante, no una veta
-        brea = max(brea, bor * .8); alb = mix(alb, vec3(.034), brea * .55); gRug = mix(gRug, .42, brea); gNor *= 1. - brea * .7;
+        brea = max(brea, bor * .8) * .6; alb = mix(alb, vec3(.034), brea * .34); gRug = mix(gRug, .50, brea); gNor *= 1. - brea * .7;
         // Bordes: polvo de calima y agujas de pino
         float borde = smoothstep(medio - 1.5, medio + .45, abs(q.x) + (r2.g - .5) * 1.3);
         alb = mix(alb, ${BORDE[t.ficha.paisaje]}, borde * .55); ${ficha.ciudad ? '' : 'alb = mix(alb, vec3(.16,.085,.040) * (.6 + r2.r), borde * vRuta.w * smoothstep(.35,.7, r2.b) * .9);'}
-        alb *= mix(.62, 1., uNoche); // asfalto oscuro de día; de noche necesita devolver la luz de las farolas
+        alb *= mix(vec3(.80, .755, .715), vec3(1.), uNoche); // asfalto gris cálido de día; de noche necesita devolver la luz de las farolas
         // Pintura gastada, con grosor propio
         float gasto = smoothstep(.22,.58, dot(alb, vec3(2.4)) * .54 + r2.g * .55 + .04) * (1. - .30 * smoothstep(.45, .75, r1.b));
         ${rayas}
@@ -226,7 +226,7 @@ export function materialSuelo(T, { detalle = true, temporal = 0, ligero = false 
         alb *= mix(vec3(1.), mix(vec3(.50,.62,.46), vec3(1.22,1.10,.98), smoothstep(.30,.68, m2.g * .7 + m2.b * .3)), .75 * w.x);
         ${isla ? '{ float mon = smoothstep(.40, .54, m1.r * .55 + m2.r * .16 + m1.b * .10 + .10 + hondo * .13 - pico * .16) * smoothstep(45., 190., dv) * (w.x + w.y + w.z * .35), copa = smoothstep(.36, .64, m1.g); alb = mix(alb, mix(vec3(.010, .017, .009), vec3(.050, .074, .026), copa * copa), mon * .90); gAO *= 1. - .45 * mon * (1. - copa); }'
           : '{ float mon = smoothstep(.56, .70, m2.g * .62 + m1.b * .38) * smoothstep(18., 80., dv) * (w.x + w.y * .6); alb = mix(alb, vec3(.055, .064, .026), mon * .55); }'} // monte bajo lejano: manchas oscuras de matorral donde ya no llegan las matas de verdad
-        alb *= .72 + .56 * m1.g; alb *= 1. - .30 * uMojado; ${isla ? 'alb = mix(alb, alb * vec3(.50, .56, .50), hondo * .85); alb *= 1. + .16 * pico; gAO *= 1. - .40 * hondo;' : ''} diffuseColor.rgb *= alb;
+        alb *= .72 + .56 * m1.g; alb *= 1. - .30 * uMojado; ${isla ? 'alb *= mix(vec3(1.), vec3(.62, .70, .60), (w.x + w.y) * (1. - uNoche)); /* un prado se hace sombra a sí mismo: de día es más oscuro que el asfalto */ alb = mix(alb, alb * vec3(.50, .56, .50), hondo * .85); alb *= 1. + .16 * pico; gAO *= 1. - .40 * hondo;' : ''} diffuseColor.rgb *= alb;
         ${detalle ? `${sorteo ? 'float qu = fract(az * 5.3 + .71) * (w.x + w.y + w.w), sm = w.x + w.y + w.w; vec3 nh = vec3(.5, .5, .95) * sm; if (sm > .02 && lej < .9) nh = (qu < w.x ? textureGrad(tHn, uh, gx / 2.3, gy / 2.3) : qu < w.x + w.y ? textureGrad(tBn, uv2, gx / 3.1, gy / 3.1) : textureGrad(tGn, ug, gx / 1.7, gy / 1.7)).rgb * sm;' : 'vec3 nh = vec3(.5, .5, .95) * (w.x + w.y + w.w); if (dv < 90.) { if (w.x > .02) nh += (textureLod(tHn, uh, nv - 1.5).rgb - vec3(.5, .5, .95)) * w.x; if (w.y > .02) nh += (textureLod(tBn, uv2, nv - 1.95).rgb - vec3(.5, .5, .95)) * w.y; if (w.w > .02) nh += (textureLod(tGn, ug, nv - 1.1).rgb - vec3(.5, .5, .95)) * w.w; }'}
         vec3 nx = vec3(.5), ny = nx, nz = nx;
         ${sorteo ? 'if (pena && lej < .98) { if (peso.x > .02) nx = textureGrad(tRn, pr.zy, dX.zy, dY.zy).rgb; if (peso.y > .02) ny = textureGrad(tRn, pr.xz, dX.xz, dY.xz).rgb; if (peso.z > .02) nz = textureGrad(tRn, pr.xy, dX.xy, dY.xy).rgb; }'
@@ -318,10 +318,10 @@ export function orientar(idx, p) {
 // Pesos de hierba, monte, roca y grava, y tinte general, según la zona y la pendiente
 export const pesos = (zona, info, x, z, h, pe, e, w, c) => {
   const n = ruido(x / 34, z / 34), m = ruido(x / 9 + 9, z / 9), lava = zona === 'lava', monte = lava || info.roca > .25 || zona === 'montana' || zona === 'tunel';
-  const roca = Math.min(1, suave(info.isla ? .36 : .42, info.isla ? .74 : .85, pe) + (monte && !info.isla ? suave(.70, .82, n) * .7 : 0)), playa = suave(3.2, 1.2, h), arcen = suave(2.3, .5, e + (m - .5) * 1.4);
+  const roca = Math.min(1, suave(info.isla ? .36 : .42, info.isla ? .74 : .85, pe) + (monte && !info.isla ? suave(.70, .82, n) * .7 : 0)), playa = suave(3.2, 1.2, h), arcen = info.isla ? suave(1.45, .25, e + (m - .5) * .9) : suave(2.3, .5, e + (m - .5) * 1.4); // en la isla la hierba llega casi hasta el asfalto
   if (lava) { w[0] = .75 * suave(.52, .74, n); w[1] = 1.05 - .5 * suave(.55, .75, n); w[3] = .25 * suave(.6, .8, m); }
   else if (monte) { w[0] = .22 + .4 * m; w[1] = .95 + .3 * n; w[3] = .02; }
-  else if (zona === 'costa') { w[0] = .55 * (.4 + n); w[1] = .15; w[3] = .30 + .35 * m; }
+  else if (zona === 'costa') { w[0] = info.isla ? .80 * (.5 + n) : .55 * (.4 + n); w[1] = .15; w[3] = info.isla ? .10 + .22 * m : .30 + .35 * m; }
   else { w[0] = .8 + .3 * m; w[1] = .1; w[3] = .06; }
   w[2] = roca * 1.3; for (const k of [0, 1]) w[k] *= (1 - roca) * (1 - playa * .95) * (1 - arcen * .75); w[3] = Math.max(w[3] * (1 - roca), playa, arcen * .9);
   const g = .86 + .28 * n, seco = zona === 'costa' ? 1 : .25; c[0] = g * (1 + .10 * seco); c[1] = g; c[2] = g * (1 - .16 * seco);

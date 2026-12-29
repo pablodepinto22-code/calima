@@ -15,7 +15,16 @@ export function plano(t, margen = 90) {
   return { caja: `${x0 - margen} ${z0 - margen} ${x1 - x0 + 2 * margen} ${z1 - z0 + 2 * margen}`, d: d + 'Z' };
 }
 
+// Cuentavueltas: de 0 a 8 en miles de vueltas, con la zona roja al final. El dibujo se hace una vez y al correr solo gira la aguja
+const CORTE = 7500, giroDe = v => -150 + 30.4 * Math.min(8.2, v / 1000);
+function dibujarEsfera(svg) {
+  const P = (a, r) => `${(60 + Math.sin(a / 57.2958) * r).toFixed(1)} ${(60 - Math.cos(a / 57.2958) * r).toFixed(1)}`, arco = (u, v, r) => `M${P(giroDe(u), r)}A${r} ${r} 0 ${v - u > 5900 ? 1 : 0} 1 ${P(giroDe(v), r)}`, W = 'http://www.w3.org/2000/svg';
+  const pon = (que, dato, txt) => { const n = document.createElementNS(W, que); for (const k in dato) n.setAttribute(k, dato[k]); if (txt) n.textContent = txt; svg.append(n); }; let rayas = ''; for (let i = 0; i <= 32; i++) rayas += `M${P(giroDe(i * 250), 57)}L${P(giroDe(i * 250), i % 4 ? 54 : 50)}`;
+  svg.replaceChildren(); pon('path', { class: 'aro', d: arco(0, CORTE, 57) }); pon('path', { class: 'rojo', d: arco(CORTE, 8200, 56) }); pon('path', { class: 'rayas', d: rayas }); for (let i = 0; i < 8; i++) { const [x, y] = P(giroDe(i * 1000), 43).split(' '); pon('text', { x, y }, String(i)); }
+}
+
 export function crearMarcador() {
+  dibujarEsfera($('#esfera'));
   const el = Object.fromEntries(['puesto', 'total', 'vuelta', 'crono', 'vel', 'marcha', 'rpm', 'nitro', 'puntos', 'cadena', 'aviso', 'plano', 'cajaPuesto', 'cajaVuelta', 'cajaPuntos', 'cajaCorte', 'corte', 'hilo', 'hiloNudo', 'hiloRival', 'socio', 'cuenta', 'cajaBarrio', 'barrio', 'cajaBolsa', 'bolsa', 'cajaFalta', 'falta', 'trato', 'guia', 'dano', 'cajaTramo', 'tramo', 'tramoQue', 'lance'].map(k => [k, $('#' + k)]));
   const rodaje = $('#rodaje'), distancia = rodaje.querySelector('b'), progreso = rodaje.querySelector('i');
   const turbo = $('#pedales .turbo'), previo = {}; const texto = (k, v) => { if (previo[k] !== v) { previo[k] = v; el[k].textContent = v; } };
@@ -55,7 +64,7 @@ export function crearMarcador() {
         progreso.style.transform = 'scaleX(' + R.metros / meta + ')';
       }
       const cad = D.cadena > 40 ? `+${miles(D.cadena)}${D.mult > 1 ? '  ×' + D.mult : ''}` : ''; if (previo.cadena !== cad) { texto('cadena', cad); el.cadena.classList.toggle('ver', !!cad); }
-      { const q = Math.min(1, c.rpm / 8200).toFixed(2); if (previo.gira !== q) { previo.gira = q; el.rpm.style.transform = `scaleX(${q})`; } } el.rpm.classList.toggle('corte', c.rpm > 7500); { const q = c.nitro.toFixed(2); if (previo.carga !== q) { previo.carga = q; el.nitro.style.transform = `scaleX(${q})`; turbo.style.setProperty('--n', q); } } if (previo.seco !== c.nitroSeco) { previo.seco = c.nitroSeco; turbo.classList.toggle('seco', c.nitroSeco); el.nitro.classList.toggle('seco', c.nitroSeco); }
+      { const q = Math.round(giroDe(c.rpm)); if (previo.gira !== q) { previo.gira = q; el.rpm.style.transform = `rotate(${q}deg)`; } } { const q = c.rpm > CORTE; if (previo.corta !== q) { previo.corta = q; el.rpm.classList.toggle('corte', q); } } { const q = c.nitro.toFixed(2); if (previo.carga !== q) { previo.carga = q; el.nitro.style.transform = `scaleX(${q})`; turbo.style.setProperty('--n', q); } } if (previo.seco !== c.nitroSeco) { previo.seco = c.nitroSeco; turbo.classList.toggle('seco', c.nitroSeco); el.nitro.classList.toggle('seco', c.nitroSeco); }
       const Da = c.dano; if (previo.dano !== Da.version + '|' + (Da.roto > 0)) { previo.dano = Da.version + '|' + (Da.roto > 0); zonas.forEach((n, i) => { n.style.fill = TONO(Da.zonas[i]); }); el.dano.style.setProperty('--d', Da.total.toFixed(2)); el.dano.classList.toggle('grave', Da.total > .7 && !c.soloChapa); el.dano.setAttribute('aria-label', `Daños: ${Math.round(Da.total * 100)} %`); }
       if (e.modo === 'paseo') {
         if (!((cada = (cada + 1) % 20))) texto('barrio', e.barrio()); el.cajaFalta.hidden = !e.destino; if (e.destino) texto('falta', e.falta > 950 ? `${(e.falta / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(e.falta / 10) * 10} m`);

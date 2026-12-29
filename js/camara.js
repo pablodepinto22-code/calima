@@ -34,7 +34,7 @@ export function crearCamara(cam, { calma = false } = {}) {
         cam.lookAt(p.x + s * 20, p.y + h - .35 + p.pend * 20 * (e.atras ? -1 : 1), p.z + q * 20);
         fov = 66 + k * 16 + nitro * 5;
       } else {
-        const lejos = VISTAS[e.vista] === 'lejos', D = (lejos ? 7.4 : 4.85) + e.dist + k * .35, h = lejos ? 2.35 : 1.56; // de cerca el coche llena un cuarto de la pantalla
+        const lejos = VISTAS[e.vista] === 'lejos', D = (lejos ? 7.4 : cam.aspect < 1 ? 6.3 : 4.4) + e.dist + k * .30, h = lejos ? 2.35 : 1.50, baja = lejos ? 0 : .56; // de cerca el coche llena un tercio de la pantalla y se mira algo hacia abajo: el horizonte queda alto y se ve más carretera
         const x = p.x - s * D - q * (e.lado + sx), z = p.z - q * D + s * (e.lado + sx);
         // El muelle de la altura llega tarde: subiendo deprisa la cámara se quedaba baja y el coche tapaba la carretera. Se le suma lo que se retrasa y, cuesta arriba, sube un poco más
         const pend = p.pend * (e.atras ? -1 : 1), sube = e.py === null || !(dt > 0) ? 0 : ac((p.y - e.py) / dt, -18, 18); if (dt > 0 || e.py === null) e.py = p.y;
@@ -42,7 +42,7 @@ export function crearCamara(cam, { calma = false } = {}) {
         const suelo = p.y - pend * D, y = Math.max(suelo, p.y - 1.6) + h + e.cuesta * 3.4 + Math.max(e.trepa * .1, e.trepa * .03); // cuesta abajo, quedarse alta viene bien: se ve más
         if (e.y === null) { e.y = y; e.vy = 0; } else muelle(e, 'y', 'vy', y, 20, dt);
         cam.position.set(x, Math.max(e.y, t?.plano && !c.tabla ? t.plano.altura(x, z) + .75 : -1e9), z); if (c.tabla) t.plano.altos.encerrar(c.tabla, cam.position); cam.position.y += sy; // cuesta abajo, el monte queda detrás y más alto
-        cam.lookAt(p.x + s * 5 - q * e.lado * .4, p.y + e.mira + pend * 3.2, p.z + q * 5 + s * e.lado * .4); cam.rotateY(-e.asoma);
+        cam.lookAt(p.x + s * 5 - q * e.lado * .4, p.y + e.mira - baja + pend * 3.2, p.z + q * 5 + s * e.lado * .4); cam.rotateY(-e.asoma);
         fov = 55 + k * 13 + nitro * 7; // la velocidad la cuenta sobre todo el desenfoque: abrir más la lente empequeñecía el coche
       }
       if (cam.aspect < 1) fov += 14;

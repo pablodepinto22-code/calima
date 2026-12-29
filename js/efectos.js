@@ -139,10 +139,11 @@ export function crearLlama() {
 
 // Estelas de los pilotos: dos cintas rojas que se afinan detrás del coche con el turbo puesto
 export function crearEstela(escena) {
-  const N = 16, g = new BufferGeometry(), pos = new BufferAttribute(new Float32Array(N * 4 * 3), 3).setUsage(DynamicDrawUsage), t = new Float32Array(N * 4), k = []; let l = [], f = 0;
-  for (let c = 0; c < 2; c++) for (let i = 0; i < N; i++) { const q = (c * N + i) * 2; t[q] = t[q + 1] = i / (N - 1); if (i) k.push(q - 2, q - 1, q + 1, q - 2, q + 1, q); }
-  g.setAttribute('position', pos); g.setAttribute('aT', new BufferAttribute(t, 1)); g.setIndex(k);
-  const m = new Mesh(g, new ShaderMaterial({ ...suma, side: DoubleSide, uniforms: { uF: { value: 0 } }, vertexShader: 'attribute float aT; varying float v; void main(){ v = aT; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform float uF; varying float v; void main(){ gl_FragColor = vec4(mix(vec3(2.4,.30,.12), vec3(1.5,.05,.25), step(.45, v)), uF * (v < .45 ? .6 : .35)); }' })); m.frustumCulled = false; m.renderOrder = 5; m.visible = false; escena.add(m);
+  const N = 16, g = new BufferGeometry(), pos = new BufferAttribute(new Float32Array(N * 4 * 3), 3).setUsage(DynamicDrawUsage), t = new Float32Array(N * 8), k = []; let l = [], f = 0;
+  for (let c = 0; c < 2; c++) for (let i = 0; i < N; i++) { const q = (c * N + i) * 2; t[q * 2] = t[q * 2 + 2] = i / (N - 1); t[q * 2 + 1] = -1; t[q * 2 + 3] = 1; if (i) k.push(q - 2, q - 1, q + 1, q - 2, q + 1, q); }
+  g.setAttribute('position', pos); g.setAttribute('aT', new BufferAttribute(t, 2)); g.setIndex(k);
+  // Un hilo de luz: canto suave, se apaga hacia atrás y también junto a la cámara, donde sería una raya gorda
+  const m = new Mesh(g, new ShaderMaterial({ ...suma, side: DoubleSide, uniforms: { uF: { value: 0 } }, vertexShader: 'attribute vec2 aT; varying vec3 v; void main(){ gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); v = vec3(aT, smoothstep(.9, 3.4, gl_Position.w)); }', fragmentShader: 'uniform float uF; varying vec3 v; void main(){ float c = 1. - v.y * v.y; gl_FragColor = vec4(mix(vec3(1.9,.10,.12), vec3(1.2,.02,.16), v.x), uF * .55 * c * c * v.z * pow(1. - v.x, 1.4)); }' })); m.frustumCulled = false; m.renderOrder = 5; m.visible = false; escena.add(m);
   return {
     // A y B: posición de cada piloto
     seguir(si, A, B, dt) {

@@ -54,7 +54,7 @@ export function crearPradera({ sitio, luces = null }) {
   const mat = (radio, centro) => material({ color: 0xffffff, side: DoubleSide }, {
     tipo: 'lam', sol: false, trasluz: .34, clave: 'pradera', uniforms: { ...U, uRadio: radio, uCentro: centro },
     parches: {
-      vPars: `attribute vec4 aP, aD, aC, aB; uniform float uRadio; uniform vec2 uCentro; uniform vec4 uPisa[${PISAN}]; uniform vec2 uPisaD[${PISAN}]; uniform sampler2D uRuido; varying vec3 vTono, vNor; varying float vAlto, vLu;`,
+      vPars: `attribute vec4 aP, aD, aC, aB; uniform float uRadio; uniform vec2 uCentro; uniform vec4 uPisa[${PISAN}]; uniform vec2 uPisaD[${PISAN}]; uniform sampler2D uRuido; uniform float uNoche; varying vec3 vTono, vNor; varying float vAlto, vLu;`,
       vFin: `float gz = aD.x * 6.283, fl = aD.w * 3.19, es = aP.w * (1. - smoothstep(uRadio * .72, uRadio, distance(uCentro, aP.xz))), co = cos(gz), se = sin(gz); mat2 gi = mat2(co, -se, se, co); float dm = distance(cameraPosition, aP.xyz);
         vec3 q = position * es; q.xz = gi * q.xz; vec2 an = gi * aB.xy; q.xz += an * es * (1. + dm * (aB.w > 2.5 && aB.w < 3.5 ? .012 : aB.w > 3.5 && aB.w < 4.5 ? .024 : .058)); vec2 raiz = aP.xz + q.xz; float pi = 0.; vec2 em = vec2(0.);
         for (int i = 0; i < ${PISAN}; i++) { vec2 r = raiz - uPisa[i].xy; if (abs(aP.y - uPisa[i].w) > 1.6 || dot(r, r) > 150.) continue; float u = dot(r, uPisaD[i]), at = clamp(u, -11., 2.3); vec2 f = r - uPisaD[i] * at; float d = length(f), k = smoothstep(1.7, .85, d) * smoothstep(-11., -2.5, u) * uPisa[i].z; if (k > pi) { pi = k; em = f / max(d, .05); } }
@@ -65,7 +65,8 @@ export function crearPradera({ sitio, luces = null }) {
         vec4 mr = texture2D(uRuido, aP.xz * .0065); float seco = clamp(smoothstep(.42, .68, mr.r) * .6 + aD.z, 0., 1.); vec3 suelo = aC.rgb * .5 * (.72 + .56 * mr.g), punta = suelo * mix(vec3(.62, .96, .46), vec3(1.30, 1.10, .68), seco) * (.85 + .5 * fract(gz * 3.7));
         vTono = aB.w > 2.5 ? suelo * mix(vec3(.44, .66, .34), vec3(.74, .78, .46), seco) * (.16 + 1.10 * aB.z * aB.z) * (.8 + .5 * fract(gz * 5.1)) : mix(suelo * .62, punta, smoothstep(.0, .75, aB.z));
         if (aB.w > 3.5) vTono = aB.w > 4.5 ? vec3(.050, .092, .022) * (.7 + .6 * fract(gz * 3.7)) : aC.rgb * (.66 + .55 * fract(gz * 5.1)) * (.55 + .5 * aB.z);
-        if (aB.w > .5 && aB.w < 1.5) vTono = fl < .5 ? suelo * vec3(2.1, 1.75, 1.1) : fl < 1.5 ? vec3(.62, .40, .03) : fl < 2.5 ? vec3(.52, .30, .74) : vec3(.62, .60, .55);`,
+        if (aB.w > .5 && aB.w < 1.5) vTono = fl < .5 ? suelo * vec3(2.1, 1.75, 1.1) : fl < 1.5 ? vec3(.62, .40, .03) : fl < 2.5 ? vec3(.52, .30, .74) : vec3(.62, .60, .55);
+        if (aB.w < .5 || aB.w > 2.5 && aB.w < 3.5) vTono *= mix(vec3(.66, .74, .62), vec3(1.), uNoche);`,
       fPars: 'varying vec3 vTono, vNor; varying float vAlto, vLu;',
       albedo: 'diffuseColor.rgb = vTono; gAO *= .30 + .70 * smoothstep(0., .7, vAlto);', emision: 'totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .68, .38) * vLu * 1.1;',
       normal: 'normal = normalize((viewMatrix * vec4(normalize(vNor), 0.)).xyz);',

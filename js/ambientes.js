@@ -14,7 +14,7 @@ export const AMBIENTES = {
   // Nubes rotas y sol bajo: la carretera brilla a contraluz y las sombras la cruzan de lado a lado
   claros: {
     cielo: 'cielo_claros', elev: 14.5, az: [-.86, .51], u: .6373, color: [1, .80, .56], fuerza: 9.4, lejos: [.36, .42, .56], cerca: [2.2, 1.80, 1.34],
-    suelo: [.125, .112, .098], cenit: [.205, .232, .318], foto: [4.85, 4.65, 4.85], sat: .84, dens: .00019, expo: 1.06, disco: 1, faros: .25, mojado: 0, frio: .78, farolas: .15, noche: .10, neon: 0, tono: [1.0, 1, 1.01], contraste: 1.13, relleno: .78, nubes: .92,
+    suelo: [.125, .112, .098], cenit: [.205, .232, .318], foto: [4.62, 4.60, 5.02], sat: .84, dens: .00019, expo: 1.06, disco: 1, faros: .25, mojado: 0, frio: .78, farolas: .15, noche: .10, neon: 0, tono: [1.0, 1, 1.01], contraste: 1.13, relleno: .78, nubes: .92,
   },
   bruma: {
     cielo: 'cielo_bruma', elev: 52, az: [-.5, .866], u: .6193, color: [.93, .97, 1], fuerza: 1.15, lejos: [.56, .62, .65], cerca: [.74, .78, .78],
