@@ -44,7 +44,7 @@ export const CALIDADES = {
 // En el móvil no se mezclan imágenes anteriores: con la cámara a 100 km/h lavaban el detalle. Los bordes los suaviza la gráfica con cuatro muestras, que en un móvil salen casi gratis.
 // mp: lo más que se llega a dibujar si la gráfica va sobrada. inicio: parte de eso con la que se empieza. salida: puntos del lienzo
 const dedo = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-if (dedo) for (const [k, v] of Object.entries({ baja: { mp: 1.2, salida: 1.8, inicio: .8, nitidez: .75 }, media: { mp: 1.55, salida: 2.3, inicio: .7, nitidez: .75 }, alta: { mp: 2.1, salida: 3.1, inicio: .8, nitidez: .6 }, maxima: { mp: 2.85, salida: 3.7, inicio: .85, nitidez: .6 } })) Object.assign(CALIDADES[k], { px: 3.5, temporal: 0, muestras: 4, movimiento: 0 }, v);
+if (dedo) for (const [k, v] of Object.entries({ baja: { mp: 1.13, salida: 1.8, inicio: .8, nitidez: .75 }, media: { mp: 1.55, salida: 2.3, inicio: .7, nitidez: .75 }, alta: { mp: 2.1, salida: 3.1, inicio: .8, nitidez: .6 }, maxima: { mp: 2.85, salida: 3.7, inicio: .85, nitidez: .6 } })) Object.assign(CALIDADES[k], { px: 3.5, temporal: 0, muestras: 4, movimiento: 0 }, v);
 const bajoCalle = (plano, c) => { const q = c.tabla && plano?.altos.en(c.x, c.z); return !!q && q.A.tapado(q.s); }; // en la sala de un atajo: ni lluvia ni cielo
 const MONTE = [.25, .35, 0, 1, .2, .15, .05]; // cuánto bosque se refleja en la chapa, por zona
 
@@ -118,7 +118,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     avance(.92, 'Últimos retoques'); await respiro();
     vegetacion = crearVegetacion(t, suelo, sol, P, arboles, { luces: A.farolas ? luces : null }); g.add(...vegetacion.mallas, crearCielo(), crearMar(suelo)); if (F.volcan) g.add(...crearVolcan(T, F.volcan));
     const reparto = repartir(t, linea); trastos = crearDestrozosMalla(t, reparto, A.farolas ? luces : null); g.add(...trastos.mallas); postes = crearPostes(reparto.piezas.filter(p => p.tipo === 'farola'), lamparas, entorno.matPoste, sol, { luz: A.farolas, brazo: 2, halo: entorno.halo }); g.add(...postes.mallas);
-    aparcados = null; if (entorno.ciudad) { await traerCoches(APARCADOS); aparcados = crearAparcados(R, entorno.ciudad.aparcados); if (aparcados) g.add(...aparcados.mallas); }
+    aparcados = null; if (entorno.ciudad) { await traerCoches(APARCADOS); aparcados = crearAparcados(R, entorno.ciudad.aparcados, (x, z) => suelo.altura(x, z)); if (aparcados) g.add(...aparcados.mallas); }
     vegetacion.calidad(Q.hierba); mundo = aquietar(g); escena.add(g); await rematar(avance);
   }
   // Los seis colores de `ambiente`: el mapa de reflejos en su nivel más borroso, mirado de frente por cada lado
@@ -163,7 +163,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     ambientar(); avance(.58, 'Levantando la ciudad'); await respiro();
     const u = await crearUrbe(t.plano, P, Q, f => avance(.58 + f * .32, 'Levantando la ciudad')); avance(.92, 'Últimos retoques'); await respiro();
     vegetacion = null; entorno = null; postes = null; lamparas = u.lamparas; mats = {}; trastos = crearDestrozosMalla(t, repartirCiudad(t.plano), u.luces); u.grupo.add(...trastos.mallas, crearCielo());
-    await traerCoches(APARCADOS); aparcados = crearAparcados(R, u.aparcados); if (aparcados) u.grupo.add(...aparcados.mallas);
+    await traerCoches(APARCADOS); aparcados = crearAparcados(R, u.aparcados, (x, z) => t.plano.altura(x, z)); if (aparcados) u.grupo.add(...aparcados.mallas);
     u.ponerRuta(t); u.calidad(Q); mundo = aquietar(u.grupo); escena.add(mundo); urbe = u; u.solear(A.noche < 1); await rematar(avance);
   }
 

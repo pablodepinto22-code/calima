@@ -57,6 +57,7 @@ export function materialFachada(T) {
           float rep = franja(f.x, Hu.x - .035, Hu.y + .035, w.x) * step(.05, Hu.z) * (1. - lej); if (tipo > 1.5 && Ng.y < .5 && !(tipo < 2.5 && azC(vec2(id.x, S)) > .86)) { pared *= 1. + .30 * rep * franja(f.y, Hu.z - .045, Hu.z, w.y); pared *= 1. - .38 * rep * franja(f.y, Hu.z - .13, Hu.z - .045, w.y); }
           vec2 can = f + vec2(dot(Vg, Tg), Vg.y) / max(-dot(Vg, Ng), .16) * .18 / M; float jam = hueco * (1. - franja(can.x, Hu.x, Hu.y, w.x) * franja(can.y, Hu.z, Hu.w, w.y)) * smoothstep(.7, .4, lej); hueco *= 1. - jam; pared *= 1. - .42 * jam;
         }
+        if (tipo > 2.5 && tipo < 3.5) pared = pared * 1.45 + .016; // los bajos oscuros conservan su dibujo en la sombra
         diffuseColor.rgb = pared;
         if (hueco > .004) {
           // Habitación: se cruza el rayo con una caja detrás del cristal
@@ -92,7 +93,7 @@ export function materialFachada(T) {
           float ci = tipo > 2.5 && tipo < 3.5 && en < .5 ? 1. : 0.; col = mix(col, lz * vec3(.34, .27, .22) * 1.2, lej * (tipo > 2.5 && tipo < 3.5 ? 0. : .9)); en = mix(en, ofi > .5 ? .46 : .5, lej * .92);
           float co = max(-dot(Vg, Ng), 0.), rf = .04 + .96 * pow(1. - co, 5.); vec3 Rg = reflect(Vg, normalize(Ng + (Tg * (azC(id + S) - .5) + vec3(0., azC(id * 2.1 + S) - .5, 0.)) * .022)); Rg.y = abs(Rg.y) + .004;
           vec3 cie = min(cieloFoto(Rg, 2.), vec3(4.)) * (1. - uNoche * .4) + uNoche * ciudadReflejada(Rg, max(ma.b * .02, lej * .3), vec2(.62));
-          vec3 dia = cu * (caida * .5 + .04) * cieloDifuso(Ng) * (1. - .7 * cor) + cor * vec3(.5, .47, .42) * cieloDifuso(Ng) * .7;
+          vec3 dia = cu * (caida * .5 + .04) * cieloDifuso(Ng) * (1. - .7 * cor) + cor * vec3(.5, .47, .42) * cieloDifuso(Ng) * .7; if (tipo > 2.5 && tipo < 3.5) dia += col * en * .62; // de día las tiendas también tienen la luz puesta: en la acera en sombra eran agujeros negros
           float marco = tipo < .5 ? 0. : (1. - franja(f.x, Hu.x + .022, Hu.y - .022, w.x) * franja(f.y, Hu.z + .02, Hu.w - .02, w.y)) * (1. - lej);
           if (tipo > 1.5 && tipo < 2.5 || tipo > 4.5 && tipo < 5.5) marco = max(marco, franja(f.x, .488, .512, w.x) * (1. - lej));
           if (tipo > 6.5) { cie *= 0.; rf = 0.; marco = 0.; }

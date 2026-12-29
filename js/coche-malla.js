@@ -73,20 +73,20 @@ const REFLEJO = `{
       #ifdef CIELO_NITIDO
       if (ro < .08 && uNoche < .6 && R.y > 0.) C = mix(C, cieloFoto(R, 0.), smoothstep(26., 14., length(vCalima)) * (1. - uTunel)); // la laca y las lunas ven las nubes de la foto, no su versión emborronada
       #endif
-      float alt = .02 + per * mix(.20, .62, uBosque), bor = .010 + ro * .5, sil = smoothstep(alt + bor, alt - bor, R.y) * smoothstep(-.06 - bor, .02, R.y);
+      float alt = .02 + per * mix(.20, .62, uBosque) + uUrbe * (.14 + .34 * per), /* entre edificios el cielo solo se ve arriba: el costado refleja fachadas en sombra y el coche gana volumen */ bor = .010 + ro * .5, sil = smoothstep(alt + bor, alt - bor, R.y) * smoothstep(-.06 - bor, .02, R.y);
       vec3 cs = mix(vec3(.16,.15,.13), vec3(.050,.060,.026), uBosque) * (.6 + per); C = mix(C, cs, sil * .85);
       if (uBosque > .01) { vec2 pc = M.xz * .05 + R.xz / max(R.y, .15) * .22; C = mix(C, cs * 1.3, smoothstep(.40,.60, textureLod(uRuido, pc * .33, 1.).g) * uBosque * smoothstep(.10,.42, R.y) * (1. - ro * .6) * .72); }
       if (uUrbe > .01) { float az = atan(Rk.z, Rk.x), ne = textureLod(uRuido, vec2(az * .8 + dot(M.xz, vec2(.006, .0047)), R.y * .35 + .2), 1.).r; urbe = uUrbe * (1. - uTunel) * (ciudadReflejada(Rk, ro * .35, vec2(length(dR.xz) / max(length(Rk.xz), .15) * 81., dR.y * 70.)) * 1.15 + mix(vec3(1.,.22,.42), vec3(.15,.75,1.), smoothstep(.44,.56, ne)) * smoothstep(.55,.72, textureLod(uRuido, vec2(az * 1.7 - dot(M.xz, vec2(.009, -.007)), .63), 1.).g) * smoothstep(-.04,.06, R.y) * smoothstep(.62,.18, R.y) * 1.5) * 1.5; }
     }
     // La calzada: oscura, más aún justo debajo del coche, y con el corte del horizonte limpio. Sin esa franja la chapa parece un caramelo
-    C = mix(C, uSuelo * mix(.52, .11, smoothstep(-.03, -.55, R.y)) * (.75 + .5 * per) + uNoche * vec3(.115,.098,.105) * smoothstep(-1.1, -.05, R.y) * (.6 + .8 * per), bajo * .94); /* de noche la calzada también brilla: mojada y con farolas */ C += uNoche * vec3(.40,.35,.50) * (.35 + 1.1 * per) * (1. - bajo) * smoothstep(.80, .06, R.y); /* resplandor de la ciudad en las nubes bajas */
+    C = mix(C, uSuelo * mix(.52, .11, smoothstep(-.03, -.55, R.y)) * (.75 + .5 * per) + uNoche * vec3(.115,.098,.105) * smoothstep(-1.1, -.05, R.y) * (.6 + .8 * per), bajo * .94); /* de noche la calzada también brilla: mojada y con farolas */ C += uNoche * vec3(.40,.35,.50) * (.10 + 1.1 * per) * (1. - bajo) * smoothstep(.62, .04, R.y); /* resplandor de la ciudad en las nubes bajas */
     C *= 1. - uTunel * .96; if (uTunel > .01) { float av = dot(M.xz, uFaroDir.xz); vec3 lu = vec3(3.4,2.4,1.35) * smoothstep(.86,.97, R.y) * step(.45, fract((av + dot(R.xz, uFaroDir.xz) / max(R.y,.2) * 5.) / 12.)); C += (vec3(.10,.085,.065) * smoothstep(-.2,.6,R.y) + lu * (1. - ro)) * uTunel; }
     C += urbe;
     // Farolas: puntos de luz que recorren la chapa
     if (uFarolas > .01) for (int i = 0; i < 3; i++) { vec3 q = uLamp[i].xyz - M; float dq = length(q); C += vec3(1.,.68,.38) * uLamp[i].w * smoothstep(1. - .10 / (dq + 4.) - ro * ro * .22, 1., dot(R, q / dq)) * (11. - 10. * min(1., ro * 1.6)); }
   }`;
-// De noche una luz suave viene de la cámara y del cielo: sin ella, un coche oscuro es una mancha con pilotos
-const LAMP = 'uniform vec4 uLamp[3];' + GLSL_CIUDAD, RELLENO = 'if (uNoche > .01) { float arr = (transpose(mat3(viewMatrix)) * normal).y, fre = max(normal.z, 0.), can = pow(1. - fre, 3.); totalEmissiveRadiance += uNoche * (1. - uTunel * .8) * (.35 + .65 * gAO) * ((diffuseColor.rgb + .008) * vec3(.90,.93,1.) * (.09 + .50 * max(arr, 0.) + .20 * fre * fre) + vec3(.070,.080,.115) * can * (.3 + .7 * max(arr + .3, 0.))); } ', LUZ = RELLENO + 'if (uTunel > .01) { vec3 nt = transpose(mat3(viewMatrix)) * normal; totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.72,.42) * uTunel * (.30 + .85 * max(nt.y, 0.) + .25 * abs(nt.x)); } if (uFarolas > .01) { vec3 M = cameraPosition + vCalima, nm = transpose(mat3(viewMatrix)) * normal; for (int i = 0; i < 3; i++) { vec3 q = uLamp[i].xyz - M; float d2 = dot(q, q); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.68,.38) * uLamp[i].w * (.12 + .88 * max(dot(nm, q) / sqrt(d2), 0.)) * 88. / (d2 + 26.); } }';
+// De día, en sombra, el cielo alumbra algo más el coche: es lo que más se mira y se quedaba en silueta. De noche una luz suave viene de la cámara y del cielo: sin ella, un coche oscuro es una mancha con pilotos
+const LAMP = 'uniform vec4 uLamp[3];' + GLSL_CIUDAD, RELLENO = 'if (uNoche < .99) totalEmissiveRadiance += (1. - uNoche) * (1. - uTunel) * (.35 + .65 * gAO) * diffuseColor.rgb * cieloDifuso(transpose(mat3(viewMatrix)) * normal) * .55; if (uNoche > .01) { float arr = (transpose(mat3(viewMatrix)) * normal).y, fre = max(normal.z, 0.), can = pow(1. - fre, 3.); totalEmissiveRadiance += uNoche * (1. - uTunel * .8) * (.35 + .65 * gAO) * ((diffuseColor.rgb + .008) * vec3(.90,.93,1.) * (.08 + .22 * max(arr, 0.) + .14 * fre * fre) + vec3(.070,.080,.115) * can * (.3 + .7 * max(arr + .3, 0.))); } ', LUZ = RELLENO + 'if (uTunel > .01) { vec3 nt = transpose(mat3(viewMatrix)) * normal; totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.72,.42) * uTunel * (.30 + .85 * max(nt.y, 0.) + .25 * abs(nt.x)); } if (uFarolas > .01) { vec3 M = cameraPosition + vCalima, nm = transpose(mat3(viewMatrix)) * normal; for (int i = 0; i < 3; i++) { vec3 q = uLamp[i].xyz - M; float d2 = dot(q, q); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.68,.38) * uLamp[i].w * (.12 + .88 * max(dot(nm, q) / sqrt(d2), 0.)) * 88. / (d2 + 26.); } }';
 const faros = { faros: false, sol: false };
 const O = { vPars: 'attribute float aO; varying float vO2; varying vec3 vPos;' + ABOLLA, vFin: 'vO2 = aO; vPos = position;' + HUNDE }, OF = 'varying float vO2, vAbo; varying vec3 vPos; uniform sampler2D uRuido; ' + LAMP;
 // La laca y las lunas reflejan también el circuito real. Si el rayo sale
@@ -103,6 +103,7 @@ const ESPEJO = REFLEJO + /* glsl */`
     float confianza = rp.a * (1. - smoothstep(.08, .20, roughness));
     C = mix(C, rp.rgb, confianza * .68 * (1. - smoothstep(10., 15., length(vCalima))));
   }
+  C *= mix(mix(.34, .36, uNoche), 1., smoothstep(mix(1.0, .15, uNoche), mix(4.5, 1.1, uNoche), max(C.r, max(C.g, C.b)))); // el cielo flojo no lava el color de la pintura; las luces se quedan como están
   C = min(C, vec3(7.)); // un reflejo más fuerte no se ve más claro, pero deja el borde del coche dentado: al juntar las muestras, la que brilla se come a las demás
 `;
 
@@ -185,7 +186,7 @@ function conjunto(cambios = {}, golpes = SANO) {
       vFin: `int pz = int(aDat.y + .5); vO2 = aDat.x / 255.; vPos = position; vVer = transpose(mat3(modelMatrix)) * (cameraPosition - (modelMatrix * vec4(position, 1.)).xyz); vPzC = uPzC[pz]; vPzD = uPzD[pz]; vPzE = uPzE[pz]; if (pz == ${PZ.indexOf('faro')}) vPzE *= 1. + uFaros * 7.;` + HUNDE + ' if (vAbo > .34) vPzE *= .04;', // una óptica machacada se apaga
       fPars: 'varying float vO2, vAbo; varying vec3 vPos, vVer, vPzC, vPzD, vPzE; vec3 luzPropia = vec3(0.); float gOptica = 1.; uniform sampler2D uRuido, tFlanco; ' + LAMP, reflejo: REFLEJO + ' if (vPzD.z > 3.5 && vPzD.z < 4.5) C *= 1.25;',
       albedo: `diffuseColor.rgb = vPzC; gAO *= vO2; gSol *= 1. - uTunel;` + DIBUJOS,
-      rugosidad: 'roughnessFactor = vPzD.x;', metal: 'metalnessFactor = vPzD.y;', emision: LUZ + ' totalEmissiveRadiance += vPzE * gOptica + luzPropia * (.65 + .35 * (transpose(mat3(viewMatrix)) * normal).y);',
+      rugosidad: 'roughnessFactor = vPzD.x;', metal: 'metalnessFactor = vPzD.y;', emision: LUZ + ' { vec3 lz = vPzE * gOptica; totalEmissiveRadiance += lz / max(1., max(lz.r, max(lz.g, lz.b)) * .30); } totalEmissiveRadiance += luzPropia * (.65 + .35 * (transpose(mat3(viewMatrix)) * normal).y);',
     },
   });
   m.userData.brillo = (k, color, f) => E[PZ.indexOf(k)].set(color).multiplyScalar(f); return m;
@@ -202,7 +203,7 @@ export function mallasAparcado(R, id) {
   const W = LADOS.flatMap(([e, s]) => { const m = encaje(I, e, s).setPosition(s * I.via[e], I.radio, I.ejes[e]); return [{ q: aro, pz: de('goma'), m }, { q: tapa, pz: de('llanta'), m }]; });
   return { chapa: aGeometria(saca('pintura2')), resto: unir([...['negro', 'carbono', 'piloto', 'faro'].filter(k => I.partes[k + '2']?.ni).map(k => ({ q: saca(k + '2'), pz: de(k) })), { q: saca('cristal2'), pz: de('interior') }, ...W]) };
 }
-export const materialesAparcado = () => ({ chapa: liso({ color: 0xffffff, roughness: .22, metalness: .35, envMapIntensity: 1.1 }, 'aparcado'), resto: conjunto({ interior: [0x07090a, .05, 0, 0], piloto: [0x4a0705, .2, 0, 0], faro: [0xc9ccd0, .14, 1, 0], llanta: [0x9a9ea5, .20, .95, 4] }) });
+export const materialesAparcado = () => ({ chapa: liso({ color: 0xffffff, roughness: .11, metalness: .12, envMapIntensity: 2.3 }, 'aparcado'), resto: conjunto({ interior: [0x07090a, .05, 0, 0], piloto: [0x4a0705, .2, 0, 0], faro: [0xc9ccd0, .14, 1, 0], llanta: [0x9a9ea5, .20, .95, 4] }) });
 
 // Chapa: escamas, tono perlado, vinilo, polvo y luz del suelo. Lejos se dibuja sin barniz
 function chapa(e, I, uNeonC, uNeon, golpes) {

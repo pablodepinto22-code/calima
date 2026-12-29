@@ -163,7 +163,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   // Guirnaldas de bombillas de casa a casa en el risco
   for (const c of plano.calles) if (c.barrio === 'riscos' && c.w < 15 && !c.fuera && !c.callejon && !c.medio) for (let s = c.corte[0] + 8; s < c.largo - c.corte[1]; s += 23) {
     const w = c.w / 2 + 4.6, p = plano.puntoCalle(c, s, -w), q = plano.puntoCalle(c, s + 3, w), h = 6.8 + r() * 1.4, A = Y(p.x, p.z, h), B = Y(q.x, q.z, h), S = trozo(p.x, p.z).gen; let u = A;
-    for (let j = 1; j <= 12; j++) { const f = j / 12, v = [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f - Math.sin(f * Math.PI) * 1.3, A[2] + (B[2] - A[2]) * f], k = [[1, .55, .20], [1, .30, .12], [.30, .9, .8], [1, .75, .4]][j % 4]; S.tubo(u, v, .015, .015, 3, NEGRO); if (j < 12) S.caja(v[0], v[1] - .24, v[2], .15, .2, .15, 0, [0, 0, 0], { emi: por(k, 11), base: true }); u = v; } const m = plano.puntoCalle(c, s); luzDe(...Y(m.x, m.z, 6), [1, .55, .24], 200, 24);
+    for (let j = 1; j <= 12; j++) { const f = j / 12, v = [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f - Math.sin(f * Math.PI) * 1.3, A[2] + (B[2] - A[2]) * f], k = [[1, .55, .20], [1, .30, .12], [.30, .9, .8], [1, .75, .4]][j % 4]; S.tubo(u, v, .015, .015, 3, NEGRO); if (j < 12) { const e = por(k, 5); S.tubo([v[0], v[1] - .05, v[2]], [v[0], v[1] - .15, v[2]], .035, .085, 6, [0, 0, 0], e); S.tubo([v[0], v[1] - .15, v[2]], [v[0], v[1] - .27, v[2]], .085, .02, 6, [0, 0, 0], e); halo(v[0], v[1] - .16, v[2], .6, k, .38); } u = v; } const m = plano.puntoCalle(c, s); luzDe(...Y(m.x, m.z, 6), [1, .55, .24], 200, 24);
   }
 
   // --- Lo de fuera: el monte se levanta aparte y, al otro lado del agua, hay más luces ---------

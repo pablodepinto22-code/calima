@@ -37,10 +37,10 @@ async function imagen(ruta, reduce) {
     finally { URL.revokeObjectURL(im.src); }
   }
 }
-function textura({ im, volteada, astc, formato }, { srgb = true, repetir = true, aniso = 4 } = {}) {
+function textura({ im, volteada, astc, formato }, { srgb = true, repetir = true, aniso = 4, minimo = 0 } = {}) {
   const t = astc ? new CompressedTexture(astc, astc[0].width, astc[0].height, formato) : new Texture(im); t.flipY = !astc && !volteada; t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace; t.wrapS = repetir ? RepeatWrapping : ClampToEdgeWrapping; t.wrapT = repetir === true ? RepeatWrapping : ClampToEdgeWrapping;
   t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.needsUpdate = true;
-  return filtrar(t, aniso);
+  return filtrar(t, aniso, minimo);
 }
 export function leerBinario(b) {
   const n = new DataView(b).getUint32(0, true);
@@ -67,7 +67,7 @@ export function aGeometria(q) {
 
 // Reparte el avance entre varias descargas
 function tanda(avance) { const l = []; let hechas = 0; return { mas(p) { l.push(p.then(() => avance(++hechas / l.length))); }, fin: () => Promise.all(l) }; }
-const par = (T, k, archivo, reducidas) => ['c', 'n'].map(c => imagen(`tex/${archivo}_${c}.jpg`, reducidas).then(i => { (T[k] ||= {})[c] = textura(i, { srgb: c === 'c', aniso: (k.startsWith('asfalto') ? 8 : 4) / (c === 'c' ? 1 : 2) }); }));
+const par = (T, k, archivo, reducidas) => ['c', 'n'].map(c => imagen(`tex/${archivo}_${c}.jpg`, reducidas).then(i => { (T[k] ||= {})[c] = textura(i, { srgb: c === 'c', aniso: (k.startsWith('asfalto') ? 8 : 4) / (c === 'c' ? 1 : 2), minimo: k === 'acera' && c === 'c' ? 4 : 0 }); }));
 
 // Lo que comparten todos los circuitos
 export async function cargarComunes(avance = () => {}, { reducidas = false } = {}) {

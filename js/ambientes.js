@@ -35,8 +35,8 @@ export const AMBIENTES = {
 };
 // Luz de la versión realista: una luz principal fuerte y con dirección, relleno frío del cielo y sombras que siguen teniendo detalle
 for (const [k, v] of Object.entries({
-  tarde: { fuerza: 9.6, color: [1, .87, .68], cenit: [.36, .47, .68], suelo: [.25, .215, .165], lejos: [.46, .56, .70], cerca: [1.02, .92, .78], foto: [1.0, 1.02, 1.06], sat: 1.08, dens: .00013, expo: 1.05 },
-  ocaso: { fuerza: 9.0, color: [1, .55, .25], cenit: [.27, .32, .54], suelo: [.24, .15, .105], lejos: [.32, .30, .44], cerca: [2.1, 1.05, .44], foto: [.70, .64, .70], sat: 1.2, dens: .00018, expo: 1.03, tono: [1.05, .99, .94] },
+  tarde: { fuerza: 9.6, color: [1, .87, .68], cenit: [.44, .55, .74], suelo: [.28, .24, .185], lejos: [.46, .56, .70], cerca: [1.02, .92, .78], foto: [1.04, 1.03, 1.0], sat: .96, dens: .00013, expo: 1.05 },
+  ocaso: { fuerza: 9.0, color: [1, .55, .25], cenit: [.27, .345, .54], suelo: [.24, .165, .105], lejos: [.33, .34, .46], cerca: [2.3, 1.18, .46], foto: [.68, .69, .74], sat: 1.15, dens: .00018, expo: 1.10, tono: [1.05, 1.0, .92] },
   bruma: { fuerza: 1.5, cenit: [.54, .62, .70], suelo: [.15, .17, .14], dens: .0030, expo: 1.04, sat: 1 },
   noche: { fuerza: 1.15, color: [.50, .68, 1], cenit: [.046, .066, .125], suelo: [.040, .034, .034], lejos: [.044, .046, .076], cerca: [.105, .076, .082], foto: [.026, .042, .086], dens: .00026, expo: 1.56, neon: .36, tono: [1, 1, 1.02] },
   lluvia: { fuerza: .7, color: [.50, .68, 1], cenit: [.050, .068, .120], suelo: [.042, .038, .042], lejos: [.060, .058, .086], cerca: [.125, .085, .088], foto: [.030, .042, .078], dens: .00070, expo: 1.52, neon: .42 },

@@ -8,6 +8,27 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.56: la imagen del móvil, a por los grandes y al mismo coste
+
+En la rama `claude/determined-knuth-o045th`, que sale de `main` con la 0.54 y lleva dentro la 0.55 (`arranque`). Solo cambia el dibujo: ni física, ni guardado, ni textos.
+
+- **Reflejos del suelo mojado** (`GLSL_REFLEJO`). En el móvil salían a cuadros. La distancia se lee interpolada, el color se alarga en vertical y el reflejo se apaga donde antes se cortaba. Los pasos del rayo crecen menos (`uPrevI.w` .8), para no saltarse barreras y luces cercanas.
+- **Pintura** (`js/coche-malla.js`): la laca refleja más y la luz de relleno menos, así que el volumen lo dibujan las luces de la calle. El reflejo tiene un tope de 7: uno más fuerte se ve igual y deja el borde del coche dentado.
+- **Asfalto** (`js/carretera.js`): Baja y Media ya leían el relieve y no lo usaban. Ahora se nota hasta los treinta metros.
+- **Color** (`js/posproceso.js`, `js/ambientes.js`): algo más de luz y contraste, sombras frías y luces cálidas.
+- **Ciudad**: interiores de bar y tienda de discos con más género y mejor luz (`js/tiendas.js`), ladrillo menos chillón, remates de obra, rótulos que no se queman a blanco y que no se repiten seguidos (`otro` en `js/ciudad.js`), y corros de hierba en los prados.
+- **Sombras sin trama**: el giro al azar de las muestras solo sirve si alguien lo promedia. En el móvil (`uFase` = 0) queda fijo y se abre algo más. Las sombras de los árboles dejan de verse como una tela.
+- **Ocaso dorado**: lo bajo del cielo toma la luz del horizonte (`cieloFoto`), oro hacia el sol y azul a la espalda. Antes todo tiraba a malva.
+- **Pintura, segunda vuelta**: el cielo flojo ya no lava el color. El relleno de noche baja a la mitad y el capó gana volumen.
+- **Campo** (`js/pradera.js`, `js/vegetacion.js`): briznas más finas y numerosas, matas con hojas pequeñas y centro oscuro, copas sin láminas cuadradas (se les quitan las esquinas) y manchas de monte bajo a lo lejos.
+- **Calle**: aceras con filtrado mínimo de 4 (`minimo` en `js/filtro.js`, salvo en Baja), tiendas encendidas también de día, bajos oscuros que conservan su dibujo, bombillas redondas de color con su halo y escúteres de chapa curva (`bulto` y `lamina` en `js/destrozos-malla.js`).
+- **Coches aparcados** (`js/aparcados.js`): se inclinan con la cuesta. Antes el morro se hundía en la acera.
+- **Mar**: las olas que caben en menos de un píxel se apagan; el horizonte ya no sale a cuadritos.
+- **Sol de cara**: halo y raya horizontal. Cuánto asoma se mira una vez por imagen, en el vértice de la pasada final.
+- **Coche en sombra de día**: algo más de luz de cielo (`RELLENO` en `js/coche-malla.js`); se quedaba en silueta.
+- **Lo que lo paga**: en pantallas táctiles la escena baja de 1,2 a 1,13 megapíxeles en Baja, de 1,7 a 1,55 en Media, de 2,2 a 2,1 en Alta y de 3 a 2,85 en Máxima, y la sombra de contacto llega a 36 m en vez de a 48.
+- **Lo medido**, con gráfica simulada y las mismas tomas, frente a la 0.54: Media, entre un 4 % menos (de día) y lo mismo (de noche, mojado y ocaso). Baja, de un 2 % menos a lo mismo. Alta y Máxima, a menos de un 1 %. Sin probar en un móvil real.
+
 ### 0.55: los primeros minutos, el juego en inglés, copia de la partida y opinión
 
 En la rama `arranque`, que sale de `main` con la 0.54. Los gráficos, la física, el giro y la dificultad del resto no cambian.
@@ -35,18 +56,6 @@ En la rama `fresco-2`, que sale de `main` con la 0.53. La imagen, la física, el
 - **Tirones al aparecer materiales** (`js/escena.js`): three.js preguntaba si cada programa había compilado bien y se quedaba esperando. En el juego ya no se pregunta. Para verlo en las pruebas, pon `globalThis.calimaRevisar = 1` antes de cargar.
 - **Android**: el modo de rendimiento sostenido entra en el nivel 2 de calor, no en el 3.
 - **Lo medido**, con gráfica simulada: a la misma definición, la gráfica solo gana entre un 2 y un 4 %, porque el sombreado ya estaba apurado. El procesador tarda cerca de una cuarta parte menos en preparar cada imagen del mundo abierto. El calor hay que medirlo en un móvil.
-
-### Imagen más cercana a los grandes del móvil, al mismo coste (sin número todavía)
-
-En la rama `claude/determined-knuth-o045th`, que sale de `main` con la 0.54. Solo toca archivos de dibujo. **Al juntarla hay que subir la versión y el nombre de la copia en `trabajador.js`**, o quien ya tenga el juego seguirá viendo la imagen anterior.
-
-- **Reflejos del suelo mojado** (`GLSL_REFLEJO`). En el móvil salían a cuadros. La distancia se lee interpolada, el color se alarga en vertical y el reflejo se apaga donde antes se cortaba. Los pasos del rayo crecen menos (`uPrevI.w` .8), para no saltarse barreras y luces cercanas.
-- **Pintura** (`js/coche-malla.js`): la laca refleja más y la luz de relleno menos, así que el volumen lo dibujan las luces de la calle. El reflejo tiene un tope de 7: uno más fuerte se ve igual y deja el borde del coche dentado.
-- **Asfalto** (`js/carretera.js`): Baja y Media ya leían el relieve y no lo usaban. Ahora se nota hasta los treinta metros.
-- **Color** (`js/posproceso.js`, `js/ambientes.js`): algo más de luz y contraste, sombras frías y luces cálidas.
-- **Ciudad**: interiores de bar y tienda de discos con más género y mejor luz (`js/tiendas.js`), ladrillo menos chillón, remates de obra, rótulos que no se queman a blanco y que no se repiten seguidos (`otro` en `js/ciudad.js`), y corros de hierba en los prados.
-- **Lo que lo paga**: en pantallas táctiles la escena baja de 1,7 a 1,55 megapíxeles en Media (de 2,2 a 2,1 en Alta y de 3 a 2,85 en Máxima), y la sombra de contacto llega a 36 m en vez de a 48.
-- **Lo medido**, con gráfica simulada y las mismas tomas, frente a la 0.54: en Media, entre un 5 % menos (de día) y lo mismo (de noche y mojado). Baja, Alta y Máxima, a menos de un 1 %. Sin probar en un móvil real.
 
 ### 0.53: nítido en marcha y sin tirones en el móvil
 
@@ -713,6 +722,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.56:** 294 pruebas automáticas. En el navegador, las cuatro calidades del móvil y Alta del ordenador, en siete ambientes y nueve recorridos, sin errores de sombreador. Coste por imagen medido frente a la 0.54. Sin probar en un móvil real.
 - **Comprobado en la 0.55:** 294 pruebas automáticas. En un móvil simulado, la primera noche entera, la primera victoria, guardar y traer una copia, una copia dañada, la partida anterior, la opinión y el puente de Android fingido. En inglés, el editor, la pausa, las ocho clases de tienda, el mapa, una carrera y sus resultados, sin textos en español. Sin probar en un móvil real.
 - **Comprobado en la 0.54:** 280 pruebas automáticas. En el navegador, las cuatro calidades del móvil y las de Alta y Máxima del ordenador sin errores de sombreador. Las piezas rompibles, iguales a las de la 0.53 en 520 momentos de una conducción. El sonido, al mismo volumen en ciudad, túnel, derrape y parado. Aparcado baja a 30 imágenes y al acelerar vuelve. Sin probar en un móvil real.
 - **Comprobado en la 0.53:** 277 pruebas automáticas. En el navegador, las cuatro calidades del móvil y dos del ordenador sin errores. Un móvil simulado de cinco potencias se queda estable. La física y los rivales no cambian. Sin probar en un móvil real.

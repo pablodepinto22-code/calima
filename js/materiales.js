@@ -37,7 +37,8 @@ export const GLSL_FOTO = /* glsl */`
     float u = atan(d.z, d.x) * .15915494 + uGiro, e = asin(clamp(d.y, -.004, 1.)) * 57.29578;
     vec3 v = min(textureLod(uCielo, vec2(u, 1. - (90. - e) / 90.7), nivel).rgb, vec3(.982));
     vec3 c = v / (1. - v); c = max(mix(vec3(dot(c, vec3(.2126,.7152,.0722))), c, uSat), 0.) * uFoto;
-    return mix(horizonte(normalize(d.xz + 1e-5)), c, smoothstep(-.004, .13, d.y));
+    vec3 h = horizonte(normalize(d.xz + 1e-5)); c *= mix(vec3(1.), h / max(dot(h, vec3(.2126,.7152,.0722)), .001), .62 * exp(-max(d.y, 0.) * 4.2)); // lo bajo del cielo se tiñe con la luz del horizonte: oro hacia el sol, azul a la espalda
+    return mix(h, c, smoothstep(-.004, .13, d.y));
   }`;
 
 // Sigue el rayo reflejado por la imagen del fotograma anterior. Devuelve color y cuánto fiarse de él.
@@ -64,11 +65,12 @@ export const GLSL_REFLEJO = /* glsl */`
   }`;
 
 ShaderChunk.common += '\nuniform float uFase;';
-ShaderChunk.shadowmap_pars_fragment = ShaderChunk.shadowmap_pars_fragment.replace('fract( 52.9829189 * fract( dot( position,', 'fract( 52.9829189 * fract( dot( position + uFase,');
+// Sin acumulación (móvil, donde uFase vale 0) nadie promedia el giro al azar de las muestras y la sombra sale con trama de tela: se deja fijo
+ShaderChunk.shadowmap_pars_fragment = ShaderChunk.shadowmap_pars_fragment.replace('fract( 52.9829189 * fract( dot( position,', 'uFase < .5 ? .11 : fract( 52.9829189 * fract( dot( position + uFase,').replaceAll('vec2 radius = shadowRadius * texelSize;', 'vec2 radius = shadowRadius * (uFase < .5 ? 1.35 : 1.) * texelSize;');
 // Los brillos se ensanchan donde el relieve cambia más deprisa que los píxeles: así no chispean a lo lejos
 ShaderChunk.lights_physical_fragment = ShaderChunk.lights_physical_fragment.replace('material.roughness += geometryRoughness;', 'material.roughness += geometryRoughness; { vec3 rx = dFdx(normal), ry = dFdy(normal); float r2 = material.roughness * material.roughness; material.roughness = sqrt(sqrt(clamp(r2 * r2 + min(.5 * (dot(rx, rx) + dot(ry, ry)), .16), 0., 1.))); }');
 // Laca con algo más de brillo que un barniz corriente: el volumen del coche lo dibuja lo que refleja, no la luz de relleno
-ShaderChunk.lights_physical_fragment = ShaderChunk.lights_physical_fragment.replace('material.clearcoatF0 = vec3( 0.04 );', 'material.clearcoatF0 = vec3( .085 );');
+ShaderChunk.lights_physical_fragment = ShaderChunk.lights_physical_fragment.replace('material.clearcoatF0 = vec3( 0.04 );', 'material.clearcoatF0 = vec3( .070 );');
 ShaderChunk.fog_pars_vertex = `
 #ifdef USE_FOG
   varying vec3 vCalima;
@@ -151,7 +153,7 @@ export function material(opciones, { tipo = 'std', sol = true, luz = false, emi 
     tras('fragmentShader', 'metalnessmap_fragment', p.metal);
     tras('fragmentShader', 'normal_fragment_maps', p.normal);
     tras('fragmentShader', 'clearcoat_normal_fragment_maps', p.barniz);
-    tras('fragmentShader', 'emissivemap_fragment', `${luz ? 'totalEmissiveRadiance += vLuz * diffuseColor.rgb * uLamparas;' : ''} ${emi ? 'totalEmissiveRadiance += vEmi;' : ''}\n${p.emision || ''}
+    tras('fragmentShader', 'emissivemap_fragment', `${luz ? 'totalEmissiveRadiance += vLuz * diffuseColor.rgb * uLamparas;' : ''} ${emi ? 'totalEmissiveRadiance += vEmi / (1. + .10 * max(vEmi.r, max(vEmi.g, vEmi.b)));' : ''}\n${p.emision || ''}
       ${sol ? 'gSol *= mix(1., max(vSol.x, uDia), smoothstep(uSombra.w * .62, uSombra.w, distance(cameraPosition + vCalima, uSombra.xyz))) * vSol.z; gAO *= vSol.y;' : ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', luces(trasluz));
     s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', `

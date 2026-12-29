@@ -121,10 +121,10 @@ export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0,
         float borde = smoothstep(medio - 1.5, medio + .45, abs(q.x) + (r2.g - .5) * 1.3);
         alb = mix(alb, ${BORDE[t.ficha.paisaje]}, borde * .55); ${ficha.ciudad ? '' : 'alb = mix(alb, vec3(.16,.085,.040) * (.6 + r2.r), borde * vRuta.w * smoothstep(.35,.7, r2.b) * .9);'}
         // Pintura gastada, con grosor propio
-        float gasto = smoothstep(.22,.58, dot(alb, vec3(2.4)) * .54 + r2.g * .48 + .1);
+        float gasto = smoothstep(.22,.58, dot(alb, vec3(2.4)) * .54 + r2.g * .55 + .04) * (1. - .30 * smoothstep(.45, .75, r1.b));
         ${rayas}
         gPint = max(max(bl, ej), ceb) * gasto; gPint = max(gPint, meta * .92 * mix(gasto, 1., .5)) * (1. - brea);
-        alb = mix(alb, vec3(.70,.69,.65) * (.86 + .28 * r2.g) * (1. - .18 * rod), gPint * .93); gRug = mix(gRug, .55, gPint * .7); gNor *= 1. - .4 * gPint;
+        alb = mix(alb, vec3(.60,.59,.555) * (.86 + .28 * r2.g) * (1. - .18 * rod), gPint * .93); gRug = mix(gRug, .55, gPint * .7); gNor *= 1. - .4 * gPint;
         // Rejillas de fundición y juntas de dilatación junto al bordillo.
         float rejilla = 0.;
         ${t.ficha.estilo && detalle ? `{
@@ -203,7 +203,9 @@ export function materialSuelo(T, { detalle = true, temporal = 0, ligero = false 
         float mx = max(max(al.x, al.y), max(al.z, al.w)) - .32; w = max(al - mx, 0.); w /= w.x + w.y + w.z + w.w + 1e-4;
         vec3 seca = mix(vec3(1.), vec3(${C.seca}), smoothstep(.42,.68, m1.r));
         vec3 alb = h * seca * vec3(${C.h}) * w.x + b * mix(vec3(1.), seca, .5) * vec3(${C.b}) * w.y + r * vec3(${C.r}) * w.z + g * vec3(${C.g}) * w.w;
-        alb *= mix(vec3(1.), mix(vec3(.50,.62,.46), vec3(1.22,1.10,.98), smoothstep(.30,.68, m2.g * .7 + m2.b * .3)), .75 * w.x); // corros de hierba más seca y más verde: sin ellos, de lejos el prado es un color plano
+        // Corros de hierba más seca y más verde: sin ellos, de lejos el prado es un color plano
+        alb *= mix(vec3(1.), mix(vec3(.50,.62,.46), vec3(1.22,1.10,.98), smoothstep(.30,.68, m2.g * .7 + m2.b * .3)), .75 * w.x);
+        { float mon = smoothstep(.56, .70, m2.g * .62 + m1.b * .38) * smoothstep(18., 80., length(vCalima)) * (w.x + w.y * .6); alb = mix(alb, vec3(.055, .064, .026), mon * .55); } // monte bajo lejano: manchas oscuras de matorral donde ya no llegan las matas de verdad
         alb *= .72 + .56 * m1.g; alb *= 1. - .30 * uMojado; diffuseColor.rgb *= alb;
         ${detalle ? `${sorteo ? 'float qu = fract(az * 5.3 + .71) * (w.x + w.y + w.w), sm = w.x + w.y + w.w; vec3 nh = vec3(.5, .5, .95) * sm; if (sm > .02 && lej < .9) nh = (qu < w.x ? textureGrad(tHn, uh, gx / 2.3, gy / 2.3) : qu < w.x + w.y ? textureGrad(tBn, uv2, gx / 3.1, gy / 3.1) : textureGrad(tGn, ug, gx / 1.7, gy / 1.7)).rgb * sm;' : 'vec3 nh = texture2D(tHn, uh).rgb * w.x + texture2D(tBn, uv2).rgb * w.y + texture2D(tGn, ug).rgb * w.w;'}
         vec3 nx = vec3(.5), ny = nx, nz = nx;

@@ -15,6 +15,21 @@ const cj = (m, x, y, z, sx, sy, sz, c, e = N, r = 0) => m.caja(x, y - sy / 2, z,
 const aro = (m, y0, y1, r0, r1, c, e = N, n = 14) => m.tubo([0, y0, 0], [0, y1, 0], r0, r1, n, c, e);
 const tapa = (m, y, r, c, e = N, n = 14, arriba = true) => { for (let i = 0; i < n; i += 2) { const p = k => { const a = (arriba ? -k : k) / n * Math.PI * 2; return [Math.cos(a) * r, y, Math.sin(a) * r]; }; m.cara([0, y, 0], p(i), p(i + 1), p(i + 2), c, { emi: e }); } };
 
+// Volumen redondeado (superelipsoide): `q` va de .3, casi caja, a 1, óvalo. Cada vértice lleva su normal para que la luz ruede por la chapa
+const pot = (v, q) => Math.sign(v) * Math.abs(v) ** q;
+function bulto(m, x, y, z, rx, ry, rz, c, e = N, q = .7, a = 6, b = 12) {
+  const base = m.p.length / 3; for (let i = 0; i <= a; i++) for (let j = 0; j <= b; j++) {
+    const f = i / a * Math.PI, g = j / b * Math.PI * 2, sf = Math.sin(f), P = [pot(sf, q) * pot(Math.cos(g), q), pot(Math.cos(f), q), pot(sf, q) * pot(Math.sin(g), q)], w = 2 - q, n = [pot(sf, w) * pot(Math.cos(g), w) / rx, pot(Math.cos(f), w) / ry, pot(sf, w) * pot(Math.sin(g), w) / rz], l = Math.hypot(...n) || 1;
+    m.vertice(x + P[0] * rx, y + P[1] * ry, z + P[2] * rz, n[0] / l, n[1] / l, n[2] / l, 0, 0, c, e);
+  }
+  for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) { const k = base + i * (b + 1) + j, d = k + b + 1; if (i) m.k.push(k, k + 1, d + 1); if (i < a - 1) m.k.push(k, d + 1, d); }
+}
+// Chapa vertical curvada a lo ancho: [alto, fondo, medio ancho] de abajo arriba
+function lamina(m, L, gr, c, e) {
+  const F = 6, P = (i, u, o) => { const [y, z, w] = L[i], s = u / F * 2 - 1; return [s * w, y, z - s * s * .06 + o]; };
+  for (let i = 0; i + 1 < L.length; i++) for (let u = 0; u < F; u++) { m.cara(P(i, u, gr), P(i, u + 1, gr), P(i + 1, u + 1, gr), P(i + 1, u, gr), c, { emi: e }); m.cara(P(i, u + 1, 0), P(i, u, 0), P(i + 1, u, 0), P(i + 1, u + 1, 0), c, { emi: e }); }
+}
+
 const FORMA = {
   cable(m) { aro(m, -.5, .5, .018, .018, [.10, .10, .10, .5], N, 5); },
   ancla(m) { cj(m, 0, 0, 0, .78, .62, .78, [.42, .41, .38]); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { cj(m, -.26 + i * .26, .05, s * .393, .13, .30, .012, i % 2 ? NEGRO : AMBAR); cj(m, s * .393, .05, -.26 + i * .26, .012, .30, .13, i % 2 ? NEGRO : AMBAR); } m.tubo([0, .3, 0], [0, .46, 0], .05, .05, 8, ZINC); },
@@ -50,8 +65,12 @@ const FORMA = {
   moto(m) {
     const c = [.95, .95, .95], G = [.05, .05, .06];
     for (const z of [-.60, .64]) { const n = 12; for (let i = 0; i < n; i++) { const P = (k, r, x) => { const a = k / n * 6.283; return [x, -.29 + Math.cos(a) * r, z + Math.sin(a) * r]; }; m.cara(P(i, .25, .06), P(i + 1, .25, .06), P(i + 1, .25, -.06), P(i, .25, -.06), G); for (const s of [-1, 1]) { const A = P(i, .25, s * .06), B = P(i + 1, .25, s * .06), C = P(i + 1, .13, s * .065), D = P(i, .13, s * .065), O = [s * .065, -.29, z]; m.cara(...(s > 0 ? [B, A, D, C] : [A, B, C, D]), G); m.cara(...(s > 0 ? [C, D, O, O] : [D, C, O, O]), ZINC); } } }
-    cj(m, 0, -.22, .08, .30, .07, .62, c, T); cj(m, 0, -.06, -.46, .34, .36, .72, c, T); cj(m, 0, .16, -.42, .30, .11, .74, [.16, .10, .07]); cj(m, 0, .01, .40, .40, .60, .09, c, T); cj(m, 0, .02, .455, .30, .46, .03, BLANCO); cj(m, 0, -.08, .66, .16, .07, .44, c, T);
-    m.tubo([0, .26, .42], [0, .46, .34], .04, .04, 7, ZINC); m.tubo([-.30, .46, .30], [.30, .46, .30], .022, .022, 6, G); cj(m, 0, .42, .42, .22, .17, .12, c, T); cj(m, 0, .42, .487, .13, .11, .02, [.95, .90, .62]); cj(m, 0, .0, -.835, .18, .07, .02, [.75, .06, .04]); m.tubo([.16, -.28, -.25], [.17, -.24, -.78], .035, .045, 7, ZINC); for (const s of [-1, 1]) { m.tubo([s * .25, .46, .30], [s * .29, .54, .30], .008, .008, 4, G); cj(m, s * .30, .54, .30, .11, .07, .02, G); }
+    // Carrocería de chapa curva: grupa sobre la rueda, plataforma, escudo inclinado y guardabarros
+    bulto(m, 0, -.05, -.44, .20, .23, .42, c, T, .72); bulto(m, 0, -.20, .06, .165, .045, .36, c, T, .5); bulto(m, 0, .175, -.42, .155, .075, .40, [.13, .08, .055], N, .7);
+    lamina(m, [[-.24, .30, .20], [-.02, .40, .225], [.22, .43, .17], [.34, .40, .11]], .035, c, T); lamina(m, [[-.10, .425, .10], [.08, .458, .11], [.22, .462, .075]], .014, BLANCO, N); bulto(m, 0, -.06, .65, .085, .10, .27, c, T, .8);
+    m.tubo([0, .26, .42], [0, .46, .34], .04, .04, 7, ZINC); m.tubo([0, .20, .43], [0, -.28, .64], .028, .024, 6, ZINC); m.tubo([-.30, .47, .28], [.30, .47, .28], .020, .020, 6, G); for (const s of [-1, 1]) m.tubo([s * .22, .47, .28], [s * .32, .47, .275], .028, .028, 7, G);
+    bulto(m, 0, .47, .37, .12, .095, .12, c, T, .85); m.tubo([0, .475, .46], [0, .475, .495], .068, .060, 10, ZINC); m.tubo([0, .475, .494], [0, .475, .500], .056, .001, 10, [.95, .90, .72]);
+    bulto(m, 0, .02, -.84, .075, .045, .03, [.75, .06, .04], N, .8); cj(m, 0, -.09, -.855, .17, .11, .012, BLANCO); m.tubo([.15, -.28, -.20], [.19, -.25, -.74], .030, .050, 9, ZINC); for (const s of [-1, 1]) { m.tubo([s * .22, .48, .29], [s * .27, .60, .30], .008, .008, 4, G); bulto(m, s * .285, .62, .30, .060, .042, .016, G, N, .8); }
   },
   cubo(m) { const c = [.95, .95, .95], q = (y0, a, b, y1, d, e) => { const P = (x, y, z) => [x, y, z], A = [[-a, y0, b], [a, y0, b], [a, y0, -b], [-a, y0, -b]], B = [[-d, y1, e], [d, y1, e], [d, y1, -e], [-d, y1, -e]]; for (let i = 0; i < 4; i++) { const k = (i + 1) % 4; m.cara(A[i], A[k], B[k], B[i], c, { emi: T }); } void P; }; q(-.44, .22, .25, .38, .28, .32); cj(m, 0, .42, 0, .60, .08, .70, c, T); cj(m, 0, .48, -.03, .52, .05, .56, c.map(v => v * .85), T); m.tubo([-.24, .44, -.37], [.24, .44, -.37], .025, .025, 6, NEGRO); for (const s of [-1, 1]) m.tubo([s * .25, -.42, -.24], [s * .31, -.42, -.24], .11, .11, 10, NEGRO); cj(m, 0, .04, .305, .26, .26, .02, BLANCO); cj(m, 0, .04, .318, .13, .13, .012, c, T); },
   banco(m) { for (let i = 0; i < 3; i++) cj(m, 0, .03, -.20 + i * .16, 1.75, .05, .135, PINO, VX); for (let i = 0; i < 2; i++) cj(m, 0, .20 + i * .15, .25, 1.75, .12, .04, PINO, VX); for (const s of [-1, 1]) { cj(m, s * .68, -.20, -.18, .06, .42, .06, [.10, .11, .12]); cj(m, s * .68, 0, .215, .06, .82, .05, [.10, .11, .12]); cj(m, s * .68, -.01, .02, .06, .05, .44, [.10, .11, .12]); } },
