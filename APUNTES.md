@@ -12,7 +12,7 @@ Todas son de diciembre de 2026.
 
 En la rama `claude/determined-knuth-o045th`, que sale de `main` con la 0.54 y lleva dentro la 0.55 (`arranque`). Solo cambia el dibujo: ni física, ni guardado, ni textos.
 
-- **Reflejos del suelo mojado** (`GLSL_REFLEJO`). En el móvil salían a cuadros. La distancia se lee interpolada, el color se alarga en vertical y el reflejo se apaga donde antes se cortaba. Los pasos del rayo crecen menos (`uPrevI.w` .8), para no saltarse barreras y luces cercanas.
+- **Reflejos del suelo mojado** (`GLSL_REFLEJO`). En el móvil salían a cuadros. La distancia se lee interpolada, el color se alarga en vertical y el reflejo se apaga donde antes se cortaba. Los pasos del rayo crecen menos (`uPrevI.w` .8), para no saltarse barreras y luces cercanas. A cambio el primer paso se alarga con la distancia a la cámara: sin eso se perdían los neones del fondo de la calle.
 - **Pintura** (`js/coche-malla.js`): la laca refleja más y la luz de relleno menos, así que el volumen lo dibujan las luces de la calle. El reflejo tiene un tope de 7: uno más fuerte se ve igual y deja el borde del coche dentado.
 - **Asfalto** (`js/carretera.js`): Baja y Media ya leían el relieve y no lo usaban. Ahora se nota hasta los treinta metros.
 - **Color** (`js/posproceso.js`, `js/ambientes.js`): algo más de luz y contraste, sombras frías y luces cálidas.
