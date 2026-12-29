@@ -71,6 +71,12 @@ export function plantar(t, suelo, relieve, cabe, { densidad = 1, orilla = [], es
   return arboles;
 }
 
+/** Para saber si los edificios los tapan: los árboles de un sector, por cuadros de 60 m con su altura de verdad */
+function trozosDe(l, E) {
+  const C = new Map(); for (const a of l) { const k = Math.floor(a.x / 60) + ',' + Math.floor(a.z / 60), e = E[a.sp], m = e.medio * a.s, h = a.y + e.alto * a.s; let q = C.get(k); if (!q) C.set(k, q = [Infinity, -Infinity, Infinity, -Infinity, -Infinity]); q[0] = Math.min(q[0], a.x - m); q[1] = Math.max(q[1], a.x + m); q[2] = Math.min(q[2], a.z - m); q[3] = Math.max(q[3], a.z + m); q[4] = Math.max(q[4], h); }
+  return [...C.values()].map(q => [(q[0] + q[1]) / 2, (q[2] + q[3]) / 2, Math.hypot(q[1] - q[0], q[3] - q[2]) / 2, q[4]]);
+}
+
 export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces = null, NS: sectoresN = NS, NSH = 66, alcance = 0, matas = true } = {}) {
   const K = PLANTAS[t.ficha.paisaje], TI = K.tinte.map(c => c.split(',').map(Number)), B = R.B.arboles, E = B.info.arboles, NE = E.length, mallas = [], sectores = Array.from({ length: sectoresN }, () => []);
   for (const a of arboles) { sectores[a.sec].push(a); }
@@ -91,7 +97,7 @@ export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces 
       vPars: VERT, vFin: 'vec2 uvI; vec3 der, hac = cameraPosition - aP.xyz; transformed = lamina(hac, uvI, der); vI = uvI; vNI = normalize(der * gX * 1.7 + vec3(0., position.y * 1.3 - .45, 0.) + normalize(vec3(hac.x, 0., hac.z)) * .65); vQ = length(hac); vTin = uTinte[int(aD.x + .5)] * aD.z; vLu = aD.w;',
       fPars: `uniform sampler2D tImp, uRuido; uniform float uCerca; varying vec2 vI; varying vec3 vNI; varying float vQ; varying vec3 vTin; varying float vLu; ${RUIDO_PANTALLA}`,
       albedo: `if (vQ < uCerca + 3. && tramado(gl_FragCoord.xy) > smoothstep(uCerca - 2., uCerca + 2., vQ)) discard;
-        vec4 ci = texture2D(tImp, vI); vec2 uh = vI * vec2(8., ${NE}.) * 3.1; if (vQ < 140.) { float ver = smoothstep(-.004, .012, ci.g - ci.r * .92) * smoothstep(140., 60., vQ), hn = clamp((dot(texture2D(uRuido, uh).gb, vec2(.5)) - .5) * 2.4, -1., 1.) * ver; ci.a += hn * .55 - .10 * ver; ci.rgb *= 1. + .85 * hn; } { float co = mix(.42, .26, smoothstep(40., 260., vQ)); diffuseColor.a = smoothstep(co - .06, co + max(fwidth(ci.a), .02), ci.a); if (diffuseColor.a < .02) discard; } diffuseColor.rgb = ci.rgb * vTin; ${VERDE} ${EN_FLOR}`, emision: LUZ,
+        vec4 ci = texture2D(tImp, vI); vec2 uh = vI * vec2(8., ${NE}.) * 3.1; if (vQ < 140.) { float ver = smoothstep(-.004, .012, ci.g - ci.r * .92) * smoothstep(140., 60., vQ), hn = clamp((dot(texture2D(uRuido, uh).gb, vec2(.5)) - .5) * 2.4, -1., 1.) * ver; ci.a += hn * .55 - .10 * ver; ci.rgb *= 1. + .85 * hn; } { float co = mix(.42, .26, smoothstep(40., 260., vQ)), le = smoothstep(150., 420., vQ), pie = le * smoothstep(.42, .26, fract(vI.y * ${NE}.)); diffuseColor.a = mix(smoothstep(co - .06, co + max(fwidth(ci.a), .02), ci.a), min(1., ci.a * (1.7 + 2. * pie)), le); if (diffuseColor.a < .10) discard; ci.rgb *= 1. - .55 * pie; } /* lejos, hojas y tronco son más finos que un punto: cada uno cubre su parte. Sin esto la copa quedaba en manchas sueltas, flotando sin tronco */ diffuseColor.rgb = ci.rgb * vTin; ${VERDE} ${EN_FLOR}`, emision: LUZ,
       normal: 'normal = normalize((viewMatrix * vec4(vNI, 0.)).xyz);',
     },
   });
@@ -106,7 +112,7 @@ export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces 
     const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(pos, 3)); g.setAttribute('normal', new BufferAttribute(nor, 3)); g.setIndex(idx); const c = new Vector3(); let rad = 0; for (const a of l) c.add(new Vector3(a.x, a.y, a.z)); c.multiplyScalar(1 / l.length); for (const a of l) rad = Math.max(rad, Math.hypot(a.x - c.x, a.y - c.y, a.z - c.z));
     g.boundingSphere = new Sphere(c, rad + 20); const P = new Float32Array(l.length * 4), D = new Float32Array(l.length * 4); l.forEach((a, i) => { P.set([a.x, a.y, a.z, a.s], i * 4); D.set(datos(a), i * 4); }); g.setAttribute('aP', new InstancedBufferAttribute(P, 4)); g.setAttribute('aD', new InstancedBufferAttribute(D, 4)); g.instanceCount = l.length; return g;
   };
-  const laminas = []; for (const l of sectores) if (l.length) { const m = new Mesh(lamina(FILAS * 2 + 4, base, normal, caras, l, a => [a.sp, a.rot, a.tinte, a.lu]), matL); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = matSombra; m.matrixAutoUpdate = false; mallas.push(m); laminas.push(m); }
+  const laminas = []; for (const l of sectores) if (l.length) { const m = new Mesh(lamina(FILAS * 2 + 4, base, normal, caras, l, a => [a.sp, a.rot, a.tinte, a.lu]), matL); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = matSombra; m.matrixAutoUpdate = false; mallas.push(m); laminas.push(m); m.userData.trozos = trozosDe(l, E); }
 
   // --- Árboles cercanos ---
   const MEC = 'float mec = sin(uTiempo * 1.3 + instanceMatrix[3].x * .3) * .5 + sin(uTiempo * 2.9 + position.x * .8 + instanceMatrix[3].z) * .5; transformed.xz += mec * position.y * position.y * .00022;';

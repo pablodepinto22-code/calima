@@ -2,7 +2,7 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh } from './three.min.js';
 import { Malla } from './malla.js';
 import { materialAtajo, materialSuelo, pesos } from './carretera.js';
-import { espesura, MUNDO, PUENTE, VOLCAN } from './afueras.js';
+import { colada, espesura, MUNDO, PUENTE, VOLCAN } from './afueras.js';
 import { FICHA_MONTE, hitosDe } from './obras.js';
 import { azar, ruido, suave } from './ruido.js';
 
@@ -15,12 +15,19 @@ const hip = Math.hypot;
 export const solMonte = { edificio() {}, arbol() {}, visible: () => .95, cielo: () => 1, hornear(p, n, { extra = null } = {}) { const nv = p.length / 3, o = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { o[i * 4] = 242; o[i * 4 + 1] = 250 * (extra ? extra(i) : 1); o[i * 4 + 2] = o[i * 4 + 3] = 255; } return o; } };
 
 // Qué suelo hay en un punto: pesos de hierba, monte, roca y grava, y tinte. Devuelve cuánto tiene de lava
-const info = { roca: 0, isla: true }, cima = [VOLCAN.x, VOLCAN.z];
+const info = { roca: 0, isla: true }, cima = [VOLCAN.x, VOLCAN.z], WB = [0, 0, 0, 0], CB = [0, 0, 0], funde = (t, w4, c3) => { for (let k = 0; k < 4; k++) w4[k] += (WB[k] - w4[k]) * t; for (let k = 0; k < 3; k++) c3[k] += (CB[k] - c3[k]) * t; };
 export function mezclaDeSuelo(x, y, z, pe, e, w4, c3) {
-  const v = hip(x - cima[0], z - cima[1]), lava = Math.max(suave(1320, 1020, v + 160 * (ruido(x / 90, z / 90) - .5)) * suave(560, 800, x + 90 * (ruido(x / 70 + 5, z / 70) - .5)) * suave(-470, -700, z), suave(610, 430, hip(x - 440, z + 990) + 150 * (ruido(x / 80 + 2, z / 80) - .5)) /* El Picón también es de lava */), tipo = lava > .5 ? 'lava' : y < 26 ? 'costa' : 'montana'; info.roca = suave(.35, .8, pe);
-  pesos(tipo, info, x, z, y, pe, e, w4, c3); const alto = suave(215, 290, y); if (lava > .5) { w4[0] *= .25; w4[3] += .25; } else if (alto > 0) { w4[0] *= 1 - alto * .6; w4[2] += alto * .4; }
+  const lava = colada(x, z), v = hip(x - cima[0], z - cima[1]); info.roca = suave(.35, .8, pe);
+  // De la costa al monte se pasa poco a poco, y a la lava también: un cambio de golpe dibujaba una curva de nivel en las laderas
+  const f = suave(10, 44, y + 26 * (ruido(x / 60, z / 60 + 2) - .5)); pesos(f < 1 ? 'costa' : 'montana', info, x, z, y, pe, e, w4, c3); if (f > 0 && f < 1) { pesos('montana', info, x, z, y, pe, e, WB, CB); funde(f, w4, c3); }
+  const alto = suave(215, 290, y); if (alto > 0) { w4[0] *= 1 - alto * .6; w4[2] += alto * .4; }
   const sombra = e > 9 ? espesura(x, z) * suave(9, 40, e) * (1 - lava) : 0; if (sombra > 0) { const b = .7 * sombra * (1 - w4[2]); w4[0] *= 1 - b; w4[1] += b; }
-  const k = (1 - .66 * lava) * (1 - .52 * sombra), q = 1 - .12 * alto; c3[0] *= k * (1 - .02 * lava) * q; c3[1] *= k * (1 + .05 * lava) * q; c3[2] *= k * (1 + .12 * lava) * q; return lava;
+  const k = 1 - .52 * sombra, q = 1 - .12 * alto; c3[0] *= k * q; c3[1] *= k * q; c3[2] *= k * q;
+  if (lava > 0) { // malpaís: escoria a bancos y picón suelto entre medias; hacia el cráter, óxido. El negro lo pone el sombreador
+    const n = ruido(x / 30 + 3, z / 30), banco = Math.max(suave(.40, .62, n * .7 + ruido(x / 11, z / 11 + 6) * .3), suave(.30, .55, pe)) * suave(.2, 1.6, e), oxido = suave(470, 90, v + 190 * (ruido(x / 44 + 7, z / 44) - .5)) * .85 + .22 * suave(.60, .80, ruido(x / 120 + 1, z / 120)), g = .84 + .32 * n;
+    WB[0] = 0; WB[1] = .10; WB[2] = 1.05 * banco; WB[3] = 1 - .85 * banco; CB[0] = g * (1 + 1.05 * oxido); CB[1] = g * (1 - .04 * oxido); CB[2] = g * (1 - .34 * oxido); funde(suave(.15, .75, lava), w4, c3);
+  }
+  return lava;
 }
 /** Altura de lo que se ve: el monte se dibuja de ocho en ocho metros y en las lomas queda algo por encima o por debajo */
 export const pisoVisto = (plano, x, z) => { const i = Math.floor(x / 8) * 8, j = Math.floor(z / 8) * 8, u = (x - i) / 8, v = (z - j) / 8, h = (a, b) => plano.altura(i + a * 8, j + b * 8); return Math.max(plano.altura(x, z), (h(0, 0) * (1 - u) + h(1, 0) * u) * (1 - v) + (h(0, 1) * (1 - u) + h(1, 1) * u) * v); };
@@ -29,7 +36,7 @@ const W4 = [0, 0, 0, 0], C3 = [0, 0, 0], GR = {}, HIERBA = [.210, .191, .094], M
 export const sitioDeHierba = plano => (x, z, o, flor = false) => {
   if (flor || plano.campos.ocupa(x, z, .3)) { const b = flor && plano.campos.bancal(x, z); if (!b) return false; o.y = pisoVisto(plano, x, z); o.hierba = 1; o.bosque = 0; for (let k = 0; k < 3; k++) o.c[k] = b.tono[k]; return true; }
   if (plano.en(x, z) !== 4) return false; const e = plano.afueras.orilla(x, z); if (e < 1.15) return false; /* una mata abre casi un metro: más cerca, sus briznas nacían en el asfalto */ const y = plano.altura(x, z); if (y < 2.2) return false; plano.gradiente(x, z, GR); const pe = hip(GR.x, GR.z); if (pe > .85) return false;
-  const lava = mezclaDeSuelo(x, y, z, pe, e, W4, C3), t = W4[0] + W4[1] || 1; o.y = y; o.hierba = Math.min(1, W4[0]) * (1 - .5 * lava); o.bosque = Math.min(1, W4[1]) * (1 - .8 * lava); if (o.hierba + o.bosque < .06) return false;
+  const lava = mezclaDeSuelo(x, y, z, pe, e, W4, C3), t = W4[0] + W4[1] || 1; o.y = y; o.hierba = Math.min(1, W4[0]) * (1 - .96 * lava); o.bosque = Math.min(1, W4[1]) * (1 - .96 * lava); if (o.hierba + o.bosque < .06) return false;
   for (let k = 0; k < 3; k++) o.c[k] = (HIERBA[k] * W4[0] + MONTE[k] * W4[1]) / t * C3[k]; return true;
 };
 
@@ -39,14 +46,14 @@ export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo
   const normal = (x, z) => { plano.gradiente(x, z, G); const l = hip(G.x, 1, G.z); return [-G.x / l, 1 / l, -G.z / l]; };
   const dibujada = (x, z) => { const y = plano.altura(x, z); return Math.abs(x - PUENTE.x) < 165 && Math.abs(z + 960) < 165 ? Math.min(y, A.vista(x, z)) : y; };
   // Tierra: posición, mezcla de suelos y tinte de cada punto
-  const vestir = (V, x, y, z, pe, e) => { mezclaDeSuelo(x, y, z, pe, e, w4, c3); V.peso.push(...w4); V.color.push(...c3); };
+  const vestir = (V, x, y, z, pe, e) => { const lava = mezclaDeSuelo(x, y, z, pe, e, w4, c3); V.peso.push(...w4); V.color.push(...c3, suave(.15, .75, lava)); }; // el cuarto dato del color es cuánta lava hay
   // Lo que se reconoce de lejos va en mallas propias que no se apagan
   const grandes = [], lejanas = [], marca = () => { const m = new Malla(); grandes.push(m); return m; }, brillo = (x, y, z, rad, c, f) => lejanas.push([x, y, z, rad, c[0] * f, c[1] * f, c[2] * f, 0]);
   const nueva = () => ({ p: [], n: [], peso: [], color: [], k: [], brasa: [] });
   const brasa = (x, y, z) => { const v = hip(x - cima[0], z - cima[1]); return v < VOLCAN.boca * 1.3 ? .75 * suave(VOLCAN.boca * 1.25, VOLCAN.boca * .3, v) : 0; };
   const cuajar = V => {
     const g = new BufferGeometry(), p = new Float32Array(V.p), n = new Float32Array(V.n), lu = luces.hornear(p, n); for (let i = 0; i < p.length; i += 3) { const b = brasa(p[i], p[i + 1], p[i + 2]); if (b > 0) { lu[i] = Math.min(255, lu[i] + b * 230); lu[i + 1] = Math.min(255, lu[i + 1] + b * 62); lu[i + 2] = Math.min(255, lu[i + 2] + b * 10); } }
-    g.setAttribute('position', new BufferAttribute(p, 3)); g.setAttribute('normal', new BufferAttribute(n, 3)); g.setAttribute('aPeso', new BufferAttribute(new Float32Array(V.peso), 4)); g.setAttribute('color', new BufferAttribute(new Float32Array(V.color), 3)); g.setAttribute('aSol', new BufferAttribute(solMonte.hornear(p, n), 4, true)); g.setAttribute('aLuz', new BufferAttribute(lu, 3, true)); g.setIndex(V.k); g.computeBoundingSphere(); for (const k in V) V[k] = null; return g;
+    g.setAttribute('position', new BufferAttribute(p, 3)); g.setAttribute('normal', new BufferAttribute(n, 3)); g.setAttribute('aPeso', new BufferAttribute(new Float32Array(V.peso), 4)); g.setAttribute('color', new BufferAttribute(new Float32Array(V.color), 4)); g.setAttribute('aSol', new BufferAttribute(solMonte.hornear(p, n), 4, true)); g.setAttribute('aLuz', new BufferAttribute(lu, 3, true)); g.setIndex(V.k); g.computeBoundingSphere(); for (const k in V) V[k] = null; return g;
   };
   mats.suelo = materialSuelo(T, Q, { ficha: FICHA_MONTE }); mats.arcen = materialSuelo(T, Q, { ficha: FICHA_MONTE }); mats.arcen.side = DoubleSide; /* en los finales de tira se le ve la cara de abajo */ mats.tierra = materialAtajo(T, Q, { ficha: FICHA_MONTE }, 'tierra'); mats.losa = materialAtajo(T, Q, { ficha: FICHA_MONTE }, 'cemento');
   const poner = (g, mat, dato) => { const m = new Mesh(g, mat); m.matrixAutoUpdate = false; m.receiveShadow = true; if (mat === mats.suelo || mat === mats.arcen) m.renderOrder = 2; /* la tierra, después de lo que la tapa: así no se pinta dos veces */ const e = g.boundingSphere; partes.push({ m, x: e.center.x, z: e.center.z, r: e.radius, ...dato }); return m; };
@@ -60,7 +67,7 @@ export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo
     }
     if (!alguna) return null;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * (n + 1) + i, q = [k, k + 1, k + n + 2, k + n + 1]; if (q.every(v => D[v]) || q.every(v => Y[v] < -4)) continue; V.k.push(q[0], q[3], q[2], q[0], q[2], q[1]); }
-    const borde = (a, b) => { const o = V.p.length / 3; for (const v of [a, b]) { V.p.push(V.p[v * 3], V.p[v * 3 + 1] - falda, V.p[v * 3 + 2]); V.n.push(V.n[v * 3], V.n[v * 3 + 1], V.n[v * 3 + 2]); V.peso.push(...V.peso.slice(v * 4, v * 4 + 4)); V.color.push(...V.color.slice(v * 3, v * 3 + 3)); } V.k.push(a, b, o + 1, a, o + 1, o); };
+    const borde = (a, b) => { const o = V.p.length / 3; for (const v of [a, b]) { V.p.push(V.p[v * 3], V.p[v * 3 + 1] - falda, V.p[v * 3 + 2]); V.n.push(V.n[v * 3], V.n[v * 3 + 1], V.n[v * 3 + 2]); V.peso.push(...V.peso.slice(v * 4, v * 4 + 4)); V.color.push(...V.color.slice(v * 4, v * 4 + 4)); } V.k.push(a, b, o + 1, a, o + 1, o); };
     for (let i = 0; i < n; i++) { borde(i, i + 1); borde((n + 1) * n + i + 1, (n + 1) * n + i); borde((i + 1) * (n + 1), i * (n + 1)); borde(i * (n + 1) + n, (i + 1) * (n + 1) + n); }
     return V.k.length ? V : null;
   };
@@ -90,8 +97,8 @@ export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo
   for (const N of plano.nodos.values()) {
     if (!N.id.startsWith('a-') || /\d$/.test(N.id)) continue; const S = N.vecinos.filter(v => !v.calle.tierra).map(v => { const c = v.calle, ida = c.a === N.id, co = ida ? c.corte[0] : c.corte[1], s = ida ? co : c.largo - co, g = ida ? 1 : -1, o = plano.puntoCalle(c, s), D = plano.puntoCalle(c, s, g * (c.w / 2 + .1)), I = plano.puntoCalle(c, s, -g * (c.w / 2 + .1)); return { D, I, tx: o.tx * g, tz: o.tz * g, a: Math.atan2(o.tx * g, o.tz * g) }; }).sort((p, q) => p.a - q.a);
     const B = []; S.forEach((p, k) => { const q = S[(k + 1) % S.length], a = p.I, b = q.D; B.push([a.x, a.z, null]); let da = q.a - p.a; if (da <= 0) da += Math.PI * 2; const cr = p.tx * q.tz - p.tz * q.tx; let cx = (a.x + b.x) / 2, cz = (a.z + b.z) / 2; if (Math.abs(cr) > .2 && da < Math.PI) { const u = ((b.x - a.x) * q.tz - (b.z - a.z) * q.tx) / cr; if (u < 0) { cx = a.x + p.tx * u; cz = a.z + p.tz * u; } } const L = []; for (let i = 0; i <= 8; i++) { const f = i / 8, x = (1 - f) ** 2 * a.x + 2 * f * (1 - f) * cx + f * f * b.x, z = (1 - f) ** 2 * a.z + 2 * f * (1 - f) * cz + f * f * b.z; L.push([x, z]); if (i && i < 8) B.push([x, z]); } B.push([b.x, b.z]); const F = L.map(([x, z], i) => { const [ax, az] = L[Math.max(0, i - 1)], [bx, bz] = L[Math.min(8, i + 1)], l = hip(bx - ax, bz - az) || 1; let nx = (bz - az) / l, nz = -(bx - ax) / l; if (nx * (x - N.x) + nz * (z - N.z) < 0 && da < Math.PI) { nx = -nx; nz = -nz; } return [x, z, nx, nz]; }); tira(F); });
-    const V = trozo(N.x, N.z).via, R = 6, t0 = S[0], ruta = (x, z) => { const dx = x - N.x, dz = z - N.z; return [-dx * t0.tz + dz * t0.tx + 90, 500 + dx * t0.tx + dz * t0.tz, 1000, 99]; }, an = [[vert(V, N.x, N.z, -.02, ruta(N.x, N.z), [t0.tx, t0.tz, 0])]];
-    for (let q = 1; q <= R; q++) an.push(B.map(([x, z]) => { const X = N.x + (x - N.x) * q / R, Z = N.z + (z - N.z) * q / R; return vert(V, X, Z, -.02, ruta(X, Z), [t0.tx, t0.tz, 0]); })); const m = B.length;
+    const V = trozo(N.x, N.z).via, R = 6, t0 = S[0], ruta = (x, z) => { const dx = x - N.x, dz = z - N.z; return [-dx * t0.tz + dz * t0.tx + 90, 500 + dx * t0.tx + dz * t0.tz, 1000, 99]; }, negro = -.3 * colada(N.x, N.z), an = [[vert(V, N.x, N.z, -.02, ruta(N.x, N.z), [t0.tx, t0.tz, negro])]];
+    for (let q = 1; q <= R; q++) an.push(B.map(([x, z]) => { const X = N.x + (x - N.x) * q / R, Z = N.z + (z - N.z) * q / R; return vert(V, X, Z, -.02, ruta(X, Z), [t0.tx, t0.tz, negro]); })); const m = B.length;
     for (let i = 0; i < m; i++) { const j = (i + 1) % m; mete(V, an[0][0], an[1][i], an[1][j]); for (let q = 1; q < R; q++) { mete(V, an[q][i], an[q + 1][i], an[q + 1][j]); mete(V, an[q][i], an[q + 1][j], an[q][j]); } }
   }
   for (const V of cunetas.values()) if (V.k.length) mallas.push(poner(cuajar(V), mats.arcen, { lejos: 620 }));

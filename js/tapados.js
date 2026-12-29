@@ -47,8 +47,8 @@ export function crearTapados(cajas) {
     for (let k = x; k < y; k++) { const j = k & (N - 1); if (p > perfil[j]) perfil[j] = p; }
   }
   const api = {
-    /** m: objeto con `pos` e `indice` de su geometría ya en el mundo, o `esfera` [x, y, z, r]. desdeQue(): metros por debajo de los cuales se dibuja siempre. poner(si): lo enseña o lo esconde */
-    sumar({ pos, indice, esfera, activa = () => true, desdeQue = () => 0, poner }) { const q = esfera ? [[esfera[0], esfera[2], esfera[3], esfera[1] + esfera[3]]] : cuadros(pos, indice); if (!q.length) return; let x = 0, z = 0, r = 0; for (const c of q) { x += c[0] / q.length; z += c[1] / q.length; } for (const c of q) r = Math.max(r, Math.hypot(c[0] - x, c[1] - z) + c[2]); mallas.push({ q, x, z, r, activa, desdeQue, poner, tapada: false, vista: false, desde: 0, hasta: 0 }); sucia = true; },
+    /** m: objeto con `pos` e `indice` de su geometría ya en el mundo, `esfera` [x, y, z, r] o `trozos` ya hechos, [x, z, radio, altura]. desdeQue(): metros por debajo de los cuales se dibuja siempre. poner(si): lo enseña o lo esconde */
+    sumar({ pos, indice, esfera, trozos, activa = () => true, desdeQue = () => 0, poner }) { const q = trozos || (esfera ? [[esfera[0], esfera[2], esfera[3], esfera[1] + esfera[3]]] : cuadros(pos, indice)); if (!q.length) return; let x = 0, z = 0, r = 0; for (const c of q) { x += c[0] / q.length; z += c[1] / q.length; } for (const c of q) r = Math.max(r, Math.hypot(c[0] - x, c[1] - z) + c[2]); mallas.push({ q, x, z, r, activa, desdeQue, poner, tapada: false, vista: false, desde: 0, hasta: 0 }); sucia = true; },
     get mallas() { return mallas; }, tapadas: 0,
     olvidar() { for (const m of mallas) if (m.tapada) { m.tapada = false; m.poner(true); } api.tapadas = 0; },
     /** (cx, cy, cz): cámara. (fx, fz): hacia dónde mira, en planta. ancho: tangente de medio encuadre; sin él se mira alrededor */

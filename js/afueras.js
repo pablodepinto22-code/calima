@@ -167,9 +167,16 @@ export function crearAfueras({ ciudades, salida }) {
 }
 
 /** Lo que hay junto a las carreteras: casas, farolas, árboles, rocas, vallas del viaducto. Necesita el plano ya montado */
+/** Cuánto hay de colada de lava en un punto, de 0 a 1: la del Volcán y la de El Picón. Acaba en lenguas, no en una raya */
+export const colada = (x, z) => {
+  const v = hip(x - VOLCAN.x, z - VOLCAN.z), p = hip(x - 440, z + 990); if (v > 1410 && p > 700) return 0; const vaiven = 420 * (ruido(x / 170 + 5, z / 170) - .5) + 120 * (ruido(x / 46 + 5, z / 46) - .5);
+  return Math.max(suave(1320, 1020, v + 160 * (ruido(x / 90, z / 90) - .5)) * suave(560, 760, x + vaiven) * suave(-500, -680, z + vaiven), suave(610, 430, p + 150 * (ruido(x / 80 + 2, z / 80) - .5)));
+};
+/** Metros hacia dentro de la comarca de los pinares. El lindero va y viene: visto desde un alto no puede parecer cortado a regla */
+const pinares = (x, z) => x > 700 || z > -480 || z < -2400 || x < -2480 ? -99 : Math.min(560 - x, -640 - z, z + 2215, x + 2320, hip(x - 440, z + 990) - 620) + 230 * (ruido(x / 150 + 2, z / 150) - .5) + 90 * (ruido(x / 48, z / 48 + 3) - .5);
 /** Cuánto se cierra el pinar en un punto, de 0 a 1 */
-export const espesura = (x, z) => x > 560 || z > -640 || z < -2180 || x < -2230 ? 0 : suave(.36, .56, ruido(x / 210 + 9, z / 210 + 4) * .72 + ruido(x / 70, z / 70 + 8) * .28 + .10) * suave(560, 440, x) * suave(-640, -760, z);
-export function poblar(P, A, { caja, pisa, guardar, cerca }) {
+export const espesura = (x, z) => { const d = pinares(x, z); return d <= 0 ? 0 : suave(.36, .56, ruido(x / 210 + 9, z / 210 + 4) * .72 + ruido(x / 70, z / 70 + 8) * .28 + .10) * suave(0, 120, d); };
+export function poblar(P, A, { caja, pisa, guardar, cerca, lejano }) {
   const r = azar(8128), edificios = [], farolas = [], macizos = [], arboles = [], hitos = [], C = id => A.calles.filter(c => c.via === id), largo = id => C(id).reduce((a, c) => a + c.largo, 0);
   const punto = (id, s, d = 0) => { for (const c of C(id)) { if (s <= c.largo || c === C(id).at(-1)) return P.puntoCalle(c, Math.min(s, c.largo), d); s -= c.largo; } }, libre = (b, m) => { for (const o of new Set([[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].flatMap(([u, v]) => cerca(b.x + u * b.hx * b.c + v * b.hz * b.s, b.z - u * b.hx * b.s + v * b.hz * b.c) || []))) if (pisa(b, o, m)) return false; return true; };
   const lejosDeVia = (b, m) => [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [0, 0]].every(([u, v]) => { const x = b.x + u * b.hx * b.c + v * b.hz * b.s, z = b.z - u * b.hx * b.s + v * b.hz * b.c; return A.borde(x, z) > m && P.en(x, z) === 4; });
@@ -198,12 +205,13 @@ export function poblar(P, A, { caja, pisa, guardar, cerca }) {
   const DENSO = { autopista: .30, cumbre: .85, pago: .6, pinar: 1.25, costa: .16, norte: .30, lava: .05, aero: .05, sur: .28, circuito: .05 }, celdas = new Map(), hay = (x, z, d) => { const a = Math.floor(x / 6), b = Math.floor(z / 6); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const q of celdas.get(i * 4096 + j) || []) if (hip(q.x - x, q.z - z) < d) return true; return false; };
   const plantar = (x, z, zona, e) => {
     const n = ruido(x / 70 + 3, z / 70), q = r(), y = P.altura(x, z); if (y < 3) return; const pe = hip(P.altura(x + 2, z) - y, P.altura(x, z + 2) - y) / 2; if (pe > .8) return; let sp = zona === 'costa' || zona === 'sur' || zona === 'aero' ? (q < .30 ? 3 : 4) : zona === 'lava' ? (q < .3 ? 3 : 4) : n > .62 ? (q < .4 ? 2 : q < .7 ? 3 : 0) : q < .54 ? 0 : q < .92 ? 1 : 4; if (e < 5.5 && sp !== 4) return; if (hay(x, z, sp === 4 ? 2.1 : 4)) return;
-    const a = { sp, x, y: y - .15, z, s: (sp === 4 ? .5 + r() * .6 : .74 + r() * .5) * (y > 215 ? .72 : 1), rot: r() * 6.283, tinte: .82 + r() * .36 }; if (sp === 2) { a.flor = zona !== 'lava' && (ruido(x / 64 + 40, z / 64) > .44 || campos.ocupa(x, z, 34)); if (a.flor) a.s *= .86; } arboles.push(a); const k = Math.floor(x / 6) * 4096 + Math.floor(z / 6); if (!celdas.has(k)) celdas.set(k, []); celdas.get(k).push(a); if (e < 26 && sp !== 4) { const b = { ...caja(x, z, 0, .7, .7), arbol: true, m: -1, fuera: true }; macizos.push(b); guardar(b); }
+    const a = { sp, x, y: y - .15, z, s: (sp === 4 ? .5 + r() * .6 : .74 + r() * .5) * (y > 215 ? .72 : 1), rot: r() * 6.283, tinte: .82 + r() * .36 }; if (sp === 2) { a.flor = zona !== 'lava' && (ruido(x / 64 + 40, z / 64) > .44 || campos.ocupa(x, z, 34)); if (a.flor) a.s *= .86; } arboles.push(a); const k = Math.floor(x / 6) * 4096 + Math.floor(z / 6); if (!celdas.has(k)) celdas.set(k, []); celdas.get(k).push(a); if (e >= 26 && sp !== 4) lejano(x, z); /* también los de monte adentro paran el coche */ if (e < 26 && sp !== 4) { const b = { ...caja(x, z, 0, .7, .7), arbol: true, m: -1, fuera: true }; macizos.push(b); guardar(b); }
   };
-  const vale = (x, z, m) => P.en(x, z) === 4 && A.borde(x, z) > m && !A.enCaja(x, z, 20) && !campos.ocupa(x, z, 2.4) && !(cerca(x, z) || []).some(b => !b.arbol && hip(b.x - x, b.z - z) < hip(b.hx, b.hz) + 2.5);
+  const suelta = (x, z) => { for (let k = 0; k < 8; k++) for (const d of [4, 8]) if (P.en(x + d * Math.cos(k * .785), z + d * Math.sin(k * .785)) !== 4) return false; return true; }; // el campo que rodea a cada ciudad, fuera de sus calles
+  const vale = (x, z, m, dentro = false) => P.en(x, z) === 4 && A.borde(x, z) > m && (!A.enCaja(x, z, 20) || dentro && suelta(x, z)) && !campos.ocupa(x, z, 2.4) && !(cerca(x, z) || []).some(b => !b.arbol && hip(b.x - x, b.z - z) < hip(b.hx, b.hz) + 2.5);
   for (const c of A.calles) if (!c.tierra) for (let s = 6; s < c.largo - 6; s += 4) for (const l of [-1, 1]) for (let k = 0; k < 3; k++) { if (r() > DENSO[c.zona]) continue; const e = 2.4 + r() ** 1.5 * (k ? 62 : 16), p = P.puntoCalle(c, s, l * (c.w / 2 + c.llano + e)); if (vale(p.x, p.z, 2.2)) plantar(p.x, p.z, c.zona, e); }
   // Montes cerrados de pinar: un árbol cada diez metros, y más claros junto a la carretera
-  for (let x0 = -2230; x0 < 560; x0 += 10) for (let z0 = -2180; z0 < -640; z0 += 10) { const x = x0 + r() * 9, z = z0 + r() * 9, q = r(), f = espesura(x, z); if (q > f || A.borde(x, z) < 9 + 60 * (1 - f) + 26 * r() || !vale(x, z, 6)) continue; plantar(x, z, 'cumbre', 90); }
-  for (let k = 0; k < 18600; k++) { const x = MUNDO.X0 + r() * (MUNDO.X1 - MUNDO.X0), z = MUNDO.Z0 + r() * 3200, lava = hip(x - 1330, z + 1500) < 900, n = ruido(x / 150, z / 150), bosque = x < 560 && z < -700 && z > -2150; if (lava || n < (bosque ? .30 : .62) || !vale(x, z, 6)) continue; plantar(x, z, bosque ? 'cumbre' : 'norte', 90); }
+  for (let x0 = -2430; x0 < 690; x0 += 10) for (let z0 = -2350; z0 < -480; z0 += 10) { const x = x0 + r() * 9, z = z0 + r() * 9, q = r(), f = espesura(x, z); if (q > f || A.borde(x, z) < 9 + 60 * (1 - f) + 26 * r() || f < .02 || !vale(x, z, 6, true)) continue; plantar(x, z, 'cumbre', 90); }
+  for (let k = 0; k < 18600; k++) { const x = MUNDO.X0 + r() * (MUNDO.X1 - MUNDO.X0), z = MUNDO.Z0 + r() * 3200, lava = hip(x - 1330, z + 1500) < 900, n = ruido(x / 150, z / 150), bosque = pinares(x, z) > 20; if (lava || n < (bosque ? .30 : .62) || !vale(x, z, 6, true)) continue; plantar(x, z, bosque ? 'cumbre' : 'norte', 90); }
   return { edificios, farolas, macizos, arboles, hitos, baranda, marcas, autodromo, campos, tendido };
 }

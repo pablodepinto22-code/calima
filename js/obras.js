@@ -1,5 +1,6 @@
 // Lo que se levanta al borde de la calle y se viene abajo si le das: arcos de luz, hitos, el pórtico de salida, los arcos de las pruebas,
 // los farolillos de los atajos y lo que marca cada sitio. Solo medidas y piezas, sin gráficos: el dibujo y la física leen de aquí, así que coinciden.
+import { colada } from './afueras.js';
 import { azar, ruido } from './ruido.js';
 import { ZONAS } from './zonas.js';
 import { obraDe } from './sitios-formas.js';
@@ -103,7 +104,7 @@ export function hiloDeAfueras(plano, paso = 8) {
 /** Las rocas de fuera de la ciudad. Las que quedan a mano son macizas: `guardar` las mete en la reja de choques */
 export function rocasDeAfueras(P, guardar, caja) {
   const cabe = (x, z, r) => P.en(x, z) === 4 && P.afueras.borde(x, z) > r + 1.6 && !(P.cerca(x, z) || []).some(b => hip(b.x - x, b.z - z) < hip(b.hx, b.hz) + r), L = sortearRocas(hiloDeAfueras(P), P.altura, cabe);
-  for (const q of L) if (q.T > .5 && P.afueras.borde(q.x, q.z) < 34) guardar({ ...caja(q.x, q.z, q.giro, q.T * 1.4, q.T * 1.4), m: -1, fuera: true, roca: true }); return L;
+  for (const q of L) q.tono *= 1 - .66 * colada(q.x, q.z); /* basalto en el malpaís */ for (const q of L) if (q.T > .5 && P.afueras.borde(q.x, q.z) < 34) guardar({ ...caja(q.x, q.z, q.giro, q.T * 1.4, q.T * 1.4), m: -1, fuera: true, roca: true }); return L;
 }
 /** Grúas del muelle: en qué columna del plano está cada una, y las patas que pisan tierra */
 export const GRUAS = [.7, 2.1, 3.5, 4.6, 5.6];

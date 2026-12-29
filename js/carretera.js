@@ -81,7 +81,7 @@ export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0,
         vec2 q = vRuta.xy; float medio = vRuta.z * .5;
         vec4 r1 = texture2D(uRuido, q * .013), r2 = texture2D(uRuido, q * vec2(.09,.05) + .3);
         vec2 ua = q / 3.6, ub = vec2(q.y, -q.x) / 5.3 + .37;
-        float mez = smoothstep(.38,.62, r1.r + (r2.g - .5) * .35), pm = ${detalle ? 'mez * .75' : 'mez * .75 + .25 * smoothstep(.7, .99, mez)'};
+        float mez = smoothstep(${detalle ? '.38,.62' : '.44,.56'}, r1.r + (r2.g - .5) * .35), pm = ${detalle ? 'mez * .75' : 'mez * .75 + .25 * smoothstep(.7, .99, mez)'};
         ${detalle ? `float ix = texture2D(uRuido, q * vec2(.031,.017) + .11).r * 9., i0 = floor(ix), fi = smoothstep(.30,.70, ix - i0); vec2 oa = fract(sin(vec2(3.1,7.7) * i0) * 43.7), ob = fract(sin(vec2(3.1,7.7) * (i0 + 1.)) * 43.7);
         ${sorteo ? 'vec2 qx = dFdx(q), qy = dFdy(q), bx = vec2(qx.y, -qx.x) / 5.3, by = vec2(qy.y, -qy.x) / 5.3;' : 'if (mod(i0, 2.) > .5) { vec2 o = oa; oa = ob; ob = o; fi = 1. - fi; }'} bool dos = mez > .01; // la segunda fotografía solo se lee donde se mezcla
         ${sorteo ? `gAzar = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uFase, vec2(.06711056, .00583715)))); mez = step(fract(gAzar * 7.13 + .37), mez * .75) / .75; dos = mez > .5;
@@ -116,14 +116,14 @@ export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0,
         float cur = smoothstep(.35, 1.3, abs(vDir.z)); if (cur > .005) { float li = q.x - sign(vDir.z) * medio * .30, gom = cur * smoothstep(medio * .55, 0., abs(li)) * (.35 + .65 * smoothstep(.38,.62, ${sorteo ? 'textureGrad(uRuido, q * vec2(.55,.004), qx * vec2(.55,.004), qy * vec2(.55,.004))' : 'textureLod(uRuido, q * vec2(.55,.004), 1.)'}.g));
         alb *= 1. - .42 * gom; gRug -= .12 * gom; }
         // Reparaciones rectangulares y juntas selladas con brea
-        vec2 cel = floor(q * vec2(.25,.045) + vec2(0., .5)); float az = texture2D(uRuido, cel * .137 + .05).r, par = step(.66, az);
+        vec2 cel = floor(q * vec2(.25,.045) + vec2(0., .5)); float az = fract(sin(dot(cel, vec2(12.99, 78.23))) * 437.58), par = step(.94, az);
         vec2 fr = fract(q * vec2(.25,.045) + vec2(0., .5)); float bor = par * (1. - smoothstep(0., .02, min(min(fr.x, 1. - fr.x), min(fr.y, 1. - fr.y) * 5.5)));
         alb *= 1. - .26 * par; gNor *= 1. - .35 * par;
         float cr = abs(texture2D(uRuido, q * vec2(.021,.012) + .6).r + (r2.b - .5) * .012 - .5), an = fwidth(cr), brea = (1. - smoothstep(.0009, .0018 + an, cr)) * min(1., .0022 / (an + .0009)) * smoothstep(.55,.68, r1.g); // cordón de brea: estrecho y brillante, no una veta
         brea = max(brea, bor * .8) * .6; alb = mix(alb, vec3(.034), brea * .34); gRug = mix(gRug, .50, brea); gNor *= 1. - brea * .7;
         // Bordes: polvo de calima y agujas de pino
         float borde = smoothstep(medio - 1.5, medio + .45, abs(q.x) + (r2.g - .5) * 1.3);
-        alb = mix(alb, ${BORDE[t.ficha.paisaje]}, borde * .55); ${ficha.ciudad ? '' : 'alb = mix(alb, vec3(.16,.085,.040) * (.6 + r2.r), borde * vRuta.w * smoothstep(.35,.7, r2.b) * .9);'}
+        alb = mix(alb, ${ficha.ciudad ? `mix(${BORDE[t.ficha.paisaje]}, vec3(.050, .043, .040), clamp(-vDir.z / .3, 0., 1.))` : BORDE[t.ficha.paisaje]}, borde * .55); ${ficha.ciudad ? '' : 'alb = mix(alb, vec3(.16,.085,.040) * (.6 + r2.r), borde * vRuta.w * smoothstep(.35,.7, r2.b) * .9);'}
         alb *= mix(vec3(.80, .755, .715), vec3(1.), uNoche); // asfalto gris cálido de día; de noche necesita devolver la luz de las farolas
         // Pintura gastada, con grosor propio
         float gasto = smoothstep(.22,.58, dot(alb, vec3(2.4)) * .54 + r2.g * .55 + .04) * (1. - .30 * smoothstep(.45, .75, r1.b));
@@ -224,7 +224,7 @@ export function materialSuelo(T, { detalle = true, temporal = 0, ligero = false 
         vec3 alb = h * seca * vec3(${C.h}) * w.x + b * mix(vec3(1.), seca, .5) * vec3(${C.b}) * w.y + r * vec3(${C.r}) * w.z + g * vec3(${C.g}) * w.w;
         // Corros de hierba más seca y más verde: sin ellos, de lejos el prado es un color plano
         alb *= mix(vec3(1.), mix(vec3(.50,.62,.46), vec3(1.22,1.10,.98), smoothstep(.30,.68, m2.g * .7 + m2.b * .3)), .75 * w.x);
-        ${isla ? '{ float mon = smoothstep(.40, .54, m1.r * .55 + m2.r * .16 + m1.b * .10 + .10 + hondo * .13 - pico * .16) * smoothstep(45., 190., dv) * (w.x + w.y + w.z * .35), copa = smoothstep(.36, .64, m1.g); alb = mix(alb, mix(vec3(.010, .017, .009), vec3(.050, .074, .026), copa * copa), mon * .90); gAO *= 1. - .45 * mon * (1. - copa); }'
+        ${isla ? '{ float mon = smoothstep(.40, .54, m1.r * .55 + m2.r * .16 + m1.b * .10 + .10 + hondo * .13 - pico * .16) * smoothstep(45., 190., dv) * (w.x + w.y + w.z * .35) * (1. - vColor.a), copa = smoothstep(.36, .64, m1.g); alb = mix(alb, mix(vec3(.010, .017, .009), vec3(.050, .074, .026), copa * copa), mon * .90); gAO *= 1. - .45 * mon * (1. - copa); } if (vColor.a > .01) { float lu = dot(alb, vec3(.30,.55,.15)) / max(dot(w, vec4(.150,.135,.112,.250)), .02), cs = smoothstep(.30, 1.75, lu + (m2.r - .5) * .7); vec3 ne = mix(vec3(.0165,.0150,.0158), vec3(.104,.092,.086), cs * cs * .8 + .2 * cs) * (.74 + .52 * m2.g); alb = mix(alb, ne, vColor.a); gAO *= 1. - .40 * vColor.a * (1. - cs); }'
           : '{ float mon = smoothstep(.56, .70, m2.g * .62 + m1.b * .38) * smoothstep(18., 80., dv) * (w.x + w.y * .6); alb = mix(alb, vec3(.055, .064, .026), mon * .55); }'} // monte bajo lejano: manchas oscuras de matorral donde ya no llegan las matas de verdad
         alb *= .72 + .56 * m1.g; alb *= 1. - .30 * uMojado; ${isla ? 'alb *= mix(vec3(1.), vec3(.62, .70, .60), (w.x + w.y) * (1. - uNoche)); /* un prado se hace sombra a sí mismo: de día es más oscuro que el asfalto */ alb = mix(alb, alb * vec3(.50, .56, .50), hondo * .85); alb *= 1. + .16 * pico; gAO *= 1. - .40 * hondo;' : ''} diffuseColor.rgb *= alb;
         ${detalle ? `${sorteo ? 'float qu = fract(az * 5.3 + .71) * (w.x + w.y + w.w), sm = w.x + w.y + w.w; vec3 nh = vec3(.5, .5, .95) * sm; if (sm > .02 && lej < .9) nh = (qu < w.x ? textureGrad(tHn, uh, gx / 2.3, gy / 2.3) : qu < w.x + w.y ? textureGrad(tBn, uv2, gx / 3.1, gy / 3.1) : textureGrad(tGn, ug, gx / 1.7, gy / 1.7)).rgb * sm;' : 'vec3 nh = vec3(.5, .5, .95) * (w.x + w.y + w.w); if (dv < 90.) { if (w.x > .02) nh += (textureLod(tHn, uh, nv - 1.5).rgb - vec3(.5, .5, .95)) * w.x; if (w.y > .02) nh += (textureLod(tBn, uv2, nv - 1.95).rgb - vec3(.5, .5, .95)) * w.y; if (w.w > .02) nh += (textureLod(tGn, ug, nv - 1.1).rgb - vec3(.5, .5, .95)) * w.w; }'}

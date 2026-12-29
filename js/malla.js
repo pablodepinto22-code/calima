@@ -13,6 +13,13 @@ export class Malla {
   /** Lo que dibuja `f` es de la pieza p: cuando la física la suelte, se irá con ella (sueltas.js) */
   parte(p, f) { const a = this.k.length; f(); this.s.push({ p, a, b: this.k.length }); }
   get vacia() { return !this.k.length; }
+  /** Pone al final del índice los triángulos con los tres lados por debajo de `lado` metros. De lejos se dibuja solo el principio: `grandes`, en userData. Lo que da luz y lo que se puede soltar cuentan como grande */
+  ordenar(lado) {
+    const { k, p, e, s } = this, n = k.length / 3, va = new Uint8Array(n), D = [], M = [], l2 = lado * lado; for (const q of s) { const a = D.length; for (let i = q.a; i < q.b; i++) D.push(k[i]); va.fill(1, q.a / 3, q.b / 3); q.a = a; q.b = D.length; }
+    const largo = (a, b) => (p[a] - p[b]) ** 2 + (p[a + 1] - p[b + 1]) ** 2 + (p[a + 2] - p[b + 2]) ** 2;
+    for (let i = 0; i < n; i++) if (!va[i]) { const a = k[i * 3] * 3, b = k[i * 3 + 1] * 3, c = k[i * 3 + 2] * 3; (e[a] || e[a + 1] || e[a + 2] || largo(a, b) > l2 || largo(b, c) > l2 || largo(c, a) > l2 ? D : M).push(k[i * 3], k[i * 3 + 1], k[i * 3 + 2]); }
+    this.grandes = D.length; for (const v of M) D.push(v); this.k = D; return this;
+  }
   vertice(x, y, z, nx, ny, nz, u, v, col, emi) {
     this.p.push(x, y, z); this.n.push(nx, ny, nz); this.uv.push(u, v);
     this.c.push(col[0], col[1], col[2]); this.e.push(emi ? emi[0] : 0, emi ? emi[1] : 0, emi ? emi[2] : 0);
@@ -63,7 +70,7 @@ export class Malla {
     a('position', this.p, 3); g.setAttribute('normal', normales(this.n)); a('uv', this.uv, 2); a('color', this.c, 3); if (emi) g.setAttribute('aEmi', brillos(this.e));
     const s = sol.hornear(this.p, this.n, { arboles, extra: i => this.o[i] }); for (let i = 0; i < this.m.length; i++) s[i * 4 + 3] = 255 * (1 - this.m[i]);
     g.setAttribute('aSol', new BufferAttribute(s, 4, true)); if (luces) g.setAttribute('aLuz', new BufferAttribute(luces.hornear(this.p, this.n), 3, true));
-    g.setIndex(this.k); g.computeBoundingSphere(); if (this.s.length) g.userData.sueltas = this.s;
+    g.setIndex(this.k); g.computeBoundingSphere(); if (this.s.length) g.userData.sueltas = this.s; if (this.grandes < this.k.length) g.userData.grandes = this.grandes;
     for (const k of ['p', 'n', 'uv', 'c', 'e', 'k', 'm', 'o']) this[k] = null; // ya no hacen falta, y ocupan varias veces más que la malla
     return g;
   }

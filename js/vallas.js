@@ -1,6 +1,7 @@
 // Lo que cierra el circuito fuera de la ciudad: muros de piedra seca y quitamiedos de acero. Coincide con las cajas de cierre.js.
 // El cuerpo va en mallas por trozos, para que solo se dibuje lo que está en el encuadre; los postes y las piedras de la coronación son piezas del kit y salen al acercarse.
 import { Malla } from './malla.js';
+import { colada } from './afueras.js';
 import { ruido } from './ruido.js';
 
 const TRAMO = 36, TROZO = 170, ACERO = [.40, .41, .42, .62], DORSO = [.20, .205, .21, .5];
@@ -29,7 +30,7 @@ export function crearVallas(t, B, Y) {
       sitios.push([b.x, b.z, 3, pon => { const p = Q(0, 0, 0); pon('poste_acero', p[0], p[1], p[2], giro, 1, 1, 1, [.5, .5, .5]); }]);
     } else {
       // Piedra de la zona: basalto negro cerca del volcán, más clara en la costa
-      const y = P.altura(b.x, b.z), k = .75 + .5 * ruido(b.x / 9, b.z / 9), lava = ruido(b.x / 210 + 4, b.z / 210) > .56, c = lava ? [.115 * k, .105 * k, .102 * k, .04] : y < 34 ? [.40 * k, .345 * k, .275 * k, .04] : [.27 * k, .25 * k, .225 * k, .04];
+      const y = P.altura(b.x, b.z), k = .75 + .5 * ruido(b.x / 9, b.z / 9), lava = colada(b.x, b.z) > .3, c = lava ? [.088 * k, .079 * k, .075 * k, .028] : y < 34 ? [.40 * k, .345 * k, .275 * k, .04] : [.27 * k, .25 * k, .225 * k, .04];
       const alto = j => .70 + .22 * ruido((b.x + b.s * j * m) / 2.7, (b.z + b.c * j * m) / 2.7), a = alto(-1), e = alto(1);
       hacia(g, [b.nx, .2, b.nz], Q(-m, .34, -.4), Q(m, .34, -.4), Q(m, .22, e), Q(-m, .22, a), c, { pie: .55 }); hacia(g, [-b.nx, .2, -b.nz], Q(-m, -.34, -.4), Q(m, -.34, -.4), Q(m, -.22, e), Q(-m, -.22, a), c, { pie: .55 }); hacia(g, [0, 1, 0], Q(-m, .22, a), Q(m, .22, e), Q(m, -.22, e), Q(-m, -.22, a), c);
       const q = b.i % TRAMO; if (q < 2 || q > TRAMO - 3) for (const j of [-1, 1]) hacia(g, [b.s * j, 0, b.c * j], Q(j * m, .34, -.4), Q(j * m, -.34, -.4), Q(j * m, -.22, j < 0 ? a : e), Q(j * m, .22, j < 0 ? a : e), c, { pie: .6 });
