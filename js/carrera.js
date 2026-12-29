@@ -53,7 +53,7 @@ export const cochesDe = (modo, modelo) => MODOS[modo].rivales ? RIVALES.slice(0,
 
 // El jugador gira más de lo que da el agarre (`giro` en fisica.js). Para que la carrera siga reñida, a los rivales se les da a cambio goma y ritmo.
 // Con piloto automático en el puesto del jugador, como en las pruebas, nadie lleva esa ventaja
-export const BREGA = { agarre: 1.20, frenada: 1.08, ritmo: 1.065 };
+export const BREGA = { agarre: 1.20, frenada: 1.08, ritmo: 1.085 };
 const bregar = m => ({ ...m, agarre: m.agarre * BREGA.agarre, frenada: m.frenada * BREGA.frenada });
 const brioso = (m, k) => k ? { ...m, potencia: m.potencia * k, punta: m.punta * (1 + (k - 1) * .7), agarre: m.agarre * (1 + (k - 1) * .6) } : m;
 // Según conquistas la isla, los rivales se preparan para ti: su coche se acerca al que llevas y acaba pasándolo. Sin esto, cuanto mejor era tu coche más fácil era ganar

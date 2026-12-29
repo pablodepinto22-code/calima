@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ATAJOS, CUANTOS, descubrir, hallados, lineaDe, pisando, TROFEO } from '../js/atajos.js';
 import { SITIOS } from '../js/altos-sitios.js';
+import { crearTrazado } from '../js/trazado.js';
 import { crearCallejero } from '../js/callejero.js';
 import { CIUDADES, PASOS } from '../js/ciudades.js';
 import { nueva, revisar } from '../js/conquista.js';
@@ -47,4 +48,8 @@ test('lo descubierto se guarda, se dibuja y al completar los 43 llega un coche q
   for (const id of ids) assert.ok(lineaDe(P, id).length > 3, `${id} no se puede dibujar`); assert.deepEqual(hallados(['cristal', 'cristal', 'x', 3, null]), ['cristal']); assert.deepEqual(hallados('nada'), []);
   assert.ok(NO_SE_VENDE.includes(TROFEO.coche) && COCHES[TROFEO.coche]); e.bolsa.dinero = 1e6; assert.ok(!comprarCoche(e.bolsa, TROFEO.coche)); let fin = null; for (const id of ids.slice(1)) { assert.ok(!e.bolsa.coches.includes(TROFEO.coche)); fin = descubrir(e, id); } assert.ok(fin.trofeo && e.bolsa.coches.includes(TROFEO.coche));
   const f = revisar(JSON.parse(JSON.stringify(e))); assert.deepEqual(f.atajos, e.atajos); assert.ok(f.bolsa.coches.includes(TROFEO.coche));
+});
+test('ningún muro de un paso elevado se mete en la calzada que cruza', () => {
+  for (const id of ['flores', 'tejados', 'escaleras', 'cristal']) { const t = crearTrazado(id), P = t.plano; for (let i = 0; i < t.n; i++) for (const l of [-1, 1]) for (const e of [.6, 1.4]) { const d = l * (t.ancho[i] / 2 - e), x = t.x[i] - t.tz[i] * d, z = t.z[i] + t.tx[i] * d, y = P.altura(x, z);
+    for (const b of P.cerca(x, z) || []) { if (!b.tab || y + 1.2 < b.ya || y > b.yb - .3) continue; const dx = x - b.x, dz = z - b.z; assert.ok(Math.abs(dx * b.c - dz * b.s) > b.hx || Math.abs(dx * b.s + dz * b.c) > b.hz, `${id}, metro ${Math.round(i * t.paso)}`); } } }
 });

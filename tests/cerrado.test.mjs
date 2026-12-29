@@ -38,7 +38,7 @@ test('frenar en curva no cruza el coche; con el volante a fondo y el freno mante
   assert.ok(maximo(.7) < .12, `${maximo(.7)}`); assert.ok(maximo(1) > .25, `${maximo(1)}`);
 });
 test('un temblor del pulgar apenas se nota a toda velocidad', () => {
-  const t = crearTrazado('isla'), ancho = { ...t, ancho: new Float64Array(t.n).fill(600) }, c = crearCoche('guirre', ancho, 100, 0); c.vx = Math.sin(c.rumbo) * 62; c.vz = Math.cos(c.rumbo) * 62; let m = 0; for (let T = 0; T < 2; T += PASO) { avanzarCoche(c, { gas: 1, giro: .2 * Math.sin(T * 25), directo: true }, PASO, ancho); m = Math.max(m, Math.abs(c.giroVel)); } assert.ok(m < .06, `${m}`);
+  const t = crearTrazado('isla'), ancho = { ...t, ancho: new Float64Array(t.n).fill(600) }, c = crearCoche('guirre', ancho, 100, 0); c.vx = Math.sin(c.rumbo) * 62; c.vz = Math.cos(c.rumbo) * 62; let m = 0; for (let T = 0; T < 2; T += PASO) { avanzarCoche(c, { gas: 1, giro: .2 * Math.sin(T * 25), directo: true }, PASO, ancho); m = Math.max(m, Math.abs(c.giroVel)); } assert.ok(m < .066, `${m}`); /* a esta velocidad a fondo se gira un 16 % más que cuando el tope era .06: el temblor puede crecer menos que eso */
 });
 test('cada textura tiene su versión comprimida, con todos los niveles', () => {
   const raiz = new URL('../recursos/', import.meta.url); let n = 0;

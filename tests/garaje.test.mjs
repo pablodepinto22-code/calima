@@ -8,7 +8,7 @@ import { TIPOS } from '../js/vinilos.js';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
 import { crearCarrera } from '../js/carrera.js';
 import { crearPiloto } from '../js/piloto.js';
-import { CALOR, crearFreno, crearRitmo, toca } from '../js/ritmo.js';
+import { CALOR, crearFreno, crearRitmo, refrescos, toca, topeDeCalor, topeDeEstado } from '../js/ritmo.js';
 
 test('lo guardado en el garaje se revisa y lo que no vale vuelve a como sale de serie', () => {
   for (const malo of [null, undefined, 7, 'x', [], { guirre: 3 }, { guirre: { color: '__proto__', vinilo: 'constructor', neon: 4, placa: {}, puesta: 'no' } }]) assert.deepEqual(revisarGaraje(malo).guirre, deSerie('guirre'));
@@ -55,7 +55,11 @@ test('con la calidad elegida por el jugador se ahorra, pero no se cambia de nive
 });
 test('un tirón suelto no cuesta resolución', () => { let k = 0; const { e } = probar(() => ++k % 40 ? 16.67 : 200); assert.equal(e.escala, 1); });
 test('el calor sube al momento y baja solo si se mantiene; templado se sigue a 60', () => {
-  const f = crearFreno(); assert.ok(f.aviso(2)); assert.equal(CALOR[f.calor].fps, 0); for (const n of [1, 2, 1, 1, 2, 0, 0]) assert.ok(!f.aviso(n)); assert.ok(f.aviso(0)); assert.equal(f.calor, 1); assert.ok(f.aviso(9)); assert.equal(f.calor, 3); assert.ok(CALOR[3].fps > 0);
+  const f = crearFreno(); assert.ok(f.aviso(2)); assert.equal(CALOR[f.calor].fps, 0); for (const n of [1, 2, 1, 1, 2, 0, 0]) assert.ok(!f.aviso(n)); assert.ok(f.aviso(0)); assert.equal(f.calor, 1); assert.ok(f.aviso(9)); assert.equal(f.calor, 4); assert.ok(CALOR[4].fps > 0);
+});
+test('cuanto más caliente, menos trabajo, y nunca se reparten mal las imágenes', () => {
+  for (const T of [1000 / 60, 1000 / 90, 1000 / 120, 1000 / 144]) { let antes = Infinity; for (let n = 0; n < CALOR.length; n++) { const q = CALOR[n], f = Math.min(topeDeCalor(n, T) || 60, 60), va = 1000 / (refrescos(T, f) * T), trabajo = va * q.lienzo ** 2 * (.45 + .55 * q.escala ** 2); assert.ok(va >= 28, `${va} a ${T}`); assert.ok(trabajo < antes * .95, `nivel ${n} a ${(1000 / T).toFixed()} Hz: ${trabajo.toFixed(1)} de ${antes.toFixed(1)}`); antes = trabajo; } }
+  assert.equal(topeDeCalor(3, 1000 / 60), 0); assert.equal(topeDeCalor(3, 1000 / 120), 40); assert.equal(topeDeEstado('juego'), 0); assert.ok(topeDeEstado('pausa') <= 10);
 });
 test('ir a la mitad de imágenes no es para siempre, y si no sale bien se tarda más en volver a probar', () => {
   const f = crearFreno({ rato: 10 }), aguanta = () => { let s = 0; while (!f.paso(1)) s++; return s + 1; }; f.frenar(); assert.equal(aguanta(), 10); assert.ok(!f.lento);

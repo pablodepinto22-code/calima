@@ -42,7 +42,11 @@ export function crearAltos({ calles, altura, guardar, caja }) {
     // Cuesta en cada punto, y lo que se inclina hacia un lado: en las bocas, como la calle; después, nada
     const cuesta = new Float64Array(n), ladea = new Float64Array(n); for (let k = 0; k < n; k++) { const a = Math.max(0, k - 1), b = Math.min(n - 1, k + 1), s = k * paso, f = 1 - ac((Math.min(s - s0, s1 - s) - 1) / 13, 0, 1), g = f * f * (3 - 2 * f); cuesta[k] = (y[b] - y[a]) / ((b - a) * paso); if (g > 0) ladea[k] = g * (altura(x[k] - tz[k] * 4, z[k] + tx[k] * 4) - altura(x[k] + tz[k] * 4, z[k] - tx[k] * 4)) / 8; }
     const calleDe = cruces.map((_, k) => { const a = C[k], b = C[k + 1]; return calles.get([a.a, a.b].find(q => q === b.a || q === b.b).slice(1)); });
-    const A = { ...F, id, C, n, paso, L, x, y, z, tx, tz, suelo, cuesta, ladea, s0, s1, cruces: cruces.map((s, k) => ({ s, w: calleDe[k].w })), lee };
+    // Si la calle pasa en diagonal o el cruce se abre, sus bordes llegan más lejos: hasta ahí el tablero también tiene que ir volado, o el muro que lo sostiene se mete en la calzada
+    const alcanza = k => { const c = calleDe[k], N = [C[k].a, C[k].b].find(q => q === C[k + 1].a || q === C[k + 1].b), V = [...calles.values()].filter(q => q === c || !q.callejon && (q.a === N || q.b === N)); let m = 0;
+      for (let u = -26; u <= 26; u++) { const s = cruces[k] + u; if (s < s0 || s > s1 || Math.abs(u) <= m) continue; for (const d of [-1, -.5, 0, .5, 1]) { const px = lee(x, s) - lee(tz, s) * d * (MEDIO + 1.5), pz = lee(z, s) + lee(tx, s) * d * (MEDIO + 1.5); if (V.some(q => q.P.some((a, j) => { const b = q.P[j + 1]; if (!b) return false; const ex = b[0] - a[0], ez = b[1] - a[1], f = ac(((px - a[0]) * ex + (pz - a[1]) * ez) / (ex * ex + ez * ez || 1), 0, 1); return Math.hypot(a[0] + ex * f - px, a[1] + ez * f - pz) < q.w / 2 + .5; }))) { m = Math.abs(u); break; } } }
+      return Math.max(c.w, 2 * (m + 1.2 - 5)); };
+    const A = { ...F, id, C, n, paso, L, x, y, z, tx, tz, suelo, cuesta, ladea, s0, s1, cruces: cruces.map((s, k) => ({ s, w: alcanza(k) })), lee };
     // hondo: por debajo de la calle. tapado: con la calle o una sala por encima
     A.hondo = s => lee(y, s) < lee(suelo, s) - .25; A.tapado = s => lee(y, s) < lee(suelo, s) - GALIBO + .1;
     /** Altura en un punto del tablero, con la misma curva que pisa el coche */

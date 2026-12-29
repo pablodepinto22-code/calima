@@ -6,7 +6,7 @@ const TECLAS = {
 const ACCIONES = { KeyC: 'camara', KeyR: 'reponer', KeyP: 'pausa', Escape: 'pausa', KeyM: 'mapa', KeyO: 'sonido' };
 
 // Eje analógico: zona muerta en el centro y respuesta casi recta: medio recorrido gira cerca de la mitad.
-export function ejeAnalogico(x, zona = .06, curva = 1.2) {
+export function ejeAnalogico(x, zona = .05, curva = 1.08) {
   const a = Math.min(1, Math.abs(x)); return a <= zona ? 0 : Math.sign(x) * ((a - zona) / (1 - zona)) ** curva;
 }
 // El turbo también acelera, porque lo pulsa el mismo pulgar. El freno manda sobre el gas.

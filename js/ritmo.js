@@ -35,18 +35,25 @@ export function crearRitmo({ meta = 1000 / 60, escala = 1, ahorro = 0, fijada = 
 // a 144 Hz, un tope de 60 son 72 imágenes iguales, no 60 a saltos.
 export const refrescos = (T, tope) => tope ? Math.max(1, Math.round(1000 / tope / T)) : 1;
 export const toca = (desde, tope, T = 1000 / 60) => !tope || desde >= (refrescos(T, tope) - .5) * T;
-/** Lo que se recorta según lo caliente que esté el móvil, de 0 (frío) a 3. fps: tope de imágenes. escala: resolución máxima */
-export const CALOR = [{ fps: 0, escala: 1, ahorro: 0 }, { fps: 0, escala: .88, ahorro: 1 }, { fps: 0, escala: .76, ahorro: 1 }, { fps: 30, escala: .68, ahorro: 1 }];
+/**
+ * Lo que se recorta según lo caliente que esté el móvil, de 0 (frío) a 4. Se empieza pronto y con poco: enfriar cuesta mucho más que no llegar a calentarse.
+ * lienzo: tamaño de la imagen entera, que abarata todos los pasos. escala: solo el de la escena. fps: tope de imágenes; el 40 solo vale en pantallas rápidas, donde va parejo
+ */
+export const CALOR = [{ fps: 0, lienzo: 1, escala: 1, ahorro: 0 }, { fps: 0, lienzo: .9, escala: 1, ahorro: 0 }, { fps: 0, lienzo: .8, escala: .95, ahorro: 1 }, { fps: 40, lienzo: .78, escala: .9, ahorro: 1 }, { fps: 30, lienzo: .72, escala: .85, ahorro: 1 }];
+/** Tope de imágenes de un nivel de calor en una pantalla que refresca cada T ms. 0: ninguno. En una de 60 Hz, 40 serían 30, así que ese nivel no lo pide */
+export const topeDeCalor = (n, T) => { const f = CALOR[n].fps; return f === 40 ? T > 9.5 ? 0 : T < 7.5 ? 48 : 40 : f || (n && T < 7.5 ? 48 : 0); };
+/** Lo que hace falta dibujar según lo que se esté haciendo: parado en un menú no hay prisa. 0: lo que mande lo demás */
+export const topeDeEstado = estado => ({ pausa: 8, tienda: 30, habla: 30, final: 30 }[estado] || 0);
 /**
  * Cuánto hay que contenerse. Antes, un móvil templado pasaba a 30 imágenes, y una mala racha lo dejaba así hasta cerrar el juego.
- * El calor sube en cuanto se avisa, pero solo baja tras tres avisos seguidos: cambiar de nivel rehace la imagen y se nota.
+ * El calor sube en cuanto se avisa, pero solo baja tras tres avisos seguidos (seis si iba a menos imágenes): cambiar de nivel rehace la imagen y se nota.
  * Lo de ir a la mitad de imágenes se vuelve a probar al rato, cada vez más tarde si no sale bien.
  */
 export function crearFreno({ rato = 40 } = {}) {
   let baja = 0, falta = 0, espera = rato, libre = 1e9;
   const f = {
     calor: 0, lento: false,
-    aviso(n) { n = Math.max(0, Math.min(3, n | 0)); if (n >= f.calor) { baja = 0; if (n === f.calor) return false; f.calor = n; return true; } if (++baja < 3) return false; baja = 0; f.calor--; return true; },
+    aviso(n) { n = Math.max(0, Math.min(CALOR.length - 1, n | 0)); if (n >= f.calor) { baja = 0; if (n === f.calor) return false; f.calor = n; return true; } if (++baja < (f.calor > 2 ? 6 : 3)) return false; baja = 0; f.calor--; return true; },
     frenar() { espera = libre < 30 ? Math.min(320, espera * 2) : rato; f.lento = true; falta = espera; },
     /** Segundos jugados. Devuelve true cuando toca volver a intentarlo */
     paso(dt) { if (!f.lento) { libre += dt; return false; } if ((falta -= dt) > 0) return false; f.lento = false; libre = 0; return true; },

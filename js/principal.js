@@ -25,7 +25,7 @@ import { svg as icono } from './iconos.js';
 import { COMO, consejo, flecha, guiando, LIBRE, paso } from './primeros.js';
 import { afinar, conOxido, deLona, revisarEstilo, revisarGaraje, SERIE } from './garaje.js';
 import { apuro, asistir, FRENADAS } from './ayudas.js';
-import { CALOR, crearCompas, crearFreno, crearRitmo, refrescos, toca } from './ritmo.js';
+import { CALOR, crearCompas, crearFreno, crearRitmo, refrescos, toca, topeDeCalor, topeDeEstado } from './ritmo.js';
 import { ESCENAS, GENTE, nuevaHistoria, pendientes, revisarHistoria, siguiente, soploDe, vista } from './historia.js';
 import { crearCharla, frasesDe } from './charla.js';
 import { crearMostrador } from './mostrador.js';
@@ -491,14 +491,14 @@ function atender(x) {
 
 // --- Fluidez: imágenes iguales entre sí, resolución que se adapta y menos gasto cuando el móvil se calienta ---
 let calor = CALOR[0]; const freno = crearFreno(), compas = crearCompas();
-const tope = () => { const T = compas.pantalla; let f = op.fluidez === 'max' ? 0 : +op.fluidez; if (freno.lento) f = Math.min(f || 60, T < 9.5 ? 40 : 30); return calor.fps ? Math.min(f || 1e3, calor.fps) : f; }, metaDe = () => { const T = compas.pantalla, f = tope(); return Math.max(refrescos(T, f) * T, f ? 0 : 1000 / 62); };
+const tope = () => { const T = compas.pantalla; let f = op.fluidez === 'max' ? 0 : +op.fluidez; if (freno.lento) f = Math.min(f || 60, T < 9.5 ? 40 : 30); const q = topeDeCalor(freno.calor, T); return q ? Math.min(f || 1e3, q) : f; }, metaDe = () => { const T = compas.pantalla, f = tope(); return Math.max(refrescos(T, f) * T, f ? 0 : 1000 / 62); };
 function nuevoRitmo() {
-  if (!escena) return; const g = op.ritmo.calidad === op.calidad ? op.ritmo : {}; ritmo = crearRitmo({ meta: metaDe(), escala: Math.min(g.escala ?? 1, calor.escala), ahorro: g.ahorro || calor.ahorro, fijada: op.fijada, techo: calor.escala }); escena.reescalar(ritmo.escala); escena.ahorrar(ritmo.ahorro);
+  if (!escena) return; const g = op.ritmo.calidad === op.calidad ? op.ritmo : {}; ritmo = crearRitmo({ meta: metaDe(), escala: Math.min(g.escala ?? 1, calor.escala), ahorro: g.ahorro || calor.ahorro, fijada: op.fijada, techo: calor.escala }); escena.encoger(calor.lienzo); escena.reescalar(ritmo.escala); escena.ahorrar(ritmo.ahorro);
 }
-// La app de Android avisa de lo caliente que está el móvil: 0 frío, 3 mucho
-globalThis.calimaCalor = n => { if (freno.aviso(n)) { calor = CALOR[freno.calor]; nuevoRitmo(); } };
+// La app de Android avisa de lo caliente que está el móvil: 0 frío, 4 mucho. Se le devuelve el nivel en el que se queda el juego, para que ponga la pantalla a juego
+globalThis.calimaCalor = n => { if (freno.aviso(n)) { calor = CALOR[freno.calor]; nuevoRitmo(); } return freno.calor; };
 function vigilar(ms) {
-  if (freno.paso(ms / 1000) || Math.abs(ritmo.meta - metaDe()) > 1) { nuevoRitmo(); return; } const que = ritmo.paso(ms); if (ritmo.media && op.contador === 'si') { const x = `${Math.round(1000 / ritmo.media)} FPS, ${escena.medidas.join(' × ')}`; if ($('#fps').textContent !== x) $('#fps').textContent = x; } if (!que) return;
+  if (freno.paso(ms / 1000) || Math.abs(ritmo.meta - metaDe()) > 1) { nuevoRitmo(); return; } const que = ritmo.paso(ms); if (ritmo.media && op.contador === 'si') { const x = `${Math.round(1000 / ritmo.media)} FPS, ${escena.medidas.join(' × ')}${freno.calor ? ', calor ' + freno.calor : ''}`; if ($('#fps').textContent !== x) $('#fps').textContent = x; } if (!que) return;
   if (que === 'lento') { freno.frenar(); nuevoRitmo(); return; }
   if (que === 'baja') { if (escena.calidad === 'baja') return; op.calidad = { maxima: 'alta', alta: 'media' }[escena.calidad] || 'baja'; escena.ponerCalidad(op.calidad); }
   escena.reescalar(ritmo.escala); escena.ahorrar(ritmo.ahorro); if (calor === CALOR[0]) { op.ritmo = { calidad: op.calidad, escala: +ritmo.escala.toFixed(3), ahorro: ritmo.ahorro }; guardar(); }
@@ -506,7 +506,7 @@ function vigilar(ms) {
 
 let aviso = 0, gasAntes = true, rotuloFreno = 'Freno'; const HUECO = { x: 0, y: .3, lejos: 1.12, t: 0 }, HUECO_FIN = { x: .22, y: .12, lejos: 1.1 }, CENTRO = { x: 0, y: .1 };
 function bucle(ahora) {
-  requestAnimationFrame(bucle); compas.aviso(ahora - aviso); aviso = ahora; if (!toca(ahora - previo, tope(), compas.pantalla)) return;
+  requestAnimationFrame(bucle); compas.aviso(ahora - aviso); aviso = ahora; { const f = tope(), q = dedo ? topeDeEstado(estado) : 0; if (!toca(ahora - previo, q ? Math.min(f || 1e3, q) : f, compas.pantalla)) return; }
   const ms = ahora - previo, dt = compas.paso(ms) / 1000; previo = ahora;
   if (document.hidden || !listo || estado === 'carga' || estado === 'gps' || estado === 'portada') return;
   if (estado === 'editor') { editor.paso(dt); bustos.dibujar(dt, innerHeight); musica.actualizar('menu', carrera, P); return; }

@@ -9,7 +9,7 @@ def web = tasks.register('copiarJuego', Sync) {
 android {
     namespace 'juego.calima.app'
     compileSdk 35
-    defaultConfig { applicationId 'juego.calima.realista'; minSdk 26; targetSdk 35; versionCode 47; versionName '0.46' }
+    defaultConfig { applicationId 'juego.calima.realista'; minSdk 26; targetSdk 35; versionCode 48; versionName '0.47' }
     sourceSets.main.assets.srcDirs = [layout.buildDirectory.dir('juego')]
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     lint { abortOnError true; disable 'OldTargetApi', 'GradleDependency', 'AndroidGradlePluginVersion' }

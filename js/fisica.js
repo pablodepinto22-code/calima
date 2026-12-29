@@ -22,7 +22,9 @@ export const COCHES = {
 };
 export const MARCHAS = [0, 13, 23, 34, 46, 60, 90];
 export const RPM_MAX = 8200;
-const G = 9.81, ROCE_GIRO = .30;
+const G = 9.81, ROCE_GIRO = .27;
+// Lo que se suma al giro de la ficha en manos del jugador, y cuánto más a mucha velocidad, que es donde más se echaba en falta
+const VIVO = 1.09, VIVO_DEPRISA = .07;
 const acotar = (v, a, b) => Math.min(b, Math.max(a, v));
 const envolver = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -165,8 +167,8 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   c.gas = bloqueado && !roto ? acotar(mandos.gas || 0, 0, 1) : gas; c.freno = freno; c.mano = mano;
   // El joystick manda casi al momento, también en las correcciones pequeñas: solo se quita el temblor del pulgar.
   // Las teclas son todo o nada y necesitan un recorrido, algo más largo cuanto más rápido. `firme`: los rivales, que ya corrigen solos
-  const rapido = suave(16, 62, c.vel), pide = acotar(mandos.giro || 0, -1, 1), volante = mandos.firme ? pide : Math.sign(pide) * Math.abs(pide) ** (1 + .10 * rapido * (1 - c.mezcla));
-  const pulgar = 26 + 26 * suave(.03, .3, Math.abs(volante - c.volante));
+  const rapido = suave(16, 62, c.vel), pide = acotar(mandos.giro || 0, -1, 1), volante = mandos.firme ? pide : Math.sign(pide) * Math.abs(pide) ** (1 + .12 * rapido * (1 - c.mezcla));
+  const pulgar = 20 + 40 * suave(.03, .3, Math.abs(volante - c.volante));
   const respuesta = mandos.firme ? Math.abs(pide) > Math.abs(c.volante) ? 7 : 11 : Math.abs(volante) > Math.abs(c.volante) ? (mandos.directo ? pulgar : 9 - 2.6 * rapido) : (mandos.directo || c.directo ? pulgar : 17 - 4 * rapido);
   c.directo = !!mandos.directo || c.directo && !pide; // al soltar el joystick se endereza igual de rápido que gira
   c.volante += (volante - c.volante) * Math.min(1, respuesta * dt);
@@ -210,7 +212,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
     if (mano && vF > 1) a -= 4.2;
     if (!gas && !freno && Math.abs(vF) > .1) a -= Math.sign(vF) * 1.5;
   }
-  const fuerzas = neumaticos(c, a, vel, mandos.firme), viveza = mandos.firme ? 1 : m.giro || 1;
+  const fuerzas = neumaticos(c, a, vel, mandos.firme), viveza = mandos.firme ? 1 : (m.giro || 1) * (VIVO + VIVO_DEPRISA * rapido);
   a = fuerzas.avance - resist * vF * Math.abs(vF);
   // Girar más de lo que da el agarre se puede siempre, pero cuesta velocidad: frenar antes de la curva sigue saliendo a cuenta
   if (viveza > 1 && c.enSuelo && vF > 8) a -= Math.max(0, Math.abs(c.aLat) - fuerzas.lateral) * ROCE_GIRO;
@@ -265,7 +267,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
       cruza = acotar(dPsi + (beta - ang) * (mandos.firme ? 3.6 : Math.abs(beta) < Math.abs(ang) ? 4.6 : 3.4), -2.1, 2.1);
     }
     const apoyoGiro = Math.max(0, total / (mandos.firme ? c.ruedas.agarre : Math.max(1, c.ruedas.agarre)) * .98 + G * caida * Math.sign(c.volante * vF));
-    const limite = Math.min(Math.abs(vF) * .40 / m.batalla, apoyoGiro / Math.max(Math.abs(vF), 1), 1.9);
+    const limite = Math.min(Math.abs(vF) * .40 / m.batalla, apoyoGiro / Math.max(Math.abs(vF), 1), mandos.firme ? 1.9 : 2.1);
     objetivo = c.volante * limite * Math.sign(vF || 1);
     // Si aún hay deslizamiento, el coche tiende a alinearse con su trayectoria.
     objetivo -= ang * 2.2 * (1 - mz);
@@ -274,7 +276,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
       const dif = Ca ? envolver(Math.atan2(Ca.tx * sg, Ca.tz * sg) - c.rumbo) : envolver(Math.atan2(via.tx[iVia], via.tz[iVia]) - c.rumbo), suelto = 1 - Math.min(1, curva * 1.6);
       if (enCalle && Math.abs(dif) < (libre ? .5 : .9)) objetivo += mandos.ayuda * (acotar((libre ? 0 : via.curva[iVia]) * vF, -limite, limite) * (.25 + .5 * suelto) - dif * 1.5 * suelto);
     }
-    objetivo += (cruza - objetivo) * mz; c.giroVel += (objetivo - c.giroVel) * Math.min(1, (mandos.firme ? 10 : 27 - 4 * rapido) * dt * 2.64 / m.batalla);
+    objetivo += (cruza - objetivo) * mz; c.giroVel += (objetivo - c.giroVel) * Math.min(1, (mandos.firme ? 10 : 33 - 3 * rapido) * dt * 2.64 / m.batalla);
   }
   c.rumbo -= c.giroVel * dt;
   // Clavado de frente contra algo con el pie a fondo: recula un poco y se endereza solo, sin tener que buscar la marcha atrás. Si vuelve a clavarse enseguida, recula más

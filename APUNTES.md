@@ -8,6 +8,17 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.47: menos calor y más giro
+
+En la rama `fresco`, que sale de `carrocerias`. Las partidas siguen valiendo.
+
+- **Calor** (`CALOR`, `topeDeCalor` en `js/ritmo.js`; `tomarTemperatura` en `Principal.java`): la 0.44 aguantaba a 60 imágenes hasta que el móvil estaba muy caliente. Ahora hay cinco niveles, se empieza a aflojar mucho antes (con el 70 % del margen térmico, no el 80 %) y se encoge la imagen entera (`encoger` en `js/escena.js`), no solo la escena: el suavizado y el acabado eran un 37 % del gasto y no bajaban nunca. En el nivel 3 la app pide la pantalla a 120 Hz y dibuja a 40, que va parejo; a 30 solo se llega en el 4.
+- **Media** dibuja a 1,4 píxeles por punto (antes 1,5) y la escena al 69 %.
+- **Menús**: en pausa se dibujan 8 imágenes por segundo, y 30 en tiendas, charlas y resultados. Antes, 60 siempre.
+- **Contador de FPS**: dice también el nivel de calor.
+- **Giro** (`VIVO`, `VIVO_DEPRISA` en `js/fisica.js`): el jugador gira un 9 % más y hasta un 16 % más a mucha velocidad; el coche contesta antes y girar frena algo menos. El joystick pide más a medio recorrido (`ejeAnalogico`) y la cámara acompaña antes. Los rivales no giran más: para que no fuera más fácil ganar, `BREGA.ritmo` pasa de 1,065 a 1,085 (una persona simulada gana 7 de 16 pruebas, las mismas que en la 0.45).
+- **Muros en la calzada** (`alcanza` en `js/altos.js`): donde la calle cruza un paso elevado en diagonal, el muro que lo sostiene se metía hasta 1,8 m en la calzada y el coche se quedaba clavado. Pasaba en Cuesta de las Flores y en los Tejados, en los dos sentidos.
+
 ### 0.46: nueve carrocerías nuevas
 
 En la rama `carrocerias`, que sale de `afinar`. Las partidas siguen valiendo y la conducción no cambia.
@@ -504,6 +515,7 @@ Además, trece rutas por la ciudad abierta: Paseo de Cristal, Plaza Obsidiana, L
 
 ## Rendimiento
 
+La 0.47 frente a la 0.45, en Media, a la resolución de un móvil y con gráfica simulada: 422 a 366 ms por imagen en parrilla; con calor 1, 2, 3 y 4, 309, 231, 215 y 180 ms.
 La 0.46 frente a la 0.45, en Media, sin tarjeta gráfica y con imágenes alternas: igual en cinco sitios de la isla (±1 %) y en parrilla con seis coches (190 y 192 ms en Paseo de Cristal, 210 y 208 en la costa).
 La 0.45 frente a la 0.44: el tirón más largo al recorrer la misma calle pasa de 133 a 23 ms de cálculo, y no se compila ningún sombreador en marcha. Cada imagen cuesta lo mismo en ciudad y un 4-7 % más cuesta arriba en el campo, porque se ve más carretera.
 La 0.44 frente a la 0.43, en Media y con gráfica simulada: 436 a 374 ms por imagen en la calle, un 9 % menos en carrera de noche y un 8 % menos de día. Preparar las órdenes de dibujo pasa de 2,96 a 2,67 ms.
@@ -588,6 +600,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.47:** las pruebas automáticas; las 91 pruebas del juego terminan; la primera noche sigue sin poder ganarse (20 intentos simulados); y una persona simulada que mueve poco el pulgar y con una décima de retraso roza los muros 26 veces en 24 vueltas (en la 0.45, 54). Los niveles de calor se han probado mandando el aviso a mano en un móvil simulado. Sin probar en un móvil real.
 - **Comprobado en la 0.46:** 255 pruebas automáticas; la dirección, idéntica a la 0.45 en tres coches; y en un móvil simulado, los nueve coches de noche, de día, golpeados y con piezas del garaje. Sin probar en un móvil real.
 - **Comprobado en la 0.45:** 122 carreteras del campo en los dos sentidos (3.744 sitios) buscando huecos en el suelo: queda uno, de 41 píxeles; cuánta carretera tapa el coche al subir; las 91 pruebas acaban, con la isla vacía y casi conquistada; una persona simulada que conduce muy bien, por las seis bandas; las mallas de los personajes, idénticas a las de antes; la dirección, idéntica en dos coches. Sin probar en un móvil real.
 - **Comprobado en la 0.44:** las posiciones de todos los objetos frente a las recalculadas (288.000 comparaciones, ninguna distinta) con el piloto automático en la calle, en carreras y en la primera noche; fotos de noche y de día frente a la 0.43. Sin probar en un móvil real.
