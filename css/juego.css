@@ -471,3 +471,5 @@ input.placa { width: 260px; min-height: 48px; padding: 2px 12px; border: 1px sol
 /* En carrera el marcador de arriba es más alto */
 #marcador button.guia.abajo { top: calc(104px + var(--sa)); }
 @media (max-height: 560px) { #marcador button.guia.abajo { top: calc(72px + var(--sa)); } }
+/* Los mandos cambian de nombre al elegir; en inglés, también */
+:lang(en) .eligiendo #pedales span::after { content: "Accept"; } :lang(en) .eligiendo #pedales .freno span::after { content: "Exit"; } :lang(en) .eligiendo #pedales .turbo span::after { content: "Next"; }

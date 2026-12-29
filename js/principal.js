@@ -48,6 +48,7 @@ import { conNombre, nombreDe, nombreEntero, revisarAspecto } from './aspecto.js'
 import { traerGente, vestirYo } from './personas.js';
 import { bajar } from './recursos.js';
 import { VERSION } from './version.js';
+import { decir, IDIOMA, IDIOMAS, nombrePropio, ponerIdioma } from './idioma.js';
 import { hacerCopia, leerCopia, nombreCopia, resumen, TOPE as TOPE_COPIA } from './copia.js';
 import { escribirOpinion, revisarCuenta } from './opinion.js';
 import { abrirArchivo, compartir, guardarArchivo } from './fuera.js';
@@ -132,7 +133,7 @@ async function pantallaCompleta() { try { if (!document.fullscreenElement) await
 const vibrar = v => { if (dedo) navigator.vibrate?.(v); };
 // Los personajes: careo los pone de pie en la calle y bustos los pinta en las tarjetas
 let careo = null, bustos = null, editor = null; const LOC = {};
-function serYo() { if (op.yo) vestirYo(op.yo); GENTE.tu.nombre = nombreDe(op.yo || {}); $('#hiloYo').textContent = GENTE.tu.nombre; }
+function serYo() { if (op.yo) vestirYo(op.yo); GENTE.tu.nombre = nombreDe(op.yo || {}); nombrePropio(op.yo?.nombre); nombrePropio(op.yo && nombreEntero(op.yo)); $('#hiloYo').textContent = GENTE.tu.nombre; }
 /** La hoja de inscripción. primera: aún no la has firmado */
 async function inscribirse(primera = false) { estado = 'editor'; entrada.activa = false; const y = await editor.abrir(op.yo || {}, primera); if (y) { op.yo = y; guardar(); } serYo(); return !!y; }
 const pitar = q => sonido.pitido({ pasa: 620, si: 880, no: 240, sale: 420 }[q], q === 'no' ? .16 : .06, q === 'si' ? .16 : .08);
@@ -162,11 +163,11 @@ async function irEscuela() {
   await tras('La escuela de Candelaria', 'Cuesta de las Flores', async () => { await prepararCircuito('flores', 'noche'); await escena.traerCoches([mio, suyo]); escuela = true; empezar('libre', { elenco: [], aliado: { ...G, coche: suyo, rol: 'estela' } }); escuela = crearEscuela(carrera); escuela.quien = 'candelaria'; dictar(); });
 }
 function dictar(bien = false) {
-  const L = escuela.leccion, c = $('#leccion'); if (!L) return; c.classList.toggle('bien', bien); bustos.poner(c.querySelector('.cara'), escuela.quien, bien ? 'risa' : 'normal', '#ff6a2b', !bien); c.querySelector('.nombre').textContent = `${escuela.indice + 1} de ${escuela.total}. ${L.titulo}`; c.querySelector('.pide').textContent = bien ? L.bien : L.txt; c.querySelector('.como').textContent = bien ? '' : dedo ? L.dedo : L.teclas;
+  const L = escuela.leccion, c = $('#leccion'); if (!L) return; clase.x = ''; c.classList.toggle('bien', bien); bustos.poner(c.querySelector('.cara'), escuela.quien, bien ? 'risa' : 'normal', '#ff6a2b', !bien); c.querySelector('.nombre').textContent = `${escuela.indice + 1} de ${escuela.total}. ${L.titulo}`; c.querySelector('.pide').textContent = bien ? L.bien : L.txt; c.querySelector('.como').textContent = bien ? '' : dedo ? L.dedo : L.teclas;
 }
 function clase(q) { // lo que contesta la escuela en cada paso
   const m = escuela.memoria, c = $('#leccion'), ll = `${Math.round((escuela.hecha ? 1 : escuela.avance) * 50) * 2}%`; if (clase.ll !== ll) c.querySelector('.lleno u').style.width = clase.ll = ll;
-  if (Number.isFinite(m.falta) && !escuela.hecha) { const x = `Entrada a unos ${Math.round(m.falta / 10) * 10} m`; if (c.querySelector('.como').textContent !== x) c.querySelector('.como').textContent = x; }
+  if (Number.isFinite(m.falta) && !escuela.hecha) { const x = `Entrada a unos ${Math.round(m.falta / 10) * 10} m`; if (clase.x !== x) c.querySelector('.como').textContent = clase.x = x; }
   if (q === 'bien') { dictar(true); sonido.pitido(880, .25, .2); vibrar(30); } if (q === 'otra') dictar(); if (q === 'fin') finEscuela();
 }
 function finEscuela() {
@@ -410,7 +411,7 @@ const J = {
   dibujo: id => { const Q = plano(bosquejo(id), 110); return `<svg viewBox="${Q.caja}" aria-hidden="true"><path d="${Q.d}"/></svg>`; },
   circuitos: () => Object.entries(CIRCUITOS).map(([id, C]) => ({ id, nombre: C.nombre, texto: `${(bosquejo(id).largo / 1000).toFixed(1).replace('.', ',')} km. ${C.texto}`, donde: !RUTAS[id] ? 'fuera' : RUTAS[id].isla ? 'isla' : 'ciudad' })),
   zarpar() { guardar(); mostrador.cerrar(); guardarSitio(); libre = null; correr(); },
-  ajustes: f => [f('Joystick', 'direccion', DIRECCION, 'Cuánto hay que mover el pulgar para girar a fondo.'), f('Ayuda en curvas', 'ayuda', SINO, 'Solo viene puesta la guía del suelo. Pon aquí las que quieras.'), f('Ayuda al frenar', 'frenada', FRENADAS), f('Guía en el suelo', 'guia', SINO, 'Flechas que marcan la trazada y dónde frenar. Viene puesta: quítala si no la necesitas.'), f('Música', 'musica', VOLUMENES), f('Voces', 'voces', SINO, 'Lo que os decís por la radio durante las carreras.'), f('Gráficos', 'calidad', CALIDADES), f('Imágenes por segundo', 'fluidez', FLUIDEZ), f('Golpes', 'danos', DANOS), f('Contador de FPS', 'contador', SINO)],
+  ajustes: f => [f('Joystick', 'direccion', DIRECCION, 'Cuánto hay que mover el pulgar para girar a fondo.'), f('Ayuda en curvas', 'ayuda', SINO, 'Solo viene puesta la guía del suelo. Pon aquí las que quieras.'), f('Ayuda al frenar', 'frenada', FRENADAS), f('Guía en el suelo', 'guia', SINO, 'Flechas que marcan la trazada y dónde frenar. Viene puesta: quítala si no la necesitas.'), f('Música', 'musica', VOLUMENES), f('Voces', 'voces', SINO, 'Lo que os decís por la radio durante las carreras.'), f('Gráficos', 'calidad', CALIDADES), f('Imágenes por segundo', 'fluidez', FLUIDEZ), f('Golpes', 'danos', DANOS), f('Contador de FPS', 'contador', SINO), { nombre: 'Idioma / Language', actual: IDIOMA, opciones: Object.entries(IDIOMAS).map(([id, nombre]) => ({ id, nombre, hecho: id === IDIOMA, precio: id === IDIOMA ? 'Puesto' : '', nota: 'Al cambiarlo, el juego se abre otra vez donde estabas.' })), alAceptar: o => { if (o.id !== IDIOMA && ponerIdioma(o.id)) { guardarSitio(); guardar(); location.reload(); } } }],
   escenas: () => { const L = Object.keys(ESCENAS).filter(k => op.historia.vistas.includes(k) && !/^(modo:|prologo:(cae|apuesta|embiste))/.test(k)); return L.length ? [{ nombre: 'Lo que pasó', opciones: L.map(k => ({ id: k, nombre: ESCENAS[k].titulo, dibujo: `<img src="${bustos.foto(ESCENAS[k].lineas[0][0])}" alt="">`, verbo: k === 'prologo' ? 'Revivirla' : 'Escuchar', nota: k === 'prologo' ? 'La primera noche, otra vez. No pierdes nada.' : 'Vuelve a oírlo por la radio.' })), alAceptar: o => { if (o.id === 'prologo') { mostrador.cerrar(); prologo(true); return 'fuera'; } charla.callar(); charla.contar(frasesDe(ESCENAS[o.id])); } }] : []; },
   aplicar(k) {
     if (k === 'direccion' || k === 'ayuda') ajustar(); if (k === 'fluidez') nuevoRitmo(); if (k === 'musica') musica.volumen = VOLUMENES[op.musica].v; if (k === 'voces') charla.callar(); if (k === 'contador') $('#fps').hidden = op.contador !== 'si'; if (k === 'danos' && carrera) for (const c of carrera.coches) if (!c.firma) c.soloChapa = op.danos === 'chapa';
@@ -442,7 +443,7 @@ function apartadoCopia() {
     ...(vieja?.conquista ? [{ id: 'anterior', nombre: 'Partida anterior', verbo: 'Verla', nota: 'La que tenías antes de empezar de cero o de traer una copia.' }] : [])],
   alAceptar: o => {
     if (o.id === 'poner') return void cambiarPartida(traida.partida); if (o.id === 'no') { traida = null; return; } if (o.id === 'anterior') { traida = { partida: vieja, resumen: resumen(vieja) }; return; }
-    if (o.id === 'opinar') compartir('Opinión de Rebufo', escribirOpinion(misDatos())).then(r => { if (r.ok) queda('opinar', r.copiado ? 'Copiada' : 'Gracias', r.copiado ? 'El texto está copiado. Pégalo en el mensaje o correo que quieras y complétalo.' : 'Cada opinión ayuda a mejorar el juego.'); });
+    if (o.id === 'opinar') compartir(decir('Opinión de Rebufo'), decir(escribirOpinion(misDatos()))).then(r => { if (r.ok) queda('opinar', r.copiado ? 'Copiada' : 'Gracias', r.copiado ? 'El texto está copiado. Pégalo en el mensaje o correo que quieras y complétalo.' : 'Cada opinión ayuda a mejorar el juego.'); });
     if (o.id === 'copiar') { guardar(); guardarArchivo(nombreCopia(new Date()), hacerCopia(op, VERSION)).then(r => { if (r.ok) queda('copiar', 'Hecha', 'Guárdala donde no se pierda: en la nube o en un mensaje para ti.'); else if (r.mal) queda('copiar', 'No se ha guardado', 'Prueba en otra carpeta.'); }); }
     if (o.id === 'traer') abrirArchivo(TOPE_COPIA).then(r => { if (!r.ok) { if (r.mal) queda('traer', 'No se ha abierto', 'Prueba con otro archivo.'); return; } const q = leerCopia(r.texto); if (q.mal) return queda('traer', 'No vale', q.mal); traida = q; if (estado === 'pausa') mostrador.rehacer(); });
   } };
@@ -554,7 +555,7 @@ function nuevoRitmo() {
 // La app de Android avisa de lo caliente que está el móvil: 0 frío, 4 mucho. Se le devuelve el nivel en el que se queda el juego, para que ponga la pantalla a juego
 globalThis.calimaCalor = n => { if (freno.aviso(n)) { calor = CALOR[freno.calor]; nuevoRitmo(); } return freno.calor; };
 function vigilar(ms) {
-  if (freno.paso(ms / 1000) || Math.abs(ritmo.meta - metaDe()) > 1) { nuevoRitmo(); return; } const que = ritmo.paso(ms, escena.gpu); if (ritmo.media && op.contador === 'si') { const x = `${Math.round(1000 / ritmo.media)} FPS, ${escena.medidas.join(' × ')}, ${ritmo.gpu ? `gráfica ${ritmo.gpu.toFixed(0)} ms, ` : ''}procesador ${procesador.toFixed(0)} ms, pantalla ${Math.round(1000 / compas.pantalla)} Hz${ritmo.ahorro ? ', ahorro' : ''}${freno.calor ? ', calor ' + freno.calor : ''}`; if ($('#fps').textContent !== x) $('#fps').textContent = x; } if (!que) return;
+  if (freno.paso(ms / 1000) || Math.abs(ritmo.meta - metaDe()) > 1) { nuevoRitmo(); return; } const que = ritmo.paso(ms, escena.gpu); if (ritmo.media && op.contador === 'si') { const x = `${Math.round(1000 / ritmo.media)} FPS, ${escena.medidas.join(' × ')}, ${ritmo.gpu ? `gráfica ${ritmo.gpu.toFixed(0)} ms, ` : ''}procesador ${procesador.toFixed(0)} ms, pantalla ${Math.round(1000 / compas.pantalla)} Hz${ritmo.ahorro ? ', ahorro' : ''}${freno.calor ? ', calor ' + freno.calor : ''}`; if (vigilar.x !== x) $('#fps').textContent = vigilar.x = x; } if (!que) return;
   if (que === 'lento') { freno.frenar(); nuevoRitmo(); return; }
   if (que === 'baja') { op.calidad = { maxima: 'alta', alta: 'media' }[escena.calidad] || 'baja'; escena.ponerCalidad(op.calidad); ritmo.fijada = op.calidad === 'baja'; }
   escena.reescalar(ritmo.escala); escena.ahorrar(ritmo.ahorro); if (calor === CALOR[0]) { op.ritmo = { calidad: op.calidad, escala: +ritmo.escala.toFixed(3), ahorro: ritmo.ahorro, v: 54 }; guardar(); }
