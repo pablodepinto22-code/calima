@@ -2,8 +2,11 @@ package juego.calima.app;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.graphics.Rect;
 import android.media.AudioManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -21,17 +24,33 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import androidx.webkit.JavaScriptReplyProxy;
 import androidx.webkit.WebViewAssetLoader;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 
 /** Muestra el juego, que va dentro de la aplicación, a pantalla completa. No usa Internet. */
 public class Principal extends Activity {
     private static final String INICIO = "https://appassets.androidplatform.net/assets/index.html";
+    private static final String CASA = "https://appassets.androidplatform.net";
+    private static final int GUARDAR = 71, ABRIR = 72; // de qué vuelve quien estaba eligiendo un archivo
     private static final long CADA = 8000; // milisegundos entre una toma de temperatura y otra
     private WebView vista;
     private PowerManager energia;
     private boolean contenido;
+    private JavaScriptReplyProxy respuesta; // a quién se le contesta lo último que pidió el juego
+    private String porGuardar;
+    private int tope;
     private final Handler reloj = new Handler(Looper.getMainLooper());
     private final Runnable termometro = this::tomarTemperatura;
 
@@ -83,7 +102,104 @@ public class Principal extends Activity {
                     v.setSystemGestureExclusionRects(Collections.singletonList(new Rect(0, 0, x1 - x0, y1 - y0))));
         }
         setContentView(vista);
+        tenderPuente();
         vista.loadUrl(INICIO);
+    }
+
+    /** El juego pide desde aquí lo que el navegador no puede hacer dentro de una aplicación: guardar un archivo, abrirlo y compartir un texto. Solo lo oye la página del propio juego */
+    @SuppressLint("RequiresFeature")
+    private void tenderPuente() {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return;
+        WebViewCompat.addWebMessageListener(vista, "calimaApp", Collections.singleton(CASA), (v, mensaje, origen, principal, r) -> {
+            if (!principal || mensaje.getData() == null) return;
+            respuesta = r;
+            try {
+                atender(new JSONObject(mensaje.getData()));
+            } catch (JSONException | ActivityNotFoundException e) {
+                contestar(false, null);
+            }
+        });
+    }
+
+    @SuppressWarnings("deprecation") // Activity a secas: no hace falta otra biblioteca para esto
+    private void atender(JSONObject q) throws JSONException {
+        switch (q.getString("que")) {
+            case "guardar":
+                porGuardar = q.getString("texto");
+                startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("application/json").putExtra(Intent.EXTRA_TITLE, q.getString("nombre")), GUARDAR);
+                break;
+            case "abrir":
+                tope = q.getInt("tope");
+                startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), ABRIR);
+                break;
+            case "compartir":
+                startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_SUBJECT, q.getString("titulo")).putExtra(Intent.EXTRA_TEXT, q.getString("texto")), q.getString("titulo")));
+                contestar(true, null);
+                break;
+            default:
+                contestar(false, null);
+        }
+    }
+
+    @SuppressLint("RequiresFeature")
+    private void contestar(boolean bien, JSONObject mas) {
+        if (respuesta == null) return;
+        try {
+            respuesta.postMessage((mas == null ? new JSONObject() : mas).put("ok", bien).toString());
+        } catch (JSONException e) {
+            respuesta.postMessage("{\"ok\":false}");
+        }
+        respuesta = null;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    protected void onActivityResult(int que, int como, Intent datos) {
+        super.onActivityResult(que, como, datos);
+        if (que != GUARDAR && que != ABRIR) return;
+        Uri donde = como == RESULT_OK && datos != null ? datos.getData() : null;
+        String texto = porGuardar;
+        porGuardar = null;
+        if (donde == null) { // se ha echado atrás
+            contestar(false, null);
+            return;
+        }
+        try {
+            JSONObject mas = new JSONObject();
+            if (que == GUARDAR) {
+                if (texto == null) throw new IOException("nada que guardar");
+                try (OutputStream s = getContentResolver().openOutputStream(donde, "wt")) {
+                    if (s == null) throw new IOException("sin archivo");
+                    s.write(texto.getBytes(StandardCharsets.UTF_8));
+                }
+            } else {
+                mas.put("texto", leer(donde));
+            }
+            contestar(true, mas);
+        } catch (IOException | JSONException | SecurityException e) {
+            try {
+                contestar(false, new JSONObject().put("mal", true));
+            } catch (JSONException imposible) {
+                contestar(false, null);
+            }
+        }
+    }
+
+    /** Lee un archivo pequeño. Si pasa del tope, no es una copia de la partida y no se sigue leyendo */
+    private String leer(Uri donde) throws IOException {
+        try (InputStream e = getContentResolver().openInputStream(donde)) {
+            if (e == null) throw new IOException("sin archivo");
+            ByteArrayOutputStream todo = new ByteArrayOutputStream();
+            byte[] trozo = new byte[8192];
+            int n;
+            while ((n = e.read(trozo)) > 0) {
+                todo.write(trozo, 0, n);
+                if (todo.size() > tope * 4L) return "?";
+            }
+            return new String(todo.toByteArray(), StandardCharsets.UTF_8);
+        }
     }
 
     /** Busca una pantalla en la que 45-50 imágenes se repartan por igual: 144 Hz (una cada tres refrescos) o 90 (una cada dos). Si no la hay, 60. Lo que no se gasta en imágenes se gasta en nitidez */

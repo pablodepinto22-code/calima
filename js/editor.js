@@ -12,7 +12,7 @@ export function crearEditor(caja, { bustos, alSonar = () => {} }) {
   const campo = (et, n, ayuda) => { const l = nodo('label'), i = nodo('input'); Object.assign(i, { type: 'text', maxLength: n, autocomplete: 'off', spellcheck: false, autocapitalize: 'words', enterKeyHint: 'done' }); l.append(nodo('span', '', et), i); i.placeholder = ayuda; i.addEventListener('input', () => { const v = limpio(i.value, n); if (v !== i.value) i.value = v; }); nombres.append(l); return i; };
   const nom = campo('Nombre', 16, 'Cómo te llaman'), ape = campo('Apellidos', 24, 'Si quieres'), azar = nodo('button', 'azar', 'Al azar'), dejar = nodo('button', 'dejar', 'Dejarlo como estaba'), listo = nodo('button', 'listo', 'Firmar');
   for (const b of [azar, dejar]) b.type = 'button'; listo.type = 'submit'; falta.setAttribute('role', 'alert'); partes.setAttribute('role', 'tablist'); pie.append(azar, dejar, listo); ver.append(sitio, pista); hoja.append(titulo, nombres, partes, lista, falta, pie); caja.replaceChildren(ver, hoja); hoja.noValidate = true;
-  let a = null, antes = null, parte = 0, actor = null, fin = null, giro = 0, quiere = 0, cambia = 0, reloj = 0;
+  let a = null, antes = null, parte = 0, actor = null, fin = null, giro = 0, quiere = 0, cambia = 0, reloj = 0, dice = '';
   const leer = () => { a.nombre = limpio(nom.value).trim(); a.apellidos = limpio(ape.value, 24).trim(); };
   const vestir = () => { cambia = cambia || requestAnimationFrame(() => { cambia = 0; if (a) vestirYo(a); }); }; // varios cambios seguidos, una sola malla
   function encuadrar() { actor = bustos.poner(sitio, 'tu', 'normal', FONDO, false, PLANO[APARTADOS[parte].id], true); }
@@ -38,6 +38,6 @@ export function crearEditor(caja, { bustos, alSonar = () => {} }) {
     /** Abre la hoja con el aspecto que se le dé. primera: hay que firmarla sí o sí. Devuelve una promesa con el aspecto nuevo, o null */
     abrir(aspecto, primera = false) { antes = revisarAspecto(aspecto); a = { ...antes }; nom.value = a.nombre; ape.value = a.apellidos; falta.textContent = ''; dejar.hidden = primera; parte = 0; quiere = giro = 0; vestirYo(a); caja.hidden = false; document.body.classList.add('editando'); encuadrar(); actor.raiz.rotation.y = 0; saluda('risa'); pintar(); return new Promise(si => { fin = si; }); },
     dejar() { if (!dejar.hidden) dejar.click(); },
-    paso(dt) { if (!actor) return; const q = actor.lista === false ? 'Vistiendo a tu personaje…' : 'Arrastra para girarlo'; if (pista.textContent !== q) pista.textContent = q; giro += (quiere - giro) * (1 - Math.exp(-dt * 12)); actor.raiz.rotation.y = giro; if (reloj > 0 && (reloj -= dt) <= 0) actor.actua('normal', PLANO[APARTADOS[parte].id] === 'cuerpo' ? 'caderas' : null); },
+    paso(dt) { if (!actor) return; const q = actor.lista === false ? 'Vistiendo a tu personaje…' : 'Arrastra para girarlo'; if (dice !== q) pista.textContent = dice = q; giro += (quiere - giro) * (1 - Math.exp(-dt * 12)); actor.raiz.rotation.y = giro; if (reloj > 0 && (reloj -= dt) <= 0) actor.actua('normal', PLANO[APARTADOS[parte].id] === 'cuerpo' ? 'caderas' : null); },
   };
 }

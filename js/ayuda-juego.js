@@ -1,7 +1,7 @@
 // Cómo se juega, para leerlo con calma desde la pausa. Lo de conducir sale de las lecciones de la escuela, para no contarlo de dos maneras
 import { LECCIONES } from './escuela.js';
 
-const DE_LA_ESCUELA = { gas: 'Acelerar', giro: 'Girar', freno: 'Frenar', derrape: 'Derrapar', turbo: 'Turbo', equipo: 'Llamar a tu compañero', rebufo: 'Rebufo', atajo: 'Atajos', romper: 'Romper cosas' };
+const DE_LA_ESCUELA = { gas: 'Acelerar', giro: 'Girar', freno: 'Frenar', derrape: 'Derrapar', turbo: 'Turbo', equipo: 'Llamar a tu compañero', rebufo: 'Ir a rebufo', atajo: 'Atajos', romper: 'Romper cosas' };
 const DE_LA_ISLA = [
   { id: 'correr', nombre: 'Empezar una carrera', nota: 'Abre el mapa y elige una: la guía del suelo te lleva. Al llegar, haz lo que pide el cartel, como parar en la parrilla o pasar deprisa.' },
   { id: 'conquistar', nombre: 'Conquistar territorios', nota: 'Vence a dos de los tres de abajo y saldrá el teniente. Gánale y el territorio es tuyo. Con los tres de una banda, corres contra su jefe.' },

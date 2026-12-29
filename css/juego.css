@@ -449,3 +449,27 @@ input.placa { width: 260px; min-height: 48px; padding: 2px 12px; border: 1px sol
   .mostrador button { transition: background-color .12s, color .12s; }
   .mostrador .cifra u { transition: width .22s ease-out; }
 }
+
+/* La fiesta: la primera victoria, un territorio o un jefe */
+.fiesta { position: fixed; z-index: 5; inset: 0; display: grid; align-content: center; justify-items: center; gap: 6px; padding: 0 6vw; text-align: center; pointer-events: none; background: linear-gradient(transparent 22%, rgba(12, 11, 16, .72) 38% 62%, transparent 78%); }
+.fiesta[hidden] { display: none; }
+.fiesta b { font: italic 800 clamp(38px, 8.4vw, 92px)/.95 var(--letra); text-transform: uppercase; text-wrap: balance; color: var(--c); }
+.fiesta span { font-size: clamp(20px, 2.9vw, 32px); font-weight: 700; color: #fcf8eb; }
+.fiesta i { position: absolute; left: 50%; top: 50%; }
+.fiesta u { position: absolute; width: 11px; height: 18px; opacity: 0; }
+/* Mientras te cuentan algo con el coche parado, cómo se pasa a la frase siguiente */
+.radio em { display: none; }
+.cine .radio.ver em { display: block; position: absolute; z-index: 1; right: 16px; bottom: 5px; font: 600 15px/1 var(--letra); color: #5c5263; }
+.cine .radio.ver span { padding-bottom: 20px; }
+@media (max-height: 560px) { .cine .radio.ver em { font-size: 13px; } }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes estalla { 0% { transform: scale(.6); opacity: 0; } 12% { opacity: 1; } 70% { transform: scale(1.04); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes papelillo { 0% { transform: none; opacity: 1; } 45% { transform: translate(var(--x), var(--y)) rotate(calc(var(--g) * .6)); opacity: 1; } 100% { transform: translate(calc(var(--x) * 1.15), calc(var(--y) + 62vh)) rotate(var(--g)); opacity: 0; } }
+  .fiesta b { animation: estalla .42s ease-out; }
+  .fiesta u { animation: papelillo 2.4s cubic-bezier(.15, .6, .4, 1) both; }
+}
+/* En carrera el marcador de arriba es más alto */
+#marcador button.guia.abajo { top: calc(104px + var(--sa)); }
+@media (max-height: 560px) { #marcador button.guia.abajo { top: calc(72px + var(--sa)); } }
+/* Los mandos cambian de nombre al elegir; en inglés, también */
+:lang(en) .eligiendo #pedales span::after { content: "Accept"; } :lang(en) .eligiendo #pedales .freno span::after { content: "Exit"; } :lang(en) .eligiendo #pedales .turbo span::after { content: "Next"; }

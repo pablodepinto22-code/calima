@@ -47,12 +47,18 @@ import { crearEditor } from './editor.js';
 import { conNombre, nombreDe, nombreEntero, revisarAspecto } from './aspecto.js';
 import { traerGente, vestirYo } from './personas.js';
 import { bajar } from './recursos.js';
+import { VERSION } from './version.js';
+import { decir, IDIOMA, IDIOMAS, nombrePropio, ponerIdioma } from './idioma.js';
+import { hacerCopia, leerCopia, nombreCopia, resumen, TOPE as TOPE_COPIA } from './copia.js';
+import { escribirOpinion, revisarCuenta } from './opinion.js';
+import { abrirArchivo, compartir, guardarArchivo } from './fuera.js';
+import { crearFiesta } from './fiesta.js';
 
 const CIRCUITOS = { ...RUTAS, ...MONTE };
 const $ = s => document.querySelector(s), nodo = (et, txt, clase) => { const n = document.createElement(et); if (txt !== undefined) n.textContent = txt; if (clase) n.className = clase; return n; };
 const calma = matchMedia('(prefers-reduced-motion: reduce)').matches, dedo = matchMedia('(pointer: coarse)').matches, espera = ms => new Promise(r => setTimeout(r, ms));
 const guardado = (() => { try { return JSON.parse(localStorage.getItem('calima') || '{}'); } catch { return {}; } })();
-const guardar = () => { let va = true; try { localStorage.setItem('calima', JSON.stringify(op)); } catch { va = false; /* sin almacenamiento */ } marcador.dinero(bolsa.dinero); return va; };
+let mudo = false; /* al traer una copia, lo de ahora ya no se apunta encima */ const guardar = () => { if (mudo) return true; let va = true; try { localStorage.setItem('calima', JSON.stringify(op)); } catch { va = false; /* sin almacenamiento */ } marcador.dinero(bolsa.dinero); return va; };
 const valida = (v, o, d) => Object.hasOwn(o, v) ? v : d;
 const HORAS = { noche: { nombre: 'De noche', texto: 'Como se corre en Calima.' }, lluvia: { nombre: 'De noche y lloviendo', texto: 'El asfalto resbala y todo brilla.' }, propia: { nombre: 'La de cada circuito', texto: 'Alguno se corre al atardecer o con niebla.' } };
 const DIRECCION = { suave: { nombre: 'Suave', recorrido: 1.35 }, normal: { nombre: 'Normal', recorrido: 1 }, rapida: { nombre: 'Rápida', recorrido: .72 } }, SINO = { si: { nombre: 'Sí' }, no: { nombre: 'No' } }, DANOS = { si: { nombre: 'Se rompe', texto: 'Muchos golpes te dejan parado unos segundos.' }, chapa: { nombre: 'Solo se abolla' } }, FLUIDEZ = { 30: { nombre: '30', texto: 'La que menos calienta el móvil.' }, 40: { nombre: '40', texto: 'En pantallas de 120 Hz, casi tan fluida como 60 y con el móvil más fresco.' }, 60: { nombre: '60', texto: 'Más fluida, con algo menos de definición y más calor.' }, nitida: { nombre: 'Nítida', texto: 'De 45 a 50 imágenes si tu pantalla lo permite, y todo lo demás en definición. La de serie en el móvil.' }, max: { nombre: 'Sin tope', texto: 'Gasta más batería y calienta el móvil.' } };
@@ -60,6 +66,7 @@ const DIRECCION = { suave: { nombre: 'Suave', recorrido: 1.35 }, normal: { nombr
 const ayudaDe = (k, o) => guardado.sinAyudas ? valida(guardado[k], o, 'no') : 'no';
 const op = { sinAyudas: true, puesta52: true, musica: valida(guardado.musica, VOLUMENES, 'normal'), voces: valida(guardado.voces, SINO, 'si'), circuito: valida(guardado.circuito, CIRCUITOS, 'isla'), direccion: valida(guardado.direccion, DIRECCION, 'normal'), ayuda: ayudaDe('ayuda', SINO), frenada: ayudaDe('frenada', FRENADAS), guia: guardado.puesta52 ? valida(guardado.guia, SINO, 'si') : 'si' /* la única ayuda que viene puesta, también para quien ya jugaba: quien no la quiera la quita */, modo: valida(guardado.modo, MODOS, 'circuito'), hora: valida(guardado.hora, HORAS, 'noche'), calidad: valida(guardado.calidad, CALIDADES, dedo ? 'media' : 'alta'), fijada: !!guardado.fijada, conquista: revisar(guardado.conquista), garaje: revisarGaraje(guardado.garaje), fluidez: dedo && !guardado.puesta52 ? 'nitida' : valida(guardado.fluidez, FLUIDEZ, dedo ? 'nitida' : '60'), contador: valida(guardado.contador, SINO, 'no'), danos: valida(guardado.danos, DANOS, 'si'), noche: guardado.noche === 1 ? 1 : 0, ritmo: guardado.puesta52 && guardado.ritmo && typeof guardado.ritmo === 'object' ? guardado.ritmo : {}, sitio: revisarSitio(guardado.sitio) };
 op.yo = guardado.yo ? revisarAspecto(guardado.yo) : null; // quién eres: nombre, apellidos y aspecto. No sale de este dispositivo
+op.cuenta = revisarCuenta(guardado.cuenta, new Date().toISOString().slice(0, 10)); // cuánto se ha jugado aquí. Solo sale si quien juega manda su opinión
 op.sabe = Array.isArray(guardado.sabe) ? guardado.sabe.filter(q => typeof q === 'string').slice(0, 20) : []; // lo que ya se te ha explicado una vez
 op.historia = revisarHistoria(guardado.historia, op.conquista); const bolsa = op.conquista.bolsa; respetar(bolsa, op.garaje); for (const id in op.garaje) op.garaje[id] = soloPagado(bolsa, id, op.garaje[id]);
 if (!bolsa.restaurado && guardado.lona !== 1) op.garaje[INICIAL] = { ...deLona(INICIAL), placa: op.garaje[INICIAL].placa }; op.lona = 1; // el de la lona trae llantas y luces de lona, y se le cambian aunque siga oxidado
@@ -114,9 +121,11 @@ let averia = false; const telon = $('#telon'), avance = (f, txt) => { if (averia
 function echarTelon(titulo, sub = '') { telon.classList.remove('sale', 'portada'); $('#telonTitulo').textContent = titulo; $('#telonSub').textContent = sub; $('#telonDibujo').replaceChildren(); avance(0, ' '); telon.hidden = false; }
 const abrirTelon = () => { telon.classList.add('sale'); clearTimeout(abrirTelon.t); abrirTelon.t = setTimeout(() => { if (telon.classList.contains('sale')) telon.hidden = true; }, 260); };
 /** Cambia de escenario con el telón echado. Devuelve false si algo falla */
-async function tras(titulo, sub, f) {
+const fiesta = crearFiesta($('#fiesta'), { calma }); $('#radio em').textContent = dedo ? 'Toca para seguir' : 'Clic o acelera para seguir';
+/** leer: milisegundos que el rótulo se queda como poco, si hay algo que leer en él */
+async function tras(titulo, sub, f, leer = 0) { const t0 = performance.now(); fiesta.acabar();
   estado = 'carga'; entrada.activa = false; mostrador.cerrar(); charla.callar(); $('#parte').hidden = true; sonido.despertar(); if (dedo) pantallaCompleta(); document.activeElement?.blur(); echarTelon(titulo, sub);
-  try { await espera(180); await f(); } catch (e) { fallo(e); return false; } abrirTelon(); return true;
+  try { await espera(180); await f(); await espera(Math.max(0, leer - (performance.now() - t0))); } catch (e) { fallo(e); return false; } abrirTelon(); return true;
 }
 function fallo(e) { averia = true; console.error(e); estado = 'carga'; telon.classList.remove('sale'); telon.classList.add('averia'); telon.hidden = false; $('#cargaTexto').textContent = 'Falta un archivo del juego. Comprueba la conexión y vuelve a abrirlo.'; }
 // En el navegador del móvil, a pantalla completa y tumbado. En la aplicación ya lo está.
@@ -124,7 +133,7 @@ async function pantallaCompleta() { try { if (!document.fullscreenElement) await
 const vibrar = v => { if (dedo) navigator.vibrate?.(v); };
 // Los personajes: careo los pone de pie en la calle y bustos los pinta en las tarjetas
 let careo = null, bustos = null, editor = null; const LOC = {};
-function serYo() { if (op.yo) vestirYo(op.yo); GENTE.tu.nombre = nombreDe(op.yo || {}); $('#hiloYo').textContent = GENTE.tu.nombre; }
+function serYo() { if (op.yo) vestirYo(op.yo); GENTE.tu.nombre = nombreDe(op.yo || {}); nombrePropio(op.yo?.nombre); nombrePropio(op.yo && nombreEntero(op.yo)); $('#hiloYo').textContent = GENTE.tu.nombre; }
 /** La hoja de inscripción. primera: aún no la has firmado */
 async function inscribirse(primera = false) { estado = 'editor'; entrada.activa = false; const y = await editor.abrir(op.yo || {}, primera); if (y) { op.yo = y; guardar(); } serYo(); return !!y; }
 const pitar = q => sonido.pitido({ pasa: 620, si: 880, no: 240, sale: 420 }[q], q === 'no' ? .16 : .06, q === 'si' ? .16 : .08);
@@ -154,11 +163,11 @@ async function irEscuela() {
   await tras('La escuela de Candelaria', 'Cuesta de las Flores', async () => { await prepararCircuito('flores', 'noche'); await escena.traerCoches([mio, suyo]); escuela = true; empezar('libre', { elenco: [], aliado: { ...G, coche: suyo, rol: 'estela' } }); escuela = crearEscuela(carrera); escuela.quien = 'candelaria'; dictar(); });
 }
 function dictar(bien = false) {
-  const L = escuela.leccion, c = $('#leccion'); if (!L) return; c.classList.toggle('bien', bien); bustos.poner(c.querySelector('.cara'), escuela.quien, bien ? 'risa' : 'normal', '#ff6a2b', !bien); c.querySelector('.nombre').textContent = `${escuela.indice + 1} de ${escuela.total}. ${L.titulo}`; c.querySelector('.pide').textContent = bien ? L.bien : L.txt; c.querySelector('.como').textContent = bien ? '' : dedo ? L.dedo : L.teclas;
+  const L = escuela.leccion, c = $('#leccion'); if (!L) return; clase.x = ''; c.classList.toggle('bien', bien); bustos.poner(c.querySelector('.cara'), escuela.quien, bien ? 'risa' : 'normal', '#ff6a2b', !bien); c.querySelector('.nombre').textContent = `${escuela.indice + 1} de ${escuela.total}. ${L.titulo}`; c.querySelector('.pide').textContent = bien ? L.bien : L.txt; c.querySelector('.como').textContent = bien ? '' : dedo ? L.dedo : L.teclas;
 }
 function clase(q) { // lo que contesta la escuela en cada paso
   const m = escuela.memoria, c = $('#leccion'), ll = `${Math.round((escuela.hecha ? 1 : escuela.avance) * 50) * 2}%`; if (clase.ll !== ll) c.querySelector('.lleno u').style.width = clase.ll = ll;
-  if (Number.isFinite(m.falta) && !escuela.hecha) { const x = `Entrada a unos ${Math.round(m.falta / 10) * 10} m`; if (c.querySelector('.como').textContent !== x) c.querySelector('.como').textContent = x; }
+  if (Number.isFinite(m.falta) && !escuela.hecha) { const x = `Entrada a unos ${Math.round(m.falta / 10) * 10} m`; if (clase.x !== x) c.querySelector('.como').textContent = clase.x = x; }
   if (q === 'bien') { dictar(true); sonido.pitido(880, .25, .2); vibrar(30); } if (q === 'otra') dictar(); if (q === 'fin') finEscuela();
 }
 function finEscuela() {
@@ -173,10 +182,10 @@ const JEFES0 = Object.values(BANDAS).map(B => B.jefe.toLowerCase()), PRIMERAS = 
 let primera = null; // { repetida, voz, noche, prisa, llevar }
 async function prologo(repetida = false) {
   if (estado === 'carga') return; P = null; libre = null; if (repetida) guardarSitio(); let N = null;
-  const ok = await tras('La noche del hilo', 'Seis jefes, seis trozos y tú', async () => {
+  const ok = await tras('La noche que lo perdiste todo', 'Ciudad Circuito. Así empieza tu historia', async () => {
     await prepararCircuito(RUTA0, 'noche'); await escena.traerCoches([REGALO.coche, ...ELENCO0.map(q => q.coche)]); for (const q of [...JEFES0, 'polvo', 'guaci', 'tu']) { triangulos(q); await respiro(); }
-    escuela = true; empezar('travesia', { ...REGALO, desde: SALE0, elenco: ELENCO0 }); escuela = null; primera = N = { voz: 0, repetida, noche: crearNoche(carrera, t) }; carrera.jugador.nitro = 1; aCine(); corro(false); await careo.listos(4000);
-  }); if (!ok || primera !== N) return; const yo = carrera.jugador, polvo = N.noche.polvo;
+    escuela = true; empezar('travesia', { ...REGALO, desde: SALE0, elenco: ELENCO0 }); escuela = null; primera = N = { voz: 0, aguante: 0, dice: 0, repetida, noche: crearNoche(carrera, t) }; carrera.jugador.nitro = 1; aCine(); corro(false); await careo.listos(4000);
+  }, 2600); if (!ok || primera !== N) return; const yo = carrera.jugador, polvo = N.noche.polvo;
   if (!await rodar([
     { dura: 4.4, camara: careo.toma([19, 7, 8.5], [12.6, 3.2, 3.0], [3, 0, .8], [4, 0, 1.2], 48) },
     { dura: 4.2, camara: careo.toma([5.6, -5.4, 1.45], [5.6, 5.4, 1.75], [9.2, -4.4, 1.25], [9.2, 4.4, 1.35], 42) }])) return;
@@ -233,8 +242,13 @@ async function caida() {
   await acabarNoche(N);
 }
 async function acabarNoche(N) {
-  const era = N.repetida; for (const k of PRIMERAS) vista(op.historia, k); horaCalle = 'noche'; op.noche = 1; guardar(); careo.quitar(); deCine(); primera = null; if (era) return pasear(posado);
-  await pasear(null, 'flores.1', ['Sin nada', 'Ni coche, ni dinero, ni nombre. Solo una dirección: el taller de Candelaria']); if (enCalle()) { await contarParados('prologo:taller'); }
+  const era = N.repetida, m = Math.round((N.aguante || 0) / 10) * 10; for (const k of PRIMERAS) vista(op.historia, k); horaCalle = 'noche'; op.noche = 1; guardar(); careo.quitar(); deCine(); primera = null; if (era) return pasear(posado);
+  await pasear(null, 'flores.1', ['Perder era el principio', `${m > 80 ? `Le aguantaste ${miles(m)} m a quien nadie ha ganado en 25 años.` : 'A Polvo no le ha ganado nadie en 25 años.'} Ahora toca recuperarlo todo y volver a por él.`, 4600]); if (enCalle()) { await contarParados('prologo:taller'); }
+}
+/** Lo que se busca esa noche no es ganar, sino aguantarle: la tarjeta lo dice y lo va contando */
+function aguantar(N, dt, yo) {
+  if (carrera.estado !== 'carrera') return; const pegado = N.noche.delante < 120; if (pegado) N.aguante += Math.max(0, yo.vF) * dt; if (escuela || (N.dice -= dt) > 0) return; N.dice = .5;
+  marcador.guia({ id: 'aguanta', fin: true, abajo: true, cual: 'Nadie le ha ganado en 25 años', titulo: 'Aguanta con Polvo', txt: pegado ? `Llevas ${miles(Math.round(N.aguante / 20) * 20)} m a su lado` : `Se te ha ido. Le aguantaste ${miles(Math.round(N.aguante / 20) * 20)} m` });
 }
 const saltarPrologo = () => acabarNoche(primera || { repetida: false });
 // Saltar: se acaba la cinemática en marcha, no la carrera
@@ -251,14 +265,14 @@ async function enPie(ids) {
 let hueste = null; const idos = []; // hueste: quien espera en el sitio más cercano, con su coche. idos: quienes se marchan
 const PARADO = { gas: 0, freno: 0, giro: 0, mano: true, nitro: false }, frenando = () => carrera.jugador.vel > .8 ? { gas: 0, freno: .9, giro: 0, mano: false, nitro: false } : PARADO;
 /** sitio: dónde aparezco. Sin él, a la puerta del taller */
-async function pasear(sitio = posado, destino = null, [titulo, sub] = ['Calima', TITULOS[horaCalle] || '']) {
+async function pasear(sitio = posado, destino = null, [titulo, sub, leer = 0] = ['Calima', TITULOS[horaCalle] || '']) {
   if (estado === 'carga') return; P = null; apuesta = null; libre = null; escuela = null; primera = null; cine.cortar();
   await tras(titulo, sub, async () => {
     await prepararCircuito(PASEO, horaCalle); await escena.traerCoches([miCoche(), ...TRAFICO]); const sitios = sitiosDe(t.plano, op.conquista);
     empezar(PASEO, { sitio: dondeSalir(sitio, sitios, op.conquista.hechas), sitios, trafico: escena.calidad === 'baja' ? 3 : 4, semilla: 1 + Math.floor(Math.random() * 1e6) });
     const va = destino || paso(op.historia, op.conquista)?.sitio || siguiente(op.historia, op.conquista).id; ponerRumbo(sitios.find(s => s.id === va) || null); if (va === 'taller') carrera.trato.recordar(va); // la guía manda al taller y ya estás en la puerta
     animar();
-  }); cuentaAtras = 2.5; if (!op.mapa) setTimeout(() => { if (enCalle() && estado === 'juego' && !op.mapa) marcador.avisar(document.documentElement.classList.contains('dedo') || document.body.classList.contains('dedo') ? 'Toca el minimapa para ver la isla' : 'Pulsa M para ver la isla', '', 4200); }, 6000);
+  }, leer); cuentaAtras = 2.5; if (!op.mapa) setTimeout(() => { if (enCalle() && estado === 'juego' && !op.mapa) marcador.avisar(document.documentElement.classList.contains('dedo') || document.body.classList.contains('dedo') ? 'Toca el minimapa para ver la isla' : 'Pulsa M para ver la isla', '', 4200); }, 6000);
 }
 const TITULOS = { noche: 'Todavía es de noche', lluvia: 'Sigue lloviendo', bruma: 'La niebla no levanta', ocaso: 'Cae la tarde' };
 function ponerRumbo(s) { carrera.ir(s); if (s) marcador.avisar(s.donde ? `Hacia ${s.nombre}, en ${s.donde}` : `Hacia ${s.nombre}`, '', 2400); }
@@ -397,7 +411,7 @@ const J = {
   dibujo: id => { const Q = plano(bosquejo(id), 110); return `<svg viewBox="${Q.caja}" aria-hidden="true"><path d="${Q.d}"/></svg>`; },
   circuitos: () => Object.entries(CIRCUITOS).map(([id, C]) => ({ id, nombre: C.nombre, texto: `${(bosquejo(id).largo / 1000).toFixed(1).replace('.', ',')} km. ${C.texto}`, donde: !RUTAS[id] ? 'fuera' : RUTAS[id].isla ? 'isla' : 'ciudad' })),
   zarpar() { guardar(); mostrador.cerrar(); guardarSitio(); libre = null; correr(); },
-  ajustes: f => [f('Joystick', 'direccion', DIRECCION, 'Cuánto hay que mover el pulgar para girar a fondo.'), f('Ayuda en curvas', 'ayuda', SINO, 'Solo viene puesta la guía del suelo. Pon aquí las que quieras.'), f('Ayuda al frenar', 'frenada', FRENADAS), f('Guía en el suelo', 'guia', SINO, 'Flechas que marcan la trazada y dónde frenar. Viene puesta: quítala si no la necesitas.'), f('Música', 'musica', VOLUMENES), f('Voces', 'voces', SINO, 'Lo que os decís por la radio durante las carreras.'), f('Gráficos', 'calidad', CALIDADES), f('Imágenes por segundo', 'fluidez', FLUIDEZ), f('Golpes', 'danos', DANOS), f('Contador de FPS', 'contador', SINO)],
+  ajustes: f => [f('Joystick', 'direccion', DIRECCION, 'Cuánto hay que mover el pulgar para girar a fondo.'), f('Ayuda en curvas', 'ayuda', SINO, 'Solo viene puesta la guía del suelo. Pon aquí las que quieras.'), f('Ayuda al frenar', 'frenada', FRENADAS), f('Guía en el suelo', 'guia', SINO, 'Flechas que marcan la trazada y dónde frenar. Viene puesta: quítala si no la necesitas.'), f('Música', 'musica', VOLUMENES), f('Voces', 'voces', SINO, 'Lo que os decís por la radio durante las carreras.'), f('Gráficos', 'calidad', CALIDADES), f('Imágenes por segundo', 'fluidez', FLUIDEZ), f('Golpes', 'danos', DANOS), f('Contador de FPS', 'contador', SINO), { nombre: 'Idioma / Language', actual: IDIOMA, opciones: Object.entries(IDIOMAS).map(([id, nombre]) => ({ id, nombre, hecho: id === IDIOMA, precio: id === IDIOMA ? 'Puesto' : '', nota: 'Al cambiarlo, el juego se abre otra vez donde estabas.' })), alAceptar: o => { if (o.id !== IDIOMA && ponerIdioma(o.id)) { guardarSitio(); guardar(); location.reload(); } } }],
   escenas: () => { const L = Object.keys(ESCENAS).filter(k => op.historia.vistas.includes(k) && !/^(modo:|prologo:(cae|apuesta|embiste))/.test(k)); return L.length ? [{ nombre: 'Lo que pasó', opciones: L.map(k => ({ id: k, nombre: ESCENAS[k].titulo, dibujo: `<img src="${bustos.foto(ESCENAS[k].lineas[0][0])}" alt="">`, verbo: k === 'prologo' ? 'Revivirla' : 'Escuchar', nota: k === 'prologo' ? 'La primera noche, otra vez. No pierdes nada.' : 'Vuelve a oírlo por la radio.' })), alAceptar: o => { if (o.id === 'prologo') { mostrador.cerrar(); prologo(true); return 'fuera'; } charla.callar(); charla.contar(frasesDe(ESCENAS[o.id])); } }] : []; },
   aplicar(k) {
     if (k === 'direccion' || k === 'ayuda') ajustar(); if (k === 'fluidez') nuevoRitmo(); if (k === 'musica') musica.volumen = VOLUMENES[op.musica].v; if (k === 'voces') charla.callar(); if (k === 'contador') $('#fps').hidden = op.contador !== 'si'; if (k === 'danos' && carrera) for (const c of carrera.coches) if (!c.firma) c.soloChapa = op.danos === 'chapa';
@@ -416,9 +430,28 @@ function guardarPartida(o) {
   if (enCalle()) apuntarSitio(); const va = guardar(), h = new Date(); o.hecho = va; o.precio = va ? `Guardada a las ${h.getHours()}:${String(h.getMinutes()).padStart(2, '0')}` : 'No se ha guardado';
   o.nota = va ? enCalle() ? 'Al volver seguirás en este mismo sitio.' : 'Lo ganado está a salvo. Esta carrera empezará otra vez desde la salida.' : 'El móvil no deja guardar. Libera algo de espacio y prueba otra vez.'; return va;
 }
+// La copia de la partida y la opinión. traida: la copia leída que espera un sí
+let traida = null, dicho = {};
+const queda = (id, precio, nota) => { dicho[id] = { precio, nota }; if (estado === 'pausa') mostrador.rehacer(); }, anterior = () => { try { const q = localStorage.getItem('calima-anterior'); return q ? JSON.parse(q) : null; } catch { return null; } };
+/** Cambia la partida por otra y vuelve a abrir el juego. La de ahora se queda aparte, para poder deshacerlo */
+function cambiarPartida(otra) { guardar(); try { const mia = localStorage.getItem('calima'); localStorage.setItem('calima', JSON.stringify(otra)); if (mia) localStorage.setItem('calima-anterior', mia); } catch { queda('traer', 'No se ha podido', 'El móvil no deja guardar. Libera algo de espacio y prueba otra vez.'); return; } mudo = true; location.reload(); }
+const misDatos = () => { const g = escena.renderer.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return { version: VERSION, agente: navigator.userAgent, grafica: g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER), calidad: CALIDADES[op.calidad].nombre || op.calidad, medidas: escena.medidas, fps: ritmo?.media ? 1000 / ritmo.media : 0, pantalla: 1000 / compas.pantalla, calor: freno.calor, cuenta: op.cuenta, donde: primera ? 'la primera noche' : P ? `${P.nombre} (${MODOS[P.modo].nombre})` : enCalle() ? `la calle, ${carrera.barrio?.() || 'Calima'}` : 'una carrera libre', e: op.conquista }; };
+function apartadoCopia() {
+  const con = (id, o) => ({ id, ...o, ...dicho[id] }), vieja = traida ? null : anterior(); return { nombre: 'Copia y opinión', opciones: traida ? [{ id: 'poner', nombre: 'Usar esta copia', verbo: 'Usarla', nota: `${traida.resumen}. Sustituye a la partida de ahora, que se guarda aparte.` }, { id: 'no', nombre: 'Dejar la mía', verbo: 'Dejarla', nota: `La tuya: ${resumen(op)}.` }] : [
+    con('opinar', { nombre: 'Enviar opinión', verbo: 'Escribirla', nota: 'Di qué te gusta y qué cambiarías. Eliges tú por dónde enviarla, y lleva datos del móvil y de la partida, sin tu nombre.' }),
+    con('copiar', { nombre: 'Guardar una copia', verbo: 'Guardarla', nota: 'Un archivo con toda tu partida, para no perderla o seguir en otro móvil.' }), con('traer', { nombre: 'Traer una copia', verbo: 'Buscarla', nota: 'Abre un archivo guardado antes. Verás lo que lleva antes de cambiar nada.' }),
+    ...(vieja?.conquista ? [{ id: 'anterior', nombre: 'Partida anterior', verbo: 'Verla', nota: 'La que tenías antes de empezar de cero o de traer una copia.' }] : [])],
+  alAceptar: o => {
+    if (o.id === 'poner') return void cambiarPartida(traida.partida); if (o.id === 'no') { traida = null; return; } if (o.id === 'anterior') { traida = { partida: vieja, resumen: resumen(vieja) }; return; }
+    if (o.id === 'opinar') compartir(decir('Opinión de Rebufo'), decir(escribirOpinion(misDatos()))).then(r => { if (r.ok) queda('opinar', r.copiado ? 'Copiada' : 'Gracias', r.copiado ? 'El texto está copiado. Pégalo en el mensaje o correo que quieras y complétalo.' : 'Cada opinión ayuda a mejorar el juego.'); });
+    if (o.id === 'copiar') { guardar(); guardarArchivo(nombreCopia(new Date()), hacerCopia(op, VERSION)).then(r => { if (r.ok) queda('copiar', 'Hecha', 'Guárdala donde no se pierda: en la nube o en un mensaje para ti.'); else if (r.mal) queda('copiar', 'No se ha guardado', 'Prueba en otra carpeta.'); }); }
+    if (o.id === 'traer') abrirArchivo(TOPE_COPIA).then(r => { if (!r.ok) { if (r.mal) queda('traer', 'No se ha abierto', 'Prueba con otro archivo.'); return; } const q = leerCopia(r.texto); if (q.mal) return queda('traer', 'No vale', q.mal); traida = q; if (estado === 'pausa') mostrador.rehacer(); });
+  } };
+}
 function pausar() {
+  traida = null; dicho = {};
   estado = 'pausa'; const O = [{ id: 'seguir', nombre: 'Seguir', verbo: 'Seguir' }, { id: 'guardar', nombre: 'Guardar partida', verbo: 'Guardar', nota: 'Dinero, coches, territorios y el sitio en el que estás. Además, el juego guarda solo cada poco.' }]; if (enCalle()) O.push({ id: 'gps', nombre: 'Mapa de la isla', verbo: 'Abrir', nota: 'Territorios, pruebas y tiendas. También se abre tocando el minimapa o con la tecla M.' }, { id: 'yo', nombre: 'Tu personaje', verbo: 'Cambiar', nota: `${nombreEntero(op.yo || {})}. Cambia tu nombre, tu cara y tu ropa.` }); if (carrera.reponer && carrera.estado === 'carrera') O.push({ id: 'pista', nombre: enCalle() ? 'Volver a la calzada' : 'Volver a la pista', verbo: 'Volver' }); if (!enCalle() && !primera) O.push({ id: 'repetir', nombre: 'Empezar otra vez', verbo: 'Repetir', nota: apuesta && apuesta.id !== 'nada' ? 'Pierdes lo que has apostado.' : '' }); if (!enCalle() && !(primera && !primera.repetida)) O.push({ id: 'dejar', nombre: 'Abandonar', verbo: 'Dejarlo', nota: apuesta && apuesta.id !== 'nada' ? 'Vuelves a la calle y pierdes lo que has apostado.' : 'Vuelves a la calle. La prueba no cuenta.' }); if (primera && !primera.repetida) O.push({ id: 'saltar', nombre: 'Saltar la primera noche', verbo: 'Saltar', nota: 'Podrás verla cuando quieras en Radio Rebufo.' });
-  const hacer = () => [{ nombre: 'Pausa', opciones: O, alAceptar: o => { if (o.id === 'seguir') { mostrador.salir(); return 'fuera'; } if (o.id === 'guardar') return guardarPartida(o); mostrador.cerrar(); if (o.id === 'gps') abrirGps(); if (o.id === 'yo') inscribirse().then(alVolante); if (o.id === 'pista') { alaPista(); alVolante(); } if (o.id === 'repetir') { alVolante(); rendirse(); escuela ? irEscuela() : correr(P?.id); } if (o.id === 'dejar') { escuela = null; alVolante(); guardarSitio(); rendirse(); pasear(posado).then(() => { if (perdido && enCalle()) marcador.avisar(perdido, 'mal', 3600); perdido = null; }); } if (o.id === 'saltar') { alVolante(); saltarPrologo(); } return 'fuera'; } }, { nombre: 'Cómo se juega', opciones: comoSeJuega(dedo) }, ...J.ajustes((nombre, clave, datos, nota) => ({ nombre, nota, actual: String(op[clave]), opciones: Object.entries(datos).map(([k, d]) => ({ id: k, nombre: d.nombre || k[0].toUpperCase() + k.slice(1), hecho: String(op[clave]) === k, precio: String(op[clave]) === k ? 'Puesto' : '', nota: d.texto || nota })), alAceptar: o => { op[clave] = o.id; J.aplicar(clave); guardar(); } }))];
+  const hacer = () => [{ nombre: 'Pausa', opciones: O, alAceptar: o => { if (o.id === 'seguir') { mostrador.salir(); return 'fuera'; } if (o.id === 'guardar') return guardarPartida(o); mostrador.cerrar(); if (o.id === 'gps') abrirGps(); if (o.id === 'yo') inscribirse().then(alVolante); if (o.id === 'pista') { alaPista(); alVolante(); } if (o.id === 'repetir') { alVolante(); rendirse(); escuela ? irEscuela() : correr(P?.id); } if (o.id === 'dejar') { escuela = null; alVolante(); guardarSitio(); rendirse(); pasear(posado).then(() => { if (perdido && enCalle()) marcador.avisar(perdido, 'mal', 3600); perdido = null; }); } if (o.id === 'saltar') { alVolante(); saltarPrologo(); } return 'fuera'; } }, { nombre: 'Cómo se juega', opciones: comoSeJuega(dedo) }, apartadoCopia(), ...J.ajustes((nombre, clave, datos, nota) => ({ nombre, nota, actual: String(op[clave]), opciones: Object.entries(datos).map(([k, d]) => ({ id: k, nombre: d.nombre || k[0].toUpperCase() + k.slice(1), hecho: String(op[clave]) === k, precio: String(op[clave]) === k ? 'Puesto' : '', nota: d.texto || nota })), alAceptar: o => { op[clave] = o.id; J.aplicar(clave); guardar(); } }))];
   mostrador.abrir({ titulo: enCalle() ? 'Con el coche parado' : 'Pausa', hacer, salida: 'Seguir', alSalir: alVolante });
 }
 // GPS: el mapa entero de la isla, para mirar los territorios y poner rumbo
@@ -444,8 +477,13 @@ function bajarse(L) {
   const yo = carrera.jugador, lim = t.ancho[yo.i] / 2 - 2; estado = 'cine'; ancla = yo.s; aparcar(yo, 0, Math.max(-lim, Math.min(lim, yo.via ? 0 : yo.d))); const S = [[12, 1.8, 2.7], [16, -2.2, 3.5], [21, 1.6, 2.9]]; let k = 0;
   const hablan = new Set(L.flatMap(id => ESCENAS[id].lineas.map(l => cocheDe(l[0])))); carrera.coches.forEach((c, i) => { if (c === yo) return; const q = hablan.has(c) && S[k++]; q ? aparcar(c, q[0], Math.max(-lim, Math.min(lim, q[1])), q[2]) : aparcar(c, -40 - i * 9, 0); });
 }
+/** Las victorias que se celebran a lo grande: la primera de todas, un territorio y un jefe */
+function motivo() {
+  if (!P || !resuelta?.gana) return null; const e = op.conquista, B = BANDAS[P.banda]; if (e.ronda === 1 && e.victorias === 1) return ['¡Tu primera victoria!', 'Con el peor coche de la isla', '#ffd93b', 3000];
+  if (P.modo === 'duelo' && !P.final) return [`${B.jefe} se rinde`, `${e.rendidas.length} de 6 llaves`, B.color, 3000]; return resuelta.toma ? ['Territorio ganado', `${ZONAS_MAPA[resuelta.toma].nombre}. Llevas ${e.mias.length} de ${Object.keys(ZONAS_MAPA).length}`, B.color, 2600] : null;
+}
 async function terminar() {
-  estado = 'final'; charla.callar(); entrada.activa = true; document.body.classList.add('cine'); resolverPrueba(); const de = carrera, L = P ? pendientes(op.historia, op.conquista, 'despues', P, resuelta) : []; if (L.length) { bajarse(L); if (!await enPie(L) || carrera !== de) return; estado = 'final'; }
+  estado = 'final'; charla.callar(); entrada.activa = true; document.body.classList.add('cine'); resolverPrueba(); const de = carrera, F = motivo(); if (F) { sonido.fanfarria(); vibrar([60, 40, 60, 40, 160]); await fiesta.lanzar(...F); if (carrera !== de || estado !== 'final') return; } const L = P ? pendientes(op.historia, op.conquista, 'despues', P, resuelta) : []; if (L.length) { bajarse(L); if (!await enPie(L) || carrera !== de) return; estado = 'final'; }
   const hilo = P && resuelta.gana && P.id.startsWith('cara:') && dueloListo(op.conquista, P.banda) ? 'duelo:' + P.banda : null, unica = resuelta?.gana && P.modo === 'duelo' && !P.final, seguir = () => { guardarSitio(); P = null; pasear(posado); };
   parte(); if (resuelta?.toma && !op.conquista.tratos[resuelta.toma]) { await decidirTrato(resuelta.toma); if (carrera !== de || estado !== 'final') return; parte(); }
   mostrador.abrir({ titulo: 'Fin de la prueba', salida: 'A la calle', alSalir: seguir, hacer: () => [{ nombre: 'Fin', opciones: [{ id: 'seguir', nombre: estrena(op.historia, op.conquista) ? 'Estrenar el coche de Yaiza' : 'A la calle', verbo: 'Seguir', ...(estrena(op.historia, op.conquista) ? { nota: 'Sigue la flecha hasta el taller: te enseñamos a cambiar de coche.' } : {}) }, ...(hilo ? [{ id: 'hilo', nombre: 'Tirar del hilo', verbo: 'Ahora mismo' }] : []), ...(unica ? [] : [{ id: 'repetir', nombre: 'Repetir', verbo: 'Otra vez' }])], alAceptar: o => { mostrador.cerrar(); if (o.id === 'seguir') seguir(); else { guardarSitio(); correr(o.id === 'hilo' ? hilo : P?.id); } return 'fuera'; } }] });
@@ -517,7 +555,7 @@ function nuevoRitmo() {
 // La app de Android avisa de lo caliente que está el móvil: 0 frío, 4 mucho. Se le devuelve el nivel en el que se queda el juego, para que ponga la pantalla a juego
 globalThis.calimaCalor = n => { if (freno.aviso(n)) { calor = CALOR[freno.calor]; nuevoRitmo(); } return freno.calor; };
 function vigilar(ms) {
-  if (freno.paso(ms / 1000) || Math.abs(ritmo.meta - metaDe()) > 1) { nuevoRitmo(); return; } const que = ritmo.paso(ms, escena.gpu); if (ritmo.media && op.contador === 'si') { const x = `${Math.round(1000 / ritmo.media)} FPS, ${escena.medidas.join(' × ')}, ${ritmo.gpu ? `gráfica ${ritmo.gpu.toFixed(0)} ms, ` : ''}procesador ${procesador.toFixed(0)} ms, pantalla ${Math.round(1000 / compas.pantalla)} Hz${ritmo.ahorro ? ', ahorro' : ''}${freno.calor ? ', calor ' + freno.calor : ''}`; if ($('#fps').textContent !== x) $('#fps').textContent = x; } if (!que) return;
+  if (freno.paso(ms / 1000) || Math.abs(ritmo.meta - metaDe()) > 1) { nuevoRitmo(); return; } const que = ritmo.paso(ms, escena.gpu); if (ritmo.media && op.contador === 'si') { const x = `${Math.round(1000 / ritmo.media)} FPS, ${escena.medidas.join(' × ')}, ${ritmo.gpu ? `gráfica ${ritmo.gpu.toFixed(0)} ms, ` : ''}procesador ${procesador.toFixed(0)} ms, pantalla ${Math.round(1000 / compas.pantalla)} Hz${ritmo.ahorro ? ', ahorro' : ''}${freno.calor ? ', calor ' + freno.calor : ''}`; if (vigilar.x !== x) $('#fps').textContent = vigilar.x = x; } if (!que) return;
   if (que === 'lento') { freno.frenar(); nuevoRitmo(); return; }
   if (que === 'baja') { op.calidad = { maxima: 'alta', alta: 'media' }[escena.calidad] || 'baja'; escena.ponerCalidad(op.calidad); ritmo.fijada = op.calidad === 'baja'; }
   escena.reescalar(ritmo.escala); escena.ahorrar(ritmo.ahorro); if (calor === CALOR[0]) { op.ritmo = { calidad: op.calidad, escala: +ritmo.escala.toFixed(3), ahorro: ritmo.ahorro, v: 54 }; guardar(); }
@@ -543,10 +581,10 @@ function bucle(ahora) {
   if (estado === 'editor') { editor.paso(dt); bustos.dibujar(dt, innerHeight); musica.actualizar('menu', carrera, P); return; }
   const m = entrada.leer(), yo = carrera.jugador; let anda = dt; const da = yo.reversa || !yo.pisaba && yo.vel < 1.6 && carrera.estado !== 'cuenta' ? 'Atrás' : 'Freno'; if (da !== rotuloFreno) $('[data-mando=freno] span').textContent = rotuloFreno = da; // parado, volver a pisarlo mete la marcha atrás
   if (estado === 'juego') {
-    escena.camaraJuego.atras = m.atras; const F = FRENADAS[op.frenada], corre = !t.paseo && carrera.estado !== 'cuenta';
+    op.cuenta.minutos += dt / 60; escena.camaraJuego.atras = m.atras; const F = FRENADAS[op.frenada], corre = !t.paseo && carrera.estado !== 'cuenta';
     carrera.avanzar(dt, F.k && corre && !m.atras ? asistir(m, yo, apuro(yo, t, linea, F.margen), F.k) : m); const S = carrera.sucesos.splice(0); for (const x of S) atender(x); if (estado !== 'juego') return; buscarAtajos(dt);
     if (escuela?.paso) { clase(escuela.paso(dt, m, S)); if (estado !== 'juego') return; } if (radio && op.voces === 'si') { const q = radio.paso(dt, S); if (q) charla.decir(q); }
-    if (primera) { const N = primera, f = N.noche.avance; N.noche.paso(dt); if (N.voz < VOCES0.length && f >= VOCES0[N.voz][0]) { const [, quien, txt] = VOCES0[N.voz++]; charla.decir({ quien, gesto: quien === 'guaci' ? 'sorpresa' : 'furia', txt, dura: 3.4 }); } if (N.noche.resultado !== null) { caida().catch(fallo); return; } }
+    if (primera) { const N = primera, f = N.noche.avance; N.noche.paso(dt); if (N.voz < VOCES0.length && f >= VOCES0[N.voz][0]) { const [, quien, txt] = VOCES0[N.voz++]; charla.decir({ quien, gesto: quien === 'guaci' ? 'sorpresa' : 'furia', txt, dura: 3.4 }); } if (N.noche.resultado !== null) { marcador.guia(null); caida().catch(fallo); return; } aguantar(N, dt, yo); }
     ojo?.paso(dt, S); if (enCalle()) callejear(dt, S, m); else { const J2 = carrera.coches.find(c => c.firma === 'polvo'); if (J2) { const va = J2.recorrido - yo.recorrido; empolvar(.10 + (va > 2 && va < 60 ? .30 * (1 - va / 60) : 0)); } } // detrás de Polvo casi no se ve
     marcador.pintar(carrera, dt); if (carrera.contramano > 1.2) marcador.avisar('Sentido contrario', 'mal', 500);
     if (finEn > 0 && (finEn -= dt) <= 0) { terminar().catch(fallo); return; } ocio = t.paseo ? ocioso(ocio, dt, m, yo.vel) : 0; if (ocio <= OCIO) vigilar(ms);
@@ -562,7 +600,7 @@ function bucle(ahora) {
 }
 
 // Botón Atrás de Android: devuelve true si el juego lo ha usado
-globalThis.calimaAtras = () => { if (estado === 'editor') editor.dejar(); else if (estado === 'gps') cerrarGps(); else if (mostrador.abierto) mostrador.salir(); else if (charla.habla && estado !== 'juego') charla.saltar(); else if (estado === 'cine') cine.saltar(); else if (estado === 'juego') pausar(); else return !['portada', 'juego'].includes(estado) && listo; return true; };
+globalThis.calimaAtras = () => { if (estado === 'editor') editor.dejar(); else if (estado === 'gps') cerrarGps(); else if (mostrador.abierto) mostrador.salir(); else if (charla.habla && estado !== 'juego') charla.saltar(); else if (estado === 'cine') cine.saltar(); else if (fiesta.en) fiesta.acabar(); else if (estado === 'juego') pausar(); else return !['portada', 'juego'].includes(estado) && listo; return true; };
 
 /** Al abrir el juego sigues donde lo dejaste. Si se cerró en plena carrera, puedes volver a ella sin moverte del sitio */
 async function volver() {
@@ -592,7 +630,7 @@ try {
   await prepararCircuito(primeraVez ? RUTA0 : PASEO, 'noche'); await respiro(); await escena.traerCoches(primeraVez ? [REGALO.coche, ...ELENCO0.map(q => q.coche)] : [miCoche(), ...TRAFICO]); if (escena.calidad !== op.calidad) escena.ponerCalidad(op.calidad); nuevoRitmo();
   for (const k in CIRCUITOS) { bosquejo(k); if (apurado()) await respiro(); } sonido.cargar(); musica.cargar(); listo = true; performance.mark('mundo'); avance(1, ' '); requestAnimationFrame(a => { previo = a; bucle(a); });
   // Con el coche parado, tocar en cualquier sitio pasa a la frase siguiente
-  addEventListener('pointerup', q => { if (['habla', 'cine', 'final'].includes(estado) && !caja.contains(q.target) && q.target.id !== 'saltar') { if (charla.habla) charla.saltar(); else cine.saltar(); } });
+  addEventListener('pointerup', q => { if (fiesta.en) return fiesta.acabar(); if (['habla', 'cine', 'final'].includes(estado) && !caja.contains(q.target) && q.target.id !== 'saltar') { if (charla.habla) charla.saltar(); else cine.saltar(); } });
   globalThis.calima = { escena, entrada, op, musica, charla, mostrador, cine, get radio() { return radio; }, get t() { return t; }, get linea() { return linea; }, get carrera() { return carrera; }, get estado() { return estado; }, get listo() { return listo; }, get primera() { return primera; }, get ritmo() { return ritmo; }, correr, pasear, entrar, prologo, saltarPrologo, inscribirse, editor, irEscuela, contarEnCalle, abrirGps, get vida() { return vida; }, get escuela() { return escuela; } };
   await empezarPartida(antigua);
 } catch (e) {
