@@ -10,5 +10,5 @@ export {
   LinearFilter, LinearMipmapLinearFilter, NearestFilter, RGBAFormat, DepthFormat, HalfFloatType, FloatType,
   UnsignedByteType, UnsignedIntType, SRGBColorSpace, NoColorSpace, LinearSRGBColorSpace, NoToneMapping,
   AdditiveBlending, NormalBlending, NoBlending, CustomBlending, OneFactor, ZeroFactor, SrcAlphaFactor,
-  OneMinusSrcAlphaFactor, AddEquation, DoubleSide, BackSide, FrontSide, DynamicDrawUsage, PCFShadowMap, Sphere, Box3, RedFormat,
+  OneMinusSrcAlphaFactor, AddEquation, DoubleSide, BackSide, FrontSide, DynamicDrawUsage, PCFShadowMap, Sphere, Box3, RedFormat, Data3DTexture, WebGL3DRenderTarget,
 } from 'three';

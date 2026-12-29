@@ -3,6 +3,7 @@
 import { Color, Group, Mesh } from './three.min.js';
 import { COLORES, FACHADA as T, cifrar, crearResplandores, uvLetrero } from './fachadas.js';
 import { Malla } from './malla.js';
+import { columnas, MODULO, semillaDe } from './vestido.js';
 import { azar, ruido } from './ruido.js';
 import { extruir, libreDe, punto } from './carretera.js';
 
@@ -50,34 +51,44 @@ export function crearObra(obra) {
   // --- Un edificio ------------------------------------------------------------
   // cerca: 2 en primera línea (con relieve y luz fina), 1 detrás, 0 lejos
   function edificio(S, b, y0, plantas, tipo, { cerca = 2, tienda = false, col = null, bajo = 7, ligero = false } = {}) {
-    const se = r(), tono = (col || obra.E.tonos[Math.floor(r() * obra.E.tonos.length)]).map(v => v * (.85 + r() * .3)), alto1 = [3.7, 3.5, 3.1, 5, 7, 3, 3.6, 3][tipo], P = (u, h, v) => [b.x + u * b.c + v * b.s, h, b.z - u * b.s + v * b.c];
-    const M = S.edi || S, cara = (hx, hz, h0, h1, tp, base0, tn = tono) => [[-hx, hz, hx, hz], [hx, hz, hx, -hz], [hx, -hz, -hx, -hz], [-hx, -hz, -hx, hz]].forEach(([a, e, c, d], n) => {
-      const w = Math.hypot(c - a, d - e), nu = ligero ? (n ? 1 : Math.max(1, Math.round(w / 6))) : cerca === 2 && n < 2 || cerca === 2 && n === 3 ? Math.max(1, Math.round(w / 5)) : 1, C = [...tn, cifrar(tp, se)], hs = [h0]; if (cerca) for (const q of ligero && n ? [9] : [4, 9, 18, 34]) if (y0 + q > hs[hs.length - 1] + 1.5 && y0 + q < h1 - 1.5) hs.push(y0 + q); hs.push(h1);
-      for (let i = 0; i < hs.length - 1; i++) for (let k = 0; k < nu; k++) { const f0 = k / nu, f1 = (k + 1) / nu, A = f => [a + (c - a) * f, e + (d - e) * f], [p, q] = [A(f0), A(f1)]; M.cara(P(p[0], hs[i], p[1]), P(q[0], hs[i], q[1]), P(q[0], hs[i + 1], q[1]), P(p[0], hs[i + 1], p[1]), C, { uv: [f0 * w + n * 40, hs[i] - base0, f1 * w + n * 40, hs[i + 1] - base0], pie: i === 0 && cerca ? .62 : 1 }); }
+    const se = r(), tono = (col || obra.E.tonos[Math.floor(r() * obra.E.tonos.length)]).map(v => v * (.85 + r() * .3)), [MX, alto1] = MODULO[tipo], P = (u, h, v) => [b.x + u * b.c + v * b.s, h, b.z - u * b.s + v * b.c];
+    // Cuatro paredes. Los huecos caben enteros: el dibujo se estira a la medida de la pared. v0: lo que se retranquea el cuerpo
+    const M = S.edi || S, cara = (hx, hz, h0, h1, tp, base0, tn = tono, v0 = 0) => [[-hx, hz + v0, hx, hz + v0], [hx, hz + v0, hx, v0 - hz], [hx, v0 - hz, -hx, v0 - hz], [-hx, v0 - hz, -hx, hz + v0]].forEach(([a, e, c, d], n) => {
+      const w = Math.hypot(c - a, d - e), mx = MODULO[tp][0], N = columnas(w, tp) * mx, o = n * 64 * mx, nu = ligero ? (n ? 1 : Math.max(1, Math.round(w / 6))) : cerca === 2 && n < 2 || cerca === 2 && n === 3 ? Math.max(1, Math.round(w / 5)) : 1, C = [...tn, cifrar(tp, se)], hs = [h0]; if (cerca) for (const q of ligero && n ? [9] : [4, 9, 18, 34]) if (y0 + q > hs[hs.length - 1] + 1.5 && y0 + q < h1 - 1.5) hs.push(y0 + q); hs.push(h1);
+      for (let i = 0; i < hs.length - 1; i++) for (let k = 0; k < nu; k++) { const f0 = k / nu, f1 = (k + 1) / nu, A = f => [a + (c - a) * f, e + (d - e) * f], [p, q] = [A(f0), A(f1)]; M.cara(P(p[0], hs[i], p[1]), P(q[0], hs[i], q[1]), P(q[0], hs[i + 1], q[1]), P(p[0], hs[i + 1], p[1]), C, { uv: [f0 * N + o, hs[i] - base0, f1 * N + o, hs[i + 1] - base0], pie: i === 0 && cerca ? .62 : 1 }); }
     });
-    const techo = (hx, hz, h) => M.cara(P(-hx, h, hz), P(hx, h, hz), P(hx, h, -hz), P(-hx, h, -hz), [.16, .155, .15, cifrar(T.garaje, se)], { uv: [0, 0, hx * 2, hz * 2] });
-    if (bajo && S.gen) S.gen.caja(b.x, y0 - bajo, b.z, b.hx * 2 + .1, bajo + .02, b.hz * 2 + .1, b.giro, PIEDRA);
-    let h = y0; const PB = tienda ? 5 : 0; if (tienda) { cara(b.hx, b.hz, y0, y0 + 5, T.tienda, y0, [.10, .10, .11]); h += 5; if (S.gen && cerca === 2) S.gen.caja(...P(0, 0, .5).map((v, k) => k === 1 ? h - .16 : v), b.hx * 2 + .3, .34, b.hz * 2 + 1.3, b.giro, NEGRO, { base: true }); }
-    const n = Math.max(1, plantas), cuerpos = tipo !== T.nave && tipo !== T.casa && n > 9 ? (n > 20 ? 3 : 2) : 1; let hx = b.hx, hz = b.hz, q = n;
-    for (let k = 0; k < cuerpos; k++) {
-      const pl = k === cuerpos - 1 ? q : Math.max(3, Math.round(q * (.45 + r() * .2))), h1 = h + pl * alto1; cara(hx, hz, h, h1, tipo, h); techo(hx, hz, h1); q -= pl; obra.tapa?.({ x: b.x, z: b.z, c: b.c, s: b.s, hx, hz, alto: h1 });
-      if (S.gen) { // peto y remate
-        const o = tipo === T.casa ? .18 : .12, al = tipo === T.nave ? .5 : .9, gris = (tono[0] + tono[1] + tono[2]) / 3, cp = por(tono.map(v => v * .35 + gris * .65), tipo === T.casa ? .8 : .62); /* el remate es de obra, no de la pintura de la fachada */ for (const [u, v, w, d] of [[0, hz, hx * 2 + o * 2, .3], [0, -hz, hx * 2 + o * 2, .3], [hx, 0, .3, hz * 2 + o * 2], [-hx, 0, .3, hz * 2 + o * 2]]) { const p = P(u, 0, v); S.gen.caja(p[0], h1 - .25, p[2], w, al, d, b.giro, cp, { base: true }); }
-        if (noche && cerca && tipo !== T.casa && tipo !== T.nave && k === cuerpos - 1 && r() < .5) { const lc = lin(obra.E.linea); for (const [u, v, w, d] of [[0, hz + .16, hx * 2 + .4, .08], [hx + .16, 0, .08, hz * 2 + .4], [-hx - .16, 0, .08, hz * 2 + .4]]) { const p = P(u, 0, v); S.gen.caja(p[0], h1 + .3, p[2], w, .16, d, b.giro, [0, 0, 0], { emi: por(lc, 5), base: true }); } }
-      }
-      h = h1; if (k < cuerpos - 1) { hx *= .74 + r() * .12; hz *= .74 + r() * .12; }
+    const techo = (hx, hz, h, v0 = 0) => M.cara(P(-hx, h, hz + v0), P(hx, h, hz + v0), P(hx, h, v0 - hz), P(-hx, h, v0 - hz), [.16, .155, .15, cifrar(T.garaje, se)], { uv: [0, 0, hx * 2, hz * 2] });
+    if (bajo && S.gen) S.gen.caja(b.x, y0 - bajo, b.z, b.hx * 2 + .1, bajo + .02, b.hz * 2 + .1, b.giro, PIEDRA, { tapa: false });
+    let h = y0; const PB = tienda ? 5 : 0; if (tienda) { cara(b.hx, b.hz, y0, y0 + 5, T.tienda, y0, [.10, .10, .11]); h += 5; }
+    // El volumen: torres por escalones, áticos retranqueados y cuerpos que vuelan sobre la acera
+    const n = Math.max(1, plantas), noble = tipo === T.viviendas || tipo === T.casa, primera = cerca === 2, tejado = obra.E.techo === 'tejas', escalones = tipo !== T.nave && tipo !== T.casa && n > 9 ? (n > 20 ? 3 : 2) : 1, atico = escalones === 1 && primera && !tejado && n > 2 && b.hz > 4.5 && (noble || tipo === T.bandas) && r() < .42, cuerpos = [], vuelos = [];
+    { let hx = b.hx, hz = b.hz, q = n, y = h, v0 = 0; const k9 = atico ? 2 : escalones; for (let k = 0; k < k9; k++) { const pl = k === k9 - 1 ? q : atico ? n - 1 : Math.max(3, Math.round(q * (.45 + r() * .2))); cuerpos.push({ hx, hz, v: v0, h0: y, pl }); y += pl * alto1; q -= pl; if (atico) { hz -= 1.15; v0 -= 1.15; } else { hx *= .74 + r() * .12; hz *= .74 + r() * .12; } } }
+    if (primera && cuerpos[0].pl > 2 && tipo !== T.nave && tipo !== T.garaje && tipo !== T.bandas && b.vuela !== false) { // miradores: columnas enteras que salen de la fachada, por encima de las cabezas
+      const C = cuerpos[0], N = columnas(C.hx * 2, tipo), q = r(), f0 = PB ? 0 : tipo === T.cristal || tipo === T.lamas ? 1 : 1; if (noble ? q < .34 && N > 2 : q < .40 && N > 5) { const an = noble ? 1 + Math.floor(r() * Math.min(2, N / 3)) : Math.round(N * (.3 + r() * .3)), sale = noble ? .75 : 1.3, par = noble && N > an * 2 + 2 && r() < .55; const c0 = par ? 0 : Math.floor((N - an) * (.25 + r() * .5)); for (const c of par ? [c0, N - an] : [c0]) vuelos.push({ c0: c, n: an, f0, f1: noble ? C.pl : Math.max(2, Math.round(C.pl * (.55 + r() * .45))), sale }); }
     }
-    const cubierta = S.gen && techar(S.gen, P, b, tipo, hx, hz, h, tono);
+    cuerpos.forEach((C, k) => {
+      const h1 = C.h0 + C.pl * alto1, peto = tipo === T.lamas || tipo === T.cristal ? .16 : k || !cuerpos[1] || !atico ? .62 : .5; cara(C.hx, C.hz, C.h0, h1 + peto, tipo, C.h0, tono, C.v); techo(C.hx, C.hz, h1, C.v); obra.tapa?.({ x: b.x + C.v * b.s, z: b.z + C.v * b.c, c: b.c, s: b.s, hx: C.hx, hz: C.hz, alto: h1 });
+      if (S.gen && noche && cerca && !noble && tipo !== T.nave && k === cuerpos.length - 1 && r() < .32) { const c = por(lin(obra.E.linea), 5); for (const [u0, v0, u1, v1] of [[-C.hx, C.hz + .1, C.hx, C.hz + .1], [C.hx + .1, C.hz, C.hx + .1, -C.hz], [-C.hx - .1, -C.hz, -C.hx - .1, C.hz]]) S.gen.cara(P(u0, h1 + .34, v0 + C.v), P(u1, h1 + .34, v1 + C.v), P(u1, h1 + .48, v1 + C.v), P(u0, h1 + .48, v0 + C.v), [0, 0, 0], { emi: c }); }
+      h = h1;
+    });
+    const L = cuerpos.at(-1), hx = L.hx, hz = L.hz, C0 = cuerpos[0], m0 = C0.hx * 2 / columnas(C0.hx * 2, tipo), tinta = [...tono, cifrar(tipo, se)];
+    for (const q of vuelos) { // los mismos huecos que la pared de detrás, un paso más afuera
+      const u0 = q.c0 * m0 - C0.hx, u1 = u0 + q.n * m0, a = C0.h0 + q.f0 * alto1, e = Math.min(C0.h0 + q.f1 * alto1 + (q.f1 === C0.pl ? .5 : 0), C0.h0 + C0.pl * alto1 + .5), v = C0.hz, z = v + q.sale, y1 = a - C0.h0, y2 = e - C0.h0, lado = tipo === T.cristal ? [.04, .96] : [.01, .13];
+      M.cara(P(u0, a, z), P(u1, a, z), P(u1, e, z), P(u0, e, z), tinta, { uv: [q.c0 * MX, y1, (q.c0 + q.n) * MX, y2] }); for (const l of [-1, 1]) { const u = l < 0 ? u0 : u1, A = P(u, a, l < 0 ? v : z), B = P(u, a, l < 0 ? z : v); M.cara(A, B, [B[0], e, B[2]], [A[0], e, A[2]], tinta, { uv: [lado[0] * MX, y1, lado[1] * MX, y2] }); }
+      M.cara(P(u0, a, v), P(u1, a, v), P(u1, a, z), P(u0, a, z), tinta, { uv: [.02, .02, .3, .1], pie: .5, cima: .5 }); M.cara(P(u0, e - .02, z), P(u1, e - .02, z), P(u1, e - .02, v), P(u0, e - .02, v), [.16, .155, .15, cifrar(T.garaje, se)], { uv: [0, 0, 1, 1] });
+    }
+    const cubierta = S.gen && techar(S.gen, P, b, tipo, hx, hz, h, tono, S);
     sol.edificio(b.x, b.z, b.giro, b.hx * 2, b.hz * 2, h);
+    if (S.gen && cerca) obra.anota?.({ b, y0, PB, tipo, tono, cuerpos, vuelos, S: semillaDe(cifrar(tipo, se)), techo: cubierta ? obra.E.techo : null, cubierta: !!cubierta, atico, alto: h, primera });
     if (S.gen && cerca && !cubierta) { // maquinaria, depósitos y antenas
-      for (let k = 0; k < (cerca === 2 ? 3 : 1); k++) { const p = P((r() - .5) * hx * 1.3, h, (r() - .5) * hz * 1.3); if (r() < .6) S.gen.caja(p[0], h, p[2], 1.6 + r() * 2.4, 1 + r() * 1.4, 1.4 + r() * 1.8, b.giro, por(ACERO, .7 + r() * .5)); else S.gen.tubo(p, [p[0], h + 1.9, p[2]], .8, .8, 9, [.30, .30, .29]); }
+      if (!primera) { const p = P((r() - .5) * hx * 1.3, h, (r() - .5) * hz * 1.3); if (r() < .6) S.gen.caja(p[0], h, p[2], 1.6 + r() * 2.4, 1 + r() * 1.4, 1.4 + r() * 1.8, b.giro, por(ACERO, .7 + r() * .5)); else S.gen.tubo(p, [p[0], h + 1.9, p[2]], .8, .8, 9, [.30, .30, .29]); }
       if (n > 14) { const p = P(0, h, 0), al = 6 + r() * 12; S.gen.tubo(p, [p[0], h + al, p[2]], .16, .04, 5, ACERO); S.gen.caja(p[0], h + al, p[2], .3, .3, .3, 0, [0, 0, 0], { emi: [14, .5, .2], base: true }); halo(p[0], h + al, p[2], 4, [1, .06, .03], 1.2); }
     }
-    return { h, P, tono, PB, tope: hx, topeZ: hz };
+    return { h, P, tono, PB, tope: hx, topeZ: hz, vuelos, m0 };
   }
 
   // Cubierta propia de cada ciudad: tejas a dos aguas, bóveda de chapa, dientes de sierra o chimenea
-  function techar(M, P, b, tipo, hx, hz, h, tono) {
+  function techar(M, P, b, tipo, hx, hz, h, tono, S) {
     const E = obra.E, T1 = [[.36, .14, .07], [.30, .12, .07], [.24, .13, .09]][Math.floor(r() * 3)], CH = [[.36, .38, .40, .6], [.28, .33, .36, .6], [.40, .36, .33, .5]][Math.floor(r() * 3)];
     if (E.techo === 'tejas' && (tipo === T.casa || tipo === T.viviendas || tipo === T.nave)) { // la cumbrera, a lo largo del lado mayor
       const largo = hx > hz, A = largo ? hx : hz, B = largo ? hz : hx, al = B * .78, Q = (u, y, v) => largo ? P(u, y, v) : P(v, y, -u), v0 = B + .55, n = 5; for (const l of [-1, 1]) for (let k = 0; k < n; k++) { const f0 = k / n, f1 = (k + 1) / n, y0 = h + .1 + al * f0 + .10, y1 = h + .1 + al * f1, a = l * v0 * (1 - f0), e = l * v0 * (1 - f1), c = por(T1, .82 + ((k * 7 + 3) % 5) * .08), w = A + .5; if (l > 0) M.cara(Q(-w, y0, a), Q(w, y0, a), Q(w, y1, e), Q(-w, y1, e), c); else M.cara(Q(w, y0, a), Q(-w, y0, a), Q(-w, y1, e), Q(w, y1, e), c); }

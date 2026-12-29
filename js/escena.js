@@ -28,6 +28,7 @@ import { arbolesDeOrilla } from './orilla.js';
 import { crearPostes } from './postes.js';
 import { respiro } from './ceder.js';
 import { crearUrbe } from './urbe.js';
+import { apagarRebote } from './rebote.js';
 import { aquietar } from './quieto.js';
 import { crearSitios } from './sitios-malla.js';
 import { crearAparcados, MODELOS as APARCADOS } from './aparcados.js';
@@ -98,7 +99,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     t = nuevo; const F = t.ficha; A = AMBIENTES[F.ambiente];
     avance(.32, F.nombre); paisaje = await cargarPaisaje(F.paisaje, A.cielo, f => avance(.32 + f * .25, F.nombre), { reducidas });
     const P = { T: { ...R.T, ...paisaje.T }, B: { ...R.B, ...paisaje.B } }, T = P.T, g = new Group(); if (t.plano) { await montarCiudad(P, avance); return; } ponerAmbiente(A, T.cielo);
-    escena.fog.density = A.dens; luzSol.color.setRGB(...A.color); luzSol.intensity = A.fuerza; luzSol.castShadow = A.noche < 1; /* la luna no llega a echar sombras que se vean */ uniformes.uFaros.value = A.faros; uniformes.uUrbe.value = F.estilo ? 1 : 0; uniformes.uDia.value = 0; uniformes.uLamparas.value = 1;
+    escena.fog.density = A.dens; luzSol.color.setRGB(...A.color); luzSol.intensity = A.fuerza; luzSol.castShadow = A.noche < 1; /* la luna no llega a echar sombras que se vean */ uniformes.uFaros.value = A.faros; uniformes.uUrbe.value = F.estilo ? 1 : 0; apagarRebote(); uniformes.uLamparas.value = 1;
     avance(.58, 'Levantando el monte'); await respiro();
     const relieve = crearRelieve(t, ZONAS), luces = new Luces(), sol = crearSol(t), suelo = prepararSuelo(t, relieve);
     avance(.66, 'Construyendo casas'); await respiro();
@@ -123,7 +124,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   }
   // Los seis colores de `ambiente`: el mapa de reflejos en su nivel más borroso, mirado de frente por cada lado
   const lados = new WebGLRenderTarget(6, 1, { type: HalfFloatType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false }), caja6 = new Scene(), ojo6 = new PerspectiveCamera(), mLados = new ShaderMaterial({ uniforms: { uE: { value: null } }, depthTest: false, depthWrite: false, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform samplerCube uE; void main(){ int i = int(gl_FragCoord.x); vec3 d = vec3(0.); d[i / 2] = i % 2 == 0 ? 1. : -1.; gl_FragColor = vec4(textureLod(uE, d, 16.).rgb, 1.); }' }), hoja6 = new Mesh(new PlaneGeometry(2, 2), mLados); hoja6.frustumCulled = false; caja6.add(hoja6);
-  function promediar() { const gl = renderer.getContext(), v = new Float32Array(24); mLados.uniforms.uE.value = reflejos.texture; renderer.setRenderTarget(lados); renderer.render(caja6, ojo6); gl.readPixels(0, 0, 6, 1, gl.RGBA, gl.FLOAT, v); renderer.setRenderTarget(null); uniformes.uAmb.value.forEach((c, i) => c.set(v[i * 4], v[i * 4 + 1], v[i * 4 + 2])); }
+  function promediar() { const gl = renderer.getContext(), v = new Float32Array(24); mLados.uniforms.uE.value = reflejos.texture; renderer.setRenderTarget(lados); renderer.render(caja6, ojo6); gl.readPixels(0, 0, 6, 1, gl.RGBA, gl.FLOAT, v); renderer.setRenderTarget(null); const k = A.relleno || 1; uniformes.uAmb.value.forEach((c, i) => c.set(v[i * 4] * k, v[i * 4 + 1] * k, v[i * 4 + 2] * k)); }
   async function rematar(avance) {
     // El cielo fotografiado ilumina y se refleja; el disco del sol va aparte
     { const pm = new PMREMGenerator(renderer), antes = reflejos; reflejos = pm.fromScene(env, 0, .1, 100); escena.environment = reflejos.texture; promediar(); antes?.dispose(); pm.dispose(); }
@@ -148,7 +149,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
 
   // La ciudad abierta: se levanta una vez y sirve para todas sus carreras y para pasear
   function ambientar() {
-    A = AMBIENTES[t.ficha.ambiente]; const dia = A.noche < 1; ponerAmbiente(A, cielos.get(A.cielo) || paisaje.T.cielo); escena.fog.density = A.dens; luzSol.color.setRGB(...A.color); luzSol.intensity = A.fuerza; luzSol.castShadow = dia && A.disco > 0; uniformes.uFaros.value = A.faros; uniformes.uUrbe.value = A.noche; uniformes.uDia.value = dia ? 1 : 0; uniformes.uLamparas.value = Math.min(1, A.farolas * 1.2); urbe?.solear(dia); uniformes.uTunel.value = 0; base = A; campo = -1;
+    A = AMBIENTES[t.ficha.ambiente]; const dia = A.noche < 1; ponerAmbiente(A, cielos.get(A.cielo) || paisaje.T.cielo); escena.fog.density = A.dens; luzSol.color.setRGB(...A.color); luzSol.intensity = A.fuerza; luzSol.castShadow = dia && A.disco > 0; uniformes.uFaros.value = A.faros; uniformes.uUrbe.value = A.noche; uniformes.uLamparas.value = Math.min(1, A.farolas * 1.2); urbe?.solear(dia, A); uniformes.uTunel.value = 0; base = A; campo = -1;
     pos.u.uTono.value.set(...A.tono); pos.u.uContraste.value = A.contraste; pos.u.uExp.value = A.expo;
   }
   // Al salir de la ciudad el aire se limpia, el asfalto se seca y manda la luna
@@ -164,7 +165,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     const u = await crearUrbe(t.plano, P, Q, f => avance(.58 + f * .32, 'Levantando la ciudad')); avance(.92, 'Últimos retoques'); await respiro();
     vegetacion = null; entorno = null; postes = null; lamparas = u.lamparas; mats = {}; trastos = crearDestrozosMalla(t, repartirCiudad(t.plano), u.luces); u.grupo.add(...trastos.mallas, crearCielo());
     await traerCoches(APARCADOS); aparcados = crearAparcados(R, u.aparcados, (x, z) => t.plano.altura(x, z)); if (aparcados) u.grupo.add(...aparcados.mallas);
-    u.ponerRuta(t); u.calidad(Q); mundo = aquietar(u.grupo); escena.add(mundo); urbe = u; u.solear(A.noche < 1); await rematar(avance);
+    u.ponerRuta(t); u.calidad(Q); mundo = aquietar(u.grupo); escena.add(mundo); urbe = u; u.solear(A.noche < 1, A); await rematar(avance);
   }
 
   const pos = crearPosproceso(renderer), lluvia = crearLluvia(calidad === 'baja' ? 500 : 1500), efectos = crearEfectos(escena, calidad === 'baja' ? { humo: 110, motas: 90, huellas: 400 } : {}); crearEstela(escena); escena.add(crearLlama()); /* no se ven: están para que sus sombreadores se preparen al cargar y no con el primer turbo */

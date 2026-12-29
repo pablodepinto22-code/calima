@@ -34,9 +34,12 @@ export function materialFachada(T) {
         vec2 M = tipo < .5 ? vec2(1.5, 3.7) : tipo < 1.5 ? vec2(3., 3.5) : tipo < 2.5 ? vec2(3.2, 3.1) : tipo < 3.5 ? vec2(5., 5.) : tipo < 4.5 ? vec2(5., 7.) : tipo < 5.5 ? vec2(2.9, 3.) : tipo < 6.5 ? vec2(1.8, 3.6) : vec2(8., 3.);
         vec4 Hu = tipo < .5 ? vec4(.035, .965, .20, .985) : tipo < 1.5 ? vec4(.012, .988, .34, .90) : tipo < 2.5 ? vec4(.20, .80, .30, .84) : tipo < 3.5 ? vec4(.05, .95, .07, .76) : tipo < 4.5 ? vec4(.14, .86, .70, .86) : tipo < 5.5 ? vec4(.27, .73, .28, .80) : tipo < 6.5 ? vec4(.30, .92, .06, .94) : vec4(.02, .98, .42, .88);
         vec2 c = vMe / M, id = floor(c), f = fract(c), w = min(fwidth(c) * .75, .5); float lej = clamp(max(fwidth(c).x, fwidth(c).y) * 1.7 - .45, 0., 1.);
-        if (tipo > 4.5 && tipo < 5.5) { float d = azC(id + S) - .5; Hu.xy += d * .16; if (id.y < .5 && azC(id + S * 3.) > .55) Hu.z = .0; }
+        // Balcones y paños ciegos por columnas: la misma cuenta está en vestido.js, que pone ahí las piezas con volumen
+        float co = mod(id.x, 64.), arriba = 0., pt = tipo > 1.5 && tipo < 2.5 ? floor(mod(S, 6.) + .5) : tipo > 4.5 && tipo < 5.5 ? 10. + floor(mod(S, 5.) + .5) : -1.;
+        float bal = pt < 0. ? 0. : pt < .5 ? 1. - mod(co, 2.) : pt < 1.5 ? step(abs(mod(co, 3.) - 1.), .5) : pt < 2.5 ? 1. : pt < 4.5 ? 0. : pt < 5.5 ? step(mod(co, 4.), 1.5) : pt < 10.5 ? step(mod(co + S, 3.), .5) : pt < 11.5 ? 0. : pt < 12.5 ? 1. - mod(co, 2.) : pt < 13.5 ? step(abs(mod(co + S, 4.) - 1.), .5) : 0.;
+        if (bal > .5) { arriba = step(-.5, id.y); if (id.y > .5) Hu = tipo < 3. ? vec4(.17, .83, .02, .84) : vec4(.24, .76, .02, .80); }
         float hueco = mix(franja(f.x, Hu.x, Hu.y, w.x) * franja(f.y, Hu.z, Hu.w, w.y), (Hu.y - Hu.x) * (Hu.w - Hu.z), lej);
-        if (Ng.y > .5) hueco = 0.; if (tipo > 1.5 && tipo < 2.5 && azC(vec2(id.x, S)) > .86) hueco *= .0;
+        if (abs(Ng.y) > .5 || pt > 3.5 && pt < 4.5 && abs(mod(co, 4.) - 2.) < .5) hueco = 0.;
         // Pared: revoco u hormigón, con chorretones y juntas
         vec2 ur = abs(Ng.y) > .5 ? vMe * .3 : vMe;
         // De qué está hecha: cada edificio tiene lo suyo, siempre entre lo que le va a su clase
@@ -50,11 +53,12 @@ export function materialFachada(T) {
         if (ca > ${PBR.ondulada} - .5 && ca < ${PBR.ondulada} + .5) { float ox = smoothstep(.58,.76, ma.g + mug * .2 + (1. - pc.a) * .12); gMe = .45 * (1. - ox); gRu = mix(.26 + .4 * pn.b, .9, ox); pared = mix(pared, vec3(.55,.22,.09) * pc.rgb, ox * .8); }
         if (tipo > 5.5 && tipo < 6.5) { pared *= f.x < .30 ? 1.08 : .6; gNo += Tg * (franja(f.x, -.02, .05, .02) - franja(f.x, .25, .31, .02)) * -.7 * (1. - lej); }
         pared *= 1. - .45 * smoothstep(.10, 0., f.y - Hu.w) * step(Hu.w, f.y) * step(Hu.x, f.x) * step(f.x, Hu.y) * (1. - lej); // sombra del dintel
+        gAO *= 1. - arriba * .42 * smoothstep(.70, 1., f.y) * (1. - lej); // bajo la losa del balcón
         { float moja = uMojado * smoothstep(.34,.7,mug + ma.g * .45); pared *= 1. - .24 * moja; gRu = max(.2, gRu - .33 * moja); }
         { vec3 t = max(vColor.rgb, vec3(.02)); float lt = dot(t, vec3(.35, .5, .15)); pared *= mix(vec3(mix(lt, .34, min(obra, 1.) * .8)), t, .52 - .46 * min(obra, 1.)) / t * .9; } // pintura de calle, comida por el sol
         pared *= 1. - .72 * uNoche * smoothstep(320., 900., length(vCalima)); // la ciudad de enfrente, de noche, son sobre todo sus ventanas
         if (tipo > .5 && (tipo < 2.5 || tipo > 4.5 && tipo < 5.5) && lej < .7) { // repisa y su sombra; y el canto del muro, que se ve de lado porque el cristal va metido
-          float rep = franja(f.x, Hu.x - .035, Hu.y + .035, w.x) * step(.05, Hu.z) * (1. - lej); if (tipo > 1.5 && Ng.y < .5 && !(tipo < 2.5 && azC(vec2(id.x, S)) > .86)) { pared *= 1. + .30 * rep * franja(f.y, Hu.z - .045, Hu.z, w.y); pared *= 1. - .38 * rep * franja(f.y, Hu.z - .13, Hu.z - .045, w.y); }
+          float rep = franja(f.x, Hu.x - .035, Hu.y + .035, w.x) * step(.05, Hu.z) * (1. - lej); if (tipo > 1.5 && Ng.y < .5 && !(pt > 3.5 && pt < 4.5 && abs(mod(co, 4.) - 2.) < .5)) { pared *= 1. + .30 * rep * franja(f.y, Hu.z - .045, Hu.z, w.y); pared *= 1. - .38 * rep * franja(f.y, Hu.z - .13, Hu.z - .045, w.y); }
           vec2 can = f + vec2(dot(Vg, Tg), Vg.y) / max(-dot(Vg, Ng), .16) * .18 / M; float jam = hueco * (1. - franja(can.x, Hu.x, Hu.y, w.x) * franja(can.y, Hu.z, Hu.w, w.y)) * smoothstep(.7, .4, lej); hueco *= 1. - jam; pared *= 1. - .42 * jam;
         }
         if (tipo > 2.5 && tipo < 3.5) pared = pared * 1.45 + .016; // los bajos oscuros conservan su dibujo en la sombra

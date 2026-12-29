@@ -3,7 +3,7 @@
 // La escena se dibuja en una región de un lienzo fijo: cambiar la resolución sobre la marcha no crea ni borra texturas.
 import { uniformes } from './materiales.js';
 import {
-  DepthTexture, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NearestFilter, NoBlending, OrthographicCamera, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderTarget, AdditiveBlending,
+  DepthTexture, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NearestFilter, NoBlending, OrthographicCamera, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, UnsignedIntType, Vector2, Vector3, Vector4, WebGL3DRenderTarget, WebGLRenderTarget, AdditiveBlending,
 } from './three.min.js';
 
 const VS = 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -132,7 +132,32 @@ export function crearPosproceso(renderer) {
     float l = s / w; vec2 a = texelFetch(tAntes, ivec2(0), 0).rg; gl_FragColor = uPaso < 0. ? vec4(l, l, 0., 1.) : vec4(mix(a.x, l, 1. - exp(-uPaso * 1.6)), mix(a.y, l, 1. - exp(-uPaso * .05)), 0., 1.); }`, { t: { value: null }, tAntes: { value: null }, uPaso: { value: -1 } });
   const pupila = [0, 1].map(() => new WebGLRenderTarget(1, 1, { ...op, minFilter: NearestFilter, magFilter: NearestFilter })); let pu = 0;
 
-  const mFinal = mat(`varying vec2 vU; uniform sampler2D tEsc, tBlo, tRayos; uniform float uNoche, uMov, uTiempo, uVel, uRafaga, uNitro, uExp, uFundido, uGolpe, uAspecto, uContraste; uniform vec3 uTono; uniform vec2 uPx, uRegC; uniform vec3 uRayos; flat varying float vPup, vSolV; uniform sampler2D tAO; uniform float uOclu; ${PROF} ${VELOCIDAD}
+  // El color de cine (curva, tono de cada ambiente y etalonaje) es el mismo para cada valor de entrada: se calcula una vez en una tabla de 32 x 32 x 32 y cada píxel solo la lee
+  const tabla = new WebGL3DRenderTarget(32, 32, 32, { depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false }), puesta = [NaN, 0, 0, 0, 0];
+  const mTabla = mat(`varying vec2 vU; uniform float uZ, uNoche, uContraste; uniform vec3 uTono;
+    // Curva por tramos (pie, recta y hombro largo): los rojos y los neones siguen siendo de su color aunque brillen
+    vec3 foto(vec3 x){ const float m = .22, a = 1.06, l = .42, L0 = (1. - m) * l / a, S0 = m + L0, S1 = m + a * L0, C2 = a / (1. - S1);
+      vec3 w0 = 1. - smoothstep(0., m, x), w2 = step(m + L0, x), T = m * pow(max(x, 1e-5) / m, vec3(1.28)), H = 1. - (1. - S1) * exp(-C2 * (x - S0)); return T * w0 + (m + a * (x - m)) * (1. - w0 - w2) + H * w2; }
+    vec3 aces(vec3 v){
+      v = mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777) * v;
+      vec3 a = v * (v + .0245786) - .000090537, b = v * (.983729 * v + .4329510) + .238081; v = a / b;
+      return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602) * v, 0., 1.);
+    }
+    void main(){
+      vec3 e = vec3((gl_FragCoord.xy - .5) / 31., uZ), col = (exp2(e * 9.) - 1.) / 32.;
+      col *= .80; { float m = max(col.r, max(col.g, col.b)); col = mix(col, vec3(m), smoothstep(1.6, 14., m) * .55); } col = mix(foto(col), aces(col * mix(1.14, 1.3, uNoche)), mix(.9, .5, uNoche)); // solo lo que deslumbra de verdad se va a blanco
+      // Etalonaje: sombras frescas, luces de miel y el tono de cada ambiente
+      float L = dot(col, vec3(.2126,.7152,.0722)); col = mix(vec3(L), col, 1.13); col *= uTono * mix(vec3(.93, 1.0, 1.07), vec3(1.035, 1.0, .955), smoothstep(.02, .55, L)); col = mix(col, col * col * (3. - 2. * col), clamp((uContraste - 1.) * 2. + .16, 0., 1.));
+      col += vec3(.002,.003,.005) * (1. - smoothstep(0.,.30,L));
+      col = mix(col * 12.92, 1.055 * pow(max(col, 1e-5), vec3(1. / 2.4)) - .055, step(.0031308, col));
+      gl_FragColor = vec4(col, 1.);
+    }`, { uZ: { value: 0 }, uNoche: uniformes.uNoche, uContraste: { value: 1 }, uTono: { value: new Vector3() } });
+  function tintar({ uTono: { value: t }, uContraste: { value: c } }) {
+    const n = uniformes.uNoche.value, v = [n, c, t.x, t.y, t.z]; if (v.every((q, i) => Math.abs(q - puesta[i]) < .002)) return; v.forEach((q, i) => { puesta[i] = q; }); const u = mTabla.uniforms; u.uContraste.value = c; u.uTono.value.copy(t);
+    quad.material = mTabla; for (let k = 0; k < 32; k++) { u.uZ.value = k / 31; renderer.setRenderTarget(tabla, k); renderer.render(esc, cam); }
+  }
+
+  const mFinal = mat(`varying vec2 vU; uniform sampler2D tEsc, tBlo, tRayos; uniform float uNoche, uMov, uTiempo, uVel, uRafaga, uNitro, uExp, uFundido, uGolpe, uAspecto; uniform highp sampler3D tLut; uniform vec2 uPx, uRegC; uniform vec3 uRayos; flat varying float vPup, vSolV; uniform sampler2D tAO; uniform float uOclu; ${PROF} ${VELOCIDAD}
     float az(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056,.00583715)))); }
     vec3 esc(vec2 u){ return min(texture2D(tEsc, clamp(u, uPx * .25, 1. - uPx * .25) * uRegC).rgb, vec3(60.)); }
     #ifdef SUAVE
@@ -149,14 +174,6 @@ export function crearPosproceso(renderer) {
     #else
     #define lisa esc
     #endif
-    // Curva por tramos (pie, recta y hombro largo): los rojos y los neones siguen siendo de su color aunque brillen
-    vec3 foto(vec3 x){ const float m = .22, a = 1.06, l = .42, L0 = (1. - m) * l / a, S0 = m + L0, S1 = m + a * L0, C2 = a / (1. - S1);
-      vec3 w0 = 1. - smoothstep(0., m, x), w2 = step(m + L0, x), T = m * pow(max(x, 1e-5) / m, vec3(1.28)), H = 1. - (1. - S1) * exp(-C2 * (x - S0)); return T * w0 + (m + a * (x - m)) * (1. - w0 - w2) + H * w2; }
-    vec3 aces(vec3 v){
-      v = mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777) * v;
-      vec3 a = v * (v + .0245786) - .000090537, b = v * (.983729 * v + .4329510) + .238081; v = a / b;
-      return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602) * v, 0., 1.);
-    }
     void main(){
       vec2 u = vU, c = u - .5; float r2 = dot(c * vec2(uAspecto / 1.6, 1.), c * vec2(uAspecto / 1.6, 1.));
       vec3 col = lisa(u); float ab = (.0030 * uNitro + .010 * uGolpe) * r2 * 2.2; // solo con turbo o golpe: siempre puesta tiñe de rosa las hojas
@@ -192,18 +209,13 @@ export function crearPosproceso(renderer) {
       #endif
       // Deslumbre del sol: halo y raya horizontal. Cuánto asoma el sol se mira una vez por imagen, en el vértice
       if (vSolV > .002) { vec2 ds = (u - uRayos.xy) * vec2(uAspecto, 1.); float r = length(ds); col += vec3(1., .80, .56) * vSolV * (.55 * exp(-r * 5.5) + .9 * exp(-r * 22.) + .22 * exp(-abs(ds.y) * 70. - abs(ds.x) * 2.2)); }
-      col *= uExp * vPup;
-      col *= .80; { float m = max(col.r, max(col.g, col.b)); col = mix(col, vec3(m), smoothstep(1.6, 14., m) * .55); } col = mix(foto(col), aces(col * mix(1.14, 1.3, uNoche)), mix(.9, .5, uNoche)); // solo lo que deslumbra de verdad se va a blanco
-      // Etalonaje: sombras frescas, luces de miel y el tono de cada ambiente
-      float L = dot(col, vec3(.2126,.7152,.0722)); col = mix(vec3(L), col, 1.13); col *= uTono * mix(vec3(.93, 1.0, 1.07), vec3(1.035, 1.0, .955), smoothstep(.02, .55, L)); col = mix(col, col * col * (3. - 2. * col), clamp((uContraste - 1.) * 2. + .16, 0., 1.));
-      col += vec3(.002,.003,.005) * (1. - smoothstep(0.,.30,L));
-      col *= 1. - smoothstep(.14,.72,r2) * (.22 + .14 * uVel);
-      col = mix(col * 12.92, 1.055 * pow(max(col, 1e-5), vec3(1. / 2.4)) - .055, step(.0031308, col));
+      col *= uExp * vPup * (1. - smoothstep(.14,.72,r2) * (.26 + .16 * uVel)); // las esquinas caen antes de la curva, como en un objetivo
+      col = textureLod(tLut, log2(max(col, 0.) * 32. + 1.) * ${(31 / 32 / 9).toFixed(6)} + ${(.5 / 32).toFixed(6)}, 0.).rgb;
       col += (az(gl_FragCoord.xy + fract(uTiempo * 13.) * 91.) - .5) * .005;
       gl_FragColor = vec4(col * uFundido, 1.);
     }`, {
     uNoche: uniformes.uNoche, tEsc: { value: null }, tBlo: { value: null }, uMov: { value: 0 }, uTiempo: { value: 0 }, uRafaga: { value: 0 }, uVel: { value: 0 }, uNitro: { value: 0 }, uExp: { value: 1 }, uFundido: { value: 1 },
-    uGolpe: { value: 0 }, uTono: { value: new Vector3(1, 1, 1) }, uContraste: { value: 1 }, uAspecto: { value: 1.6 }, uPx: { value: new Vector2() }, uRayos: { value: new Vector3() }, tRayos: { value: null }, uRegC: { value: new Vector2(1, 1) }, tPupila: { value: null }, tAO: { value: null }, uOclu: { value: 0 }, ...comun, ...movil,
+    uGolpe: { value: 0 }, uTono: { value: new Vector3(1, 1, 1) }, uContraste: { value: 1 }, tLut: { value: tabla.texture }, uAspecto: { value: 1.6 }, uPx: { value: new Vector2() }, uRayos: { value: new Vector3() }, tRayos: { value: null }, uRegC: { value: new Vector2(1, 1) }, tPupila: { value: null }, tAO: { value: null }, uOclu: { value: 0 }, ...comun, ...movil,
   }, { defines: { MOVIMIENTO: 6 }, vs: 'uniform sampler2D tPupila, tBlo; uniform vec3 uRayos; flat varying float vPup, vSolV; varying vec2 vU; void main(){ vU = uv; vec2 pp = texelFetch(tPupila, ivec2(0), 0).rg; vPup = clamp(exp((pp.y - pp.x) * .42), .74, 1.42); vSolV = 0.; if (uRayos.z > .003) { vec3 s = vec3(0.); for (int i = 0; i < 5; i++) s += textureLod(tBlo, clamp(uRayos.xy + vec2(float(i % 3) - 1., float(i / 2) - 1.) * .008, .002, .998), 0.).rgb; vec2 f = smoothstep(vec2(.62), vec2(.42), abs(uRayos.xy - .5)); vSolV = smoothstep(1.2, 5., max(s.r, max(s.g, s.b)) * .2) * min(uRayos.z, 1.) * f.x * f.y; } gl_Position = vec4(position.xy, 0., 1.); }' });
   // Rayos del sol: se extienden en pequeño, que son difusos
   const mRayos = mat(`varying vec2 vU; uniform sampler2D t; uniform vec3 uRayos; uniform float uAspecto;
@@ -242,7 +254,7 @@ export function crearPosproceso(renderer) {
   return {
     tamano, region, u: mFinal.uniforms, get objetivo() { return rt; }, get medidas() { return [rw, rh]; }, get gpu() { return crono.ms; }, olvidar() { hayPrev = false; },
     /** Compila los pasos que se estrenan ya en marcha, como el que junta varias imágenes */
-    preparar() { const m = quad.material, L = [mTiempo, mAO, mCopia, mRayos, mFinal, mBaja, mSube, mPupila]; const ant = renderer.getRenderTarget(); for (const q of L) { quad.material = q; renderer.setRenderTarget(q === mFinal ? null : rt); /* el color de salida cambia el programa */ renderer.compile(esc, cam); } renderer.setRenderTarget(ant); quad.material = m; },
+    preparar() { const m = quad.material, L = [mTiempo, mAO, mCopia, mRayos, mFinal, mBaja, mSube, mPupila, mTabla]; const ant = renderer.getRenderTarget(); for (const q of L) { quad.material = q; renderer.setRenderTarget(q === mFinal ? null : rt); /* el color de salida cambia el programa */ renderer.compile(esc, cam); } renderer.setRenderTarget(ant); quad.material = m; },
     dibujar(escena, camara, tiempo, dt, moviles = []) {
       crono.empieza();
       const U = uniformes, moja = copia && (nivel.reflejo >= 16 || U.uMojado.value > .01), E = camara.projectionMatrix.elements, tem = historia.length > 0, f = mFinal.uniforms, [jx, jy] = tem ? TEMBLOR[cuadro % FASES] : [0, 0];
@@ -270,7 +282,7 @@ export function crearPosproceso(renderer) {
       { solP.copy(U.uSol.value).multiplyScalar(4000).add(camara.position).applyMatrix4(vp); const fr = U.uSol.value.dot(camara.getWorldDirection(frente)); f.uRayos.value.set(solP.x * .5 + .5, solP.y * .5 + .5, U.uDisco.value * Math.max(0, fr - .15) * 1.2 * (1 - U.uTunel.value)); }
       if (tRayos && f.uRayos.value.z > .003) { mRayos.uniforms.t.value = niveles[Math.min(1, niveles.length - 1)].texture; pinta(mRayos, tRayos); f.tRayos.value = tRayos.texture; }
       hayPrev = true; f.tEsc.value = color; f.tBlo.value = niveles[0].texture; f.uTiempo.value = tiempo % 10; f.uPx.value.set(2 / cw, 2 / ch);
-      pinta(mFinal, null); crono.acaba();
+      tintar(f); pinta(mFinal, null); crono.acaba();
     },
   };
 }

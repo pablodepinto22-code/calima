@@ -3,7 +3,9 @@ import { BufferAttribute, BufferGeometry, Float32BufferAttribute } from './three
 
 // Normales en cuatro bytes y brillos en media precisión: menos memoria y menos datos por vértice para la gráfica
 const normales = v => { const n = v.length / 3, d = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) d[i * 4 + k] = Math.round(Math.max(-1, Math.min(1, v[i * 3 + k])) * 127); return new BufferAttribute(d, 4, true); };
-const f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer), media = v => { f32[0] = Math.min(65000, Math.max(0, v)); const b = u32[0], e = (b >>> 23) - 112; return e <= 0 ? 0 : e << 10 | b >>> 13 & 1023; };
+const f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer);
+/** Número positivo en media precisión */
+export const media = v => { f32[0] = Math.min(65000, Math.max(0, v)); const b = u32[0], e = (b >>> 23) - 112; return e <= 0 ? 0 : e << 10 | b >>> 13 & 1023; };
 const brillos = v => { const n = v.length / 3, d = new Uint16Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) if (v[i * 3 + k]) d[i * 4 + k] = media(v[i * 3 + k]); const a = new BufferAttribute(d, 4); a.isFloat16BufferAttribute = true; return a; };
 
 export class Malla {

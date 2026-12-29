@@ -14,7 +14,8 @@ export const uniformes = {
   uAz: { value: new Vector2(1, 0) }, uGiro: { value: 0 }, uLejos: v3(), uCerca2: v3(), uSuelo: v3(), uCenit: v3(), uFoto: v3(1, 1, 1), uSat: { value: 1 }, uSolCol: v3(), uDisco: { value: 1 }, uMojado: { value: 0 }, uFarolas: { value: 0 }, uFaros: { value: 0 }, uNoche: { value: 0 }, uUrbe: { value: 0 },
   uPrevC: { value: null }, uPrevV: { value: new Vector2(1, 1) }, uPrevVP: { value: new Matrix4() }, uPrevI: { value: new Vector4(.25, 9000, 0, 0) }, // imagen anterior para los reflejos (distancia en alfa; uPrevV: parte ocupada): cerca, lejos, pasos (0: sin reflejos)
   uAmb: { value: Array.from({ length: 6 }, () => new Vector3()) }, // luz que llega de cada lado (+x -x +y -y +z -z), sacada del mapa de reflejos al montar el escenario
-  uDia: { value: 0 }, uLamparas: { value: 1 }, // mundo abierto: 1 de día (el sol llega a todas partes) y cuánto alumbran las farolas
+  uLamparas: { value: 1 }, // cuánto alumbran las farolas
+  uReb: { value: null }, uRebCaja: { value: new Vector4(0, 0, 0, 0) }, uRebK: { value: new Vector3(0, 0, 1) }, // mundo abierto (rebote.js): hasta qué altura llega la sombra y cuánta luz devuelve la calle; dónde está el plano; si se usa, luz que queda en la sombra y si de cerca hay mapa de sombras
   uFundidas: { value: Array.from({ length: 6 }, () => new Vector4()) }, // farolas tumbadas: su charco de luz se apaga
   uCoches: { value: Array.from({ length: 6 }, () => new Vector4()) }, // coches cercanos: x, y, z y rumbo; en el aspecto dibujado cada uno lleva su mancha de sombra
   uLamp: { value: [new Vector4(0, 1e4, 0, 0), new Vector4(0, 1e4, 0, 0), new Vector4(0, 1e4, 0, 0)] }, // farolas más cercanas al jugador: posición e intensidad
@@ -139,12 +140,14 @@ export function material(opciones, { tipo = 'std', sol = true, luz = false, emi 
     Object.assign(s.uniforms, uniformes, uniforms);
     const tras = (campo, donde, texto) => { if (texto) s[campo] = s[campo].replace(`#include <${donde}>`, `#include <${donde}>\n${texto}`); };
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      uniform float uTiempo; ${sol ? 'attribute vec4 aSol; varying vec4 vSol;' : ''} ${luz ? 'attribute vec3 aLuz; varying vec3 vLuz; uniform vec4 uFundidas[6];' : ''} ${emi ? 'attribute vec3 aEmi; varying vec3 vEmi;' : ''}
+      uniform float uTiempo; uniform sampler2D uReb; uniform vec4 uRebCaja; uniform vec3 uRebK; varying mediump vec2 vReb; ${sol ? 'attribute vec4 aSol; varying vec4 vSol;' : ''} ${luz ? 'attribute vec3 aLuz; varying vec3 vLuz; uniform vec4 uFundidas[6];' : ''} ${emi ? 'attribute vec3 aEmi; varying vec3 vEmi;' : ''}
       ${p.vPars || ''}`);
     tras('vertexShader', 'begin_vertex', `${sol ? 'vSol = aSol;' : ''} ${luz ? 'vLuz = aLuz * 8.; { vec3 pm = (modelMatrix * vec4(position, 1.)).xyz; for (int i = 0; i < 6; i++) if (uFundidas[i].w > 0.) vLuz *= 1. - .82 * smoothstep(19., 5., distance(pm.xz, uFundidas[i].xz)); }' : ''} ${emi ? 'vEmi = aEmi;' : ''}\n${p.vFin || ''}`);
+    // La sombra lejana y el rebote se leen a tres metros de la pared, ya en la calle
+    tras('vertexShader', 'fog_vertex', 'vReb = vec2(-100., 0.); if (uRebK.x > .5) { vec2 rn = (vec4(transformedNormal, 0.) * viewMatrix).xz, rp = (vec4(mvPosition.xyz - viewMatrix[3].xyz, 0.) * viewMatrix).xz; vReb = textureLod(uReb, (rp + rn * 3. - uRebCaja.xy) * uRebCaja.zw, 0.).rg - vec2(100., 0.); }');
     s.fragmentShader = NITIDAS + s.fragmentShader.replace('#include <fog_pars_fragment>', '').replace('#include <common>', `#include <common>
       #include <fog_pars_fragment>
-      uniform float uCurvaFaro, uDia, uLamparas, uDetalle, uLluvia, uFreno, uTiempo, uTunel, uBosque, uMojado, uFarolas, uFaros, uNoche, uUrbe; uniform sampler2D uArido, uPoro, uFisuras, uLaca; uniform vec4 uSombra; uniform vec3 uFaroPos, uFaroDir, uSol, uYo; float gSol = 1., gAO = 1.;
+      uniform float uCurvaFaro, uLamparas, uDetalle, uLluvia, uFreno, uTiempo, uTunel, uBosque, uMojado, uFarolas, uFaros, uNoche, uUrbe; uniform sampler2D uArido, uPoro, uFisuras, uLaca; uniform vec4 uSombra; uniform vec3 uFaroPos, uFaroDir, uSol, uSolCol, uYo, uRebK; varying mediump vec2 vReb; float gSol = 1., gAO = 1.;
       ${sol ? 'varying vec4 vSol;' : ''} ${luz ? 'varying vec3 vLuz;' : ''} ${emi ? 'varying vec3 vEmi;' : ''}
       ${p.fPars || ''}`);
     // Con barniz se pregunta dos veces por punto: el mundo entero solo se dibuja en la laca, que es la que hace de espejo; la capa de color se conforma con el mapa y la sombra de la calzada
@@ -154,10 +157,11 @@ export function material(opciones, { tipo = 'std', sol = true, luz = false, emi 
     tras('fragmentShader', 'metalnessmap_fragment', p.metal);
     tras('fragmentShader', 'normal_fragment_maps', p.normal);
     tras('fragmentShader', 'clearcoat_normal_fragment_maps', p.barniz);
-    tras('fragmentShader', 'emissivemap_fragment', `${luz ? 'totalEmissiveRadiance += vLuz * diffuseColor.rgb * uLamparas;' : ''} ${emi ? 'totalEmissiveRadiance += vEmi / (1. + .10 * max(vEmi.r, max(vEmi.g, vEmi.b)));' : ''}\n${p.emision || ''}
-      ${sol ? 'gSol *= mix(1., max(vSol.x, uDia), smoothstep(uSombra.w * .62, uSombra.w, distance(cameraPosition + vCalima, uSombra.xyz))) * vSol.z; gAO *= vSol.y;' : ''}`);
+    tras('fragmentShader', 'emissivemap_fragment', `${luz ? 'totalEmissiveRadiance += vLuz * diffuseColor.rgb * uLamparas;' : ''} ${emi ? 'totalEmissiveRadiance += vEmi * mix(.10, 1., max(uNoche, uTunel)) / (1. + .10 * max(vEmi.r, max(vEmi.g, vEmi.b)));' : ''}\n${p.emision || ''}
+      ${sol ? `{ float lj = uRebK.x > .5 ? max(uRebK.y, smoothstep(-.9, .9, cameraPosition.y + vCalima.y - vReb.x)) : vSol.x; gSol *= mix(mix(lj, 1., uRebK.z), lj, smoothstep(uSombra.w * .62, uSombra.w, distance(cameraPosition + vCalima, uSombra.xyz))) * vSol.z; } gAO *= vSol.y;` : ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', luces(trasluz));
     s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', `
+      if (uRebK.x > .5) { vec3 nr = (vec4(normal, 0.) * viewMatrix).xyz; reflectedLight.indirectDiffuse += diffuseColor.rgb * uSolCol * vec3(1.06, 1., .90) * (vReb.y * uRebK.z * (.115 - .085 * nr.y)); } // el suelo y las fachadas al sol alumbran lo que está en sombra
       ${tipo === 'lam' ? 'reflectedLight.indirectDiffuse += cieloDifuso(transpose(mat3(viewMatrix)) * normal) * diffuseColor.rgb * gAO;' : `reflectedLight.indirectDiffuse *= gAO; reflectedLight.indirectSpecular *= gAO * gAO;${tipo === 'fis' ? ' clearcoatSpecularIndirect *= .35 + .65 * gAO;' : ''}`}
       ${faros ? `if (uFaros > .01) {
         vec3 q = cameraPosition + vCalima - uFaroPos;

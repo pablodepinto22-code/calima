@@ -2,12 +2,15 @@
 // Se monta una vez; cada carrera solo añade encima su salida y las flechas de luz de su ruta.
 import { calcasDeAtajos, senasDeAtajo } from './senas.js';
 import { BufferAttribute, BufferGeometry, Color, MeshBasicMaterial, DoubleSide, AdditiveBlending, Float32BufferAttribute, Group, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from './three.min.js';
-import { material, uniformes } from './materiales.js';
+import { material, SOL, uniformes } from './materiales.js';
+import { crearRebote } from './rebote.js';
 import { Malla } from './malla.js';
 import { crearTapados } from './tapados.js';
 import { Luces } from './luces.js';
 import { FACHADA as F, crearResplandores, uvLetrero } from './fachadas.js';
 import { crearObra, ESTILOS } from './ciudad.js';
+import { crearKit } from './kit.js';
+import { vestir } from './vestido.js';
 import { crearMar, materialesEntorno, materialSalida } from './entorno.js';
 import { materialCalzada } from './carretera.js';
 import { crearVegetacion } from './vegetacion.js';
@@ -40,9 +43,11 @@ const MIRA = new Vector3();
 let hondos = null; // atajos que bajan: allí dentro no llega el cielo
 const bajoTierra = (x, y, z) => { if (hondos) for (const H of hondos.L) if ((x - H.x) ** 2 + (z - H.z) ** 2 < H.r) return y < hondos.altura(x, z) - 1.3; return false; };
 let ciudadEn = null; // qué ciudad hay en un punto: fuera, la luna da de lleno
+let rebote = null; // cuánto cielo se ve entre las casas (rebote.js)
+const cieloEn = (x, y, z, nx, ny, nz) => ny > .7 && rebote.tapado(x, z) ? .98 : (.10 + .90 * rebote.cielo(x + nx * 3, y, z + nz * 3)) * (ny < -.6 ? .6 : 1);
 const solNoche = {
   edificio() {}, arbol() {}, visible: () => .3, cielo: () => .8,
-  hornear(p, n, { extra = null } = {}) { const nv = p.length / 3, o = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { const x = p[i * 3], z = p[i * 3 + 2], f = ciudadEn && !ciudadEn(x, z), b = !f && bajoTierra(x, p[i * 3 + 1], z); o[i * 4] = b ? 0 : f ? 235 : 78; o[i * 4 + 1] = (b ? 34 : f ? 248 : 215) * (extra ? extra(i) : 1); o[i * 4 + 2] = o[i * 4 + 3] = 255; } return o; },
+  hornear(p, n, { extra = null } = {}) { const nv = p.length / 3, o = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { const x = p[i * 3], z = p[i * 3 + 2], f = ciudadEn && !ciudadEn(x, z), b = !f && bajoTierra(x, p[i * 3 + 1], z); o[i * 4] = b ? 0 : f ? 235 : 78; o[i * 4 + 1] = (b ? 34 : f ? 248 : 255 * cieloEn(x, p[i * 3 + 1], z, n[i * 3], n[i * 3 + 1], n[i * 3 + 2])) * (extra ? extra(i) : 1); o[i * 4 + 2] = b ? 0 : 255; o[i * 4 + 3] = 255; } return o; },
 };
 
 // El color de las farolas de cada ciudad: de noche se sabe en cuál estás por la luz
@@ -51,7 +56,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   const T = P.T, r = azar(909), grupo = new Group(), luces = new Luces(), halos = [], lamparas = [], trozos = new Map(), partes = [];
   const G = {}, normal = (x, z) => { plano.gradiente(x, z, G); const l = Math.hypot(G.x, 1, G.z); return [-G.x / l, 1 / l, -G.z / l]; }, Y = (x, z, h = 0) => [x, plano.altura(x, z) + h, z];
   hondos = { altura: plano.altura, L: plano.altos.lista.filter(A => A.tapado(A.cruces[0]?.s ?? A.L / 2)).map(A => ({ x: A.x[A.n >> 1], z: A.z[A.n >> 1], r: (A.L / 2 + 12) ** 2 })) };
-  ciudadEn = plano.juntoA; const trozo = (x, z) => { const f = !plano.juntoA(x, z), k = f ? 'f' + Math.floor(x / 260) + ',' + Math.floor(z / 260) : Math.floor(x / TROZO) + ',' + Math.floor(z / TROZO); if (!trozos.has(k)) trozos.set(k, { edi: new Malla(), gen: new Malla(), neo: new Malla(), ace: new Malla(), verde: new Malla(), via: { p: [], n: [], ruta: [], dir: [], k: [] } }); return trozos.get(k); };
+  rebote = crearRebote(plano); ciudadEn = plano.juntoA; const trozo = (x, z) => { const f = !plano.juntoA(x, z), k = f ? 'f' + Math.floor(x / 260) + ',' + Math.floor(z / 260) : Math.floor(x / TROZO) + ',' + Math.floor(z / TROZO); if (!trozos.has(k)) trozos.set(k, { edi: new Malla(), gen: new Malla(), neo: new Malla(), ace: new Malla(), verde: new Malla(), via: { p: [], n: [], ruta: [], dir: [], k: [] } }); return trozos.get(k); };
   const luzDe = (x, y, z, c, f, alcance = 26) => luces.poner(x, y, z, c[0] * f, c[1] * f, c[2] * f, { alcance }), halo = (x, y, z, rad, c, f, cae = 0) => halos.push([x, y, z, rad, c[0] * f, c[1] * f, c[2] * f, cae]);
 
   // --- Farolas: la luz se hornea; el poste es de los que se tumban ----------------
@@ -88,40 +93,29 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   }
   avance(.12); await respiro();
   // Silueta de la ciudad para verla desde el monte: un bloque por edificio, por barrios de cuatro trozos
-  const siluetas = new Map(), silueta = (x, z) => { const k = Math.floor(x / 390) + ',' + Math.floor(z / 390); if (!siluetas.has(k)) siluetas.set(k, new Malla()); return siluetas.get(k); }, aparte = { luzDe() {}, halo() {}, tapa: null }, macizos = [], tapa = b => macizos.push(b);
+  const siluetas = new Map(), silueta = (x, z) => { const k = Math.floor(x / 390) + ',' + Math.floor(z / 390); if (!siluetas.has(k)) siluetas.set(k, new Malla()); return siluetas.get(k); }, aparte = { luzDe() {}, halo() {}, tapa: null, anota: null }, macizos = [], tapa = b => macizos.push(b);
 
   // --- Edificios ------------------------------------------------------------------
-  // Lo que da vida a una fachada: toldos sobre los escaparates, aparatos de aire, macetas en los balcones y bajantes
-  const rv = azar(4242), LONAS = ['#b5402a', '#1f6a66', '#c98a1f', '#2f4a78', '#5a2f52', '#3f6a34'].map(lin), CREMA = [.62, .57, .47];
-  function vestir(M, b, D, tipo, plantas) {
-    const W = b.hx * 2, y = D.y0;
-    if (D.PB) { const n = Math.floor(W / 5), c = LONAS[Math.floor(rv() * 6)], rayas = rv() < .55; for (let k = 0; k < n; k++) if (rv() < .62) {
-      const u0 = -b.hx + k * 5 + .35, w = 4.3, t = rayas ? 7 : 1; for (let q = 0; q < t; q++) { const a = u0 + w * q / t, e = u0 + w * (q + 1) / t, col = q % 2 ? CREMA : c, A = D.P(a, y + 3.62, b.hz + .06), B2 = D.P(e, y + 3.62, b.hz + .06), C = D.P(e, y + 3.02, b.hz + 1.5), E2 = D.P(a, y + 3.02, b.hz + 1.5), F1 = [C[0], C[1] - .24, C[2]], F0 = [E2[0], E2[1] - .24, E2[2]]; M.cara(E2, C, B2, A, col); M.cara(C, E2, A, B2, por(col, .5)); M.cara(F0, F1, C, E2, por(col, .9)); M.cara(F1, F0, E2, C, por(col, .5)); }
-    } }
-    if (tipo === F.viviendas || tipo === F.casa) {
-      const m = tipo === F.casa ? 2.9 : 3.2, hp = tipo === F.casa ? 3 : 3.1, col = Math.floor(W / m); for (let p = 0; p < Math.min(plantas, 5); p++) for (let k = 0; k < col; k++) { const z = rv(), h = y + (D.PB || 0) + p * hp, u = -b.hx + (k + .5) * m; if (!p && !D.PB) continue;
-        if (z < .15) { const q = D.P(u + m * .42, h + .35, b.hz + .20); M.caja(q[0], q[1], q[2], .78, .56, .36, b.giro, [.50, .50, .48, .2], { base: true }); const f = D.P(u + m * .42, h + .42, b.hz + .385); M.caja(f[0], f[1], f[2], .46, .42, .02, b.giro, [.09, .09, .10], { base: true }); }
-        else if (z < .42) { const q = D.P(u, h + .50, b.hz + .19), v = rv(); M.caja(q[0], q[1], q[2], 1.5, .24, .30, b.giro, [.42, .19, .10], { base: true }); for (let j = 0; j < 5; j++) { const o = D.P(u - .58 + j * .29, h + .70, b.hz + .19 + (rv() - .5) * .1), al = .16 + rv() * .22; M.caja(o[0], o[1], o[2], .28, al, .26, b.giro + rv(), v < .4 && j % 2 ? [.55, .10, .16] : v > .75 && j % 2 ? [.62, .42, .06] : [.05 + rv() * .03, .10 + rv() * .05, .03], { base: true }); } } }
-    }
-    if (rv() < .8) { const u = (rv() < .5 ? -1 : 1) * (b.hx - .14), a = D.P(u, y, b.hz + .09), e = D.P(u, Math.min(D.h, y + 26), b.hz + .09); M.tubo(a, e, .055, .055, 5, [.20, .20, .20, .4]); }
-  }
+  // Las piezas con volumen (balcones, marcos, cornisas, escaparates...) no están en las mallas: se ponen alrededor de la cámara (kit.js) según lo que lleva cada edificio (vestido.js)
+  const CREMA = [.62, .57, .47], manzana40 = new Map(), k40 = (x, z) => Math.floor(x / 40) * 4096 + Math.floor(z / 40); for (const b of plano.edificios) { const R = Math.hypot(b.hx, b.hz); for (let i = Math.floor((b.x - R) / 40); i <= Math.floor((b.x + R) / 40); i++) for (let j = Math.floor((b.z - R) / 40); j <= Math.floor((b.z + R) / 40); j++) { const k = i * 4096 + j; if (!manzana40.has(k)) manzana40.set(k, []); manzana40.get(k).push(b); } }
+  const ocupado = (x, z, menos) => (manzana40.get(k40(x, z)) || []).some(b => b !== menos && Math.abs((x - b.x) * b.c - (z - b.z) * b.s) < b.hx && Math.abs((x - b.x) * b.s + (z - b.z) * b.c) < b.hz);
+  const kit = crearKit({ luces, cielo: (x, y, z) => .10 + .90 * rebote.cielo(x, y, z) }), anota = D => { const { b } = D; D.barrio = b.barrio; kit.sumar(b.x, b.z, Math.hypot(b.hx, b.hz), pon => vestir(pon, D, n => { const l = n === 1 ? 1 : -1, u = l * (b.hx + 2.6); return [.7, -.2].every(k => !ocupado(b.x + u * b.c + k * b.hz * b.s, b.z - u * b.s + k * b.hz * b.c, b)); })); };
   // Tubos de neón que recorren esquinas y azoteas: de noche dibujan la calle entera. Cada barrio, con sus colores
   const rn = azar(909), NEON = { torres: ['#1fd8ff', '#ff3d8a', '#8a5cff'], darsena: ['#ff8a1e', '#1fd8ff'], riscos: ['#ff3d8a', '#ffb52e', '#35e0b0'], picon: ['#ff5a1e', '#ffb52e', '#ff3d3d'], brezal: ['#ffb347', '#8fe06a', '#ff7a3c'], hangares: ['#b592ff', '#35c8ff', '#ff4a5f'] };
   function perfilar(M, b, D, plantas) {
-    const L = NEON[b.barrio] || NEON.picon, c = por(lin(L[Math.floor(rn() * L.length)]), 6), q = rn(), alto = D.h - D.y0, h0 = D.y0 + (D.PB ? 4.4 : 1), W = b.hx - .12; if (plantas < 2 || q > (b.barrio === 'torres' ? .62 : .40)) return;
-    const caja = (u, y, w, h) => { const p = D.P(u, y, b.hz + .13); M.caja(p[0], y, p[2], w, h, .14, b.giro, [0, 0, 0], { emi: c, base: true }); };
-    if (q < .34) for (const l of [-1, 1]) caja(l * W, h0, .16, Math.min(alto - 5, 46)); // esquinas
-    if (q < .14 || q > .30) caja(0, D.h - .35, W * 2, .18); // azotea
-    if (q > .22 && plantas > 4) for (let k = 1; k < 4; k++) caja(0, h0 + k * Math.min(alto - 6, 26) / 4, W * 2, .12); // a cada tantas plantas
+    const L = NEON[b.barrio] || NEON.picon, c = por(lin(L[Math.floor(rn() * L.length)]), 6), q = rn(), alto = D.h - D.y0, h0 = D.y0 + (D.PB ? 4.4 : 1), W = b.hx - .12; if (plantas < 2 || D.vuelos.length || q > (b.barrio === 'torres' ? .34 : .20)) return;
+    const caja = (u, y, w, h) => { const v = b.hz + .20, x0 = u - w / 2, x1 = u + w / 2; M.cara(D.P(x0, y, v), D.P(x1, y, v), D.P(x1, y + h, v), D.P(x0, y + h, v), [0, 0, 0], { emi: c }); };
+    if (q < .18) for (const l of [-1, 1]) caja(l * W, h0, .16, Math.min(alto - 5, 46)); // esquinas
+    if (q < .08 || q > .16) caja(0, D.h - .35, W * 2, .18); // azotea
   }
 
-  const obra = { E: ESTILOS.torres, r, sol: solNoche, luzDe, halo, tapa, noche: 1 }, { edificio, rotular } = crearObra(obra); let hechos = 0;
+  const obra = { E: ESTILOS.torres, r, sol: solNoche, luzDe, halo, tapa, noche: 1, anota }, { edificio, rotular } = crearObra(obra); let hechos = 0;
   for (const b of plano.edificios) {
     const E = obra.E = ESTILOS[b.barrio], S = trozo(b.x, b.z); let lo = Infinity, hi = -Infinity; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const y = plano.altura(b.x + u * b.hx * b.c + v * b.hz * b.s, b.z - u * b.hx * b.s + v * b.hz * b.c); lo = Math.min(lo, y); hi = Math.max(hi, y); }
     const y0 = hi + BORDILLO, bajo = hi - lo + .8;
-    let ultimo; if (b.frente) { const tipo = elige(E.frente, r()), n = E.plantas[0] + Math.floor(r() ** 1.4 * (E.plantas[1] - E.plantas[0] + 1)), pl = tipo === F.nave ? 1 + Math.floor(r() * 1.6) : tipo === F.garaje ? Math.min(5, n) : n, D = edificio(S, b, y0, pl, tipo, { tienda: tipo !== F.nave && tipo !== F.garaje && r() < E.tienda, bajo, ligero: true }); D.y0 = y0; ultimo = [pl, tipo]; rotular(S, b, D, pl, tipo); vestir(S.gen, b, D, tipo, pl); perfilar(S.gen, b, D, pl); }
+    let ultimo; if (b.frente) { const tipo = elige(E.frente, r()), n = E.plantas[0] + Math.floor(r() ** 1.4 * (E.plantas[1] - E.plantas[0] + 1)), pl = tipo === F.nave ? 1 + Math.floor(r() * 1.6) : tipo === F.garaje ? Math.min(5, n) : n, D = edificio(S, b, y0, pl, tipo, { tienda: tipo !== F.nave && tipo !== F.garaje && r() < E.tienda, bajo, ligero: true }); D.y0 = y0; ultimo = [pl, tipo]; rotular(S, b, D, pl, tipo); perfilar(S.gen, b, D, pl); }
     else { const centro = Math.max(0, 1 - Math.hypot(b.x + 40, b.z + 110) / 320), n = E.detras[0] + Math.floor(r() ** (b.barrio === 'torres' ? 1.1 : 2) * (E.detras[1] - E.detras[0]) * (b.barrio === 'torres' ? .45 + .75 * centro : 1)); ultimo = [n, elige(E.fondo, r())]; edificio(S, b, y0, n, ultimo[1], { cerca: 1, bajo }); }
-    { const [pl2, ti2] = ultimo; Object.assign(obra, aparte); edificio({ edi: silueta(b.x, b.z) }, b, y0, pl2, ti2, { cerca: 0, bajo: 0 }); Object.assign(obra, { luzDe, halo, tapa }); }
+    { const [pl2, ti2] = ultimo; Object.assign(obra, aparte); edificio({ edi: silueta(b.x, b.z) }, b, y0, pl2, ti2, { cerca: 0, bajo: 0 }); Object.assign(obra, { luzDe, halo, tapa, anota }); }
     hechos++; if (apurado()) { avance(.12 + .3 * hechos / plano.edificios.length); await respiro(); }
   }
 
@@ -174,7 +168,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   // --- Árboles de plazas, parques y avenidas ----------------------------------------
   const arboles = plano.macizos.filter(m => m.arbol && !m.fuera).map(m => { const parque = plano.manzanas[m.m]?.uso === 'parque', sp = parque ? Math.floor(r() * 3) : 1; return { sp, x: m.x, y: plano.altura(m.x, m.z) + .1, z: m.z, s: (parque ? .8 + r() * .4 : .62 + r() * .14), rot: r() * 6.283, tinte: .82 + r() * .36, sec: 0 }; });
   const zonasA = new Map(), sector = a => { const k = Math.floor(a.x / 300) + ',' + Math.floor(a.z / 300); if (!zonasA.has(k)) zonasA.set(k, zonasA.size); return zonasA.get(k); }; for (const a of arboles) a.sec = sector(a); for (const a of plano.arboles) arboles.push({ ...a, sec: sector(a) });
-  avance(.45); await respiro();
+  rebote.levantar(macizos); avance(.45); await respiro();
 
   // --- Mallas -------------------------------------------------------------------------
   const M = materialesEntorno(T, true), monteM = material({ roughness: 1 }, { clave: 'laderas', luz: false, uniforms: { tA: { value: T.bosque.c }, tAn: { value: T.bosque.n } }, parches: { vPars: 'varying vec2 vU2;', vFin: 'vU2 = uv;', fPars: 'varying vec2 vU2; uniform sampler2D tA, tAn, uRuido; vec3 gTn;', albedo: 'gTn = texture2D(tAn, vU2 / 3.).rgb; diffuseColor.rgb = texture2D(tA, vU2 / 3.).rgb * (.36 + .3 * texture2D(uRuido, vU2 * .02).r);', rugosidad: 'roughnessFactor = gTn.b * (1. - .3 * uMojado);', normal: 'normal = normalize(normal + mat3(viewMatrix) * vec3(gTn.x - .5, 0., gTn.y - .5) * 1.5);' } });
@@ -197,6 +191,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   const veg = crearVegetacion(hilo, suelo, solNoche, P, arboles, { luces, NS: zonasA.size, matas: false, alcance: 1500 }), pradera = crearPradera({ sitio: sitioDeHierba(plano), luces }); grupo.add(...veg.mallas); pradera.calidad(Q.hierba, grupo); await respiro();
   for (const m of crearRocas(hilo, suelo, solNoche, luces, P, null, Q.ligero, 110, plano.rocas)) { m.castShadow = false; grupo.add(m); const e = m.geometry.boundingSphere; partes.push({ m, x: e.center.x, z: e.center.z, r: e.radius, capa: 'roca', lejos: 420 }); }
 
+  grupo.add(kit.grupo);
   // --- Postes de farola: se dibujan por zonas; los tumbados se mueven con su pieza ------------
   const postes = crearPostes(repartirCiudad(plano).piezas.filter(p => p.tipo === 'farola'), lamparas, M.gen, solNoche, { halo: apagaHalo });
   for (const I of postes.mallas) { grupo.add(I); partes.push({ m: I, capa: 'lamp', x: I.boundingSphere.center.x, z: I.boundingSphere.center.z, r: I.boundingSphere.radius, lejos: LEJOS.lamp }); } let ult = [1e9, 0];
@@ -240,14 +235,14 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   return {
     grupo, lamparas, luces, plano, ponerRuta, ponerVerja, tapados, mover(t) { campoA.mover(t); for (const f of focos) f.rotation.set(.42 + Math.sin(t * f.userData.v + f.userData.k) * .22, t * f.userData.v * .8 + f.userData.k, 0); }, aparcados: plano.aparcados.map((a, k) => ({ ...a, y: plano.altura(a.x, a.z) + BORDILLO, k })),
     // De día lo que hay alrededor echa sombra
-    solear(si) { for (const f of focos) f.visible = !si; for (const p of partes) if (['edi', 'gen', 'verde', 'lamp'].includes(p.capa) && !p.silueta) p.m.castShadow = si; for (const m of veg.mallas) if (m.userData.echa ??= m.castShadow) m.castShadow = si; },
+    kit, solear(si, A) { kit.solear(si); rebote.alumbrar(SOL, si && A.disco > 0, !si ? .3 : A.disco > 0 ? 0 : .75); for (const f of focos) f.visible = !si; for (const p of partes) if (['edi', 'gen', 'verde', 'lamp'].includes(p.capa) && !p.silueta) p.m.castShadow = si; for (const m of veg.mallas) if (m.userData.echa ??= m.castShadow) m.castShadow = si; },
     calidad(Q2, regen) { pradera.calidad(Q2.hierba, grupo); if (regen) { const v = calzada; calzada = materialCalzada(T, Q2, { ficha: FICHA_CIUDAD, paso: 1 }); for (const m of vias) m.material = calzada; v.dispose(); campoA.ajustar(Q2); } },
     pradera, actualizar(camara, E, Q2, coches) {
       pradera.actualizar(camara, coches);
       const { x, z } = camara.position; if ((x - ult[0]) ** 2 + (z - ult[1]) ** 2 > 100) { ult = [x, z]; for (const p of partes) if (p.silueta) p.m.visible = Math.hypot(p.x - x, p.z - z) + p.r > LEJOS.edi - 60; else p.m.visible = Math.hypot(p.x - x, p.z - z) - p.r < p.lejos * (p.capa === 'edi' ? 1 : Q2.lejos); campoA.ver(x, z, Q2.lejos); }
       postes.actualizar(E);
       veg.tumbar(E, plano.arrancados); veg.actualizar(camara, Q2.cerca); veg.visibles(camara);
-      camara.getWorldDirection(MIRA); const l = Math.hypot(MIRA.x, MIRA.z); if (l < .5) { tapados.olvidar(); vio[3] = 9; return; }
+      camara.getWorldDirection(MIRA); const l = Math.hypot(MIRA.x, MIRA.z); kit.actualizar(x, z, MIRA.x / (l || 1), MIRA.z / (l || 1), l < .5 ? 9 : Math.tan(camara.fov * .00873) * camara.aspect); if (l < .5) { tapados.olvidar(); vio[3] = 9; return; }
       // Si la cámara apenas se ha movido desde la última cuenta, vale la misma una imagen más
       const fx = MIRA.x / l, fz = MIRA.z / l, y = camara.position.y; if (!vio[5] && Math.hypot(x - vio[0], y - vio[1], z - vio[2]) < 1.3 && fx * vio[3] + fz * vio[4] > .9998 && camara.fov === vio[6]) { vio[5] = 1; return; }
       vio[0] = x; vio[1] = y; vio[2] = z; vio[3] = fx; vio[4] = fz; vio[5] = 0; vio[6] = camara.fov;
