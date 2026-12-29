@@ -4,7 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { crearRodaje, cobrarRodaje } from '../js/rodaje.js';
 import { nuevaBolsa, revisarBolsa, ganar } from '../js/economia.js';
 import { nivelRival } from '../js/conquista.js';
-import { crearRitmo } from '../js/ritmo.js';
+import { crearRitmo, OCIO, ocioso } from '../js/ritmo.js';
+import { angulo } from '../js/tapados.js';
 import { crearCoche, avanzarCoche, COCHES } from '../js/fisica.js';
 import { crearTrazado } from '../js/trazado.js';
 import { deSerie, SERIE } from '../js/garaje.js';
@@ -93,4 +94,25 @@ test('la gráfica medida evita perder imágenes y no se emborrona si frena el pr
   const d = crearRitmo({ meta, escala: .66, fijada: true }); corre(d, (r, i) => [i % 18 ? meta : meta * 1.5, 0], 2500); assert.equal(d.ahorro, 1);
   // Antes de emborronar de verdad se quitan efectos
   const e = crearRitmo({ meta, escala: 1 }); let minimo = 1; for (let i = 0; i < 4000 && !e.ahorro; i++) { e.paso(Math.max(meta, 80 * e.escala ** 2), 80 * e.escala ** 2); minimo = Math.min(minimo, e.escala); } assert.equal(e.ahorro, 1); assert.ok(minimo >= .66, minimo);
+});
+
+test('el móvil no se calienta por llenar la gráfica: solo se sube si sobra de verdad, y con tope', () => {
+  const meta = 1000 / 48, corre = (r, f, n) => { for (let i = 0; i < n; i++) { const [ms, g] = f(r); r.paso(ms, g); } return r; };
+  // A dos tercios de su capacidad va bien: ni sube ni baja
+  assert.equal(corre(crearRitmo({ meta, escala: .7, techo: .92, ciego: .84 }), () => [meta, meta * .7], 4000).escala, .7);
+  // Muy sobrada, llega a su tope y no más; sin poder medirla, a uno más bajo, porque no hay forma de saber si se está ahogando
+  assert.equal(corre(crearRitmo({ meta, escala: .7, techo: .92, ciego: .84 }), r => [meta, 6 * r.escala ** 2], 4000).escala, .92);
+  assert.equal(corre(crearRitmo({ meta, escala: .7, techo: .92, ciego: .84 }), () => [meta, 0], 9000).escala, .84);
+  assert.equal(corre(crearRitmo({ meta, escala: .7, techo: .8, ciego: .84 }), () => [meta, 0], 9000).escala, .8, 'con calor manda el tope del calor');
+});
+
+test('aparcado y sin tocar nada se dibuja menos, y al primer toque vuelve', () => {
+  const nada = { gas: 0, freno: 0, giro: 0, nitro: false }; let o = 0; for (let i = 0; i < 300; i++) o = ocioso(o, .02, nada, 0); assert.ok(o > OCIO);
+  for (const m of [{ ...nada, gas: 1 }, { ...nada, freno: 1 }, { ...nada, giro: -.2 }, { ...nada, nitro: true }]) assert.equal(ocioso(o, .02, m, 0), 0);
+  assert.equal(ocioso(o, .02, nada, 3), 0, 'rodando no se ahorra');
+});
+
+test('el ángulo rápido de los edificios se equivoca menos de lo que se deja de margen', () => {
+  let peor = 0; for (let i = 0; i < 20000; i++) { const a = i * .00031416 - Math.PI + 1e-6, r = 1 + i % 700; peor = Math.max(peor, Math.abs(angulo(Math.sin(a) * r, Math.cos(a) * r) - Math.atan2(Math.sin(a), Math.cos(a)))); }
+  assert.ok(peor < .02 * Math.PI * 2 / 1024, peor);
 });

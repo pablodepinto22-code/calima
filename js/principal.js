@@ -27,7 +27,7 @@ import { COMO, consejo, estrena, flecha, guiando, LIBRE, paso, PRIMERA } from '.
 import { detalle } from './objetivo.js';
 import { afinar, conOxido, deLona, revisarEstilo, revisarGaraje, SERIE } from './garaje.js';
 import { apuro, asistir, FRENADAS } from './ayudas.js';
-import { CALOR, crearCompas, crearFreno, crearRitmo, refrescos, toca, topeDeCalor, topeDeEstado, topeParejo } from './ritmo.js';
+import { CALOR, crearCompas, crearFreno, crearRitmo, refrescos, toca, topeDeCalor, topeDeEstado, topeParejo, OCIO, ocioso } from './ritmo.js';
 import { ESCENAS, GENTE, nuevaHistoria, pendientes, revisarHistoria, siguiente, soploDe, vista } from './historia.js';
 import { crearCharla, frasesDe } from './charla.js';
 import { crearMostrador } from './mostrador.js';
@@ -512,7 +512,7 @@ function atender(x) {
 let calor = CALOR[0]; const freno = crearFreno(), compas = crearCompas();
 const tope = () => { const T = compas.pantalla; let f = op.fluidez === 'max' ? 0 : op.fluidez === 'nitida' ? topeParejo(T) : +op.fluidez; if (freno.lento) f = Math.min(f || 60, T < 9.5 ? 40 : 30); const q = topeDeCalor(freno.calor, T); return q ? Math.min(f || 1e3, q) : f; }, metaDe = () => { const T = compas.pantalla, f = tope(); return Math.max(refrescos(T, f) * T, f ? 0 : 1000 / 62); };
 function nuevoRitmo() {
-  if (!escena) return; const g = op.ritmo.calidad === op.calidad && op.ritmo.v === 53 ? op.ritmo : {}; ritmo = crearRitmo({ meta: metaDe(), escala: Math.min(g.escala ?? escena.inicio, calor.escala), ahorro: g.ahorro || calor.ahorro, fijada: op.fijada || op.calidad === 'baja', techo: calor.escala }); escena.encoger(calor.lienzo); escena.reescalar(ritmo.escala); escena.ahorrar(ritmo.ahorro);
+  if (!escena) return; const g = op.ritmo.calidad === op.calidad && op.ritmo.v === 54 ? op.ritmo : {}; ritmo = crearRitmo({ meta: metaDe(), escala: Math.min(g.escala ?? escena.inicio, calor.escala), ahorro: g.ahorro || calor.ahorro, fijada: op.fijada || op.calidad === 'baja', techo: Math.min(calor.escala, dedo ? .92 : 1), ciego: dedo ? .84 : 1 }); escena.encoger(calor.lienzo); escena.reescalar(ritmo.escala); escena.ahorrar(ritmo.ahorro);
 }
 // La app de Android avisa de lo caliente que está el móvil: 0 frío, 4 mucho. Se le devuelve el nivel en el que se queda el juego, para que ponga la pantalla a juego
 globalThis.calimaCalor = n => { if (freno.aviso(n)) { calor = CALOR[freno.calor]; nuevoRitmo(); } return freno.calor; };
@@ -520,10 +520,10 @@ function vigilar(ms) {
   if (freno.paso(ms / 1000) || Math.abs(ritmo.meta - metaDe()) > 1) { nuevoRitmo(); return; } const que = ritmo.paso(ms, escena.gpu); if (ritmo.media && op.contador === 'si') { const x = `${Math.round(1000 / ritmo.media)} FPS, ${escena.medidas.join(' × ')}, ${ritmo.gpu ? `gráfica ${ritmo.gpu.toFixed(0)} ms, ` : ''}procesador ${procesador.toFixed(0)} ms, pantalla ${Math.round(1000 / compas.pantalla)} Hz${ritmo.ahorro ? ', ahorro' : ''}${freno.calor ? ', calor ' + freno.calor : ''}`; if ($('#fps').textContent !== x) $('#fps').textContent = x; } if (!que) return;
   if (que === 'lento') { freno.frenar(); nuevoRitmo(); return; }
   if (que === 'baja') { op.calidad = { maxima: 'alta', alta: 'media' }[escena.calidad] || 'baja'; escena.ponerCalidad(op.calidad); ritmo.fijada = op.calidad === 'baja'; }
-  escena.reescalar(ritmo.escala); escena.ahorrar(ritmo.ahorro); if (calor === CALOR[0]) { op.ritmo = { calidad: op.calidad, escala: +ritmo.escala.toFixed(3), ahorro: ritmo.ahorro, v: 53 }; guardar(); }
+  escena.reescalar(ritmo.escala); escena.ahorrar(ritmo.ahorro); if (calor === CALOR[0]) { op.ritmo = { calidad: op.calidad, escala: +ritmo.escala.toFixed(3), ahorro: ritmo.ahorro, v: 54 }; guardar(); }
 }
 
-let aviso = 0, procesador = 0, gasAntes = true, rotuloFreno = 'Freno'; const HUECO = { x: 0, y: .3, lejos: 1.12, t: 0 }, HUECO_FIN = { x: .22, y: .12, lejos: 1.1 }, CENTRO = { x: 0, y: .1 };
+let ocio = 0, aviso = 0, procesador = 0, gasAntes = true, rotuloFreno = 'Freno'; const HUECO = { x: 0, y: .3, lejos: 1.12, t: 0 }, HUECO_FIN = { x: .22, y: .12, lejos: 1.1 }, CENTRO = { x: 0, y: .1 };
 // Android puede retirar la GPU al cambiar de aplicación. Three restaura sus
 // recursos y el jugador decide cuándo reanudar, sin perder tiempo de carrera.
 let sinContexto = false;
@@ -537,7 +537,7 @@ $('#lienzo').addEventListener('webglcontextrestored', () => {
   previo = aviso = performance.now();
 });
 function bucle(ahora) {
-  requestAnimationFrame(bucle); if (sinContexto) return; compas.aviso(ahora - aviso); aviso = ahora; { const f = tope(), q = dedo ? topeDeEstado(estado) : 0; if (!toca(ahora - previo, q ? Math.min(f || 1e3, q) : f, compas.pantalla)) return; }
+  requestAnimationFrame(bucle); if (sinContexto) return; compas.aviso(ahora - aviso); aviso = ahora; { const f = tope(), q = dedo ? topeDeEstado(estado) || (ocio > OCIO ? 30 : 0) : 0; if (!toca(ahora - previo, q ? Math.min(f || 1e3, q) : f, compas.pantalla)) return; }
   const ms = ahora - previo, dt = compas.paso(ms) / 1000, t0 = performance.now(); previo = ahora;
   if (document.hidden || !listo || estado === 'carga' || estado === 'gps' || estado === 'portada') return;
   if (estado === 'editor') { editor.paso(dt); bustos.dibujar(dt, innerHeight); musica.actualizar('menu', carrera, P); return; }
@@ -549,7 +549,7 @@ function bucle(ahora) {
     if (primera) { const N = primera, f = N.noche.avance; N.noche.paso(dt); if (N.voz < VOCES0.length && f >= VOCES0[N.voz][0]) { const [, quien, txt] = VOCES0[N.voz++]; charla.decir({ quien, gesto: quien === 'guaci' ? 'sorpresa' : 'furia', txt, dura: 3.4 }); } if (N.noche.resultado !== null) { caida().catch(fallo); return; } }
     ojo?.paso(dt, S); if (enCalle()) callejear(dt, S, m); else { const J2 = carrera.coches.find(c => c.firma === 'polvo'); if (J2) { const va = J2.recorrido - yo.recorrido; empolvar(.10 + (va > 2 && va < 60 ? .30 * (1 - va / 60) : 0)); } } // detrás de Polvo casi no se ve
     marcador.pintar(carrera, dt); if (carrera.contramano > 1.2) marcador.avisar('Sentido contrario', 'mal', 500);
-    if (finEn > 0 && (finEn -= dt) <= 0) { terminar().catch(fallo); return; } vigilar(ms);
+    if (finEn > 0 && (finEn -= dt) <= 0) { terminar().catch(fallo); return; } ocio = t.paseo ? ocioso(ocio, dt, m, yo.vel) : 0; if (ocio <= OCIO) vigilar(ms);
   } else if (estado === 'final') {
     const antes = carrera.coches.filter(c => c.tiempoFin).length; carrera.avanzar(dt, {}); carrera.sucesos.length = 0;
     if (!$('#parte').hidden && ['circuito', 'travesia', 'tropel'].includes(carrera.modo) && carrera.coches.filter(c => c.tiempoFin).length !== antes) parte();

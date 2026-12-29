@@ -27,7 +27,10 @@ export function crearSonido() {
   function pista(n) {
     let b = hechas.get(n); if (b) return b; const P = datos?.pistas[n]; if (!P) return null; b = ctx.createBuffer(1, P[1], P[2]); const d = b.getChannelData(0), q = datos.q, a = P[0]; for (let i = 0; i < P[1]; i++) d[i] = q[a + i] / 32768; hechas.set(n, b); return b;
   }
-  const ir = (p, v, k = .05) => p.setTargetAtTime(v, ctx.currentTime, k);
+  // Cada orden al audio cuesta, aunque no cambie nada: solo se da si el valor es otro
+  const ir = (p, v, k = .05) => { const a = p.puesto; if (a !== undefined && Math.abs(v - a) <= Math.abs(a) * .003) return; p.puesto = v; p.setTargetAtTime(v, ctx.currentTime, k); };
+  // Lo que no se oye se desenchufa: en silencio, un bucle o un filtro gastan lo mismo que sonando
+  const sube = (q, v, k) => { if (v > .001) { q.calla = 0; if (!q.viva) { q.viva = true; q.fin.connect(q.a); } } else if (q.viva && ++q.calla > 45) { q.viva = false; q.fin.disconnect(q.a); } ir(q.g.gain, v, k); };
   const nodo = (tipo, f, q = .7, g = 0) => { const n = ctx.createBiquadFilter(); n.type = tipo; n.frequency.value = f; n.Q.value = q; n.gain.value = g; return n; };
   const ganancia = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
 
@@ -36,18 +39,20 @@ export function crearSonido() {
     const fuentes = [], salida = ganancia(0), comp = ctx.createDynamicsCompressor(), eco = ctx.createConvolver(), gEco = ganancia(0), seco = ganancia(1), motores = ganancia(FONDO), efectos = ganancia(1.9), t0 = ctx.currentTime + .06;
     comp.threshold.value = -9; comp.knee.value = 8; comp.ratio.value = 7; comp.attack.value = .007; comp.release.value = .16;
     const L = Math.round(ctx.sampleRate * 1.3), im = ctx.createBuffer(2, L, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = im.getChannelData(c); let m = 0; for (let i = 0; i < L; i++) { m += (Math.random() * 2 - 1 - m) * .45; d[i] = m * (1 - i / L) ** 2.8; } }
-    eco.buffer = im; motores.connect(seco); efectos.connect(seco); seco.connect(comp); seco.connect(eco); eco.connect(gEco); gEco.connect(comp); comp.connect(salida); salida.connect(ctx.destination);
+    eco.buffer = im; motores.connect(seco); efectos.connect(seco); seco.connect(comp); eco.connect(gEco); gEco.connect(comp);
+    // Entre edificios basta un rebote suelto; el eco de verdad, que cuesta más que todos los motores juntos, solo se enchufa en los túneles
+    const calle = ctx.createDelay(.3), apaga = nodo('lowpass', 1700, .5), vuelve = ganancia(.32), gCalle = ganancia(0); calle.delayTime.value = .105; gCalle.connect(calle); calle.connect(apaga); apaga.connect(vuelve); vuelve.connect(calle); apaga.connect(comp); comp.connect(salida); salida.connect(ctx.destination);
     const bucle = (b, sale) => { const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.connect(sale); s.start(t0); fuentes.push(s); return s; };
-    const R = ruido(ctx), capa = (tipo, f, q) => { const fi = nodo(tipo, f, q), g = ganancia(0); bucle(R, fi); fi.connect(g); g.connect(seco); return { fi, g }; }, vuelta = n => { const g = ganancia(0); return { s: bucle(pista(n), g), g, sale: g.connect(seco) }; };
+    const R = ruido(ctx), capa = (tipo, f, q) => { const fi = nodo(tipo, f, q), g = ganancia(0); bucle(R, fi); fi.connect(g); return { fi, g, fin: g, a: seco }; }, vuelta = n => { const g = ganancia(0); return { s: bucle(pista(n), g), g, fin: g, a: seco }; };
 
     // Mi motor: cuatro regímenes, con gas y sin gas. Arrancan a la vez y giran a la par, así que las capas no se estorban
     const id = VOZ(jugador.modelo.id), tono = nodo('lowpass', 2000, .6), brillo = nodo('highshelf', 1100, .7, 5), pecho = nodo('peaking', 340, .8, 2.5), gM = ganancia(0), capas = [];
     for (const [k, rpm] of datos.rpm.entries()) for (const gas of [1, 0]) { const g = ganancia(0); capas.push({ s: bucle(pista(`${id}_${rpm}_${gas ? 'si' : 'no'}`), g), g, rpm, k, gas }); g.connect(tono); }
     tono.connect(pecho); pecho.connect(brillo); brillo.connect(gM); gM.connect(motores);
-    const silbo = ctx.createOscillator(), gS = ganancia(0); silbo.type = 'sine'; silbo.frequency.value = 2000; silbo.connect(gS); gS.connect(motores); silbo.start(t0); fuentes.push(silbo);
+    const silbo = ctx.createOscillator(), gS = ganancia(0); silbo.type = 'sine'; silbo.frequency.value = 2000; silbo.connect(gS); silbo.start(t0); fuentes.push(silbo);
     // Los demás llevan una sola capa: se oyen de lejos y mezclados
-    const otros = coches.filter(c => c !== jugador).map(c => { const fi = nodo('lowpass', 900, .6), g = ganancia(0), pan = ctx.createStereoPanner(), s = bucle(pista(`${VOZ(c.modelo.id)}_4400_si`), fi); fi.connect(g); g.connect(pan); pan.connect(motores); return { c, s, fi, g, pan }; });
-    N = { fuentes, salida, seco, motores, efectos, gEco, jugador, capas, tono, brillo, gM, silbo, gS, otros, goma: vuelta('chirrido0'), goma2: vuelta('chirrido1'), muro: vuelta('muro'), grava: vuelta('grava'), viento: capa('lowpass', 420, .4), rodadura: capa('lowpass', 170, .6), agua: capa('highpass', 2400, .5), nitro: capa('bandpass', 2400, .6), chorro: capa('lowpass', 210, .8) };
+    const otros = coches.filter(c => c !== jugador).map(c => { const fi = nodo('lowpass', 900, .6), g = ganancia(0), pan = ctx.createStereoPanner(), s = bucle(pista(`${VOZ(c.modelo.id)}_4400_si`), fi); fi.connect(g); g.connect(pan); return { c, s, fi, g, pan, fin: pan, a: motores }; });
+    N = { fuentes, salida, seco, motores, efectos, tunel: { g: gEco, fin: seco, a: eco }, rebote: { g: gCalle, fin: seco, a: gCalle }, jugador, capas, tono, brillo, gM, silbo, soplo: { g: gS, fin: gS, a: motores }, otros, goma: vuelta('chirrido0'), goma2: vuelta('chirrido1'), muro: vuelta('muro'), grava: vuelta('grava'), viento: capa('lowpass', 420, .4), rodadura: capa('lowpass', 170, .6), agua: capa('highpass', 2400, .5), nitro: capa('bandpass', 2400, .6), chorro: capa('lowpass', 210, .8) };
     Object.assign(previa, { marcha: jugador.marcha, gas: 0, turbo: 0, nitro: false, petardea: 0 });
   }
 
@@ -78,7 +83,7 @@ export function crearSonido() {
     for (const q of N.capas) { ir(q.s.playbackRate, rpm / q.rpm * (TIMBRE[c.modelo.id] || 1), .018); ir(q.g.gain, w[q.k] * (q.gas ? si : no * .8), .025); }
     ir(N.tono.frequency, 1100 + regimen * 2600 + P.gas * 4200, .04); ir(N.gM.gain, (.40 + .34 * P.gas + .22 * regimen) * (c.corte > 0 ? .6 : 1), .03);
     // El turbo coge fuerza con el gas y suelta la presión al levantar
-    const sopla = P.gas * ac((rpm - 2200) / 3600, 0, 1); P.turbo += (sopla - P.turbo) * (1 - Math.exp(-dt * (sopla > P.turbo ? 2.6 : 5))); ir(N.silbo.frequency, 1500 + P.turbo * 5200 + rpm * .12, .05); ir(N.gS.gain, K.turbo * P.turbo ** 2 * .022, .05);
+    const sopla = P.gas * ac((rpm - 2200) / 3600, 0, 1); P.turbo += (sopla - P.turbo) * (1 - Math.exp(-dt * (sopla > P.turbo ? 2.6 : 5))); ir(N.silbo.frequency, 1500 + P.turbo * 5200 + rpm * .12, .05); sube(N.soplo, K.turbo * P.turbo ** 2 * .022, .05);
     const levanta = gas < .15 && P.antes > .7; if (levanta && P.turbo > .45 && K.turbo) suena('valvula', K.turbo * P.turbo * .42, { a: 'motores' });
     // Petardeos al soltar el gas muy arriba, y un golpe seco en cada cambio
     if (levanta && regimen > .68) P.petardea = .1 + Math.random() * .5; if (P.petardea > 0 && gas < .2) { P.petardea -= dt; if (Math.random() < dt * 9) suena('petardo', .20 + Math.random() * .22, { a: 'motores', lado: Math.random() * .4 - .2 }); } else P.petardea = 0;
@@ -89,7 +94,7 @@ export function crearSonido() {
   return {
     cargar,
     // Los navegadores solo dejan arrancar el audio tras un gesto
-    despertar() { try { const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return; ctx ||= new A({ latencyHint: 'interactive' }); if (ctx.state === 'suspended') ctx.resume(); cargar(); } catch { ctx = null; } },
+    despertar() { try { const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return; ctx ||= new A({ latencyHint: 'balanced' }); if (ctx.state === 'suspended') ctx.resume(); cargar(); } catch { ctx = null; } },
     async iniciar(coches, jugador) {
       try { if (!ctx) return; const tope = ms => new Promise(r => setTimeout(r, ms)); if (ctx.state === 'suspended') await Promise.race([ctx.resume(), tope(400)]); if (!datos) await Promise.race([cargar(), tope(2500)]); montar(coches, jugador); if (!datos) { const mios = coches; cargar().then(() => { if (datos && !N && ctx) montar(mios, jugador); }); } } catch { ctx = null; }
     },
@@ -103,13 +108,13 @@ export function crearSonido() {
       const cy = Math.cos(camara.rumbo), sy = Math.sin(camara.rumbo);
       for (const o of N.otros) {
         const dx = o.c.x - c.x, dz = o.c.z - c.z, d = Math.hypot(dx, dz), acerca = ((o.c.vx - c.vx) * dx + (o.c.vz - c.vz) * dz) / (d + 1);
-        ir(o.s.playbackRate, Math.max(.2, o.c.rpm / 4400 * (TIMBRE[o.c.modelo.id] || 1) * (1 - ac(acerca / 340, -.12, .12))), .04); ir(o.fi.frequency, 420 + 4200 / (1 + d * .06), .06); ir(o.g.gain, d > 90 || o.c.fuera ? 0 : .42 / (1 + d * .13), .06); ir(o.pan.pan, ac((-dx * cy + dz * sy) / (d + 4), -.9, .9), .06);
+        ir(o.s.playbackRate, Math.max(.2, o.c.rpm / 4400 * (TIMBRE[o.c.modelo.id] || 1) * (1 - ac(acerca / 340, -.12, .12))), .04); ir(o.fi.frequency, 420 + 4200 / (1 + d * .06), .06); sube(o, d > 90 || o.c.fuera ? 0 : .42 / (1 + d * .13), .06); if (!o.viva) continue; ir(o.pan.pan, ac((-dx * cy + dz * sy) / (d + 4), -.9, .9), .06);
       }
       const seca = 1 - c.agua * .7, des = c.enSuelo ? Math.min(1, Math.max(0, (Math.abs(c.vL) - 1.8) / 8) + c.patina * 1.4) : 0, tierra = c.via?.tierra ? 1 : 0, chirria = des * seca * (1 - tierra);
-      ir(N.goma.g.gain, chirria * .55, .05); ir(N.goma.s.playbackRate, .86 + v * .30 + des * .10, .08); ir(N.goma2.g.gain, chirria * chirria * .42, .05); ir(N.goma2.s.playbackRate, .90 + v * .22, .08);
-      ir(N.grava.g.gain, tierra && c.enSuelo ? .10 + v * .9 : 0, .06); ir(N.grava.s.playbackRate, .7 + v * .9, .08); ir(N.muro.g.gain, c.roce > .3 && c.vel > 4 ? .25 + Math.min(.45, v) : 0, .03); ir(N.muro.s.playbackRate, .75 + v * .6, .05);
-      ir(N.viento.g.gain, v * v * .34, .1); ir(N.viento.fi.frequency, 300 + v * 1300, .1); ir(N.rodadura.g.gain, c.enSuelo ? v * .30 : 0, .05); ir(N.rodadura.fi.frequency, 150 + v * 170, .08); ir(N.agua.g.gain, c.enSuelo ? c.agua * v * .16 : 0, .07);
-      ir(N.nitro.g.gain, c.usandoNitro ? .15 : 0, .07); ir(N.chorro.g.gain, c.usandoNitro ? .55 : 0, .09); ir(N.gEco.gain, zona === 'tunel' ? .55 : zona === 'ciudad' ? .09 : .03, .25);
+      sube(N.goma, chirria * .55, .05); ir(N.goma.s.playbackRate, .86 + v * .30 + des * .10, .08); sube(N.goma2, chirria * chirria * .42, .05); ir(N.goma2.s.playbackRate, .90 + v * .22, .08);
+      sube(N.grava, tierra && c.enSuelo ? .10 + v * .9 : 0, .06); ir(N.grava.s.playbackRate, .7 + v * .9, .08); sube(N.muro, c.roce > .3 && c.vel > 4 ? .25 + Math.min(.45, v) : 0, .03); ir(N.muro.s.playbackRate, .75 + v * .6, .05);
+      sube(N.viento, v * v * .34, .1); ir(N.viento.fi.frequency, 300 + v * 1300, .1); sube(N.rodadura, c.enSuelo ? v * .30 : 0, .05); ir(N.rodadura.fi.frequency, 150 + v * 170, .08); sube(N.agua, c.enSuelo ? c.agua * v * .16 : 0, .07);
+      sube(N.nitro, c.usandoNitro ? .15 : 0, .07); sube(N.chorro, c.usandoNitro ? .55 : 0, .09); sube(N.tunel, zona === 'tunel' ? .55 : 0, .25); sube(N.rebote, zona === 'ciudad' ? .10 : 0, .25);
     },
   };
 }

@@ -1,6 +1,6 @@
-# Rebufo · Continuidad de la versión 0.53
+# Rebufo · Continuidad de la versión 0.54
 
-La 0.53 (rama `nitido-fluido`) cambia cómo se dibuja en el móvil. La 0.52 (rama `mas-dificil`) juntó la 0.51 de `guia-mapa` (lección para cambiar de coche y mapa por apartados) con la 0.51 de `rebufo-mejoras` y subió la dificultad. Calima es la isla. El juego incluye 17 deportivos, 42 circuitos, 91 pruebas de campaña y seis bandas. Conserva la clave de guardado `calima` y la consola `globalThis.calima`. En Android, el identificador de instalación es `juego.calima.realista` y el espacio de nombres es `juego.calima.app`. La versión 0.53 usa el código 54 y la caché web `calima-56r`.
+La 0.54 (rama `fresco-2`) baja el gasto del móvil sin cambiar la imagen. La 0.53 (rama `nitido-fluido`) cambió cómo se dibuja en el móvil. La 0.52 (rama `mas-dificil`) juntó la 0.51 de `guia-mapa` (lección para cambiar de coche y mapa por apartados) con la 0.51 de `rebufo-mejoras` y subió la dificultad. Calima es la isla. El juego incluye 17 deportivos, 42 circuitos, 91 pruebas de campaña y seis bandas. Conserva la clave de guardado `calima` y la consola `globalThis.calima`. En Android, el identificador de instalación es `juego.calima.realista` y el espacio de nombres es `juego.calima.app`. La versión 0.54 usa el código 55 y la caché web `calima-57r`.
 
 El objetivo sigue siendo una conducción arcade precisa y un aspecto realista. Se pueden ampliar los recursos sin un límite de 30 MB. Hay que vigilar especialmente la memoria de Android. Consulta [APUNTES.md](APUNTES.md) para el historial.
 
@@ -39,6 +39,8 @@ Abre http://localhost:8080 para probar la versión web. Para generar el archivo 
 - **Circuito cerrado**. `js/cierre.js` calcula barreras, bocas y rampas a partir de la ruta y del callejero. Tras tocar calles, rutas o atajos, ejecuta `tests/cerrado.test.mjs`. En `js/paseo.js` se anulan para que la ciudad quede abierta.
 - **Tacto**. El jugador y los rivales comparten física salvo el deslizamiento lateral progresivo (`mandos.firme` lo quita a los rivales). Mide la dirección con retraso y temblor, no con un piloto perfecto.
 - **Sonido**. `js/sonido.js` lee `recursos/sonidos.bin`. Los bucles de un mismo motor arrancan a la vez y giran a `rpm / rpm del bucle`: si se desfasan, se anulan entre sí. Al añadir una clase de objeto rompible hace falta su sonido, y una prueba lo vigila.
+- **Avisos de sombreador**. En el juego están apagados porque obligan a esperar a la gráfica. Al tocar un material, prueba con `globalThis.calimaRevisar = 1` puesto antes de cargar.
+- **Sonido en silencio**. En `js/sonido.js` los bucles se abren y se cierran con `sube`, que los desenchufa al callar. Los del motor propio no: perderían el paso.
 - **Calentar**. Lo que se añada a la escena después de cargar debe pasar por `calentar` o dará un tirón al verse.
 - **Texturas ASTC**. Cada imagen de `recursos/tex`, `plantas` y `detalle` tiene su versión en `recursos/astc`. Una prueba avisa si falta.
 - **Historia**. Las escenas están en `ESCENAS` (`js/historia.js`). Las bandas se ganan en cualquier orden: ninguna escena puede dar por contada otra. No supongas el género de quien juega.

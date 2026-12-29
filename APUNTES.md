@@ -8,6 +8,21 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.54: menos calor y menos trabajo por imagen
+
+En la rama `fresco-2`, que sale de `main` con la 0.53. La imagen, la física, el giro y la dificultad no cambian.
+
+- **La gráfica ya no se llena porque sí** (`js/ritmo.js`). Antes la definición subía hasta ocupar el 82 % del tiempo de cada imagen, y sin cronómetro hasta empezar a fallar. Ahora solo sube si sobra más de un tercio, se queda en el 74 % y en el móvil tiene techo: 92 % de lado, u 84 % donde no se puede medir la gráfica (`ciego`). Por debajo todo sigue igual: se recorta cuando va justa.
+- **Memoria de la imagen** (`js/posproceso.js`). La escena se guardaba siempre al tamaño máximo, con cuatro muestras por punto, aunque se dibujara al 70 %. Ahora va al tamaño justo, que son la mitad de puntos en Media, y la profundidad solo se conserva si algún paso la lee. La foto sale igual. Cambiar de definición rehace esa imagen, así que conviene que pase poco.
+- **Asfalto del móvil** (`js/carretera.js`): donde manda una de las dos fotografías, la otra no se lee.
+- **Piezas que se rompen** (`js/destrozos-malla.js`). Con una sola pieza rodando se repasaban las ocho mil de la isla y se volvía a subir todo a la gráfica en cada imagen. Ahora cada una conserva su hueco, solo se sube lo que cambia y solo se repasa el contorno. De unas 55 subidas por imagen a menos de 15.
+- **Lo que tapan los edificios** (`js/tapados.js`): ángulos por polinomio y la mitad de columnas, con margen hacia el lado seguro. Un cuarto menos de tiempo.
+- **Sonido** (`js/sonido.js`). Lo que está en silencio se desenchufa, y no se repiten órdenes que no cambian nada. El eco por convolución costaba más que los 25 bucles juntos y se oía solo en los túneles: ahora solo se enchufa ahí, y entre edificios hay un rebote sencillo.
+- **Aparcado**: en la isla, cuatro segundos sin tocar nada bajan a 30 imágenes; al primer toque vuelven todas (`ocioso`).
+- **Tirones al aparecer materiales** (`js/escena.js`): three.js preguntaba si cada programa había compilado bien y se quedaba esperando. En el juego ya no se pregunta. Para verlo en las pruebas, pon `globalThis.calimaRevisar = 1` antes de cargar.
+- **Android**: el modo de rendimiento sostenido entra en el nivel 2 de calor, no en el 3.
+- **Lo medido**, con gráfica simulada: a la misma definición, la gráfica solo gana entre un 2 y un 4 %, porque el sombreado ya estaba apurado. El procesador tarda cerca de una cuarta parte menos en preparar cada imagen del mundo abierto. El calor hay que medirlo en un móvil.
+
 ### 0.53: nítido en marcha y sin tirones en el móvil
 
 En la rama `nitido-fluido`, que sale de `main` con la 0.52.
@@ -673,6 +688,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.54:** 280 pruebas automáticas. En el navegador, las cuatro calidades del móvil y las de Alta y Máxima del ordenador sin errores de sombreador. Las piezas rompibles, iguales a las de la 0.53 en 520 momentos de una conducción. El sonido, al mismo volumen en ciudad, túnel, derrape y parado. Aparcado baja a 30 imágenes y al acelerar vuelve. Sin probar en un móvil real.
 - **Comprobado en la 0.53:** 277 pruebas automáticas. En el navegador, las cuatro calidades del móvil y dos del ordenador sin errores. Un móvil simulado de cinco potencias se queda estable. La física y los rivales no cambian. Sin probar en un móvil real.
 - **Comprobado en la 0.52:** 276 pruebas automáticas, las 91 carreras se terminan y la primera noche sigue siendo imposible. En el navegador, las cuatro calidades y la calle sin errores, y la guía en verde y en rojo. Sin probar en un móvil real.
 - **Comprobado en la 0.51:** 267 pruebas automáticas. En el navegador, el duelo de Yaiza hasta salir del taller con su coche, y el mapa en móvil apaisado, en vertical y en pantalla grande. Sin probar en un móvil real.

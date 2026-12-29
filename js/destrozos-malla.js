@@ -117,26 +117,37 @@ export function crearDestrozosMalla(t, D, luces) {
   for (const [tipo, l] of Object.entries(porTipo)) {
     const m = new Malla(), g = new BufferGeometry(); FORMA[tipo](m); const A = (n, v, k) => g.setAttribute(n, new Float32BufferAttribute(v, k)); A('position', m.p, 3); A('normal', m.n, 3); A('uv', m.uv, 2); A('color', m.c, 3); A('aMarca', m.e, 3); A('aMetal', m.m, 1); g.setIndex(m.k);
     const tope = Math.min(l.length, 200), lu = new InstancedBufferAttribute(new Float32Array(tope), 1).setUsage(DynamicDrawUsage), ti = new InstancedBufferAttribute(new Float32Array(tope * 3), 3).setUsage(DynamicDrawUsage); g.setAttribute('aLu', lu); g.setAttribute('aTinte', ti);
-    const I = new InstancedMesh(g, tipo === 'lona' ? matLona : tipo === 'valla' ? matValla : mat, tope); I.instanceMatrix.setUsage(DynamicDrawUsage); I.count = 0; I.frustumCulled = false; I.castShadow = tipo !== 'fruta' && !RESTOS[tipo]; I.receiveShadow = true; I.matrixAutoUpdate = false; mallas.push(I); lotes[tipo] = { I, lu, ti, tope, n: 0 };
+    const I = new InstancedMesh(g, tipo === 'lona' ? matLona : tipo === 'valla' ? matValla : mat, tope); I.instanceMatrix.setUsage(DynamicDrawUsage); I.count = 0; I.frustumCulled = false; I.castShadow = tipo !== 'fruta' && !RESTOS[tipo]; I.receiveShadow = true; I.matrixAutoUpdate = false; mallas.push(I); lotes[tipo] = { I, lu, ti, tope, n: 0, lleno: 0, quien: [], a: 0, b: -1 };
   }
   // Cada pieza guarda su color; la luz de las farolas se recalcula si se mueve. `piezas` puede cambiar de partida sin rehacer las mallas
   const tonos = {}; for (const k in TINTES) tonos[k] = TINTES[k].map(v => { col.set(v); return [col.r, col.g, col.b]; });
-  const datos = [...D.piezas, ...restos].map(p => { const T = TINTES[p.tipo]; col.set(T ? T[Math.floor(p.tinte * .999 * T.length)] : '#ffffff'); return { c: [col.r, col.g, col.b], x: NaN, lu: 0 }; });
+  const datos = [...D.piezas, ...restos].map(p => { const T = TINTES[p.tipo]; col.set(T ? T[Math.floor(p.tinte * .999 * T.length)] : '#ffffff'); return { c: [col.r, col.g, col.b], x: NaN, lu: 0, hueco: -1, sello: 0, px: NaN, py: 0, pz: 0, q0: 0, q1: 0, q2: 0, q3: 0, vez: 0 }; });
   const iluminar = (p, d) => { d.x = p.x + p.z; d.lu = luces ? luces.hornear([p.x, p.y + .3, p.z], [0, 1, 0])[0] / 255 * 8 : 0; };
-  const dir = new Vector3(), ant = { E: null, x: 0, z: 0, dx: 0, dz: 0, radio: 0, cuenta: -1, movia: false }, subir = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; };
+  const dir = new Vector3(), ant = { E: null, x: 0, z: 0, dx: 0, dz: 0, radio: 0, cuenta: -1, movia: false }, subir = (a, L) => { a.addUpdateRange(L.a * a.itemSize, (L.b - L.a + 1) * a.itemSize); a.needsUpdate = true; }, nuevas = [], RONDA = 30; let sello = 0, cercanas = [], cerco = { E: null, x: 0, z: 0, radio: 0 };
   return {
     mallas,
     actualizar(E, camara, radio) {
       camara.getWorldDirection(dir);
       // Con todo quieto, la selección vale mientras la cámara no se mueva un par de metros ni gire: no se rehace ni se sube nada
       { const mueve = E.activas.size > 0, p = camara.position, cuenta = E.cuenta + E.caidas; if (ant.E === E && !mueve && !ant.movia && ant.radio === radio && ant.cuenta === cuenta && (p.x - ant.x) ** 2 + (p.z - ant.z) ** 2 < 6 && dir.x * ant.dx + dir.z * ant.dz > .996 * Math.hypot(dir.x, dir.z) * Math.hypot(ant.dx, ant.dz)) return; Object.assign(ant, { E, x: p.x, z: p.z, dx: dir.x, dz: dir.z, radio, cuenta, movia: mueve }); }
-      for (const k in lotes) lotes[k].n = 0; const cx = camara.position.x, cz = camara.position.z, R2 = radio * radio;
-      for (const lista of [E.piezas, E.restos]) for (const p of lista) {
-        if (p.estado === 2) continue; const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz; if (d2 > R2 || APARTE.has(p.tipo) || dx * dir.x + dz * dir.z < -14 || (d2 > 2500 && (p.resto || p.tipo === 'fruta'))) continue;
-        const L = lotes[p.tipo]; if (L.n >= L.tope) continue; const d = datos[p.k], i = L.n++; if (d.x !== p.x + p.z && (p.estado !== SUELTA || Number.isNaN(d.x) || i % 3 === 0)) iluminar(p, d);
-        M.compose(P.set(p.x, p.y, p.z), Q.set(p.q[0], p.q[1], p.q[2], p.q[3]), p.resto ? UNO.set(1.3, 1.3, 1.3) : UNO.set(1, p.largo || 1, 1)); /* los restos, algo más grandes y claros: de lejos el contorno se los comería */ M.toArray(L.I.instanceMatrix.array, i * 16); L.lu.array[i] = p.resto ? Math.max(d.lu, 1.1) : d.lu; L.ti.array.set(p.resto && tonos[p.tipo]?.[p.tono] || d.c, i * 3);
+      // Cada pieza conserva su hueco mientras se vea, y solo se escribe y se sube lo que cambia: con una sola pieza rodando se volvía a subir todo en cada imagen
+      sello++; const cx = camara.position.x, cz = camara.position.z, R2 = radio * radio; nuevas.length = 0; for (const k in lotes) { const L = lotes[k]; L.n = 0; L.a = 1e9; L.b = -1; }
+      // En la isla hay ocho mil piezas: se apuntan las del contorno, donde están o donde estaban, y solo se repasan todas cada treinta metros
+      if (cerco.E !== E || cerco.radio !== radio || (cx - cerco.x) ** 2 + (cz - cerco.z) ** 2 > RONDA * RONDA) { cerco = { E, x: cx, z: cz, radio }; const M2 = (radio + RONDA * 1.5) ** 2; cercanas = E.piezas.filter(p => !APARTE.has(p.tipo) && ((p.x - cx) ** 2 + (p.z - cz) ** 2 < M2 || (p.x0 - cx) ** 2 + (p.z0 - cz) ** 2 < M2)); }
+      for (const lista of [cercanas, E.restos]) for (const p of lista) {
+        if (p.estado === 2) continue; const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz; if (d2 > R2 || dx * dir.x + dz * dir.z < -14 || (d2 > 2500 && (p.resto || p.tipo === 'fruta')) || APARTE.has(p.tipo)) continue;
+        const L = lotes[p.tipo]; if (L.n >= L.tope) continue; L.n++; const d = datos[p.k]; d.sello = sello; if (d.hueco < 0) nuevas.push(p); else L.quien[d.hueco] = p;
       }
-      for (const k in lotes) { const L = lotes[k]; L.I.count = L.n; L.I.visible = L.n > 0; if (L.n) { subir(L.I.instanceMatrix, L.n); subir(L.lu, L.n); subir(L.ti, L.n); } }
+      for (const k in lotes) { const L = lotes[k]; for (let i = 0; i < L.lleno; i++) { const d = datos[L.quien[i].k]; if (d.sello === sello) continue; d.hueco = -1; let u = null; while (--L.lleno > i) { const q = L.quien[L.lleno], e = datos[q.k]; if (e.sello === sello) { u = q; e.hueco = i; e.px = NaN; break; } e.hueco = -1; } if (!u) break; L.quien[i] = u; } }
+      for (const p of nuevas) { const L = lotes[p.tipo], d = datos[p.k]; d.hueco = L.lleno; d.px = NaN; L.quien[L.lleno++] = p; }
+      for (const k in lotes) {
+        const L = lotes[k], I = L.I; for (let i = 0; i < L.lleno; i++) {
+          const p = L.quien[i], d = datos[p.k], q = p.q; if (d.px === p.x && d.py === p.y && d.pz === p.z && d.q0 === q[0] && d.q1 === q[1] && d.q2 === q[2] && d.q3 === q[3] && d.vez === p.vez && (p.estado === SUELTA || d.x === p.x + p.z)) continue;
+          if (d.x !== p.x + p.z && (p.estado !== SUELTA || Number.isNaN(d.x) || i % 3 === 0)) iluminar(p, d); d.px = p.x; d.py = p.y; d.pz = p.z; d.q0 = q[0]; d.q1 = q[1]; d.q2 = q[2]; d.q3 = q[3]; d.vez = p.vez; if (i < L.a) L.a = i; if (i > L.b) L.b = i;
+          M.compose(P.set(p.x, p.y, p.z), Q.set(q[0], q[1], q[2], q[3]), p.resto ? UNO.set(1.3, 1.3, 1.3) : UNO.set(1, p.largo || 1, 1)); /* los restos, algo más grandes y claros: de lejos el contorno se los comería */ M.toArray(I.instanceMatrix.array, i * 16); L.lu.array[i] = p.resto ? Math.max(d.lu, 1.1) : d.lu; L.ti.array.set(p.resto && tonos[p.tipo]?.[p.tono] || d.c, i * 3);
+        }
+        I.count = L.lleno; I.visible = L.lleno > 0; if (L.b >= 0) { subir(I.instanceMatrix, L); subir(L.lu, L); subir(L.ti, L); }
+      }
     },
   };
 }

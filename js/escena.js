@@ -49,7 +49,7 @@ const bajoCalle = (plano, c) => { const q = c.tabla && plano?.altos.en(c.x, c.z)
 const MONTE = [.25, .35, 0, 1, .2, .15, .05]; // cuánto bosque se refleja en la chapa, por zona
 
 export async function crearEscena(lienzo, { calidad = 'alta', calma = false, reducidas = false, progreso = () => {} } = {}) {
-  const marco = { alpha: false, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false }, renderer = new WebGLRenderer({ canvas: lienzo, context: lienzo.getContext('webgl2', marco) || undefined, ...marco }); // lienzo opaco: el sistema no lo mezcla con lo de detrás
+  const marco = { alpha: false, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false }, renderer = new WebGLRenderer({ canvas: lienzo, context: lienzo.getContext('webgl2', marco) || undefined, ...marco }); renderer.debug.checkShaderErrors = !!globalThis.calimaRevisar; /* preguntar si cada programa salió bien obliga a esperar a la gráfica: un tirón por cada material nuevo. Las pruebas sí lo piden */ // lienzo opaco: el sistema no lo mezcla con lo de detrás
   renderer.toneMapping = NoToneMapping; renderer.outputColorSpace = LinearSRGBColorSpace; renderer.info.autoReset = false;
   const escena = new Scene(), camara = new PerspectiveCamera(60, 1.6, .25, 9000);
   escena.matrixAutoUpdate = false; /* la escena no se mueve: si se recolocara, obligaría a recalcular todo lo que cuelga de ella */ escena.fog = new FogExp2(0xffffff, .0002); escena.background = null;

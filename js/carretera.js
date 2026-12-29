@@ -77,16 +77,17 @@ export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0,
         vec2 q = vRuta.xy; float medio = vRuta.z * .5;
         vec4 r1 = texture2D(uRuido, q * .013), r2 = texture2D(uRuido, q * vec2(.09,.05) + .3);
         vec2 ua = q / 3.6, ub = vec2(q.y, -q.x) / 5.3 + .37;
-        float mez = smoothstep(.38,.62, r1.r + (r2.g - .5) * .35);
+        float mez = smoothstep(.38,.62, r1.r + (r2.g - .5) * .35), pm = ${detalle ? 'mez * .75' : 'mez * .75 + .25 * smoothstep(.7, .99, mez)'};
         ${detalle ? `float ix = texture2D(uRuido, q * vec2(.031,.017) + .11).r * 9., i0 = floor(ix), fi = smoothstep(.30,.70, ix - i0); vec2 oa = fract(sin(vec2(3.1,7.7) * i0) * 43.7), ob = fract(sin(vec2(3.1,7.7) * (i0 + 1.)) * 43.7);
         vec2 qx = dFdx(q), qy = dFdy(q), bx = vec2(qx.y, -qx.x) / 5.3, by = vec2(qy.y, -qy.x) / 5.3; bool dos = mez > .01; // la segunda fotografía solo se lee donde se mezcla
         ${sorteo ? `gAzar = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uFase, vec2(.06711056, .00583715)))); mez = step(fract(gAzar * 7.13 + .37), mez * .75) / .75; dos = mez > .5;
-        vec3 ca, cb, na; if (dos) { ca = cb = suelto(tB, ub, oa, ob, fi, bx, by).rgb; na = suelto(tBn, ub, oa, ob, fi, bx, by).rgb; } else { ca = cb = suelto(tA, ua, oa, ob, fi, qx / 3.6, qy / 3.6).rgb; na = suelto(tAn, ua, oa, ob, fi, qx / 3.6, qy / 3.6).rgb; }` : `vec3 ca = suelto(tA, ua, oa, ob, fi, qx / 3.6, qy / 3.6).rgb, na = suelto(tAn, ua, oa, ob, fi, qx / 3.6, qy / 3.6).rgb, cb = ca; if (dos) cb = suelto(tB, ub, oa, ob, fi, bx, by).rgb;`}` : 'vec2 oa = vec2(0.); vec3 ca = texture2D(tA, ua).rgb, cb = texture2D(tB, ub).rgb, na = texture2D(tAn, ua).rgb;'}
+        vec3 ca, cb, na; if (dos) { ca = cb = suelto(tB, ub, oa, ob, fi, bx, by).rgb; na = suelto(tBn, ub, oa, ob, fi, bx, by).rgb; } else { ca = cb = suelto(tA, ua, oa, ob, fi, qx / 3.6, qy / 3.6).rgb; na = suelto(tAn, ua, oa, ob, fi, qx / 3.6, qy / 3.6).rgb; }` : `vec3 ca = suelto(tA, ua, oa, ob, fi, qx / 3.6, qy / 3.6).rgb, na = suelto(tAn, ua, oa, ob, fi, qx / 3.6, qy / 3.6).rgb, cb = ca; if (dos) cb = suelto(tB, ub, oa, ob, fi, bx, by).rgb;`}` : `// En el móvil solo se leen las fotografías que se ven: donde manda una, la otra ni se toca. En el borde pesan cero, así que no importa con qué tamaño se lean
+        vec3 ca, cb, na, nb; if (mez < .99) { ca = texture2D(tA, ua).rgb; na = texture2D(tAn, ua).rgb; } if (mez > .01) { cb = texture2D(tB, ub).rgb; nb = texture2D(tBn, ub).rgb; } else { cb = ca; nb = na; } if (mez >= .99) { ca = cb; na = nb; }`}
         // La fotografía trae una raja que se repetía cada pocos metros: se rellena, y solo queda abierta en las zonas viejas
         float raja = (1. - smoothstep(.018, .050, ca.g)) * (1. - smoothstep(.60, .70, r1.b)); ca = mix(ca, vec3(.082,.082,.078) * (.86 + .28 * r2.g), raja * .88);
-        vec3 alb = mix(ca, cb * vec3(.92,.95,1.), mez * .75);
-        vec3 nb = ${sorteo ? 'na' : detalle ? 'dos ? suelto(tBn, ub, oa, ob, fi, bx, by).rgb : na' : 'texture2D(tBn, ub + oa).rgb'};
-        gNor = mix(na.xy * 2. - 1., vec2(-(nb.y * 2. - 1.), nb.x * 2. - 1.), mez * .75); gNor *= 1. - .8 * raja; gRug = mix(mix(na.z, nb.z, mez * .75), .84, .28);
+        vec3 alb = mix(ca, cb * vec3(.92,.95,1.), pm);
+        ${sorteo ? 'vec3 nb = na;' : detalle ? 'vec3 nb = dos ? suelto(tBn, ub, oa, ob, fi, bx, by).rgb : na;' : ''}
+        gNor = mix(na.xy * 2. - 1., vec2(-(nb.y * 2. - 1.), nb.x * 2. - 1.), pm); gNor *= 1. - .8 * raja; gRug = mix(mix(na.z, nb.z, pm), .84, .28);
         alb *= .80 + .42 * r1.g;
         ${detalle ? `float lejos = length(vCalima), fino = uDetalle * (1. - smoothstep(26., 48., lejos)), grietas = uDetalle * (1. - smoothstep(60., 95., lejos));
         if (fino > .01) {
@@ -104,7 +105,7 @@ export function materialCalzada(T, { detalle = true, temporal = 0, oclusion = 0,
         }` : ''}
         // Rodadas: el paso de los coches pule y oscurece dos bandas por carril
         float carril = abs(abs(q.x) - medio * .47), rod = smoothstep(.62, .10, abs(carril - .82)) * (.6 + .4 * r2.r);
-        float surcos = ${sorteo ? 'rod > .01 ? textureGrad(uRuido, q * vec2(.62,.006), qx * vec2(.62,.006), qy * vec2(.62,.006)).g : 0.' : 'texture2D(uRuido, q * vec2(.62,.006)).g'};
+        vec2 us = q * vec2(.62,.006); float surcos = ${sorteo ? 'rod > .01 ? textureGrad(uRuido, q * vec2(.62,.006), qx * vec2(.62,.006), qy * vec2(.62,.006)).g : 0.' : '0.; if (rod > .02) surcos = texture2D(uRuido, us).g'};
         alb *= 1. - (.17 + .25 * surcos) * rod; gRug -= .19 * rod;
         alb *= 1. - .20 * smoothstep(.9, 0., carril) * smoothstep(.3,.7, r1.b); // goteo de aceite en el centro
         // Goma de los neumáticos: se acumula hacia el interior de las curvas

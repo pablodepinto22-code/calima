@@ -1,9 +1,16 @@
 // Lo que tapan los edificios no se dibuja. En cada imagen se levanta el perfil de la ciudad visto desde la cámara, de cerca a lejos,
 // y se salta toda malla que quede entera por debajo. Son cuentas exactas y siempre del lado seguro: ante la duda, se dibuja.
-const N = 2048, VUELTA = N / (Math.PI * 2), TAU = Math.PI * 2;
+const N = 1024, VUELTA = N / (Math.PI * 2), TAU = Math.PI * 2;
 const ANILLOS = [16, 26, 38, 52, 68, 86, 106, 128, 152, 178, 206, 238, 274, 316, 364, 420, 490, 580, 700];
 const LEJOS = 340;       // m: más allá, un edificio tapa tan poco que no compensa contarlo
 const PARTES = 4;        // cada malla se mira en PARTES x PARTES cuadros, cada uno con su altura
+
+// Ángulo por polinomio, sin la función del sistema: se piden miles por imagen. Se equivoca menos de 2e-5 rad, y OJO lo compensa hacia el lado seguro
+const OJO = .02; // columnas
+export function angulo(z, x) {
+  const ax = x < 0 ? -x : x, az = z < 0 ? -z : z, k = ax > az ? az / ax : ax / (az + 1e-30), s = k * k; let a = k * (.9998660 + s * (-.3302995 + s * (.1801410 + s * (-.0851330 + s * .0208351))));
+  if (az >= ax) a = Math.PI / 2 - a; if (x < 0) a = Math.PI - a; return z < 0 ? -a : a;
+}
 
 /** Cuadros de una malla: [x, z, radio, altura] por cada uno que tenga algo. Cada triángulo cuenta entero en el cuadro de su centro */
 export function cuadros(pos, indice, partes = PARTES) {
@@ -32,12 +39,11 @@ export function crearTapados(cajas) {
   }
   /** Añade el perfil de un edificio: solo las columnas que cubre de lado a lado, y a la distancia de su esquina más lejana */
   function levantar(i, cx, cy, cz) {
-    const b = cajas[i], dx = b.x - cx, dz = b.z - cz, a0 = Math.atan2(dz, dx); let mi = 0, ma = 0, dmi = 0, dma = 0;
+    const b = cajas[i], dx = b.x - cx, dz = b.z - cz, a0 = angulo(dz, dx); let mi = 0, ma = 0, dmi = 0, dma = 0;
     for (let k = 0; k < 4; k++) {
-      const u = k & 1 ? b.hx : -b.hx, v = k & 2 ? b.hz : -b.hz, x = dx + u * b.c + v * b.s, z = dz - u * b.s + v * b.c; let a = Math.atan2(z, x) - a0; if (a > Math.PI) a -= TAU; else if (a < -Math.PI) a += TAU;
-      const d = Math.sqrt(x * x + z * z); if (a < mi) { mi = a; dmi = d; } if (a > ma) { ma = a; dma = d; }
+      const u = k & 1 ? b.hx : -b.hx, v = k & 2 ? b.hz : -b.hz, x = dx + u * b.c + v * b.s, z = dz - u * b.s + v * b.c; const a = angulo(z * dx - x * dz, x * dx + z * dz), d = x * x + z * z; /* girado para que el centro caiga en 0 */ if (a < mi) { mi = a; dmi = d; } if (a > ma) { ma = a; dma = d; }
     }
-    const p = (b.alto - cy) / Math.max(dmi, dma), x = Math.ceil((a0 + mi + TAU) * VUELTA), y = Math.floor((a0 + ma + TAU) * VUELTA);
+    const p = (b.alto - cy) / Math.sqrt(Math.max(dmi, dma)), x = Math.ceil((a0 + mi + TAU) * VUELTA + OJO), y = Math.floor((a0 + ma + TAU) * VUELTA - OJO);
     for (let k = x; k < y; k++) { const j = k & (N - 1); if (p > perfil[j]) perfil[j] = p; }
   }
   const api = {
@@ -63,14 +69,14 @@ export function crearTapados(cajas) {
         for (let k = m.desde; k < m.hasta; k++) {
           const dx = Q[k * 4] - cx, dz = Q[k * 4 + 1] - cz, r = Q[k * 4 + 2]; if (fuera(dx, dz, r)) continue; alguno = true;
           const d = Math.sqrt(dx * dx + dz * dz), a = d - r > minimo ? anillo(d - r) : -1; if (a < 0) { m.vista = true; break; }
-          const h = Q[k * 4 + 3] - cy; ang[k] = Math.atan2(dz, dx) + TAU; medio[k] = Math.atan(r / Math.sqrt(d * d - r * r)); pend[k] = h > 0 ? h / (d - r) : h / (d + r); prox[k] = cubo[a]; cubo[a] = k;
+          const h = Q[k * 4 + 3] - cy; ang[k] = angulo(dz, dx) + TAU; medio[k] = angulo(r, Math.sqrt(d * d - r * r)); pend[k] = h > 0 ? h / (d - r) : h / (d + r); prox[k] = cubo[a]; cubo[a] = k;
         }
         if (!alguno) m.vista = true; // de lo que no entra en el encuadre se encarga three.js
       }
       for (let a = 0; a < ANILLOS.length; a++) {
         for (let i = fila[a]; i >= 0; i = sigue[i]) levantar(i, cx, cy, cz);
         for (let k = cubo[a]; k >= 0; k = prox[k]) {
-          const m = lista[de[k]]; if (m.vista) continue; const x = Math.floor((ang[k] - medio[k]) * VUELTA), y = Math.floor((ang[k] + medio[k]) * VUELTA), p = pend[k];
+          const m = lista[de[k]]; if (m.vista) continue; const x = Math.floor((ang[k] - medio[k]) * VUELTA - OJO), y = Math.floor((ang[k] + medio[k]) * VUELTA + OJO), p = pend[k];
           for (let j = x; j <= y; j++) if (perfil[j & (N - 1)] < p) { m.vista = true; break; }
         }
       }

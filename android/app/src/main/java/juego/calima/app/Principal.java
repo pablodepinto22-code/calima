@@ -122,7 +122,7 @@ public class Principal extends Activity {
         }
         // El juego decide en qué nivel se queda (baja despacio) y aquí se pone el ritmo del sistema a juego
         vista.evaluateJavascript("globalThis.calimaCalor ? calimaCalor(" + calor + ") : 0", r -> {
-            boolean contener = ("3".equals(r) || "4".equals(r)) && energia != null && energia.isSustainedPerformanceModeSupported();
+            boolean contener = ("2".equals(r) || "3".equals(r) || "4".equals(r)) && energia != null && energia.isSustainedPerformanceModeSupported();
             if (contener != contenido) {
                 contenido = contener;
                 getWindow().setSustainedPerformanceMode(contener);

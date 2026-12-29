@@ -6,9 +6,10 @@ const acotar = (v, a, b) => Math.min(b, Math.max(a, v));
  * paso(ms, gpu) devuelve null o lo que hay que hacer: 'escala' (nueva resolución), 'ahorro' (quitar lo que menos se nota), 'baja' (un nivel menos de calidad) o 'lento' (menos imágenes).
  * gpu: lo que tarda la gráfica, si se sabe. Con eso se actúa antes de perder imágenes, solo se sube cuando hay sitio y no se emborrona si quien frena es el procesador.
  * Lo que se ve borroso es lo último que se toca: antes se quitan efectos.
+ * Subir hasta llenar la gráfica no se nota en la imagen y sí en la mano: solo se sube si sobra de verdad, y se deja sitio. `ciego` es hasta dónde se sube donde no se puede medir la gráfica.
  */
 const NITIDO = .66, SUELO = .58; // hasta dónde baja la definición con todos los efectos y sin ellos
-export function crearRitmo({ meta = 1000 / 60, escala = 1, ahorro = 0, fijada = false, techo = 1 } = {}) {
+export function crearRitmo({ meta = 1000 / 60, escala = 1, ahorro = 0, fijada = false, techo = 1, ciego = 1 } = {}) {
   let lentos = 0, fallos = 0, racha = 0, n = 0, suma = 0, sg = 0, ng = 0, buenas = 0, espera = 4, subida = 0, origen = 0, previa = 0, igual = 0, buena = 0;
   const e = {
     meta, techo, escala: acotar(+escala || 1, .5, techo), ahorro: ahorro ? 1 : 0, fijada, media: 0, gpu: 0,
@@ -35,8 +36,9 @@ export function crearRitmo({ meta = 1000 / 60, escala = 1, ahorro = 0, fijada = 
         return null;
       }
       previa = igual = origen = 0;
-      if (m <= e.meta * 1.05 && e.escala < e.techo && (!g || g < e.meta * .74)) {
-        if (++buenas >= (g ? 2 : espera)) { buenas = 0; subida = 3; buena = e.escala; const cuanto = g ? Math.min(1.12, Math.sqrt(e.meta * .82 / g)) : 1.08; e.escala = Math.min(e.techo, !g && e.escala > .93 ? 1 : e.escala * cuanto); return 'escala'; }
+      const alto = g ? e.techo : Math.min(e.techo, ciego);
+      if (m <= e.meta * 1.05 && e.escala < alto - .002 && (!g || g < e.meta * .64)) {
+        if (++buenas >= (g ? 2 : espera)) { buenas = 0; subida = 3; buena = e.escala; const cuanto = g ? Math.min(1.12, Math.sqrt(e.meta * .74 / g)) : 1.08; e.escala = Math.min(alto, !g && e.escala > .93 ? 1 : e.escala * cuanto); return 'escala'; }
       } else buenas = 0;
       return null;
     },
@@ -59,6 +61,8 @@ export const topeParejo = T => 1000 / (T * Math.max(1, Math.floor(1000 / MINIMO 
 export const topeDeCalor = (n, T) => n > 1 ? topeParejo(T) : 0;
 /** Lo que hace falta dibujar según lo que se esté haciendo: parado en un menú no hay prisa. 0: lo que mande lo demás */
 export const topeDeEstado = estado => ({ pausa: 8, tienda: 30, habla: 30, final: 30 }[estado] || 0);
+/** Segundos que lleva el coche aparcado sin que nadie toque nada. Pasados OCIO, basta la mitad de imágenes: el móvil se enfría y no se nota */
+export const OCIO = 4, ocioso = (llevas, dt, m, vel) => vel < .5 && m.gas < .05 && m.freno < .05 && Math.abs(m.giro) < .05 && !m.nitro ? llevas + dt : 0;
 /**
  * Cuánto hay que contenerse. Antes, un móvil templado pasaba a 30 imágenes, y una mala racha lo dejaba así hasta cerrar el juego.
  * El calor sube en cuanto se avisa, pero solo baja tras tres avisos seguidos (seis si iba a menos imágenes): cambiar de nivel rehace la imagen y se nota.

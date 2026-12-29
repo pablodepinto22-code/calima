@@ -7,10 +7,10 @@ import {
 } from './three.min.js';
 
 const VS = 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }';
-// uReg: parte del lienzo que se ha dibujado; uTan: apertura de la cámara
-const PROF = `uniform sampler2D tProf; uniform vec2 uCerca, uReg, uTan;
+// uReg: parte de las imágenes auxiliares que se ha dibujado; uRegE: parte de la escena; uTan: apertura de la cámara
+const PROF = `uniform sampler2D tProf; uniform vec2 uCerca, uReg, uRegE, uTan;
   float lineal(float z){ return uCerca.x * uCerca.y / (uCerca.y - z * (uCerca.y - uCerca.x)); }
-  float hondo(vec2 u){ return texture2D(tProf, u * uReg).r; }
+  float hondo(vec2 u){ return texture2D(tProf, u * uRegE).r; }
   vec3 vistaDe(vec2 u, float z){ float d = lineal(z); return vec3((u * 2. - 1.) * uTan * d, -d); }`;
 // Dónde estaba en el fotograma anterior lo que se ve en cada punto. Los coches llevan su propia caja, así que se mueven con ellos y no con el suelo
 const CAJAS = 8, VELOCIDAD = `uniform mat4 uReproy, uCajaI[${CAJAS}], uCajaP[${CAJAS}]; uniform vec3 uCajaM[${CAJAS}]; uniform vec4 uCajaC[${CAJAS}]; uniform int uCajas; uniform float uCajaZ;
@@ -45,7 +45,7 @@ export function crearPosproceso(renderer) {
   const ligero = renderer.extensions.has('EXT_color_buffer_float') ? { type: R11G11B10, format: RGB } : {};
   const mat = (fragmentShader, uniforms, { vs = VS, ...extra } = {}) => new ShaderMaterial({ vertexShader: vs, fragmentShader, uniforms, depthTest: false, depthWrite: false, blending: NoBlending, ...extra });
   let rt, copia, tAO, tRayos, niveles = [], historia = [], nivel = { movimiento: true, muestras: 4, bloom: 5, reflejo: 0, oclusion: 0, temporal: 0 };
-  const reg = new Vector2(1, 1), comun = { uCerca: { value: new Vector2() }, uReg: { value: reg }, uTan: { value: new Vector2(1, 1) }, tProf: { value: null } }, movil = { uReproy: { value: new Matrix4() }, uCajaI: { value: Array.from({ length: CAJAS }, () => new Matrix4()) }, uCajaP: { value: Array.from({ length: CAJAS }, () => new Matrix4()) }, uCajaM: { value: Array.from({ length: CAJAS }, () => new Vector3()) }, uCajaC: { value: Array.from({ length: CAJAS }, () => new Vector4()) }, uCajas: { value: 0 }, uCajaZ: { value: 0 }, uYoC: { value: 0 } }, fase = { uFase: uniformes.uFase };
+  const reg = new Vector2(1, 1), regE = new Vector2(1, 1), comun = { uCerca: { value: new Vector2() }, uReg: { value: reg }, uRegE: { value: regE }, uTan: { value: new Vector2(1, 1) }, tProf: { value: null } }, movil = { uReproy: { value: new Matrix4() }, uCajaI: { value: Array.from({ length: CAJAS }, () => new Matrix4()) }, uCajaP: { value: Array.from({ length: CAJAS }, () => new Matrix4()) }, uCajaM: { value: Array.from({ length: CAJAS }, () => new Vector3()) }, uCajaC: { value: Array.from({ length: CAJAS }, () => new Vector4()) }, uCajas: { value: 0 }, uCajaZ: { value: 0 }, uYoC: { value: 0 } }, fase = { uFase: uniformes.uFase };
 
   const mBaja = mat(`varying vec2 vU; uniform sampler2D t; uniform vec2 px, uRe; uniform float corte;
     vec3 m(vec2 o){ vec3 c = min(texture2D(t, clamp(vU + o * px, px * .5, 1. - px * .5) * uRe).rgb, vec3(40.)); return corte > 0. ? c / (1. + max(c.r, max(c.g, c.b)) * corte) : c; }
@@ -214,19 +214,25 @@ export function crearPosproceso(renderer) {
   const UNO = new Vector2(1, 1), regPrev = new Vector2(1, 1), pinta = (m, destino) => { quad.material = m; renderer.setRenderTarget(destino); renderer.render(esc, cam); };
   const vp = new Matrix4(), vpPrev = new Matrix4(), inv = new Matrix4(), frente = new Vector3(), solP = new Vector3(), luzV = new Vector3(); let hayPrev = false, cuadro = 0, W = 0, H = 0, rw = 0, rh = 0, kc = 2, ka = 2;
   function liberar() { rt?.depthTexture?.dispose(); for (const q of [rt, copia, tAO, tRayos, ...niveles, ...historia]) q?.dispose(); rt = copia = tAO = tRayos = null; niveles = []; historia = []; uniformes.uPrevI.value.z = 0; uniformes.uPrevC.value = null; }
+  function lienzo(w, h) {
+    rt?.depthTexture?.dispose(); rt?.dispose(); rt = new WebGLRenderTarget(w, h, { ...op, ...ligero, depthBuffer: true, samples: nivel.muestras });
+    // La profundidad solo se conserva si algún paso la lee: guardarla cuesta tanto como el color
+    if (nivel.temporal || nivel.oclusion || nivel.reflejo || nivel.movimiento) { rt.depthTexture = new DepthTexture(w, h, UnsignedIntType); rt.depthTexture.minFilter = rt.depthTexture.magFilter = NearestFilter; } else rt.resolveDepthBuffer = false;
+    comun.tProf.value = rt.depthTexture || null;
+  }
   // A tamaño completo la región es exacta; reducida, múltiplo de 4 para que su mitad caiga en píxeles enteros
   function region(f) {
     const lado = L => f > .995 ? L : Math.min(L, Math.max(8, Math.round(L * f / 4) * 4)), w = lado(W), h = lado(H); if (w === rw && h === rh) return; rw = w; rh = h; reg.set(w / W, h / H);
-    for (const [q, k] of [[rt, 1], [copia, kc], [tAO, ka]]) if (q) { q.viewport.set(0, 0, Math.ceil(w / k), Math.ceil(h / k)); q.scissor.copy(q.viewport); q.scissorTest = true; }
+    // Con varias muestras por punto la gráfica guarda y junta la imagen entera, se haya dibujado o no: la de la escena va al tamaño justo
+    const justa = !nivel.temporal; regE.copy(justa ? UNO : reg); if (!rt || justa && (rt.width !== w || rt.height !== h)) lienzo(justa ? w : W, justa ? h : H);
+    for (const [q, k] of [[justa ? null : rt, 1], [copia, kc], [tAO, ka]]) if (q) { q.viewport.set(0, 0, Math.ceil(w / k), Math.ceil(h / k)); q.scissor.copy(q.viewport); q.scissorTest = true; }
   }
   function tamano(w, h, opciones = {}, f = 1) { hayPrev = false;
     nivel = { ...nivel, ...opciones }; W = w; H = h; rw = rh = 0; liberar();
-    rt = new WebGLRenderTarget(w, h, { ...op, ...ligero, depthBuffer: true, samples: nivel.muestras }); rt.depthTexture = new DepthTexture(w, h, UnsignedIntType); rt.depthTexture.minFilter = rt.depthTexture.magFilter = NearestFilter;
     kc = nivel.ligero ? 4 : 2; ka = nivel.ligero ? 3 : 2; if (nivel.reflejo) copia = new WebGLRenderTarget(Math.ceil(w / kc), Math.ceil(h / kc), { ...op, generateMipmaps: true, minFilter: LinearMipmapLinearFilter }); if (nivel.temporal) historia = [0, 1].map(() => new WebGLRenderTarget(w, h, op)); if (nivel.oclusion) tAO = new WebGLRenderTarget(Math.ceil(w / ka), Math.ceil(h / ka), op);
     if (nivel.rayos) tRayos = new WebGLRenderTarget(Math.ceil(w / 4), Math.ceil(h / 4), { ...op, ...ligero }); region(f);
     const pr = nivel.ligero ? 4 : 2; let a = Math.ceil(w / pr), b = Math.ceil(h / pr);
     for (let i = 0; i < nivel.bloom && a > 4 && b > 4; i++) { niveles.push(new WebGLRenderTarget(a, b, { ...op, ...ligero })); a = Math.ceil(a / 2); b = Math.ceil(b / 2); }
-    comun.tProf.value = rt.depthTexture;
     const def = { ...(nivel.movimiento ? { MOVIMIENTO: nivel.movimiento } : {}), ...(nivel.nitidez ? { NITIDEZ: nivel.nitidez.toFixed(2) } : {}), BLO: (1 / Math.max(1, niveles.length)).toFixed(4), ...(nivel.rayos ? { RAYOS: 1 } : {}), ...(!nivel.temporal && !nivel.muestras ? { SUAVE: 1 } : {}), ...(nivel.temporal ? {} : { OCLUYE: 1 }) };
     if (JSON.stringify(mFinal.defines) !== JSON.stringify(def)) { mFinal.defines = def; mFinal.needsUpdate = true; } const dt = { ...(nivel.oclusion ? { OCLUSION: 1 } : {}), ...(nivel.ligero ? { LIGERO: 1 } : {}) }; if (JSON.stringify(mTiempo.defines) !== JSON.stringify(dt)) { mTiempo.defines = dt; mTiempo.needsUpdate = true; } if (nivel.oclusion && mAO.defines.MUESTRAS !== nivel.oclusion) { mAO.defines.MUESTRAS = nivel.oclusion; mAO.defines.PASOS = nivel.oclusion < 8 ? 5 : 10; mAO.needsUpdate = true; }
   }
@@ -248,7 +254,7 @@ export function crearPosproceso(renderer) {
         // De día la luz que manda es el sol; de noche, la farola más cercana
         if (sol) { luzV.copy(U.uSol.value).transformDirection(camara.matrixWorldInverse); a.uLuzV.value.set(luzV.x, luzV.y, luzV.z, 0); a.uContacto.value = (.18 + .37 * U.uDisco.value) * (1 - U.uTunel.value); } else { luzV.set(l.x, l.y, l.z).applyMatrix4(camara.matrixWorldInverse); a.uLuzV.value.set(luzV.x, luzV.y, luzV.z, 1); a.uContacto.value = Math.min(.42, l.w * .5); }
         pinta(mAO, tAO); }
-      let src = rt.texture, w = rw, h = rh; f.uRegC.value.copy(reg); f.tAO.value = tAO?.texture || null; f.uOclu.value = tAO && !tem ? 1 : 0;
+      let src = rt.texture, w = rw, h = rh; f.uRegC.value.copy(regE); f.tAO.value = tAO?.texture || null; f.uOclu.value = tAO && !tem ? 1 : 0;
       if (tem) { const u = mTiempo.uniforms, r = W / rw; u.tEsc.value = rt.texture; u.tHist.value = historia[1].texture; u.tAO.value = tAO?.texture || null; u.px.value.set(1 / rw, 1 / rh); u.uJit.value.set(jx, jy); u.uSal.value.set(W, H); u.uAlfa.value = hayPrev ? 1 : 0; u.uAfila.value = hayPrev ? afilado(r) : 1.4; pinta(mTiempo, historia[0]); src = historia[0].texture; historia.reverse(); w = W; h = H; f.uRegC.value.copy(UNO); }
       const color = src, cw = w, ch = h;
       if (moja) { mCopia.uniforms.tEsc.value = color; pinta(mCopia, copia); regPrev.copy(reg); }
