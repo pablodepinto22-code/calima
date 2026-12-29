@@ -18,7 +18,7 @@ export function crearTraductor(frases, igual = new Set(), falta = null) {
     if (!HUECO.test(de)) continue; HUECO.lastIndex = 0;
     const trozos = de.split(HUECO), fijo = trozos.filter((_, i) => i % 2 === 0), huecos = trozos.filter((_, i) => i % 2);
     /* huecos pegados, {0}{1}: se toman juntos y luego se busca por dónde partirlos */ const grupos = []; for (let i = 0; i < huecos.length; i++) if (i && !fijo[i]) grupos.at(-1).push(huecos[i]); else grupos.push([huecos[i]]);
-    moldes.push({ a, grupos, peso: fijo.join('').replace(/[^a-záéíóúñü]/gi, '').length, seña: fijo.reduce((m, t) => t.length > m.length ? t : m, ''), re: new RegExp('^' + trozos.map((t, i) => i % 2 ? i > 1 && !trozos[i - 1] ? '' : '([^]*?)' : t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('') + '$') });
+    moldes.push({ a, grupos, rotulo: /^\p{Lu}\p{L}+: \{0\}$/u.test(de), /* «Móvil: …» vale aunque no se conozca lo que sigue */ peso: fijo.join('').replace(/[^a-záéíóúñü]/gi, '').length, seña: fijo.reduce((m, t) => t.length > m.length ? t : m, ''), re: new RegExp('^' + trozos.map((t, i) => i % 2 ? i > 1 && !trozos[i - 1] ? '' : '([^]*?)' : t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('') + '$') });
   }
   moldes.sort((p, q) => q.peso - p.peso);
   /** Reparte un texto entre varios huecos pegados cortando por espacios y comas. Nulo si no hay reparto en el que se conozca todo */
@@ -30,7 +30,7 @@ export function crearTraductor(frases, igual = new Set(), falta = null) {
     if (igual.has(t)) return t; const x = frases.get(t); if (x !== undefined) return x; if (NUMERO.test(t)) return cifras(t); if (hondo > 5) return null;
     for (const M of moldes) {
       if (!t.includes(M.seña)) continue; const m = M.re.exec(t); if (!m) continue; const v = {}; let bien = true;
-      M.grupos.forEach((G, i) => { const s = m[i + 1]; if (G.length > 1) { const q = partir(s, G.length, hondo + 1) || [s]; G.forEach((h, k) => { v[h] = q[k] || ''; }); return; } const h = G[0], r = !s || h === 'n' || h === 'a' ? s : partes(s, hondo + 1); if (r === null && M.peso < 8) bien = false; v[h] = r ?? s; });
+      M.grupos.forEach((G, i) => { const s = m[i + 1]; if (G.length > 1) { const q = partir(s, G.length, hondo + 1) || [s]; G.forEach((h, k) => { v[h] = q[k] || ''; }); return; } const h = G[0], r = !s || h === 'n' || h === 'a' ? s : partes(s, hondo + 1); if (r === null && M.peso < 8 && !M.rotulo) bien = false; v[h] = r ?? s; });
       if (bien) return M.a.replace(HUECO, (_, h) => v[h] ?? '');
     }
     if (/^[a-záéíóúñ]/.test(t)) { const x = frases.get(t[0].toUpperCase() + t.slice(1)); if (x) return x[0].toLowerCase() + x.slice(1); } /* «sube un nivel de motor» */

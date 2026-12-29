@@ -10,6 +10,10 @@ npm run portatil   # genera REBUFO.html con todo lo necesario para jugar sin red
 
 La historia del proyecto, versión a versión, está en [`APUNTES.md`](./APUNTES.md).
 
+## Idiomas
+
+El juego se escribe en español y se puede jugar también en inglés. El idioma sale del móvil y se cambia en la pausa. Al añadir o cambiar un texto, pon su traducción en `js/ingles.js`; `node scripts/textos.mjs` dice cuáles faltan.
+
 ## Gráficos y conducción
 
 El HTML portátil funciona en navegadores modernos con WebGL 2, aceleración gráfica y soporte de mapas de importación. Hay un solo aspecto, el realista: materiales físicos, cielos fotografiados y personas con piel, pelo y ropa de verdad. Las calidades (**Baja**, **Media**, **Alta** y **Máxima**) cambian la resolución, las sombras, la distancia y el resplandor, no el estilo.

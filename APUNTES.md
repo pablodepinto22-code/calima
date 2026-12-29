@@ -8,6 +8,19 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.55: los primeros minutos, el juego en inglés, copia de la partida y opinión
+
+En la rama `arranque`, que sale de `main` con la 0.54. Los gráficos, la física, el giro y la dificultad del resto no cambian.
+
+- **Primera carrera ganable** (`PRIMERA_PRUEBA`, `BLANDA` y `estreno` en `js/conquista.js`). Tras la carrera imposible, la primera de verdad (`flores.1`) enfrentaba un coche de nivel 4 con otros de 18: medida con conductores simulados, no la ganaba nadie. Ahora los seis llevan el mismo Cernícalo sin mejoras y los rivales conducen un poco más flojo. Un conductor medio la gana 12 de 12 veces, por entre 14 y 58 m. Solo cuenta mientras no hayas ganado nada; desde `flores.2` todo sigue igual.
+- **Perder es el principio** (`js/noche.js`, `js/historia.js`, `js/principal.js`). El prólogo habla 70 s antes de dejarte conducir, no 86. Los rótulos dicen que esa noche se pierde, una tarjeta cuenta cuántos metros aguantas con Polvo y al caer sale «Perder era el principio».
+- **Fiesta** (`js/fiesta.js`): rótulo grande, papelillos y fanfarria en la primera victoria, al ganar un territorio y cuando se rinde un jefe. Se quita con un toque.
+- **En inglés** (`js/idioma.js`, `js/ingles.js`). El juego se sigue escribiendo en español. Si toca inglés, un observador traduce los textos cuando llegan a la pantalla, así que no hay que envolver nada al escribir código. Las plantillas llevan huecos `{0}`, `{1}` en el orden del código. En español no se descarga el diccionario ni se vigila la pantalla. El idioma sale del móvil (español también para catalán, gallego y euskera) y se cambia en la pausa. Los rótulos pintados en la isla se quedan en español.
+- **Al cambiar o añadir una frase**, hay que ponerla en `js/ingles.js`: `node scripts/textos.mjs` dice cuáles faltan y `tests/idioma.test.mjs` falla si falta alguna. En el navegador, `calimaFalta` junta lo que no se ha sabido traducir. Los textos que escribe el CSS (Acepta, Sale, Cambia) tienen su versión con `:lang(en)`.
+- **No compares `textContent` con lo último que escribiste**: en inglés ya no es igual y se reescribiría en cada imagen. Guarda el valor aparte.
+- **Copia y opinión**, en la pausa (`js/copia.js`, `js/opinion.js`, `js/fuera.js`). La copia es un archivo con una suma de control; al traerla enseña lo que lleva y guarda aparte la partida de antes. La opinión abre el menú de compartir del móvil con tres huecos y los datos del aparato y la partida, sin el nombre del jugador. No se envía nada solo: la app sigue sin permiso de internet.
+- **Android** (`Principal.java`): puente `calimaApp`, solo para el origen de la app, con guardar, abrir y compartir mediante las pantallas del sistema.
+
 ### 0.54: menos calor y menos trabajo por imagen
 
 En la rama `fresco-2`, que sale de `main` con la 0.53. La imagen, la física, el giro y la dificultad no cambian.
@@ -688,6 +701,7 @@ La 0.17 frente a la 0.16, por imagen: en Media, 337 → 348 ms en Paseo de Crist
 - **Comprobado en la 0.16:** 119 pruebas automáticas. En el navegador, en un móvil simulado: una prueba entera de cada modo, un cara a cara, las seis de La Caldera, la final, la escuela, aceptar una carrera desde el paseo, comprar en el garaje y cambiar de calidad, sin errores.
 - **Comprobado en la 0.15:** 118 pruebas automáticas, entre ellas la conquista entera hasta el epílogo resolviendo cada prueba sin correrla. En el navegador, en un móvil simulado: La Caldera cerrada y abierta, cara a cara, caza, tropel y la final completa contra Polvo, con sus escenas, y la calima en los dos aspectos. Los temas se grabaron sin altavoz para medir nivel, saturación y afinación; nadie los ha escuchado todavía. Con el Alisio mejorado al máximo y rivales en Difícil, a Polvo solo le gana un piloto automático casi perfecto (destreza 1,03).
 - **Comprobado en la 0.14:** 114 pruebas automáticas, búsqueda de escapes y carreras completas sin gráficos en las trece rutas nuevas y en las antiguas al revés. En el navegador, en un móvil simulado: el mapa en tres tamaños de pantalla, los tres modos nuevos en marcha, resultados de radares, puertas y contrarreloj, la isla abierta y los dos aspectos.
+- **Comprobado en la 0.55:** 294 pruebas automáticas. En un móvil simulado, la primera noche entera, la primera victoria, guardar y traer una copia, una copia dañada, la partida anterior, la opinión y el puente de Android fingido. En inglés, el editor, la pausa, las ocho clases de tienda, el mapa, una carrera y sus resultados, sin textos en español. Sin probar en un móvil real.
 - **Comprobado en la 0.54:** 280 pruebas automáticas. En el navegador, las cuatro calidades del móvil y las de Alta y Máxima del ordenador sin errores de sombreador. Las piezas rompibles, iguales a las de la 0.53 en 520 momentos de una conducción. El sonido, al mismo volumen en ciudad, túnel, derrape y parado. Aparcado baja a 30 imágenes y al acelerar vuelve. Sin probar en un móvil real.
 - **Comprobado en la 0.53:** 277 pruebas automáticas. En el navegador, las cuatro calidades del móvil y dos del ordenador sin errores. Un móvil simulado de cinco potencias se queda estable. La física y los rivales no cambian. Sin probar en un móvil real.
 - **Comprobado en la 0.52:** 276 pruebas automáticas, las 91 carreras se terminan y la primera noche sigue siendo imposible. En el navegador, las cuatro calidades y la calle sin errores, y la guía en verde y en rojo. Sin probar en un móvil real.

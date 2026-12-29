@@ -17,7 +17,7 @@ test('cada traducción conserva los huecos y no deja español', () => {
   assert.deepEqual(raras, []); assert.deepEqual([...INGLES.values()].filter(a => /[¿¡]|\b(el|los|las|una|para|con|pero|que)\b(?! )/.test(a)), []);
 });
 test('las frases con datos dentro se montan bien en inglés', () => {
-  for (const [es, a] of [['Ganas 1.250 más.', 'You win 1,250 more.'], ['a 2,4 km', '2.4 km away'], ['a 350 m', '350 m away'], ['Cuesta de las Flores. Llevas 1 de 18', 'Cuesta de las Flores. You have 1 of 18'], ['Tu Cernícalo 16 sube un nivel de motor.', 'Your Cernícalo 16 goes up one level in engine.'],
+  for (const [es, a] of [['Ganas 1.250 más.', 'You win 1,250 more.'], ['a 2,4 km', '2.4 km away'], ['a 350 m', '350 m away'], ['Móvil: Pixel 8, Android 15', 'Phone: Pixel 8, Android 15'], ['1,60 m', '1.60 m'], ['Cuesta de las Flores. Llevas 1 de 18', 'Cuesta de las Flores. You have 1 of 18'], ['Tu Cernícalo 16 sube un nivel de motor.', 'Your Cernícalo 16 goes up one level in engine.'],
     ['3 de 18 territorios, 2 coches, 5 de 43 atajos y 7.777 de dinero', '3 of 18 territories, 2 cars, 5 of 43 shortcuts and 7,777 in cash'], ['Destrozos: 12, y 3 al suelo.', 'Wrecked: 12, and 3 brought down.'], ['¡Sol, aparta esa chatarra!', 'Sol, move that heap of junk!'], ['Fayna, que le prepara el motor', 'Fayna, who tunes their engine'],
     ['60 FPS, 900 × 400, procesador 5 ms, pantalla 120 Hz, ahorro, calor 1', '60 FPS, 900 × 400, processor 5 ms, screen 120 Hz, saving power, heat 1'], ['Risco Vivo se rinde. Yaiza corre contigo y te deja su Alisio LM.', 'Risco Vivo surrenders. Yaiza races with you and leaves you the Alisio LM.']]) assert.equal(en(es), a);
 });
