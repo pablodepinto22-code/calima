@@ -1376,6 +1376,8 @@ export const INGLES = new Map([
   ['Destrozo x{0}', 'Smash x{0}'],
   ['{0} al suelo', '{0} down'],
   ['Coche roto', 'Car wrecked'],
+  ['Coche reventado', 'Car blown up'],
+  ['{0} ha reventado', '{0} blew up'],
   ['{0}, coche roto', '{0}, car wrecked'],
   ['De vuelta a la calle', 'Back on the street'],
   ['De vuelta a la pista', 'Back on the track'],

@@ -1,7 +1,8 @@
 // Piezas con volumen de verdad para vestir la ciudad: marcos, balcones, cornisas, escaparates, portales, azoteas y mobiliario.
 // Cada pieza se modela una vez y se repite. En la gráfica solo están las que rodean a la cámara: una lista por pieza que se rehace al avanzar.
 // Lo que hay en cada edificio se calcula al acercarse y se olvida al alejarse, así que tener miles de balcones no ocupa memoria.
-import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, Vector3 } from './three.min.js';
+import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3 } from './three.min.js';
+import { crearEnseres, ENSERES, FIJOS } from './enseres.js';
 import { material } from './materiales.js';
 import { GLSL_PBR, PBR } from './pbr.js';
 import { hipo } from './hipo.js';
@@ -205,7 +206,7 @@ export function crearKit({ luces = null, cielo = () => .85, ligero = false, piez
   const grupo = new Group(), T = {}, celdas = new Map(), vivos = new Set(), vistas = new Set(); let siembra = null, propios = []; const TS = [], NUM = {}, CERCA = [], ult = [1e9, 0, 0, 0]; let pend = false, mat = materialKit(piezas, ligero); grupo.matrixAutoUpdate = false;
   for (const [k, [, lejos, cabe, sombra, campo]] of Object.entries(PIEZAS)) {
     const alcance = lejos * piezas, g = modelar(k).geometria(), I = new InstancedMesh(g, mat, cabe); g.setAttribute('aLejos', new BufferAttribute(new Float32Array(g.attributes.position.count).fill(campo ? -lejos : lejos), 1)); I.instanceMatrix.setUsage(DynamicDrawUsage); const D = new InstancedBufferAttribute(new Uint8Array(cabe * 4), 4, true), L = new InstancedBufferAttribute(new Uint8Array(cabe * 4), 4, true); D.setUsage(DynamicDrawUsage); L.setUsage(DynamicDrawUsage); g.setAttribute('iDato', D); g.setAttribute('iLuz', L);
-    I.count = 0; I.visible = false; I.frustumCulled = false; I.matrixAutoUpdate = false; I.receiveShadow = true; I.renderOrder = -2 /* antes que la pared: lo que tapan ya no se calcula */; I.name = 'kit-' + k; grupo.add(I); T[k] = { I, D, L, alcance, lejos, campo, cabe, n: 0, cuantas: 0, l: null, sombra: !!sombra }; NUM[k] = TS.length; TS.push(T[k]);
+    I.count = 0; I.visible = false; I.frustumCulled = false; I.matrixAutoUpdate = false; I.receiveShadow = true; I.renderOrder = -2 /* antes que la pared: lo que tapan ya no se calcula */; I.name = 'kit-' + k; grupo.add(I); T[k] = { k, I, D, L, vuelo: null, alcance, lejos, campo, cabe, n: 0, cuantas: 0, l: null, sombra: !!sombra }; NUM[k] = TS.length; TS.push(T[k]);
   }
   // Apunta una pieza en el papel de sucio
   const apunta = (k, x, y, z, giro, sx = 1, sy = 1, sz = 1, tono = TONO, az = 0) => {
@@ -220,22 +221,41 @@ export function crearKit({ luces = null, cielo = () => .85, ligero = false, piez
       const t = TS[sK[i]]; let l = t.l; if (!l) { l = t.l = { t, n: 0, M: new Float32Array(t.cuantas * 16), D: new Uint8Array(t.cuantas * 4), L: new Uint8Array(t.cuantas * 4) }; c.l.push(l); }
       const q = l.n++, a = q * 16, e = i * 16, d = q * 4, f = i * 4; for (let v = 0; v < 16; v++) l.M[a + v] = sM[e + v]; for (let v = 0; v < 4; v++) l.D[d + v] = sD[f + v]; if (h) for (let v = 0; v < 3; v++) l.L[d + v] = h[i * 3 + v]; l.L[d + 3] = sA[i];
     }
-    for (const l of c.l) { l.t.l = null; l.t.cuantas = 0; } vivos.add(c);
+    for (const l of c.l) { l.t.l = null; l.t.cuantas = 0; if (ENSERES[l.t.k] || FIJOS.has(l.t.k)) (c.e ||= []).push(...enseres.alta(l, l.t.k)); } vivos.add(c);
+  }
+  // Lo que se puede tirar: en pie es una copia más de su clase; al soltarse sale de su lista y se dibuja detrás de las demás, donde diga la física
+  const enseres = crearEnseres(k => { const g = T[k].I.geometry; g.boundingBox || g.computeBoundingBox(); const { min: a, max: b } = g.boundingBox; return { c: [(a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2], h: [(b.x - a.x) / 2, (b.y - a.y) / 2, (b.z - a.z) / 2] }; });
+  const vuelos = [], R4 = new Matrix4(), Q4 = new Quaternion(); let listas = 0, vistasDe = -1;
+  const olvidar = c => { if (c.e) { enseres.baja(c.e); for (let i = vuelos.length; i--;) if (c.l.includes(vuelos[i].o.l)) vuelos.splice(i, 1); c.e = null; } c.l = null; };
+  /** Antes de repasar las listas: lo que se acaba de soltar deja su hueco */
+  function soltados(E) {
+    if (E !== enseres.E) { for (const v of vuelos) v.o.l.M.set(v.M, v.o.q * 16); if (vuelos.length) ult[0] = 1e9; vuelos.length = 0; enseres.estrenar(E); } if (!enseres.tocados.length) return;
+    for (const p of enseres.tocados) { const o = p.enser; if (!o || o.va || o.p !== p) continue; const m = o.q * 16; o.va = true; vuelos.push({ o, p, M: o.l.M.slice(m, m + 16), quieta: false }); o.l.M.fill(0, m, m + 16); ult[0] = 1e9; } enseres.tocados.length = 0;
+  }
+  const pegado = (p, o) => { const [x, y, z, w] = p.q, ux = 2 * (x * y - w * z), uy = 1 - 2 * (x * x + z * z), uz = 2 * (y * z + w * x), a = o.x - p.x, b = o.y - p.y, c = o.z - p.z, s = Math.max(-p.T.hy, Math.min(p.T.hy, a * ux + b * uy + c * uz)); return hipo(a - ux * s, b - uy * s, c - uz * s) < 1.9; }; // un farol que cae sobre la cámara no se dibuja
+  /** Después: sus copias, al final de cada clase */
+  function volar(ojo) {
+    if (!vuelos.length) { if (vistasDe !== -1) vistasDe = -1; return; } let mueve = vistasDe !== listas; for (const v of vuelos) { const s = v.p.estado === 1; if (s || !v.quieta) mueve = true; v.quieta = !s; } if (!mueve) return; vistasDe = listas; for (const t of TS) t.va = 0;
+    for (const { o, p, M } of vuelos) {
+      const t = o.l.t, n = t.n + t.va; if (n >= t.cabe || p.estado === 2 || p.T.hy > 1 && pegado(p, ojo)) continue; t.va++; const A = t.I.instanceMatrix.array, m = n * 16, sx = hipo(M[0], M[2]), sy = M[5], sz = hipo(M[8], M[10]), e = R4.makeRotationFromQuaternion(Q4.set(p.q[0], p.q[1], p.q[2], p.q[3])).elements, [cx, cy, cz] = o.c;
+      for (let k = 0; k < 3; k++) { A[m + k] = e[k] * sx; A[m + 4 + k] = e[4 + k] * sy; A[m + 8 + k] = e[8 + k] * sz; A[m + 12 + k] = (k ? k > 1 ? p.z : p.y : p.x) - e[k] * cx - e[4 + k] * cy - e[8 + k] * cz; } A[m + 3] = A[m + 7] = A[m + 11] = 0; A[m + 15] = 1; for (let k = 0; k < 4; k++) { t.D.array[n * 4 + k] = o.l.D[o.q * 4 + k]; t.L.array[n * 4 + k] = o.l.L[o.q * 4 + k]; }
+    }
+    for (const t of TS) if (t.va || t.I.count > t.n) { t.I.count = t.n + t.va; t.I.visible = t.I.count > 0; if (!t.va) continue; for (const [q, w] of [[t.I.instanceMatrix, 16], [t.D, 4], [t.L, 4]]) { q.addUpdateRange(t.n * w, t.va * w); q.needsUpdate = true; } t.I.geometry.quieta = 1; }
   }
   const sube = (q, n) => { q.clearUpdateRanges(); q.addUpdateRange(0, n); q.needsUpdate = true; };
   const api = {
-    grupo, tipos: T,
+    grupo, tipos: T, enseres,
     /** Un sitio con piezas: centro, radio y la función que las coloca */
     sumar(x, z, r, f) { const k = clave(Math.floor(x / CASILLA), Math.floor(z / CASILLA)); if (!celdas.has(k)) celdas.set(k, []); celdas.get(k).push({ x, z, r, f, l: null, h: .5 }); },
     /** Los sitios de la carrera: sustituyen a los de la anterior */
-    deRuta(L) { for (const [k, q] of propios) { const c = celdas.get(k), i = c.indexOf(q); if (i >= 0) c.splice(i, 1); vivos.delete(q); } propios = []; for (const p of L) { api.sumar(...p); const k = clave(Math.floor(p[0] / CASILLA), Math.floor(p[1] / CASILLA)); propios.push([k, celdas.get(k).at(-1)]); } ult[0] = 1e9; },
+    deRuta(L) { for (const [k, q] of propios) { const c = celdas.get(k), i = c.indexOf(q); if (i >= 0) c.splice(i, 1); vivos.delete(q); if (q.e) olvidar(q); } propios = []; for (const p of L) { api.sumar(...p); const k = clave(Math.floor(p[0] / CASILLA), Math.floor(p[1] / CASILLA)); propios.push([k, celdas.get(k).at(-1)]); } ult[0] = 1e9; },
     /** f(i, j, lado): da los sitios de una casilla la primera vez que se pisa cerca: [[x, z, r, f]...] */
     sembrar(f) { siembra = f; },
     solear(si) { for (const t of Object.values(T)) t.I.castShadow = si && t.sombra; },
     /** Cambia de calidad sin rehacer las piezas */
     calidad(l, p = piezas) { if (l === ligero && p === piezas) return; ligero = l; piezas = p; mat.dispose(); mat = materialKit(p, l); for (const t of Object.values(T)) { t.alcance = t.lejos * p; t.I.material = mat; } ult[0] = 1e9; },
     /** Una vez por imagen, con la cámara que mira */
-    mirar(camara) { camara.getWorldDirection(MIRA); const l = hipo(MIRA.x, MIRA.z), { x, z } = camara.position, salto = hipo(x - ult[0], z - ult[1]) > 40; api.actualizar(x, z, MIRA.x / (l || 1), MIRA.z / (l || 1), l < .5 ? 9 : Math.tan(camara.fov * .00873) * camara.aspect, salto ? 14 : 5); return l; },
+    mirar(camara, E = null) { if (E) { E.enseres = enseres; soltados(E); } camara.getWorldDirection(MIRA); const l = hipo(MIRA.x, MIRA.z), { x, z } = camara.position, salto = hipo(x - ult[0], z - ult[1]) > 40; api.actualizar(x, z, MIRA.x / (l || 1), MIRA.z / (l || 1), l < .5 ? 9 : Math.tan(camara.fov * .00873) * camara.aspect, salto ? 14 : 5); volar(camara.position); return l; },
     /** Viste de una vez lo que rodea a un punto: al montar, detrás de la pantalla de carga */
     preparar(x, z) { api.actualizar(x, z, 0, 1, 99, 1e9); },
     /** Rehace las listas si la cámara ha avanzado o girado bastante. cupo: edificios nuevos por imagen */
@@ -244,10 +264,10 @@ export function crearKit({ luces = null, cielo = () => .85, ligero = false, piez
       const a = Math.floor((x - VE) / CASILLA), b = Math.floor((x + VE) / CASILLA), c = Math.floor((z - VE) / CASILLA), d = Math.floor((z + VE) / CASILLA), L = CERCA, w = ancho * 1.25 + .2, largo = hipo(1, w); L.length = 0;
       for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) { const k = clave(i, j); if (siembra && !vistas.has(k)) { vistas.add(k); for (const p of siembra(i, j, CASILLA)) api.sumar(...p); } const de = celdas.get(k); if (de) for (const q of de) { const dx = q.x - x, dz = q.z - z, h = hipo(dx, dz) - q.r; if (h > VE) continue; const f = dx * fx + dz * fz; if (f < -q.r - 14 || Math.abs(dx * fz - dz * fx) - Math.max(f, 0) * w > (q.r + 14) * largo) continue; q.h = h; L.push(q); } }
       L.sort(PORCERCA); for (const q of L) if (!q.l) { if (cupo-- <= 0) { pend = true; continue; } hacer(q); }
-      for (const t of TS) t.n = 0;
+      listas++; for (const t of TS) t.n = 0;
       for (const q of L) if (q.l) for (const l of q.l) { const t = l.t; if (q.h > t.alcance) continue; const n = Math.min(l.n, t.cabe - t.n); if (n <= 0) continue; const e = n < l.n; t.I.instanceMatrix.array.set(e ? l.M.subarray(0, n * 16) : l.M, t.n * 16); t.D.array.set(e ? l.D.subarray(0, n * 4) : l.D, t.n * 4); t.L.array.set(e ? l.L.subarray(0, n * 4) : l.L, t.n * 4); t.n += n; }
       for (const t of TS) { t.I.count = t.n; t.I.visible = t.n > 0; if (t.n) { sube(t.I.instanceMatrix, t.n * 16); sube(t.D, t.n * 4); sube(t.L, t.n * 4); t.I.geometry.quieta = 1; } } // quieta: hasta el próximo cambio, three.js no la repasa (scripts/three.mjs)
-      if (vivos.size > 260) for (const q of vivos) if (hipo(q.x - x, q.z - z) - q.r > VE + 90) { q.l = null; vivos.delete(q); }
+      if (vivos.size > 260) for (const q of vivos) if (hipo(q.x - x, q.z - z) - q.r > VE + 90) { olvidar(q); vivos.delete(q); }
     },
   };
   return api;

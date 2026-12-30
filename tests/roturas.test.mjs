@@ -1,6 +1,7 @@
 // Lo que se parte, las reacciones en cadena, las bombonas, los chorros y los árboles que caen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { ENSERES } from '../js/enseres.js';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
 import { crearCallejero } from '../js/callejero.js';
 import { ARBOLES, crearDestrozos, PIEZAS } from '../js/destruccion.js';
@@ -15,7 +16,7 @@ function embestir(E, p, v = 24, seg = 3) { const c = coche(p.x0, p.z0 - 2.6, 0, 
 const grupos = (E, que) => E.grupos.filter(G => !G.derrumbe && G.piezas[0].tipo === que), vivos = (E, tipo) => E.restos.filter(p => p.tipo === tipo && p.estado !== 2).length;
 
 test('cada cosa que se parte deja sus restos, y la reserva no crece', () => {
-  for (const L of [...Object.values(PARTE).map(q => q.en), ...Object.values(ESCUPE)]) for (const [tipo, n] of L) { assert.ok(RESTOS[tipo], tipo); assert.ok(n <= RESERVA[tipo], tipo); } for (const k of [...Object.keys(PARTE), ...Object.keys(ESCUPE)]) assert.ok(PIEZAS[k], k);
+  for (const L of [...Object.values(PARTE).map(q => q.en), ...Object.values(ESCUPE)]) for (const [tipo, n] of L) { assert.ok(RESTOS[tipo], tipo); assert.ok(n <= RESERVA[tipo], tipo); } for (const k of [...Object.keys(PARTE), ...Object.keys(ESCUPE)]) assert.ok(PIEZAS[k] || ENSERES[k] || Object.values(ENSERES).some(F => F.tipo === k) || k === 'palo', k);
   const E = nueva(), total = E.restos.length; assert.ok(E.restos.every(p => p.estado === 2)); const caja = E.piezas.find(p => p.tipo === 'caja'), mac = E.piezas.find(p => p.tipo === 'macetero'), buz = E.piezas.find(p => p.tipo === 'buzon');
   embestir(E, caja); assert.equal(caja.estado, 2); assert.ok(vivos(E, 'astilla') >= 7); embestir(E, mac); assert.ok(vivos(E, 'casco') >= 8 && vivos(E, 'hoja') >= 7); embestir(E, buz); assert.ok(vivos(E, 'papel') >= 9); assert.notEqual(buz.estado, 2, 'el buzón no se deshace');
   for (const p of E.piezas.filter(p => p.tipo === 'caja').slice(0, 60)) embestir(E, p, 24, .4); assert.equal(E.restos.length, total); assert.ok(vivos(E, 'astilla') <= RESERVA.astilla); for (const p of E.restos) assert.ok(Number.isFinite(p.x + p.y + p.z + p.q[0]));

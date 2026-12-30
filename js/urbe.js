@@ -208,7 +208,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   let apagaHalo; { const sod = [1, .62, .30], h = crearResplandores([...halos, ...lamparas.flatMap(([x, y, z, , C = sod]) => [[x, y, z, 2.6, ...C.map(v => v * 1.5), 0], [x, y, z, 4.6, ...C.map(v => v * .30), 8.4]])]); grupo.add(h);
     // Desde lejos, la ciudad y los pueblos son un mar de luces
     const mar = lamparas.map(([x, y, z, , C = sod], k) => [x, y, z, 2.2, ...(k % 7 ? C : [.8, .9, 1]).map(v => v * 1.15), 0]); for (let k = 0; k < 420; k++) { const x = (r() - .5) * 3600, z = 1045 + r() ** 1.6 * 420; mar.push([x, hOrilla(x, z) + 4 + r() ** 3 * 60, z, 2.4, ...(r() < .75 ? sod : [.7, .85, 1]).map(v => v * 1.2), 0]); } const M2 = crearResplandores(mar, 5200, 300); grupo.add(M2, crearResplandores(campoA.lejanas, 6000)); apagaHalo = (k, si) => { h.poner(halos.length + k * 2, si); h.poner(halos.length + k * 2 + 1, si); M2.poner(k, si); }; }
-  for (const q of mallasDeCampos(plano, solMonte, M.gen)) { grupo.add(q.m); partes.push({ ...q, capa: q.m.castShadow ? 'gen' : 'campo' }); }
+  const campos = mallasDeCampos(plano, solMonte, M.gen); for (const q of campos) { grupo.add(q.m); partes.push({ ...q, capa: q.m.castShadow ? 'gen' : 'campo' }); }
   const mar = { altura: (x, z) => plano.enDarsena(x, z) ? -14 : campoA.dibujada(x, z), caja: { X0: plano.mundo.X0 + 70, X1: plano.mundo.X1 - 70, Z0: plano.mundo.Z0 + 70, Z1: plano.mundo.Z1 - 70 } }; grupo.add(crearMar(mar));
   const hilo = hiloDeAfueras(plano), suelo = { altura: plano.altura, caja: mar.caja };
   arboles.forEach((a, k) => { a.dentro = k % 6 && campoA.copas.dentro(a.x, a.z) ? 1 : 0; }); /* los que la manta de copas esconde de lejos; uno de cada seis asoma siempre */ const veg = crearVegetacion(hilo, suelo, solNoche, P, arboles, { luces, NS: zonasA.size, matas: false, alcance: 1500 }), pradera = crearPradera({ sitio: sitioDeHierba(plano), luces }); grupo.add(...veg.mallas); pradera.calidad(Q.hierba, grupo); await respiro();
@@ -267,9 +267,9 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     pradera, actualizar(camara, E, Q2, coches) {
       pradera.actualizar(camara, coches);
       const { x, z } = camara.position; if ((x - ult[0]) ** 2 + (z - ult[1]) ** 2 > 100) { ult[0] = x; ult[1] = z; for (const p of partes) { const d = hipo(p.x - x, p.z - z); p.m.visible = p.silueta ? d + p.r > LEJOS.edi - 60 : d - p.r < p.lejos * (p.capa === 'edi' ? 1 : Q2.lejos); if (p.grandes !== undefined) p.m.geometry.setDrawRange(0, d - p.r > 150 ? p.grandes : Infinity); } /* aros, tornillos: de lejos no llegan a un punto */ for (const p of lindes) p.m.visible = hipo(p.x - x, p.z - z) - p.r < 620 * Q2.lejos; /* muros y barreras del circuito: más allá miden menos de un punto */ campoA.ver(x, z, Q2.lejos); }
-      postes.actualizar(E);
+      postes.actualizar(E); campos.actualizar(E);
       veg.tumbar(E, plano.arrancados); veg.actualizar(camara, Q2.cerca); veg.visibles(camara);
-      camara.getWorldDirection(MIRA); const l = kit.mirar(camara); if (l < .5) { tapados.olvidar(); vio[3] = 9; return; }
+      camara.getWorldDirection(MIRA); const l = kit.mirar(camara, E); if (l < .5) { tapados.olvidar(); vio[3] = 9; return; }
       // Si la cámara apenas se ha movido desde la última cuenta, vale la misma una imagen más
       const fx = MIRA.x / l, fz = MIRA.z / l, y = camara.position.y; if (!vio[5] && hipo(x - vio[0], y - vio[1], z - vio[2]) < 1.3 && fx * vio[3] + fz * vio[4] > .9998 && camara.fov === vio[6]) { vio[5] = 1; return; }
       vio[0] = x; vio[1] = y; vio[2] = z; vio[3] = fx; vio[4] = fz; vio[5] = 0; vio[6] = camara.fov;

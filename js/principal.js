@@ -579,7 +579,7 @@ function atender(x) {
   if (x.tipo === 'derrumbe') { const c = carrera.jugador, d = hipo(x.x - c.x, x.z - c.z); if (d < 150) sonido.derrumbe(1 / (1 + d * .02)); if (x.coche.esJugador) { marcador.avisar(`${x.nombre} al suelo`, '', 2000); vibrar([60, 40, 120]); } }
   if (x.tipo === 'roto') {
     const yo = carrera.jugador, d = hipo(x.coche.x - yo.x, x.coche.z - yo.z); if (x.coche === yo || d < 90) { sonido.golpe(1, { lejos: d }); sonido.romper('cristal', x.coche === yo ? 1 : .5); }
-    if (x.coche === yo) { marcador.avisar('Coche roto', 'mal', 2600); vibrar([120, 50, 160]); } else if (x.mio) { marcador.avisar(`${x.coche.nombre}, coche roto`, 'bien', 1900); sonido.pitido(620, .2, .2); }
+    if (x.coche === yo) { marcador.avisar(x.coche.dano.reventado ? 'Coche reventado' : 'Coche roto', 'mal', 2600); vibrar(x.coche.dano.reventado ? [220, 40, 120, 40, 260] : [120, 50, 160]); } else if (x.mio) { marcador.avisar(x.coche.dano.reventado ? `${x.coche.nombre} ha reventado` : `${x.coche.nombre}, coche roto`, 'bien', 1900); sonido.pitido(620, .2, .2); }
   }
   if (x.tipo === 'repuesto') { escena.camaraJuego.saltar(x.coche); escena.pos.olvidar(); marcador.avisar(t.paseo ? 'De vuelta a la calle' : 'De vuelta a la pista', '', 1400); }
   if (x.tipo === 'atajo' && x.coche.esJugador) marcador.avisar(x.atajo.nombre, '', 1500);

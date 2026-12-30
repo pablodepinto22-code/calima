@@ -1,6 +1,8 @@
 // Dibuja los campos de flores (bancales en relieve), los postes de madera y todos los cables finos de la isla.
-import { BufferAttribute, BufferGeometry, DoubleSide, InstancedMesh, Matrix4, Mesh, ShaderMaterial } from './three.min.js';
+import { BufferAttribute, BufferGeometry, DoubleSide, InstancedMesh, Matrix4, Mesh, Quaternion, ShaderMaterial, Vector3 } from './three.min.js';
 import { ALTO_BANCAL } from './campos.js';
+import { ALTO_PALO } from './obras.js';
+import { SUELTA } from './destruccion.js';
 import { Malla } from './malla.js';
 import { GLSL_CONTRALUZ, GLSL_PLIEGUE, material, uniformes } from './materiales.js';
 import { pisoDibujado, pisoVisto } from './monte.js';
@@ -85,21 +87,30 @@ function hoyo(m) {
 
 /** Devuelve las mallas con el centro y la distancia hasta la que se ven */
 export function mallasDeCampos(plano, sol, gen) {
-  const L = [], mata = materialBancal(), pon = (m, lejos) => { m.matrixAutoUpdate = false; const e = m.boundingSphere || m.geometry.boundingSphere; L.push({ m, x: e.center.x, z: e.center.z, r: e.radius, lejos }); };
+  const L = [], palos = new Map(), mata = materialBancal(), pon = (m, lejos) => { m.matrixAutoUpdate = false; const e = m.boundingSphere || m.geometry.boundingSphere; L.push({ m, x: e.center.x, z: e.center.z, r: e.radius, lejos }); };
   for (const c of plano.campos.lista) { const g = mallaDeCampo(plano, c); if (!g) continue; const m = new Mesh(g, mata); m.receiveShadow = true; m.name = 'campo'; pon(m, 620); }
   if (plano.campos.vinas.lista.length) {
     const m = new Malla(); hoyo(m); const nv = m.p.length, g = m.geometria(sol, { emi: true }), mat = gemelo(gen), Q = new Matrix4(), h = (x, z) => pisoDibujado(plano, x, z); g.setAttribute('aLuz', new BufferAttribute(new Uint8Array(nv).fill(2), 3, true));
     for (const H of plano.campos.vinas.lista) { const I = new InstancedMesh(g, mat, H.length); H.forEach((o, i) => { // apoyado en la ladera, con su misma cuesta
       const y = h(o.x, o.z), a = (h(o.x + 1.6, o.z) - h(o.x - 1.6, o.z)) / 3.2, b = (h(o.x, o.z + 1.6) - h(o.x, o.z - 1.6)) / 3.2, c = Math.cos(o.g), s = Math.sin(o.g), e = o.s;
-      Q.set(c * e, 0, s * e, o.x, (a * c - b * s) * e, e, (a * s + b * c) * e, y, -s * e, 0, c * e, o.z, 0, 0, 0, 1); I.setMatrixAt(i, Q); }); I.computeBoundingSphere(); I.receiveShadow = true; I.name = 'viña'; pon(I, 380); }
+      Q.set(c * e, 0, s * e, o.x, (a * c - b * s) * e, e, (a * s + b * c) * e, y, -s * e, 0, c * e, o.z, 0, 0, 0, 1); I.setMatrixAt(i, Q); o.dib = { I, i, M: Q.clone() }; }); I.computeBoundingSphere(); I.receiveShadow = true; I.name = 'viña'; pon(I, 380); }
   }
   const formas = [0, 1].map(k => { const m = new Malla(); poste(m, k); const nv = m.p.length, g = m.geometria(sol, { emi: true }); g.setAttribute('aLuz', new BufferAttribute(new Uint8Array(nv).fill(2), 3, true)); return g; }), mat = gemelo(gen), M = new Matrix4(), r = azar(77);
   for (const P of plano.tendido) {
     const cual = [[], []], cables = [], en = (p, g, [x, y]) => { const c = Math.cos(g), s = Math.sin(g), z = x ? .13 : 0; return [p.x + x * c + z * s, p.y + y, p.z - x * s + z * c]; };
-    // Cada poste mira a la bisectriz de sus dos vanos
-    const giros = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)]; return Math.atan2(b.x - a.x, b.z - a.z); });
-    P.forEach((p, i) => { cual[r() < .24 ? 1 : 0].push([p, giros[i]]); if (!i) return; const a = P[i - 1], v = hip(p.x - a.x, p.z - a.z), k = v / 44; for (const [Q, comba, radio, color] of [[ARRIBA, .75, .011, [.05, .05, .052]], [ABAJO, .95, .011, [.05, .05, .052]], [GRUESO, 1.25, .026, [.018, .018, .02]]]) for (const q of Q) cables.push([en(a, giros[i - 1], q), en(p, giros[i], q), comba * k * k * (.9 + .25 * r()), radio, color, 8]); });
-    cual.forEach((l, k) => { if (!l.length) return; const I = new InstancedMesh(formas[k], mat, l.length); l.forEach(([p, g], i) => I.setMatrixAt(i, M.makeRotationY(g).setPosition(p.x, p.y, p.z))); I.computeBoundingSphere(); I.castShadow = I.receiveShadow = true; I.name = 'poste'; pon(I, 420); }); const c = crearCables(cables); c.name = 'cables'; pon(c, 440);
+    const giros = P.map(p => p.giro);
+    P.forEach((p, i) => { cual[r() < .24 ? 1 : 0].push([p, giros[i], i]); if (!i) return; const a = P[i - 1], v = hip(p.x - a.x, p.z - a.z), k = v / 44; for (const [Q, comba, radio, color] of [[ARRIBA, .75, .011, [.05, .05, .052]], [ABAJO, .95, .011, [.05, .05, .052]], [GRUESO, 1.25, .026, [.018, .018, .02]]]) for (const q of Q) cables.push([en(a, giros[i - 1], q), en(p, giros[i], q), comba * k * k * (.9 + .25 * r()), radio, color, 8]); });
+    cual.forEach((l, k) => { if (!l.length) return; const I = new InstancedMesh(formas[k], mat, l.length); l.forEach(([p, g, n], i) => { I.setMatrixAt(i, M.makeRotationY(g).setPosition(p.x, p.y, p.z)); palos.set(p.p, { I, i, n, de: P }); }); I.computeBoundingSphere(); I.boundingSphere.radius += 12; I.castShadow = I.receiveShadow = true; I.name = 'poste'; pon(I, 420); }); const c = crearCables(cables); c.name = 'cables'; P.cables = c; pon(c, 440);
   }
+  // Al caer un poste se va con él lo que colgaba de sus dos vanos; una cepa pisada se queda a ras
+  const caidos = new Map(), pisadas = [], V = new Vector3(), G = new Quaternion(), UNO = new Vector3(1, 1, 1), VANO = 7 * 8 * 6; let ant = null;
+  const vano = (P, i, si) => { const g = P.cables?.geometry; if (!g || i < 1 || i >= P.length) return; const ix = g.index; P.entero ||= ix.array.slice(); const a = (i - 1) * VANO; if (si) ix.array.set(P.entero.subarray(a, a + VANO), a); else ix.array.fill(0, a, a + VANO); g.quieta = 0; ix.addUpdateRange(a, VANO); ix.needsUpdate = true; };
+  const plantar = (s, p, x, y, z, q) => { M.compose(V.set(x, y, z), G.set(q[0], q[1], q[2], q[3]), UNO); const e = M.elements; for (let k = 0; k < 3; k++) e[12 + k] -= e[4 + k] * ALTO_PALO / 2; s.I.setMatrixAt(s.i, M); s.I.instanceMatrix.needsUpdate = true; };
+  L.actualizar = E => {
+    if (E !== ant) { for (const [p, s] of caidos) { plantar(s, p, p.x0, p.y0, p.z0, p.q0); vano(s.de, s.n, true); vano(s.de, s.n + 1, true); s.quieta = false; } caidos.clear(); for (const h of pisadas) { h.dib.I.setMatrixAt(h.dib.i, h.dib.M); h.dib.I.instanceMatrix.needsUpdate = true; } pisadas.length = 0; ant = E; } if (!E) return;
+    for (const p of E.activas) if (p.tipo === 'palo' && !caidos.has(p)) { const s = palos.get(p); if (s) { caidos.set(p, s); vano(s.de, s.n, false); vano(s.de, s.n + 1, false); } }
+    for (const [p, s] of caidos) { const va = p.estado === SUELTA; if (s.quieta && !va) continue; s.quieta = !va; plantar(s, p, p.x, p.y, p.z, p.q); }
+    while (pisadas.length < E.hollados.length) { const h = E.hollados[pisadas.length]; pisadas.push(h); if (!h.dib) continue; M.copy(h.dib.M); const e = M.elements; e[4] *= .22; e[5] *= .22; e[6] *= .22; h.dib.I.setMatrixAt(h.dib.i, M); h.dib.I.instanceMatrix.needsUpdate = true; }
+  };
   return L;
 }

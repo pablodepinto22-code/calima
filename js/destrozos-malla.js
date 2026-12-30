@@ -98,7 +98,7 @@ const APARTE = new Set(['farola', 'coche', 'arbol']); // los dibujan postes.js, 
 const TINTES = {
   papelera: ['#2f6f5e', '#33475c', '#7a3b22'], buzon: ['#d0a02c', '#a5451f', '#2c6a78'], macetero: ['#b0573a', '#8d8a80', '#4a6a72'], senal: ['#c8402a', '#2a6ab0', '#d49a1e'],
   bombona: ['#e8741c'], hidrante: ['#d23a26', '#d23a26', '#e0a81e'], bolardo: ['#e0a81e', '#d9d4c6'], moto: ['#e2574a', '#3aa0a0', '#f0c23a', '#e9e2cf', '#7a5bb0'], cubo: ['#2f7f4f', '#2f6fa8', '#e0a81e'], cartel: ['#e8741c', '#3aa0a0', '#e0567a'], techo: ['#1f7f86', '#c8502f', '#3c4a78'], tejadillo: ['#c8402a', '#2c7a5c', '#2f5f98'], panel: ['#7a4a2c', '#2c5a60', '#8a3a3a'], valla: ['#000000', '#808080', '#ffffff'],
-  astilla: ['#c98d4e', '#75604a'], casco: ['#b0573a', '#8d8a80', '#4a6a72', '#e6dcc6'], chapa: ['#2a2c30', '#aab0b4', '#e8741c'], papel: ['#f4efe0', '#dcd2b8', '#7fc4c8'], hoja: ['#4d8f34', '#2f6b2c', '#d8b04a', '#d8485c'],
+  astilla: ['#c98d4e', '#75604a'], casco: ['#b0573a', '#8d8a80', '#4a6a72', '#e6dcc6', '#2b2624'], chapa: ['#2a2c30', '#aab0b4', '#e8741c'], papel: ['#f4efe0', '#dcd2b8', '#7fc4c8'], hoja: ['#4d8f34', '#2f6b2c', '#d8b04a', '#d8485c', '#4a5628'],
   bidon: ['#2c6a78', '#a5451f', '#c98f1c', '#4c5c45', '#7c3b2a'], deposito: ['#c9bfa6'], caja: ['#a5451f', '#1f5560', '#c98f1c'], cesta: ['#2c6a78', '#c8c3b4', '#a5451f'], fruta: ['#e08a16', '#5f8a26', '#c23a1c', '#e2bd2a'], toldo: ['#a5451f', '#1f6a66', '#c98f1c', '#3c5a80'], sombrilla: ['#a5451f', '#1f6a66', '#d0a02c'],
   silla: ['#c8c3b4', '#1f6a66', '#a5451f'], contenedor: ['#1f5560', '#a5451f', '#b98a1e', '#5a6058'], tronco: ['#ffffff', '#d8cfc4', '#bdb0a2'], piedra: ['#ffffff', '#cdbfb8'],
 };

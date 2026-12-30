@@ -60,7 +60,7 @@ export function crearVinas(P, A, libre, negro) {
       if (hoyos.length > 5) lista.push(hoyos); s = hasta + 16 + r() * 60;
     }
   }
-  return { lista, ocupa: (x, z, m = 0) => cerca(x, z, 3.6 + m) };
+  return { lista, ocupa: (x, z, m = 0) => cerca(x, z, 3.6 + m), en: (x, z, d) => { const a = Math.floor(x / 8), b = Math.floor(z / 8); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) { const S = celdas.get(i * 4096 + j); if (S) for (const h of S) if (hip(h.x - x, h.z - z) < d) return h; } return null; } };
 }
 
 // --- Postes de madera con sus cables, a un lado de la carretera ---
@@ -76,5 +76,6 @@ export function crearTendido(P, A, libre) {
       if (!sitio || L.length && hip(sitio.x - L.at(-1).x, sitio.z - L.at(-1).z) > VANO * 1.7) echa(); if (sitio) L.push(sitio);
     } echa();
   });
+  for (const L of lineas) L.forEach((p, i) => { const a = L[Math.max(0, i - 1)], b = L[Math.min(L.length - 1, i + 1)]; p.giro = Math.atan2(b.x - a.x, b.z - a.z); }); // cada poste mira a la bisectriz de sus dos vanos
   return lineas;
 }

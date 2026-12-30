@@ -1,5 +1,5 @@
 // Conducción arcade con derrape. Determinista y sin gráficos: metros, segundos y radianes.
-import { crearDano, danar, merma } from './danos.js';
+import { crearDano, danar, estrellarse, merma, VUELO } from './danos.js';
 import { gastar, prende } from './turbo.js';
 import { leerCalle, leerFirme } from './firme.js';
 import { suave } from './ruido.js';
@@ -43,7 +43,7 @@ export function crearCoche(idModelo, t, s, d) {
   return {
     modelo: m, ...sal, vx: 0, vy: 0, vz: 0, giroVel: 0, vF: 0, vL: 0, vel: 0, angulo: 0,
     derrapando: false, enSuelo: true, nitro: .5, usandoNitro: false, nitroEspera: 0, nitroSeco: false, nitroSuelto: false, dano: crearDano(), marcha: 1, rpm: 1000, corte: 0,
-    aLong: 0, aLat: 0, volante: 0, gas: 0, freno: 0, pisaba: true, reversa: false, mano: false, rebufo: 0, golpe: 0, golpeLado: 0, roce: 0, aterriza: 0,
+    aLong: 0, aLat: 0, volante: 0, gas: 0, freno: 0, pisaba: true, reversa: false, mano: false, rebufo: 0, golpe: 0, golpeLado: 0, roce: 0, aterriza: 0, tAire: 0, alza: 0, vuela: 0,
     agua: 0, adherencia: 1, patina: 0, cargaDel: .5, apoyo: 1,
     mezcla: 0, directo: false, tFreno: 0, tClavado: 0, tSale: 0, nSale: 0, balanceo: 0, cabeceo: 0, hunde: 0, vb: 0, vc: 0, vh: 0, ruedas: crearRuedas(),
     tabla: null, /* tablero de atajo por el que rueda */ via: null, sv: 0, dv: 0, iv: 0, // atajo por el que va, y su posición dentro de él
@@ -109,6 +109,8 @@ function muros(c, P, t) {
       const dx = px - b.x, dz = pz - b.z, lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c, qx = acotar(lx, -b.hx, b.hx), qz = acotar(lz, -b.hz, b.hz); let ux = lx - qx, uz = lz - qz, pen; if (b.suelto) continue; const dist = Math.sqrt(ux * ux + uz * uz);
       if (dist > 1e-6) { if (dist >= m.semi) continue; ux /= dist; uz /= dist; pen = m.semi - dist; } else if (b.hx - Math.abs(lx) < b.hz - Math.abs(lz)) { ux = Math.sign(lx) || 1; uz = 0; pen = b.hx - Math.abs(lx) + m.semi; } else { ux = 0; uz = Math.sign(lz) || 1; pen = b.hz - Math.abs(lz) + m.semi; }
       const nx = ux * b.c + uz * b.s, nz = -ux * b.s + uz * b.c, vn = -(c.vx * nx + c.vz * nz), lado = -nx * co + nz * sn > 0 ? -1 : 1; c.x += nx * pen; c.z += nz * pen; c.golpeLado = lado; c.roce = 1; if (vn <= 0) break;
+      if (b.blanda ? b.poste && estrellarse(c, vn, nx, nz) : (b.coche || b.arbol) && estrellarse(c, vn, nx, nz)) { /* de los demás se encarga danar */ }
+      if (b.blanda && vn > b.blanda) { b.suelto = true; break; } // un banco o un poste de la luz: de aquí en adelante lo lleva destruccion.js
       if ((b.coche ? vn > 2.6 : b.arbol && vn > 9) && P.empujados) { b.suelto = true; P.empujados.push({ b, c, nx, nz, v: vn, x: px - nx * m.semi, z: pz - nz * m.semi }); c.vx += nx * vn * .42; c.vz += nz * vn * .42; c.golpe = Math.max(c.golpe, vn * .6); danar(c, vn * .55, px - nx * m.semi, pz - nz * m.semi, nx, nz); break; } // un aparcado no es un muro, y un árbol tampoco si se va deprisa: se lo lleva por delante
       if (vn > 6 && P.paredes && q < unas.length && !b.arbol && b.top === undefined) P.paredes.push({ c, x: px - nx * m.semi, z: pz - nz * m.semi, nx, nz, v: vn, casa: !!b.frente });
       const rebote = 1 + .22 / (1 + vn * .06), roza = pierde(vn); c.vx += nx * vn * rebote; c.vz += nz * vn * rebote; if (vn > 1.2) { c.vx *= roza; c.vz *= roza; c.golpe = Math.max(c.golpe, vn); danar(c, vn, px - nx * m.semi, pz - nz * m.semi, nx, nz, 1, Math.max(b.hx, b.hz) < .7 ? 'poste' : 'muro'); sacudir(c, nx * vn * .7, nz * vn * .7); }
@@ -336,14 +338,14 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   const balistica = c.y + (c.vy - .5 * G * dt) * dt;
   c.aterriza = 0;
   if (c.enSuelo ? plano && c.y - suelo > .22 || vel1 > 24 && cambio * vel1 * vel1 < -G && balistica > suelo : balistica > suelo) {
-    c.enSuelo = false; c.y = balistica; c.vy -= G * dt;
+    c.enSuelo = false; c.y = balistica; c.vy -= G * dt; c.tAire += dt; c.alza = Math.max(c.alza, c.y - suelo); if (c.tAire > VUELO.t || c.alza > VUELO.alto) c.vuela = VUELO.queda;
   } else {
     if (!c.enSuelo) {
       // Velocidad de impacto relativa a la rampa y no al nivel del mar.
       const subida = pendiente * vF - caida * vL;
-      c.aterriza = Math.max(0, subida - c.vy); c.vy = subida;
+      c.aterriza = Math.max(0, subida - c.vy); c.vy = subida; if (c.aterriza > VUELO.suelo) estrellarse(c, c.aterriza, -Math.sin(c.rumbo), -Math.cos(c.rumbo));
     } else c.vy = acotar(dh, -vel1 * .25, vel1 * .25);
-    c.y = suelo; c.enSuelo = true;
+    c.y = suelo; c.enSuelo = true; c.tAire = c.alza = 0; if (c.vuela > 0) c.vuela -= dt;
   }
 
   // Magnitudes para cámara, sonido y marcador

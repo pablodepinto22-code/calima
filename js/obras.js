@@ -40,7 +40,10 @@ export function arcosDeLuz(P) {
 }
 /** Hitos del arcén: { x, y, z, rumbo, lado, p } */
 export const hitosDe = P => P.hitosDe ||= P.hitos.map(h => { const y = P.altura(h.x, h.z), G = grupo(h.x, y, h.z, true); return { ...h, y, p: pieza(G, 'hito', C(.06, 1.1, .003, 'goma'), h.x, y + .35, h.z, q0(h.rumbo)) }; });
-const deCiudad = P => P.obras ||= [...arcosDeLuz(P).map(a => a.grupo), ...hitosDe(P).map(h => h.p.g), ...(P.altos ? tapiasDe(P).map(t => t.grupo) : [])];
+/** Postes de madera de la luz: ceden por la base. n: cuál es de su línea */
+export const ALTO_PALO = 9.4;
+export const palosDe = P => P.palos ||= (P.tendido || []).flatMap(L => L.map((o, n) => { const G = grupo(o.x, o.y, o.z), p = pieza(G, 'palo', C(.16, ALTO_PALO, .075, 'madera', true), o.x, o.y + ALTO_PALO / 2, o.z, q0(o.giro)); p.caja = o.caja; o.p = p; return p; }));
+const deCiudad = P => P.obras ||= [...arcosDeLuz(P).map(a => a.grupo), ...hitosDe(P).map(h => h.p.g), ...palosDe(P).map(p => p.g), ...(P.altos ? tapiasDe(P).map(t => t.grupo) : [])];
 
 // --- Lo de cada carrera --------------------------------------------------------------------------------
 /** Pórtico de salida: m, el índice del trazado; w, media calzada */
