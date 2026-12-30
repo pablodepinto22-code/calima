@@ -1,7 +1,7 @@
 // Fachadas de la ciudad, calculadas en el propio material: huecos, cristal, habitaciones con luz y escaparates.
 // Una pared es un solo rectángulo con su medida en metros (uv). El cuarto valor del color guarda el tipo de fachada y la semilla.
-import { AdditiveBlending, BufferAttribute, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial } from './three.min.js';
-import { GLSL_FOTO, material, uniformes } from './materiales.js';
+import { BufferAttribute, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial } from './three.min.js';
+import { GLSL_FOTO, GLSL_PLIEGUE, material, SUMA, uniformes } from './materiales.js';
 import { GLSL_PBR, PBR } from './pbr.js';
 import { lienzo, textura } from './texturas.js';
 import { texturaTiendas } from './tiendas.js';
@@ -169,11 +169,11 @@ export function crearResplandores(lista, lejos = 420, desde = 0) {
   if (!lista.length) return null;
   const g = new InstancedBufferGeometry(), q = new PlaneGeometry(2, 2); g.index = q.index; g.setAttribute('position', q.attributes.position); g.instanceCount = lista.length;
   g.setAttribute('aP', new InstancedBufferAttribute(new Float32Array(lista.flatMap(l => l.slice(0, 4))), 4)); g.setAttribute('aC', new InstancedBufferAttribute(new Float32Array(lista.flatMap(l => l.slice(4, 8))), 4));
-  const m = new Mesh(g, new ShaderMaterial({ transparent: true, premultipliedAlpha: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, uniforms: { uLamparas: uniformes.uLamparas },
+  const m = new Mesh(g, new ShaderMaterial({ ...SUMA, side: DoubleSide, uniforms: { uLamparas: uniformes.uLamparas },
     vertexShader: `attribute vec4 aP, aC; varying vec2 vU; varying vec4 vC; varying float vL;
       void main(){ vU = position.xy; vC = aC; vec3 c = aP.xyz, F = cameraPosition - c; float d = length(F); vL = smoothstep(${lejos.toFixed(1)}, ${(lejos * .38).toFixed(1)}, d) * smoothstep(${desde ? `${desde.toFixed(1)}, ${(desde * 1.7).toFixed(1)}` : '1.5, 7.'}, d); float tam = aP.w${desde ? ' * (1. + d * .0022)' : ''}; F /= d; vec3 R = normalize(cross(vec3(0.,1.,0.), F)), U = aC.w > 0. ? vec3(0.,1.,0.) : cross(F, R);
         vec3 p = aC.w > 0. ? c + R * position.x * tam - vec3(0., (.5 - position.y * .5) * aC.w, 0.) : c + (R * position.x + U * position.y) * tam + F * .3; if (vL <= 0.) p = vec3(0., -1e4, 0.); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
-    fragmentShader: `uniform float uLamparas; varying vec2 vU; varying vec4 vC; varying float vL; void main(){ float a; if (vC.w > 0.) { float y = .5 - vU.y * .5, an = .06 + .94 * y; a = exp(-pow(vU.x / an, 2.) * 3.6) * (1. - y) * (1. - y) * .55 * smoothstep(0., .04, y); } else { float d = length(vU); a = max(0., 1. - d); a = a * a * (.35 + .65 * a * a); } gl_FragColor = vec4(vC.rgb * a * vL * uLamparas, 0.); }`,
+    fragmentShader: `${GLSL_PLIEGUE} uniform float uLamparas; varying vec2 vU; varying vec4 vC; varying float vL; void main(){ float a; if (vC.w > 0.) { float y = .5 - vU.y * .5, an = .06 + .94 * y; a = exp(-pow(vU.x / an, 2.) * 3.6) * (1. - y) * (1. - y) * .55 * smoothstep(0., .04, y); } else { float d = length(vU); a = max(0., 1. - d); a = a * a * (.35 + .65 * a * a); } gl_FragColor = suma(vC.rgb * a * vL * uLamparas); }`,
   })); m.frustumCulled = false; m.renderOrder = 5;
   const aP = g.getAttribute('aP'); m.poner = (k, si) => { aP.array[k * 4 + 3] = si ? lista[k][3] : 0; aP.needsUpdate = true; }; return m; // apaga o enciende uno
 }

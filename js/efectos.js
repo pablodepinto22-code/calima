@@ -2,11 +2,10 @@
 import {
   AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, SrcAlphaFactor, Vector3, ZeroFactor,
 } from './three.min.js';
-import { GLSL_CIELO, uniformes } from './materiales.js';
+import { GLSL_CIELO, GLSL_PLIEGUE, SUMA, uniformes } from './materiales.js';
 import { texturaHumo } from './texturas.js';
 
 const mezclaAlfa = { transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };
-const suma = { ...mezclaAlfa, blendDst: OneFactor };
 
 export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, huellas = 900 } = {}) {
   // --- Humo ---
@@ -19,12 +18,12 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
     ...mezclaAlfa, uniforms: { ...uniformes, t: { value: texturaHumo() } },
     vertexShader: `attribute vec4 aP; attribute vec4 aC; varying vec2 vU, vG; varying vec4 vC; varying float vL, vA;
       void main(){ vec4 p = viewMatrix * vec4(aP.xyz, 1.); vA = floor(aC.w) / 100.; float g = fract(aC.w) * 40.; bool fu = aC.z < 0.; vec2 q = position.xy * aP.w * (fu ? vec2(1.15, 1.7) : vec2(1.7)); if (!fu) q = mat2(cos(g), -sin(g), sin(g), cos(g)) * q; p.xy += q; vG = vec2(g, aC.x); vU = uv; vC = aC; vL = -p.z; gl_Position = projectionMatrix * p; if (aP.w < .01) gl_Position = vec4(2.,2.,2.,1.); }`,
-    fragmentShader: `uniform sampler2D t, uRuido; uniform float uTunel, uTiempo; varying vec2 vU, vG; varying vec4 vC; varying float vL, vA; ${GLSL_CIELO}
+    fragmentShader: `uniform sampler2D t, uRuido; uniform float uTunel, uTiempo; varying vec2 vU, vG; varying vec4 vC; varying float vL, vA; ${GLSL_CIELO} ${GLSL_PLIEGUE}
       // Llama: lengua que se deshace hacia arriba, con el centro casi blanco
       vec4 llama(){ vec2 q = vU * 2. - 1.; float y = vU.y, r = texture2D(uRuido, vec2(vU.x * .35 + vG.x, y * .30 - uTiempo * .9 + vG.x)).r - .5, r2 = texture2D(uRuido, vec2(vU.x * 1.1 + vG.x * 3., y * .8 - uTiempo * 1.7)).g; q.x += r * 1.7 * y + (r2 - .5) * .5; float a = max(0., 1. - abs(q.x) / max(.02, .75 * (1. - y) * sqrt(max(y, 0.) * 3.2))); a = smoothstep(0., .62, a - .25 * y - (1. - r2) * .55 * y) * (1. - vC.r); if (a < .01) discard;
         return vec4(mix(vec3(1.6,.22,.03), vec3(4.6,2.7,.95), a * (1.10 - y)), a * mix(.80, .35, y)); }
-      void main(){ float cerca = smoothstep(.8, 3.2, vL); if (vC.b < 0.) { gl_FragColor = llama() * vec4(1.,1.,1.,cerca); return; }
-        float a = texture2D(t, vU).a * vA * cerca; float r = texture2D(uRuido, vU * .55 + vG.x + uTiempo * .03).g; a *= smoothstep(.18, .62, r + a * .9); /* se deshilacha */ if (a < .004) discard; gl_FragColor = vec4(vC.rgb * (cieloDifuso(vec3(0.,1.,0.)) + vec3(1.05,.95,.78) * (.45 + .5 * vU.y) * .6) * (1. - .85 * uTunel), a); }`,
+      void main(){ float cerca = smoothstep(.8, 3.2, vL); if (vC.b < 0.) { vec4 l = llama(); gl_FragColor = vec4(pliega(l.rgb), l.a * cerca); return; }
+        float a = texture2D(t, vU).a * vA * cerca; float r = texture2D(uRuido, vU * .55 + vG.x + uTiempo * .03).g; a *= smoothstep(.18, .62, r + a * .9); /* se deshilacha */ if (a < .004) discard; gl_FragColor = vec4(pliega(vC.rgb * (cieloDifuso(vec3(0.,1.,0.)) + vec3(1.05,.95,.78) * (.45 + .5 * vU.y) * .6) * (1. - .85 * uTunel)), a); }`,
   }));
   mh.frustumCulled = false; mh.renderOrder = 8; escena.add(mh);
   // tam: diámetro en metros. suelo: altura que no debe atravesar
@@ -38,8 +37,8 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
   for (let i = 0; i < chispas; i++) ck.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
   gc.setAttribute('position', cp); gc.setAttribute('aV', ca); gc.setIndex(ck);
   const mc = new Mesh(gc, new ShaderMaterial({
-    ...suma, side: DoubleSide, vertexShader: 'attribute float aV; varying float v, lado; void main(){ v = aV; int i = gl_VertexID % 4; lado = (i == 0 || i == 3) ? -1. : 1.; gl_Position = projectionMatrix * viewMatrix * vec4(position,1.); }',
-    fragmentShader: 'varying float v; void main(){ gl_FragColor = vec4(mix(vec3(9.,1.6,.2), vec3(22.,13.,6.), v), min(1., v * 2.)); }',
+    ...SUMA, side: DoubleSide, vertexShader: 'attribute float aV; varying float v, lado; void main(){ v = aV; int i = gl_VertexID % 4; lado = (i == 0 || i == 3) ? -1. : 1.; gl_Position = projectionMatrix * viewMatrix * vec4(position,1.); }',
+    fragmentShader: GLSL_PLIEGUE + ' varying float v; void main(){ gl_FragColor = suma(mix(vec3(9.,1.6,.2), vec3(22.,13.,6.), v) * min(1., v * 2.)); }',
   }));
   mc.frustumCulled = false; mc.renderOrder = 9; escena.add(mc);
   const echarChispa = (x, y, z, vx, vy, vz) => { const p = C[ci = (ci + 1) % chispas]; Object.assign(p, { x, y, z, vx, vy, vz, v: .35 + Math.random() * .45 }); brasas = 2; };
@@ -48,12 +47,12 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
   const NC = 20, mk = new InstancedMesh(new PlaneGeometry(1, 1), new ShaderMaterial({
     ...mezclaAlfa, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
     vertexShader: 'attribute vec2 aK; varying vec2 vU, vK; void main(){ vU = uv * 2. - 1.; vK = aK; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec2 vU, vK; float az(float n){ return fract(sin(n * 12.9898 + vK.y * 7.31) * 43758.5453); }
+    fragmentShader: `${GLSL_PLIEGUE} varying vec2 vU, vK; float az(float n){ return fract(sin(n * 12.9898 + vK.y * 7.31) * 43758.5453); }
       void main(){ float r = length(vU), a = atan(vU.y, vU.x) / 6.2831853 + .5;
-        if (vK.x > .5) { float b = .62 + .26 * abs(fract(a * 9.) - .5) * 2. * (.6 + .4 * az(floor(a * 9.))); if (r > b) discard; gl_FragColor = vec4(r < b * .55 ? vec3(.012,.010,.014) : vec3(.035,.028,.030), .88); return; }
+        if (vK.x > .5) { float b = .62 + .26 * abs(fract(a * 9.) - .5) * 2. * (.6 + .4 * az(floor(a * 9.))); if (r > b) discard; gl_FragColor = vec4(pliega(r < b * .55 ? vec3(.012,.010,.014) : vec3(.035,.028,.030)), .88); return; }
         float n = 9., k = floor(a * n), m = abs(fract(a * n + (az(k + 30.) - .5) * .5 * sin(r * 9. + k)) - .5), largo = .5 + .5 * az(k), raya = m * r * 6.2831853 / n, hueco = .17 + .07 * abs(fract(a * 7.) - .5);
         float h = r < hueco ? 1. : raya < .030 * (1. - r / largo) && r < largo ? 1. : 0.; float c2 = abs(r - .36 - .05 * az(k + 9.)) < .012 && az(k + 50.) > .45 ? 1. : 0.; if (max(h, c2) < .5) discard;
-        gl_FragColor = vec4(r < hueco * .8 ? vec3(.05,.035,.04) : vec3(.02,.015,.025), 1.); }`,
+        gl_FragColor = vec4(pliega(r < hueco * .8 ? vec3(.05,.035,.04) : vec3(.02,.015,.025)), 1.); }`,
   }), NC), kk = new InstancedBufferAttribute(new Float32Array(NC * 2), 2), mC = new Matrix4(), vN = new Vector3(), vX = new Vector3(), vY = new Vector3(); let ki = 0; mk.geometry.setAttribute('aK', kk); mk.count = 0; mk.frustumCulled = false; mk.renderOrder = 2; escena.add(mk);
   const marcar = (x, y, z, nx, ny, nz, tam, tipo = 0) => { const i = ki++ % NC; vN.set(nx, ny, nz); vX.set(Math.abs(ny) > .8 ? 1 : 0, Math.abs(ny) > .8 ? 0 : 1, 0).cross(vN).normalize(); vY.crossVectors(vN, vX); mC.makeBasis(vX.multiplyScalar(tam), vY.multiplyScalar(tam), vN).setPosition(x, y, z); mk.setMatrixAt(i, mC); kk.setXY(i, tipo, i * 1.37); mk.count = Math.min(NC, ki); mk.instanceMatrix.needsUpdate = kk.needsUpdate = true; };
   const borrar = () => { ki = 0; mk.count = 0; };
@@ -64,7 +63,7 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
   ga.setAttribute('aA', new InstancedBufferAttribute(az, 4));
   const uA = { ...uniformes, uVel: { value: [0, 0, 0] } };
   const ma = new Mesh(ga, new ShaderMaterial({
-    ...suma, uniforms: uA,
+    ...SUMA, uniforms: uA,
     vertexShader: `attribute vec4 aA; uniform float uTiempo; uniform vec3 uVel; varying float vA; varying vec2 vU;
       void main(){
         vec3 caja = vec3(56., 17., 56.); vec3 p = aA.xyz * caja + vec3(uTiempo * .8, -uTiempo * .35, uTiempo * .3) + sin(uTiempo * .7 + aA.wzx * 30.) * .6;
@@ -74,7 +73,7 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
         vec2 q = position.xy * 2.; a.xy += e * q.y * (t + l * -a.z * .5) + vec2(-e.y, e.x) * q.x * t;
         vA = smoothstep(27., 12., length(p)) * smoothstep(1.2, 3.5, length(p)) * (.35 + .65 * aA.w) / (1. + l * 26.); vU = q; gl_Position = projectionMatrix * a; if (a.z > -.6) gl_Position = vec4(2.,2.,2.,1.);
       }`,
-    fragmentShader: 'varying float vA; varying vec2 vU; void main(){ gl_FragColor = vec4(vec3(1.2,1.02,.74), vA * smoothstep(1.,.2,length(vU)) * .34); }',
+    fragmentShader: GLSL_PLIEGUE + ' varying float vA; varying vec2 vU; void main(){ gl_FragColor = suma(vec3(1.2,1.02,.74) * (vA * smoothstep(1.,.2,length(vU)) * .34)); }',
   }));
   ma.frustumCulled = false; ma.renderOrder = 7; escena.add(ma);
 
@@ -85,11 +84,11 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
   const ms = new Mesh(gs, new ShaderMaterial({
     ...mezclaAlfa, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
     vertexShader: 'attribute float aV; varying float v, lado; void main(){ v = aV; int i = gl_VertexID % 4; lado = (i == 0 || i == 3) ? -1. : 1.; gl_Position = projectionMatrix * viewMatrix * vec4(position,1.); }',
-    fragmentShader: `varying float v, lado;
+    fragmentShader: `${GLSL_PLIEGUE} varying float v, lado;
       void main(){
         float x = abs(lado), cerca = 1. - smoothstep(.08, .35, fwidth(lado));
         float surcos = 1. - .54 * cerca * (1. - smoothstep(.025,.11,abs(x - .42)));
-        gl_FragColor = vec4(.004,.004,.005, v * surcos * (1. - smoothstep(.81,1.,x)));
+        gl_FragColor = vec4(pliega(vec3(.004,.004,.005)), v * surcos * (1. - smoothstep(.81,1.,x)));
       }`,
   }));
   ms.frustumCulled = false; ms.renderOrder = 1; escena.add(ms);
@@ -129,9 +128,9 @@ export function crearLlama() {
   for (let i = 0; i <= N; i++) { const a = i / N * 6.28319; p.push(Math.cos(a) * .05, Math.sin(a) * .05, 0, Math.cos(a) * .012, Math.sin(a) * .012, -1); uv.push(i / N, 0, i / N, 1); if (i) k.push(i * 2 - 2, i * 2 - 1, i * 2 + 1, i * 2 - 2, i * 2 + 1, i * 2); }
   g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2)); g.setIndex(k);
   const m = new Mesh(g, new ShaderMaterial({
-    ...suma, side: DoubleSide, uniforms: { ...uniformes, uF: { value: 0 } },
+    ...SUMA, side: DoubleSide, uniforms: { ...uniformes, uF: { value: 0 } },
     vertexShader: 'uniform float uTiempo, uF; varying float v; void main(){ v = uv.y; vec3 q = position; float n = sin(uTiempo * 91. + uv.x * 12.) * .5 + sin(uTiempo * 57.) * .5; q.xy *= 1. + sin(v * 3.14159) * 1.1; q.z *= (.55 + .20 * n) * uF; gl_Position = projectionMatrix * modelViewMatrix * vec4(q,1.); }',
-    fragmentShader: 'uniform float uF; varying float v; void main(){ vec3 c = mix(vec3(.55,1.25,3.2), vec3(3.3,.80,.10), smoothstep(.04,.46,v)); gl_FragColor = vec4(c, pow(1. - v, 1.25) * uF); }',
+    fragmentShader: GLSL_PLIEGUE + ' uniform float uF; varying float v; void main(){ vec3 c = mix(vec3(.55,1.25,3.2), vec3(3.3,.80,.10), smoothstep(.04,.46,v)); gl_FragColor = suma(c * (pow(1. - v, 1.25) * uF)); }',
   }));
   m.renderOrder = 6; m.visible = false;
   return m;
@@ -143,7 +142,7 @@ export function crearEstela(escena) {
   for (let c = 0; c < 2; c++) for (let i = 0; i < N; i++) { const q = (c * N + i) * 2; t[q * 2] = t[q * 2 + 2] = i / (N - 1); t[q * 2 + 1] = -1; t[q * 2 + 3] = 1; if (i) k.push(q - 2, q - 1, q + 1, q - 2, q + 1, q); }
   g.setAttribute('position', pos); g.setAttribute('aT', new BufferAttribute(t, 2)); g.setIndex(k);
   // Un hilo de luz: canto suave, se apaga hacia atrás y también junto a la cámara, donde sería una raya gorda
-  const m = new Mesh(g, new ShaderMaterial({ ...suma, side: DoubleSide, uniforms: { uF: { value: 0 } }, vertexShader: 'attribute vec2 aT; varying vec3 v; void main(){ gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); v = vec3(aT, smoothstep(.9, 3.4, gl_Position.w)); }', fragmentShader: 'uniform float uF; varying vec3 v; void main(){ float c = 1. - v.y * v.y; gl_FragColor = vec4(mix(vec3(1.9,.10,.12), vec3(1.2,.02,.16), v.x), uF * .55 * c * c * v.z * pow(1. - v.x, 1.4)); }' })); m.frustumCulled = false; m.renderOrder = 5; m.visible = false; escena.add(m);
+  const m = new Mesh(g, new ShaderMaterial({ ...SUMA, side: DoubleSide, uniforms: { uF: { value: 0 } }, vertexShader: 'attribute vec2 aT; varying vec3 v; void main(){ gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); v = vec3(aT, smoothstep(.9, 3.4, gl_Position.w)); }', fragmentShader: GLSL_PLIEGUE + ' uniform float uF; varying vec3 v; void main(){ float c = 1. - v.y * v.y; gl_FragColor = suma(mix(vec3(1.9,.10,.12), vec3(1.2,.02,.16), v.x) * (uF * .55 * c * c * v.z * pow(1. - v.x, 1.4))); }' })); m.frustumCulled = false; m.renderOrder = 5; m.visible = false; escena.add(m);
   return {
     // A y B: posición de cada piloto
     seguir(si, A, B, dt) {

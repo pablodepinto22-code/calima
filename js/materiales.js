@@ -1,5 +1,5 @@
 // Luz del ambiente: cielo fotográfico, calima y extensiones comunes de los materiales.
-import { Matrix4, MeshLambertMaterial, MeshPhysicalMaterial, MeshStandardMaterial, ShaderChunk, Vector2, Vector3, Vector4 } from './three.min.js';
+import { AddEquation, CustomBlending, Matrix4, MeshLambertMaterial, MeshPhysicalMaterial, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, ShaderChunk, Vector2, Vector3, Vector4, ZeroFactor } from './three.min.js';
 
 export const SOL = new Vector3(0, 1, 0); // dirección hacia el sol: la cambia `ponerAmbiente`
 const v3 = (x = 0, y = 0, z = 0) => ({ value: new Vector3(x, y, z) });
@@ -8,6 +8,7 @@ export const uniformes = {
   uDetalle: { value: 0 }, uLluvia: { value: 0 }, uFreno: { value: 0 }, uCuenta: { value: -4 },
   uGrano: { value: 1 }, // 0: nadie promedia el grano, así que no se usa
   uFase: { value: 0 }, // desplaza el grano en cada fotograma para que la acumulación temporal lo promedie
+  uPliega: { value: 0 }, // cuánto se comprime la luz al guardarla (GLSL_PLIEGUE). Solo vale algo mientras se dibuja la escena en el móvil
   uTiempo: { value: 0 }, uTunel: { value: 0 }, uSol: { value: SOL }, uCielo: { value: null }, uRuido: { value: null }, uDens: { value: .00019 },
   uSombra: { value: new Vector4(0, 0, 0, 60) }, // centro y radio de la zona con sombras dibujadas
   uSesgo: { value: 0 }, uSesgoG: { value: 1 }, uCurvaFaro: { value: 0 }, uFaroPos: v3(), uFaroDir: v3(0, 0, 1), uBosque: { value: 0 }, uYo: v3(),
@@ -29,6 +30,17 @@ export function ponerAmbiente(a, cielo) {
   for (const [k, c] of [['uLejos', a.lejos], ['uCerca2', a.cerca], ['uSuelo', a.suelo], ['uCenit', a.cenit], ['uFoto', a.foto], ['uSolCol', a.color.map(v => v * a.fuerza / Math.PI)]]) u[k].value.set(...c);
   u.uLluvia.value = a.lluvia || 0; u.uSat.value = a.sat; u.uDens.value = a.dens; u.uDisco.value = a.disco; u.uMojado.value = a.mojado; u.uFarolas.value = a.farolas; u.uNoche.value = a.noche; u.uNubes.value = a.nubes || 0;
 }
+
+// En el móvil cada punto junta cuatro muestras. Juntando luz de verdad los bordes salen en escalones: media hoja y medio cielo dan casi cielo, y un cable fino desaparece.
+// Por eso cada material guarda su color plegado y posproceso.js lo estira al leerlo. Quien escriba gl_FragColor por su cuenta en la escena debe pasar por `pliega`, o por `suma` si añade luz (con SUMA)
+export const GLSL_PLIEGUE = /* glsl */`
+  uniform float uPliega;
+  vec3 pliega(vec3 c){ c = min(c, vec3(9e3)); return c / (1. + uPliega * max(c.r, max(c.g, c.b))); }
+  vec4 suma(vec3 c){ float m = uPliega * max(c.r, max(c.g, c.b)); return vec4(c, m) / (1. + m); } // lo que tapa es justo lo que hace falta para que, al estirar, salgan sumadas
+  vec3 estira(vec3 c){ return c / max(1. - uPliega * max(c.r, max(c.g, c.b)), .016); }`;
+export const SUMA = { transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };
+ShaderChunk.dithering_pars_fragment = GLSL_PLIEGUE; ShaderChunk.dithering_fragment = 'gl_FragColor.rgb = pliega(gl_FragColor.rgb);';
+Object.getPrototypeOf(MeshLambertMaterial).prototype.onBeforeCompile = s => { s.uniforms.uPliega = uniformes.uPliega; }; // también a los que no pasan por `material`
 
 export const GLSL_CIELO = /* glsl */`
   uniform vec2 uAz; uniform vec3 uLejos, uCerca2, uSuelo, uCenit;
@@ -190,7 +202,7 @@ export function material(opciones, { tipo = 'std', sol = true, luz = false, emi 
           }
         }
       }` : ''}`);
-    tras('fragmentShader', 'dithering_fragment', p.fin);
+    if (p.fin) s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', `${p.fin}\n#include <dithering_fragment>`); // antes de plegar
   };
   m.customProgramCacheKey = () => `${tipo}|${sol}|${luz}|${emi}|${faros}|${trasluz}|${clave}`;
   return m;

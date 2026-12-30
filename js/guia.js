@@ -1,4 +1,5 @@
 // Guía en el suelo: flechas por la trazada que cambian de color según lo pasado que llegas. Solo para el jugador, y solo por delante.
+import { GLSL_PLIEGUE } from './materiales.js';
 import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Mesh, ShaderMaterial } from './three.min.js';
 import { alturaEn } from './trazado.js';
 import { rampaEn } from './cierre.js';
@@ -10,12 +11,12 @@ export function crearGuia() {
   const m = new Mesh(g, new ShaderMaterial({
     transparent: true, depthWrite: false, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uV: { value: 0 }, uLuz: { value: 1 } },
     vertexShader: 'attribute vec3 aD; varying vec3 d; void main(){ d = aD; gl_Position = projectionMatrix * viewMatrix * vec4(position,1.); }', // d: metro, lado y velocidad a la que se puede pasar
-    fragmentShader: `uniform float uV, uLuz; varying vec3 d;
+    fragmentShader: `${GLSL_PLIEGUE} uniform float uV, uLuz; varying vec3 d;
       void main(){
         float x = fract(d.x * .19 + abs(d.y) * .55), f = fwidth(d.x * .19) + fwidth(d.y) * .55, flecha = smoothstep(.0, .06 + f, x) * smoothstep(.46 + f, .40, x);
         flecha = mix(flecha, .46, smoothstep(.35, 1.1, f)); // a lo lejos, una cinta lisa: nada parpadea
         float p = uV / max(d.z, 1.); vec3 c = mix(vec3(.10,.95,.72), vec3(1.,.62,.05), smoothstep(.97,1.07,p)); c = mix(c, vec3(1.,.07,.05), smoothstep(1.10,1.24,p));
-        gl_FragColor = vec4(c * uLuz, flecha * smoothstep(1.,.86,abs(d.y)) * (.62 + .30 * smoothstep(.98,1.12,p)) * (.55 + .45 * smoothstep(.15,.6,abs(d.y))));
+        gl_FragColor = vec4(pliega(c * uLuz), flecha * smoothstep(1.,.86,abs(d.y)) * (.62 + .30 * smoothstep(.98,1.12,p)) * (.55 + .45 * smoothstep(.15,.6,abs(d.y))));
       }`,
   }));
   m.frustumCulled = false; m.renderOrder = 2; m.visible = false; const d3 = new Float32Array(N); let tDe = null;

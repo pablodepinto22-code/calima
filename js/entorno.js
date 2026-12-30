@@ -1,7 +1,7 @@
 // Todo lo que rodea la carretera: bordes, pueblo, puerto, túnel, puente, palmeras, mar, cielo y volcán.
 import { senasDeAtajo } from './senas.js';
 import { BufferAttribute, BufferGeometry, Color, DataTexture, DoubleSide, LinearFilter, Mesh, PlaneGeometry, RedFormat, ShaderMaterial, SphereGeometry, Vector4 } from './three.min.js';
-import { GLSL_CIELO, GLSL_FOTO, GLSL_REFLEJO, material, uniformes } from './materiales.js';
+import { GLSL_CIELO, GLSL_FOTO, GLSL_PLIEGUE, GLSL_REFLEJO, material, uniformes } from './materiales.js';
 import { GLSL_PBR, PBR } from './pbr.js';
 import { Malla } from './malla.js';
 import { localizar } from './trazado.js';
@@ -330,7 +330,7 @@ function materialAgua({ rosa = false, fondo = null }) {
   return new ShaderMaterial({
     uniforms: { ...uniformes, tFondo: { value: fondo?.t || null }, uCaja: { value: fondo?.caja || new Vector4(0, 0, 1, 1) } },
     vertexShader: 'varying vec3 vM; void main(){ vec4 m = modelMatrix * vec4(position,1.); vM = m.xyz; gl_Position = projectionMatrix * viewMatrix * m; }',
-    fragmentShader: `uniform sampler2D uRuido, tFondo; uniform vec4 uCaja; uniform float uTiempo, uDens; uniform vec3 uSol, uSolCol; varying vec3 vM; ${GLSL_CIELO} ${GLSL_FOTO}
+    fragmentShader: `uniform sampler2D uRuido, tFondo; uniform vec4 uCaja; uniform float uTiempo, uDens; uniform vec3 uSol, uSolCol; varying vec3 vM; ${GLSL_CIELO} ${GLSL_FOTO} ${GLSL_PLIEGUE}
       vec2 ola(vec2 p, float e){ float h = texture2D(uRuido,p).g; return vec2(texture2D(uRuido,p+vec2(e,0.)).g - h, texture2D(uRuido,p+vec2(0.,e)).g - h); }
       void main(){
         vec3 v = vM - cameraPosition; float dist = length(v); v /= dist; float q = 1. / (1. + dist * .004);
@@ -347,7 +347,7 @@ function materialAgua({ rosa = false, fondo = null }) {
         float on = sin(h * 3.4 + uTiempo * .9 + texture2D(uRuido, vM.xz * .012).r * 9.), es = smoothstep(-2.4, -.1, h) * smoothstep(.35, .95, on * .5 + .5) * smoothstep(.40,.62, texture2D(uRuido, vM.xz * .09 + uTiempo * .01).g + .10) + smoothstep(-.5, .1, h) * .5;`}
         c = mix(c, cieloFoto(R, 4.5 - 3. * q), clamp(f * ${rosa ? '1.' : '.92'}, 0., 1.)); c *= mix(1., .06, smoothstep(.12, .02, uCenit.y)); c = mix(c, (uCenit + uSolCol * .28) * .62, clamp(es, 0., .85));
         float br = clamp(dot(R, uSol), 0., 1.); c += uSolCol * (pow(br, 1400.) * 29. + pow(br, 160.) * .25) * step(dist, 6000.);
-        c = mix(c, horizonte(normalize(v.xz)), 1. - exp(-pow(dist * uDens * 1.1, 1.2))); gl_FragColor = vec4(c, 1.);
+        c = mix(c, horizonte(normalize(v.xz)), 1. - exp(-pow(dist * uDens * 1.1, 1.2))); gl_FragColor = vec4(pliega(c), 1.);
       }`,
   });
 }
@@ -357,10 +357,10 @@ export function crearMar(suelo) { const m = new Mesh(new PlaneGeometry(15000, 15
 export function crearCielo() {
   const m = new Mesh(new SphereGeometry(10, 72, 36), new ShaderMaterial({
     side: DoubleSide, depthWrite: false, uniforms: uniformes, vertexShader: 'varying vec3 vD; varying vec2 vUE; void main(){ vD = position * .1; vUE = vec2(.5 - uv.x, uv.y * 180. - 90.); vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
-    fragmentShader: `uniform vec3 uSol, uSolCol; uniform float uDisco, uUrbe, uTiempo, uNubes; uniform sampler2D uRuido; varying vec3 vD; varying vec2 vUE; ${GLSL_CIELO} ${GLSL_FOTO} void main(){ vec3 d = vD; /* con caras de cinco grados ya mide uno */ float s = max(dot(d, uSol), 0.); vec3 c = min(cieloFotoEn(d, vUE, 0.), vec3(9.)); if (uNubes > .01) c *= mix(1., sqrt(clamp(dot(c, vec3(.286,.562,.105)), .22, 2.)), uNubes * smoothstep(.02, .20, d.y)); /* nubes con cuerpo: la panza más oscura y el borde más claro */ if (uUrbe > .01 && d.y > -.02) { // nubes bajas teñidas por las luces de la ciudad
+    fragmentShader: `uniform vec3 uSol, uSolCol; uniform float uDisco, uUrbe, uTiempo, uNubes; uniform sampler2D uRuido; varying vec3 vD; varying vec2 vUE; ${GLSL_CIELO} ${GLSL_FOTO} ${GLSL_PLIEGUE} void main(){ vec3 d = vD; /* con caras de cinco grados ya mide uno */ float s = max(dot(d, uSol), 0.); vec3 c = min(cieloFotoEn(d, vUE, 0.), vec3(9.)); if (uNubes > .01) c *= mix(1., sqrt(clamp(dot(c, vec3(.286,.562,.105)), .22, 2.)), uNubes * smoothstep(.02, .20, d.y)); /* nubes con cuerpo: la panza más oscura y el borde más claro */ if (uUrbe > .01 && d.y > -.02) { // nubes bajas teñidas por las luces de la ciudad
       vec2 q = d.xz / (d.y + .16); float n = texture2D(uRuido, q * .045 + uTiempo * .0006).r * .6 + texture2D(uRuido, q * .13 - uTiempo * .0011).g * .4, nu = smoothstep(.40, .72, n), h = exp(-max(d.y, 0.) * 3.4);
       c = mix(c, vec3(.030, .026, .036), nu * .6 * uUrbe); c += uUrbe * (mix(vec3(.30, .135, .085), vec3(.17, .075, .17), smoothstep(.25, .75, texture2D(uRuido, d.xz * .22 + .3).r)) * h * (.30 + 1.0 * nu)); }
-      { float s2 = s * s, s6 = s2 * s2 * s2; c += uDisco * uSolCol * (s6 * .05 + (s > .9 ? pow(s, 60.) * .17 + 18. * smoothstep(.99985,.99994, s / length(d)) : 0.)); } gl_FragColor = vec4(c, 1.); }`,
+      { float s2 = s * s, s6 = s2 * s2 * s2; c += uDisco * uSolCol * (s6 * .05 + (s > .9 ? pow(s, 60.) * .17 + 18. * smoothstep(.99985,.99994, s / length(d)) : 0.)); } gl_FragColor = vec4(pliega(c), 1.); }`,
   }));
   m.frustumCulled = false; m.renderOrder = 3; return m; // al final de lo opaco: solo se pinta el cielo que queda a la vista
 }
@@ -375,23 +375,23 @@ export function crearVolcan(T, { x: X, z: Z, radio: R, alto: H, humo }) {
   const cono = new Mesh(g, new ShaderMaterial({
     side: DoubleSide, uniforms: { ...uniformes, tR: { value: T.roca.c }, tB: { value: T.bosque.c } },
     vertexShader: 'varying vec2 vU; varying vec3 vM; varying vec3 vN; void main(){ vU = uv; vM = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position,1.); }',
-    fragmentShader: `uniform sampler2D uRuido, tR, tB; uniform float uDens; uniform vec3 uSol, uSolCol; ${GLSL_CIELO} varying vec2 vU; varying vec3 vM; varying vec3 vN;
+    fragmentShader: `uniform sampler2D uRuido, tR, tB; uniform float uDens; uniform vec3 uSol, uSolCol; ${GLSL_CIELO} ${GLSL_PLIEGUE} varying vec2 vU; varying vec3 vM; varying vec3 vN;
       void main(){
         vec3 v = vM - cameraPosition; float dist = length(v); vec3 n = normalize(vN); vec4 r = texture2D(uRuido, vM.xz * .0016), r2 = texture2D(uRuido, vM.xz * .009);
         vec3 roca = texture2D(tR, vec2(vU.x * 60., vM.y / 90.)).rgb * mix(vec3(1.25,.95,.80), vec3(.75,.70,.72), r.g), monte = vec3(.040,.058,.026) * (.6 + r2.g * .9);
         vec3 a = mix(roca, monte, smoothstep(.52,.80, vU.y + (r.r - .5) * .45 + (r2.r - .5) * .25)); a *= .7 + .6 * r2.g;
-        vec3 c = a * (uSolCol * max(dot(n, uSol), 0.) + cieloDifuso(n)); c = mix(c, horizonte(normalize(v.xz)), 1. - exp(-pow(dist * uDens * 1.15, 1.15))); gl_FragColor = vec4(c, 1.);
+        vec3 c = a * (uSolCol * max(dot(n, uSol), 0.) + cieloDifuso(n)); c = mix(c, horizonte(normalize(v.xz)), 1. - exp(-pow(dist * uDens * 1.15, 1.15))); gl_FragColor = vec4(pliega(c), 1.);
       }`,
   }));
   const penacho = new Mesh(new PlaneGeometry(1900, 1500), new ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: uniformes, vertexShader: 'varying vec2 vU; varying vec3 vM; void main(){ vU = uv; vec4 m = modelMatrix * vec4(position,1.); vM = m.xyz; gl_Position = projectionMatrix * viewMatrix * m; }',
     // Penacho: ceniza en ruido que sube, se abre con el viento y se deshace, más clara del lado del sol
-    fragmentShader: `uniform float uTiempo; uniform sampler2D uRuido; uniform vec3 uSolCol; ${GLSL_CIELO} varying vec2 vU; varying vec3 vM;
+    fragmentShader: `uniform float uTiempo; uniform sampler2D uRuido; uniform vec3 uSolCol; ${GLSL_CIELO} ${GLSL_PLIEGUE} varying vec2 vU; varying vec3 vM;
       float hum(vec2 q){ q.y -= uTiempo * .004; return texture2D(uRuido, q * .55).r * .5 + texture2D(uRuido, q * 1.3 + .3).g * .3 + texture2D(uRuido, q * 3.1 + .7).r * .2; }
       void main(){
         float f = vU.y; vec2 q = vec2(vU.x * 1.267, f); float eje = .456 + f * f * .36, an = .030 + .20 * f, x = (q.x - eje) / an, n = hum(q), d = smoothstep(1., .15, abs(x) + (n - .5) * 2.2) * smoothstep(.36, .58, n + .16 * (1. - f)) * smoothstep(1., .45, f) * smoothstep(.0, .05, f);
         float luz = clamp((n - hum(q + vec2(-.018, .024))) * 5. + .5, 0., 1.); vec3 c = mix(uCenit * .42, uCenit * .75 + uSolCol * .10 + uCerca2 * .12, luz); c = mix(c, horizonte(normalize((vM - cameraPosition).xz)), .30 + .25 * f);
-        gl_FragColor = vec4(c, d * .82);
+        gl_FragColor = vec4(pliega(c), d * .82);
       }`,
   }));
   penacho.position.set(X + 270, H - 40 + 750, Z + 40); penacho.renderOrder = -4; cono.renderOrder = 2; cono.frustumCulled = false; return humo ? [cono, penacho] : [cono];

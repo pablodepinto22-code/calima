@@ -1,7 +1,7 @@
 // Cómo se nota que ahí hay un atajo. No sale en ningún mapa: hay que verlo al pasar. Flechas gastadas en el asfalto,
 // rodadas de los que ya han entrado y un farolillo flojo en la esquina. Se ve si se mira; no llama a gritos.
 import { BufferGeometry, Float32BufferAttribute, Mesh, ShaderMaterial } from './three.min.js';
-import { uniformes } from './materiales.js';
+import { GLSL_PLIEGUE, uniformes } from './materiales.js';
 import { tapado } from './tapias.js';
 const PINTURA = [.62, .37, .07], GOMA = [.006, .006, .007], BARRO = [.05, .032, .018], BRASA = [1.9, .82, .14], ROJA = [1.9, .20, .08], HIERRO = [.09, .085, .08];
 const mod = (a, n) => ((a % n) + n) % n;
@@ -35,6 +35,6 @@ export function calcasDeAtajos(t, P) {
   // La pintura refleja los faros: se nota más cerca. A las dos cosas les faltan trozos
   calca ||= new ShaderMaterial({ transparent: true, depthWrite: false, side: 2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, uniforms: { uRuido: uniformes.uRuido, uNoche: uniformes.uNoche },
     vertexShader: 'attribute vec4 color; varying vec4 vC; varying vec3 vP; varying float vD; void main(){ vC = color; vP = position; vec4 q = modelViewMatrix * vec4(position, 1.); vD = -q.z; gl_Position = projectionMatrix * q; }',
-    fragmentShader: 'uniform sampler2D uRuido; uniform float uNoche; varying vec4 vC; varying vec3 vP; varying float vD; void main(){ vec3 r = texture2D(uRuido, vP.xz * .19).rgb, f = texture2D(uRuido, vP.xz * .043).rgb; float roto = smoothstep(.30, .62, r.r * .6 + f.g * .55), a = vC.a * mix(.25, 1., roto) * (1. - smoothstep(70., 120., vD)); vec3 c = vC.rgb * mix(1., .30 + .55 * smoothstep(60., 14., vD), uNoche * step(.1, vC.r)); gl_FragColor = vec4(c, a); }' });
+    fragmentShader: GLSL_PLIEGUE + ' uniform sampler2D uRuido; uniform float uNoche; varying vec4 vC; varying vec3 vP; varying float vD; void main(){ vec3 r = texture2D(uRuido, vP.xz * .19).rgb, f = texture2D(uRuido, vP.xz * .043).rgb; float roto = smoothstep(.30, .62, r.r * .6 + f.g * .55), a = vC.a * mix(.25, 1., roto) * (1. - smoothstep(70., 120., vD)); vec3 c = vC.rgb * mix(1., .30 + .55 * smoothstep(60., 14., vD), uNoche * step(.1, vC.r)); gl_FragColor = vec4(pliega(c), a); }' });
   const m = new Mesh(g, calca); m.renderOrder = 3; return m;
 }

@@ -2,7 +2,7 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, InstancedMesh, Matrix4, Mesh, ShaderMaterial } from './three.min.js';
 import { ALTO_BANCAL } from './campos.js';
 import { Malla } from './malla.js';
-import { material, uniformes } from './materiales.js';
+import { GLSL_PLIEGUE, material, uniformes } from './materiales.js';
 import { pisoVisto } from './monte.js';
 import { gemelo } from './quieto.js';
 import { azar } from './ruido.js';
@@ -44,7 +44,7 @@ const matCable = new ShaderMaterial({
     void main(){ vec3 V = cameraPosition - position; float d = length(V), r = aT.w * .06, medio = d / (projectionMatrix[1][1] * 420.) * .55, w = max(abs(r), medio);
       vec3 l = cross(aT.xyz, V); vec3 p = position + l / max(length(l), 1e-4) * sign(r) * w; vC = vec4(aC.rgb * (uCenit * .55 + uSolCol * .55), min(1., abs(r) / w) * smoothstep(460., 260., d));
       gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
-  fragmentShader: 'varying vec4 vC; void main(){ gl_FragColor = vC; }',
+  fragmentShader: GLSL_PLIEGUE + ' varying vec4 vC; void main(){ gl_FragColor = vec4(pliega(vC.rgb), vC.a); }',
 });
 matCable.compartido = true; // las rutas van y vienen, y esto se queda
 /** L: tramos [a, b, comba, radio, color, partes]. El radio, hasta 6 cm */
