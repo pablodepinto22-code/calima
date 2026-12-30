@@ -1,11 +1,11 @@
 // Campos de flores y tendido eléctrico de los caminos de la isla: dónde van y qué ocupan. Sin gráficos.
 import { azar } from './ruido.js';
 
-const hip = Math.hypot, PASO = 8, FINO = 4, CEL = 24, DESDE = 5.6, HONDO = 46;
+const hip = Math.hypot, PASO = 8, FINO = 4, CEL = 24, DESDE = 5.6, HONDO = 92;
 /** Color de cada bancal, en luz lineal */
 export const FLORES = { rosa: [.78, .085, .30], palo: [.84, .46, .56], malva: [.36, .15, .60], violeta: [.150, .066, .52], lila: [.55, .36, .74], sol: [.86, .60, .04], naranja: [.88, .30, .025], grana: [.60, .04, .06], nata: [.82, .79, .70] };
 // Qué se cultiva en cada comarca, de la carretera hacia dentro, y cuánto
-const MEZCLAS = { pago: ['violeta', 'rosa', 'naranja', 'nata', 'grana', 'malva'], cumbre: ['rosa', 'violeta', 'nata', 'grana', 'violeta', 'sol'], pinar: ['violeta', 'rosa', 'nata', 'violeta', 'naranja', 'grana'], costa: ['violeta', 'rosa', 'naranja', 'violeta', 'grana', 'nata'], norte: ['rosa', 'naranja', 'violeta', 'nata', 'grana', 'malva'], sur: ['sol', 'violeta', 'naranja', 'grana', 'nata'], aero: ['sol', 'violeta', 'naranja'] }, TOCA = { pago: .9, cumbre: .62, pinar: .55, costa: .72, norte: .78, sur: .7, aero: .3 };
+const MEZCLAS = { pago: ['violeta', 'rosa', 'naranja', 'nata', 'grana', 'malva'], cumbre: ['rosa', 'violeta', 'nata', 'grana', 'violeta', 'sol'], pinar: ['violeta', 'rosa', 'nata', 'violeta', 'naranja', 'grana'], costa: ['violeta', 'rosa', 'naranja', 'violeta', 'grana', 'nata'], norte: ['rosa', 'naranja', 'violeta', 'nata', 'grana', 'malva'], sur: ['sol', 'violeta', 'naranja', 'grana', 'nata'], aero: ['sol', 'violeta', 'naranja'] }, TOCA = { pago: .94, cumbre: .74, pinar: .66, costa: .86, norte: .90, sur: .82, aero: .4 };
 /** Altura de los bancales sobre el suelo */
 export const ALTO_BANCAL = .40;
 
@@ -16,14 +16,14 @@ export function crearCampos(P, A, libre) {
   for (const c of A.calles) {
     if (c.tierra || !MEZCLAS[c.zona] || c.via === 'pista') continue; const w = c.w / 2;
     for (const l of [-1, 1]) for (let s = 22 + r() * 30; s < c.largo - 46;) {
-      const L = 74 + r() * 130, hasta = Math.min(c.largo - 18, s + L), va = r() < TOCA[c.zona], C = []; if (!va) { s += L * .6; continue; }
+      const L = 90 + r() * 150, hasta = Math.min(c.largo - 18, s + L), va = r() < TOCA[c.zona], C = []; if (!va) { s += L * .6; continue; }
       for (let q = s; q <= hasta; q += PASO) {
         const p = P.puntoCalle(c, q), o = P.puntoCalle(c, Math.min(c.largo, q + PASO)), giro = Math.sin(o.rumbo - p.rumbo) / PASO * -l, tope = giro > 0 ? Math.min(HONDO, .6 / giro - w) : HONDO; let d = DESDE; // por dentro de una curva los bancales se cierran en abanico
         while (d + 3 <= tope && vale(p.x - p.tz * l * (w + d + 3), p.z + p.tx * l * (w + d + 3), d + 3)) d += 3; if (d < DESDE + 6 || !vale(p.x - p.tz * l * (w + DESDE), p.z + p.tx * l * (w + DESDE), DESDE)) { if (C.length < 5) C.length = 0; else break; continue; } C.push([q, d]);
       }
-      s = hasta + 14 + r() * 60; if (C.length < 5) continue;
+      s = hasta + 14 + r() * 36; if (C.length < 5) continue;
       for (let v = 0; v < 2; v++) { for (let i = 1; i < C.length; i++) C[i][1] = Math.min(C[i][1], C[i - 1][1] + 7); for (let i = C.length - 2; i >= 0; i--) C[i][1] = Math.min(C[i][1], C[i + 1][1] + 7); }
-      const M = MEZCLAS[c.zona], k0 = Math.floor(r() * M.length), n = 3 + Math.floor(r() * 3), bandas = []; let d = DESDE, k = 0; while (d < HONDO) { const a = 2.6 + r() * (k < 3 ? 1.9 : 4.2); bandas.push({ a: d, b: d + a, tono: FLORES[M[(k0 + k % n) % M.length]] }); d += a + .55; k++; }
+      const M = MEZCLAS[c.zona], k0 = Math.floor(r() * M.length), n = 3 + Math.floor(r() * 3), bandas = []; let d = DESDE, k = 0; while (d < HONDO) { const a = 2.6 + r() * (k < 3 ? 1.9 : 4.2) + Math.max(0, d - 40) * .05; bandas.push({ a: d, b: d + a, tono: FLORES[M[(k0 + k % n) % M.length]] }); d += a + .55; k++; }
       const campo = { via: c.via, lado: l, w, bandas, columnas: [] }, s0 = C[0][0], s1 = C.at(-1)[0], N = Math.round((s1 - s0) / FINO);
       for (let i = 0; i <= N; i++) { const q = s0 + (s1 - s0) * i / N, f = (q - s0) / PASO, j = Math.min(C.length - 2, Math.floor(f)), p = P.puntoCalle(c, q); campo.columnas.push({ x: p.x, z: p.z, tx: p.tx, tz: p.tz, s: q, fondo: C[j][1] + (C[j + 1][1] - C[j][1]) * Math.min(1, f - j) }); }
       campo.columnas.forEach(o => { o.campo = campo; for (let d2 = 0; d2 < o.fondo + 8; d2 += 8) { const x = o.x - o.tz * l * (w + d2), z = o.z + o.tx * l * (w + d2); for (const [u, v] of [[-6, -6], [6, -6], [6, 6], [-6, 6]]) { const t = Math.floor((x + u) / CEL) * 4096 + Math.floor((z + v) / CEL), S = casillas.get(t); if (!S) casillas.set(t, [o]); else if (S.at(-1) !== o && !S.includes(o)) S.push(o); } } });

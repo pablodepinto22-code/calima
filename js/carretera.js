@@ -264,7 +264,7 @@ export function materialAtajo(T, { detalle = true } = {}, t, firme) {
         float carril = abs(abs(q.x) - 1.05), rod = smoothstep(.75, .15, carril + (r2.r - .5) * .35);` + (tierra ? `
         vec3 a = texture2D(tA, q / 2.1).rgb * vec3(${C.g}), b = texture2D(tB, q / 3.3 + .2).rgb * vec3(${C.b}), h = texture2D(tH, q / 2.6).rgb * vec3(${C.h});
         vec3 alb = mix(a, b, smoothstep(.40,.70, r1.r + (r2.b - .5) * .5) * .55); float centro = smoothstep(.62, .18, abs(q.x) + (r2.g - .5) * .5), orilla = smoothstep(medio - 1.9, medio - .3, abs(q.x) + (r2.r - .5) * 1.6);
-        alb = mix(alb, h, max(centro * .55 * smoothstep(.42,.6, r1.g), orilla * .8)); alb *= 1. - .34 * rod; alb *= (.80 + .42 * r1.g) * vec3(.82,.76,.70);
+        alb = mix(alb, h, max(centro * .55 * smoothstep(.42,.6, r1.g), orilla * .8)); ${t.ficha.mate ? 'alb = mix(alb, dot(a, vec3(.5)) * vec3(.50, .36, .31) * (1. + .5 * rod), clamp(vDir.z, 0., 1.)); ' : ''}alb *= 1. - .34 * rod; alb *= (.80 + .42 * r1.g) * vec3(.82,.76,.70);
         vec3 n = texture2D(tAn, q / 2.1).rgb; gNor = (n.xy * 2. - 1.) * (1.2 - .5 * rod); gRug = mix(n.z, .95, .6);
         if (uMojado > .01) { float ch = uMojado * charco(q, vRuta.z); alb *= 1. - .40 * uMojado * (.5 + .5 * ch); gRug = mix(gRug, .06, ch); gNor *= 1. - .94 * ch; }` : `
         vec3 a = texture2D(tA, q / 2.9).rgb, b = texture2D(tB, q / 3.7).rgb; vec3 alb = mix(a * vec3(.80,.77,.72), b, smoothstep(.52,.70, r1.r) * .8);
