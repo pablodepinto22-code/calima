@@ -66,13 +66,14 @@ export const GLSL_REFLEJO = /* glsl */`
   vec4 reflejoPantalla(vec3 P, vec3 R, float rugoso){
     // Con pocos pasos (móvil) el rayo empieza más largo cuanto más lejos está el suelo: si no, no llega a los neones del fondo de la calle
     vec4 qP = uPrevVP * vec4(P, 1.), qR = uPrevVP * vec4(R, 0.); // el rayo ya proyectado: cada paso es una suma, no una matriz
-    float az = mix(.5, fract(52.9829189 * fract(dot(gl_FragCoord.xy + uFase, vec2(.06711056, .00583715)))), uGrano), t = .49 + .07 * az + (uPrevI.z < 9. ? .08 * min(distance(P, cameraPosition), 40.) : 0.), ant = 0., paso = .55; vec2 S = vec2(textureSize(uPrevC, 0)); gTiembla = (vec2(az, fract(az * 57.31)) - .5) * 1.4 * uGrano / S; vec4 q; vec2 u = vec2(0.); bool toca = false; float fin = 0., roza = 1.;
+    float az = mix(.5, fract(52.9829189 * fract(dot(gl_FragCoord.xy + uFase, vec2(.06711056, .00583715)))), uGrano), t = .49 + .07 * az + (uPrevI.z < 9. ? .08 * min(distance(P, cameraPosition), 40.) : 0.), ant = 0., paso = .55, da = -1e4, db = 1.; vec2 S = vec2(textureSize(uPrevC, 0)); gTiembla = (vec2(az, fract(az * 57.31)) - .5) * 1.4 * uGrano / S; vec4 q; vec2 u = vec2(0.); bool toca = false; float fin = 0., roza = 1.;
     for (int i = 0; i < 26; i++) {
       if (float(i) >= uPrevI.z) break; q = qP + qR * t; if (q.w < uPrevI.x) break; u = q.xy / q.w * .5 + .5; if (u.x < 0. || u.x > 1. || u.y > 1. || u.y < 0.) break;
-      float d = q.w - prevDist(u), gr = paso * 1.6 + .5; if (d > 0. && d < gr) { toca = true; roza = smoothstep(1., .62, d / gr); /* a punto de pasar por detrás: se apaga, no se corta */ fin = max(t, 1.2) * pow(1. + uPrevI.w, uPrevI.z - float(i) - 1.); break; } ant = t; paso = max(.55, t * uPrevI.w); t += paso;
+      float d = q.w - prevDist(u), gr = paso * 1.6 + .5; if (d > 0. && d < gr) { toca = true; db = d; roza = smoothstep(1., .62, d / gr); /* a punto de pasar por detrás: se apaga, no se corta */ fin = max(t, 1.2) * pow(1. + uPrevI.w, uPrevI.z - float(i) - 1.); break; } ant = t; da = d < 0. ? d : -1e4; paso = max(.55, t * uPrevI.w); t += paso;
     }
     if (!toca) return vec4(0.);
-    float a = ant, b = t; for (int i = 0; i < 3; i++) { float m = (a + b) * .5; q = qP + qR * m; u = q.xy / q.w * .5 + .5; if (q.w > prevDist(u)) b = m; else a = m; }
+    float a = ant, b = t; for (int i = 0; i < 2; i++) { float m = (a + b) * .5; q = qP + qR * m; u = q.xy / q.w * .5 + .5; float e = q.w - prevDist(u); if (e > 0.) { b = m; db = e; } else { a = m; da = e; } }
+    b = mix(a, b, da / (da - db)); // y el resto, en línea recta entre lo que faltaba y lo que sobra: a medias se quedaba, y una pared se reflejaba en terrazas
     q = qP + qR * b; u = q.xy / q.w * .5 + .5;
     // En el contorno de algo cercano la distancia interpolada queda entre las dos caras: comparada con la del píxel entero, dice si el rayo tocó de verdad o pasó por detrás
     float cubre = smoothstep(.6 + b * .07, .15 + b * .025, abs(q.w - texelFetch(uPrevC, ivec2(clamp(u * uPrevV * S, vec2(0.), S - 1.)), 0).a));

@@ -9,7 +9,17 @@ const RASGOS = {
   lava: { sube: .1, d0: 170, d1: 340, roca: .34, dentro: .32 },
 };
 
+// Bocas de los túneles (bocas.js): el monte baja hasta su muro y, por fuera, la calzada se mete poco a poco en trinchera
+export const MURO = 36; // metros que llega el muro a cada lado del eje
+export const frontal = ancho => ancho / 2 + 4.5; // medio ancho del frontal, con sus pilastras
+/** Alto del muro sobre la calzada, a d metros del eje */
+export const altoMuro = (ancho, d) => { const C = frontal(ancho), a = Math.abs(d); return a <= C ? 11.5 - .9 * (a / C) ** 2 : 9.4 - 1.8 * Math.min(1, (a - C) / (MURO - C)); };
+/** La tierra que se apoya detrás: casi un metro por debajo del muro */
+export const altoTierra = (ancho, d) => { const C = frontal(ancho), a = Math.abs(d); return mezcla(10.1, 8.5 - 1.8 * Math.max(0, Math.min(1, (a - C) / (MURO - C))), suave(C - 4, C - .5, a)); };
+
 export function crearRelieve(t, ZONAS) {
+  const bocas = []; for (let i = 0; i < t.n; i++) { const j = (i + 1) % t.n, a = ZONAS[t.zona[i]] === 'tunel', b = ZONAS[t.zona[j]] === 'tunel'; if (a !== b) bocas.push({ i: j, dir: b ? -1 : 1, campo: !['ciudad', 'puerto'].includes(ZONAS[t.zona[b ? i : j]]) }); }
+  let laBoca = null; const hastaBoca = i => { let s = Infinity; laBoca = null; for (const b of bocas) { const q = Math.abs(i - b.i), d = Math.min(q, t.n - q) * t.paso; if (d < s) { s = d; laBoca = b; } } return s; }; // metros por la calzada
   const M = [];
   for (let i = 0; i < t.n; i += 10) {
     const z = ZONAS[t.zona[i]], r = t.ficha.rasgos?.[z] || RASGOS[z];
@@ -54,9 +64,11 @@ export function crearRelieve(t, ZONAS) {
 
     if (c && c.zona !== 'puente') {
       const via = t.y[c.i] - Math.max(-9, Math.min(9, c.d)) * Math.tan(t.peralte[c.i]);
-      if (c.zona === 'tunel') { if (c.dist < 34) h = Math.max(h, t.y[c.i] + 13 + ruido(x / 12, z / 12) * 5); } else {
+      const sb = bocas.length ? hastaBoca(c.i) : Infinity;
+      if (c.zona === 'tunel') h = mezcla(h, mezcla(t.y[c.i] + altoTierra(t.ancho[c.i], c.d), Math.max(h, t.y[c.i] + 13 + ruido(x / 12, z / 12) * 5), suave(0, 26, sb)), suave(88, 36, c.dist)); else {
+        const zanja = sb < 58 && laBoca.campo ? suave(58, 3, sb) * suave(88, 40, c.dist) : 0; if (zanja > 0) h = mezcla(h, via + altoTierra(t.ancho[c.i], c.d) * suave(6, 30, e), zanja);
         const libre = suave(28, 80, t.holgura[c.i] / 2), n = ruido(x / 17, z / 17), fino = ruido(x / 5.5, z / 5.5);
-        const corte = (interior ? 13 : -9) * roca * libre * (.45 + 1.1 * n) * (1 - suave(60, 170, e));
+        const corte = (interior ? 13 : -9) * (1 - zanja) * roca * libre * (.45 + 1.1 * n) * (1 - suave(60, 170, e));
         const llano = roca > .3 ? 1.6 : 12;
         h = mezcla(via - .12, h + corte + (fino - .5) * 2.4 * roca, suave(llano, llano + (roca > .3 ? 8 : 26), e));
       }
@@ -72,5 +84,5 @@ export function crearRelieve(t, ZONAS) {
   }
   // Rectángulo que contiene la isla entera
   const caja = { X0: Math.min(...M.map(m => m.x - m.d1)) - 80, X1: Math.max(...M.map(m => m.x + m.d1)) + 80, Z0: Math.min(...M.map(m => m.z - m.d1)) - 80, Z1: Math.max(...M.map(m => m.z + m.d1)) + 80 };
-  return { altura, cercano, caja };
+  return { altura, cercano, caja, bocas, hastaBoca };
 }

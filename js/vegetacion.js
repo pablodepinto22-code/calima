@@ -61,6 +61,8 @@ export function plantar(t, suelo, relieve, cabe, { densidad = 1, orilla = [], es
       poner(sp, P[0], P[2], i, (sp === 4 ? .55 + r() * .75 : .72 + r() * .5) * (z === 'costa' ? .75 : 1));
     }
   }
+  // Matas asomadas a los muros de las bocas de los túneles
+  { const q = azar(77); for (const { i, dir } of relieve.bocas) for (let k = 0; k < 46 * densidad; k++) { const d = (q() < .5 ? -1 : 1) * q() * 34, s = 2.5 + q() ** 1.6 * 22, P = punto(t, i - dir * Math.round(s / t.paso), d); if (libre(P[0], P[2], 2.2)) poner(4, P[0], P[2], ((i % t.n) + t.n) % t.n, .5 + q() * .8); } }
   // Monte lejano: cubre las laderas
   const C = suelo.caja;
   for (let k = 0; k < (t.ficha.lejos ?? K.lejos) * densidad; k++) {

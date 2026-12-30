@@ -4,6 +4,7 @@ import { GLSL_REFLEJO, material } from './materiales.js';
 import { GLSL_CHARCO } from './firme.js';
 import { ruido, suave } from './ruido.js';
 import { MUNDO } from './afueras.js';
+import { altoTierra, MURO } from './terreno.js';
 import { localizar, ZONAS } from './trazado.js';
 
 const f1 = v => v.toFixed(1);
@@ -357,6 +358,7 @@ export function prepararSuelo(t, relieve) {
   function altura(x, z) {
     const q = relieve.cercano(x, z, 48);
     const b = t.junto(x, z, 24);
+    if (q && q.zona === 'tunel' && q.dist < MURO && relieve.hastaBoca(q.i) < 24) return relieve.altura(x, z); // aquí se dibuja la tierra cosida a la boca, más fina que la cuadrícula
     if (q || b) {
       let e = q ? q.dist - t.ancho[q.i] / 2 - .55 : 99, zo = q?.zona, i = q?.i, d = q?.d, V = vias[0]; if (b && b.e - .55 < e) { e = b.e - .55; zo = zonaEn(b.a, b.i); i = b.i; d = b.d; V = vias[1 + b.a.indice]; if (zo === 'puente' || zo === 'tunel') zo = 'montana'; }
       if (e < 24 && zo !== 'puente' && zo !== 'tunel') { const T = V.TAL[d < 0 ? -1 : 1].P, f = Math.floor(i / 2) % V.F, g = Math.max(0, e); let k = 0; while (k < NE - 2 && E[k + 1] < g) k++; const a = (g - E[k]) / (E[k + 1] - E[k]), v = (f * NE + k) * 3 + 1; return T[v] + (T[v + 3] - T[v]) * a; }
@@ -378,6 +380,15 @@ export function prepararSuelo(t, relieve) {
         if (f && k) { const i = via.abierta ? (a + f) * 2 : (a + f) * 2 % via.n; if (via.abierta || ![zonaEn(via, i), zonaEn(via, i - 2)].some(z => z === 'puente' || z === 'tunel')) { const q = f * NE + k; idx.push(q - NE - 1, q - 1, q, q - NE - 1, q, q - NE); } }
       }
       if (idx.length) malla(p, wv, cv, idx, true);
+    }
+    for (const { i, dir } of relieve.bocas) {
+      // La orilla llega hasta el pie del muro
+      const f = dir < 0 ? Math.floor((i - 1) / 2) : Math.ceil(i / 2) % vias[0].F;
+      for (const lado of [-1, 1]) { const T = vias[0].TAL[lado], p = [], wv = [], cv = [], idx = []; for (let r = 0; r < 2; r++) for (let k = 0; k < NE; k++) { const v = f * NE + k, q = r ? punto(t, i, lado * (t.ancho[libreDe(t, i)] / 2 + .55 + E[k])) : null; p.push(q ? q[0] : T.P[v * 3], T.P[v * 3 + 1], q ? q[2] : T.P[v * 3 + 2]); wv.push(...T.W.subarray(v * 4, v * 4 + 4)); cv.push(...T.C.subarray(v * 3, v * 3 + 3)); if (r && k) idx.push(k - 1, NE + k - 1, NE + k, k - 1, NE + k, k); } malla(p, wv, cv, idx, true); }
+      // Y la tierra de encima se apoya detrás: tapa el hueco que la cuadrícula deja a la calzada
+      const S = [0, 2, 4, 8, 12, 16, 20, 24], NU = 25, p = [], wv = [], cv = [], idx = [];
+      S.forEach((s, r) => { for (let u = 0; u < NU; u++) { const d = -MURO + 2 * MURO * u / (NU - 1), j = i - dir * Math.round(s / t.paso), q = punto(t, j, d), k = libreDe(t, i), y = s ? relieve.altura(q[0], q[2], info) : t.y[k] + altoTierra(t.ancho[k], d); p.push(q[0], y, q[2]); const n = r * NU + u, a = Math.max(0, n - NU), pe = r ? Math.abs(y - p[a * 3 + 1]) / Math.max(1, s - S[r - 1]) : .2; info.roca = Math.min(info.roca, .3); pesos('montana', info, q[0], q[2], y, pe, 30, w, c); wv.push(...w); cv.push(...c); if (r && u) idx.push(n - NU - 1, n - 1, n, n - NU - 1, n, n - NU); } });
+      malla(p, wv, cv, idx, true);
     }
     const TX = 50, TZ = 46;
     for (let bj = 0; bj < nz; bj += TZ) for (let bi = 0; bi < nx; bi += TX) {

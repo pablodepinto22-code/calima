@@ -9,6 +9,7 @@ import { crearCiudad, crearTranvia, ESTILOS } from './ciudad.js';
 import { crearPueblo } from './pueblo.js';
 import { materialFachada, materialLetreros } from './fachadas.js';
 import { azar, cresta, fbm, suave } from './ruido.js';
+import { ponerBoca } from './bocas.js';
 import { postesDe } from './destruccion.js';
 import { REFLEJO_SUELO, extruir, libreDe, punto, zonaEn } from './carretera.js';
 import { texturaMeta, texturaRotulos, texturaVallas, VALLAS } from './texturas.js';
@@ -241,15 +242,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol, ligero = false, piez
       const p = punto(t, i, lado * (w0 - 2.9), 6.42), m = sec(i).gen; m.caja(p[0], p[1], p[2], .34, .1, 3.4, rumbo(i), [0, 0, 0], { emi: [13, 9.2, 5.2], base: true });
       if (lado > 0) { const c = punto(t, i, 0, 6.1); luces.poner(c[0], c[1], c[2], 250, 178, 100, { alcance: 26 }); }
     }
-    for (const [i, dir] of [[a, -1], [b, 1]]) { // frontales de hormigón con arco
-      const m = sec(i).gen, N = 14, arco = [], W = w0 + 1.1; for (let k = 0; k <= N; k++) { const g = k / N * Math.PI; arco.push([Math.cos(g) * W, Math.sin(g) ** .7 * 7.7]); }
-      const P = (d, h, av = 0) => { const q = punto(t, i, d), y = t.y[((i % t.n) + t.n) % t.n]; return [q[0] + t.tx[i] * av * dir, y + h, q[2] + t.tz[i] * av * dir]; }, quad = (A, B, C, D, c, o) => dir < 0 ? m.cara(A, B, C, D, c, o) : m.cara(D, C, B, A, c, o), F = [.50, .475, .43];
-      for (let k = 0; k < N; k++) {
-        const [x0, y0] = arco[k], [x1, y1] = arco[k + 1], ex = x => x * 3.6, T = 17, o0 = [Math.max(-34, Math.min(34, ex(x0))), k === 0 ? -6 : T], o1 = [Math.max(-34, Math.min(34, ex(x1))), k === N - 1 ? -6 : T];
-        quad(P(x0, y0, 1), P(o0[0], o0[1], 1), P(o1[0], o1[1], 1), P(x1, y1, 1), F); quad(P(x0, y0, 1), P(x1, y1, 1), P(x1, y1, -2), P(x0, y0, -2), por(F, .7)); quad(P(x0, y0, 1.05), P(x0 * 1.07, y0 * 1.07, 1.05), P(x1 * 1.07, y1 * 1.07, 1.05), P(x1, y1, 1.05), CORAL);
-      }
-      for (const s of [-1, 1]) quad(P(s * W, -1, 1), P(s * 34, -6, 1), P(s * 34, 17, 1), P(s * W, 1, 1), F);
-    }
+    for (const [i, dir] of [[a, -1], [b, 1]]) ponerBoca(sec(i).gen, t, i, dir, bov, { luces, noche, ...(blanco ? { piedra: [.30, .275, .26, .028] } : {}) });
   }
 
   // --- Puente ------------------------------------------------------------
