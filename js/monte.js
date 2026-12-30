@@ -15,10 +15,11 @@ const hip = Math.hypot;
 export const solMonte = { edificio() {}, arbol() {}, visible: () => .95, cielo: () => 1, hornear(p, n, { extra = null } = {}) { const nv = p.length / 3, o = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { o[i * 4] = 242; o[i * 4 + 1] = 250 * (extra ? extra(i) : 1); o[i * 4 + 2] = o[i * 4 + 3] = 255; } return o; } };
 
 // Qué suelo hay en un punto: pesos de hierba, monte, roca y grava, y tinte. Devuelve cuánto tiene de lava
-const info = { roca: 0, isla: true }, cima = [VOLCAN.x, VOLCAN.z], WB = [0, 0, 0, 0], CB = [0, 0, 0], funde = (t, w4, c3) => { for (let k = 0; k < 4; k++) w4[k] += (WB[k] - w4[k]) * t; for (let k = 0; k < 3; k++) c3[k] += (CB[k] - c3[k]) * t; };
+const info = { roca: 0, isla: true, verde: 0 }, cima = [VOLCAN.x, VOLCAN.z], WB = [0, 0, 0, 0], CB = [0, 0, 0], funde = (t, w4, c3) => { for (let k = 0; k < 4; k++) w4[k] += (WB[k] - w4[k]) * t; for (let k = 0; k < 3; k++) c3[k] += (CB[k] - c3[k]) * t; };
 export function mezclaDeSuelo(x, y, z, pe, e, w4, c3) {
   const lava = colada(x, z), v = hip(x - cima[0], z - cima[1]); info.roca = suave(.35, .8, pe);
   // De la costa al monte se pasa poco a poco, y a la lava también: un cambio de golpe dibujaba una curva de nivel en las laderas
+  info.verde = (1 - suave(.05, .4, lava)) * suave(12, 34, y) * (1 - suave(200, 270, y)); // tierra adentro el monte cubre las laderas y la roca solo asoma en lo más empinado
   const f = suave(10, 44, y + 26 * (ruido(x / 60, z / 60 + 2) - .5)); pesos(f < 1 ? 'costa' : 'montana', info, x, z, y, pe, e, w4, c3); if (f > 0 && f < 1) { pesos('montana', info, x, z, y, pe, e, WB, CB); funde(f, w4, c3); }
   const alto = suave(215, 290, y); if (alto > 0) { w4[0] *= 1 - alto * .6; w4[2] += alto * .4; }
   const sombra = e > 9 ? espesura(x, z) * suave(9, 40, e) * (1 - lava) : 0; if (sombra > 0) { const b = .7 * sombra * (1 - w4[2]); w4[0] *= 1 - b; w4[1] += b; }

@@ -250,7 +250,9 @@ export function construir(F) {
     for (let i = 0; i < L.length; i++) { const a = M.V[i * (N + 1)], b = M.V[i * (N + 1) + N]; for (let k = 3; k < 6; k++) a[k] = b[k] = a[k] + b[k]; } // la costura no se nota
     { const v = M.V.at(-1); if (v[5] < 0) { for (const q of M.V) for (let k = 3; k < 6; k++) q[k] *= -1; for (const t of M.I) t.reverse(); } } for (const v of M.V) { const l = Math.hypot(v[3], v[4], v[5]) || 1; for (let k = 3; k < 6; k++) v[k] /= l; }
     const [arriba, bajo] = partir(M, v => y - .026 - v[1]); T.malla('pintura', arriba); T.malla('carbono', bajo, { luz: () => .8 });
-    { const G = { V: [[x, y, z - .038, 0, 0, -1, 0, 0]], I: [] }; for (let j = 0; j <= N; j++) { const [a, b] = pt(j / N * Math.PI * 2, .87); G.V.push([a, b, z - .038 - (a - x) * .22, 0, 0, -1, 0, 0]); if (j) G.I.push([0, j, j + 1], [0, j + 1, j]); } T.malla('cromo', G); }
+    { // el cristal es convexo y mira algo hacia arriba: dentro se ven el cielo, el horizonte y la carretera que queda atrás. Va en su clase porque al simplificarlo salía roto
+      const G = { V: [], I: [] }, en = (a, b) => { const n = [(a - x) / .108 * .30 - .22, .13 + (b - y) / .060 * .26, -1], l = Math.hypot(...n); return [a, b, z - .038 - (a - x) * .22, ...n.map(v => v / l), 0, 0]; }; G.V.push(en(x, y)); for (const k of [.45, .88]) for (let j = 0; j < N; j++) G.V.push(en(...pt(j / N * Math.PI * 2, k)));
+      for (let j = 0; j < N; j++) { const q = (j + 1) % N, a = 1 + j, b = 1 + q; G.I.push([0, b, a], [a, b, b + N], [a, b + N, a + N]); } T.malla('luneta', G); }
     T.tubo('negro', [[K.ancho[0] - .02, S(z) - .02, z + .035], [mez(K.ancho[0], x, .45), y - .058, z + .020], [x - .035, y - .050, z + .004]], .013, { espejo: true, N: 8 });
   }
   T.malla('pintura', cuerpo, { luz: luzC });

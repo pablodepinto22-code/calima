@@ -11,13 +11,14 @@ for (const [id, F] of Object.entries(PROPIOS)) {
   if (SOLO.length && !SOLO.includes(id)) continue;
   let E; const { clases, via } = construir({ ...F, detalles: e => { E = e; F.detalles(e); } }), partes = {};
   for (const l of [0, 1, 2]) for (const [k, d] of Object.entries(clases)) {
-    if (k === 'placa' || k === 'hondo' || k === 'vidrio') continue; if (l === 2 && ['interior', 'cuero', 'ambar', 'cromo'].includes(k)) continue;
+    if (k === 'placa' || k === 'hondo' || k === 'vidrio' || k === 'luneta') continue; if (l === 2 && ['interior', 'cuero', 'ambar', 'cromo'].includes(k)) continue;
     const m = listo(d), tri = d.i.length / 3;
     if (l === 0 && k === 'negro') { if (l === 0) console.log(id, 'paredes', clases.hondo.i.length / 3, 'negro', tri); partes.negro0 = sumar(reducir(m, 9000, .0012), reducir(listo(clases.hondo), 7000, .003)); continue; }
     partes[k + l] = l ? reducir(m, Math.min(TOPE[l][k] || TOPE[l].resto, Math.max(60, tri * PARTE[l][0])), l === 1 ? .012 : .04) : reducir(m, { pintura: 24000, faro: 1800, piloto: 1800 }[k] || 8000, .0012);
   }
   hornear(partes, F, via);
   if (clases.vidrio) { const d = reducir(listo(clases.vidrio), 1400, .002); d.o = d.o.map(() => 0); partes.cristal0 = sumar(partes.cristal0, d); } // cristal de las ópticas: oclusión cero, y el sombreador lo deja transparente
+  if (clases.luneta) for (const k of ['cromo0', 'cromo1']) partes[k] = sumar(partes[k], listo(clases.luneta)); // cristal de los retrovisores, entero y sin oclusión
   partes.placa0 = clases.placa;
   const lim = [[9, -9], [9, -9], [9, -9]]; for (const k of ['pintura', 'carbono', 'negro', 'ala']) clases[k]?.p.forEach((v, i) => { const q = lim[i % 3]; q[0] = Math.min(q[0], v); q[1] = Math.max(q[1], v); });
   { let m = 0; const p = clases.pintura.p; for (let i = 0; i < p.length; i += 3) if (p[i + 1] < F.radio * 1.7) m = Math.max(m, p[i]); lim[0][1] = m + .004; } // media anchura de la chapa: ni espejos ni faldones cuentan, o las ruedas se saldrían
