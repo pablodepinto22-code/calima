@@ -1,5 +1,6 @@
 // Dibuja la ciudad abierta entera: calles, cruces, aceras, edificios, parques, muelles y lo que se ve a lo lejos.
 // Se monta una vez; cada carrera solo añade encima su salida y las flechas de luz de su ruta.
+import { aLinea, rellenarContorno } from './cruces.js';
 import { calcasDeAtajos, senasDeAtajo } from './senas.js';
 import { BufferAttribute, BufferGeometry, Color, MeshBasicMaterial, DoubleSide, Float32BufferAttribute, Group, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from './three.min.js';
 import { GLSL_PLIEGUE, material, SOL, SUMA, uniformes } from './materiales.js';
@@ -82,6 +83,8 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     const C = plano.cuadroDe(N); if (!C) continue; const { R, tx, tz } = C, m = 10, V = trozo(N.x, N.z).via, ids = [];
     for (let i = 0; i <= m; i++) for (let k = 0; k <= m; k++) { const e = (i / m * 2 - 1) * R, d = (k / m * 2 - 1) * R, x = N.x + tx * e - tz * d, z = N.z + tz * e + tx * d; ids.push(vert(V, ...Y(x, z, -.035), [d + 90, 500 + e, 1000, 99], [tx, tz, 0])); }
     for (let i = 0; i < m; i++) for (let k = 0; k < m; k++) { const q = i * (m + 1) + k; V.k.push(ids[q], ids[q + 1], ids[q + m + 2], ids[q], ids[q + m + 2], ids[q + m + 1]); }
+    // Entre dos calles que se juntan en punta quedaba un triángulo sin suelo más allá del cuadro
+    for (let e = -R - 15; e < R + 15; e += 3) for (let d = -R - 15; d < R + 15; d += 3) { if (Math.max(Math.abs(e + 1.5), Math.abs(d + 1.5)) < R - 1.5) continue; const Q = [[0, 0], [0, 3], [3, 3], [3, 0], [1.5, 1.5], [1.5, 0], [0, 1.5], [3, 1.5], [1.5, 3]].map(([a, b]) => [N.x + tx * (e + a) - tz * (d + b), N.z + tz * (e + a) + tx * (d + b)]); if (!Q.every(q => plano.enCiudad(...q) > 0) || !Q.some(q => plano.enCiudad(...q) === 1 && N.vecinos.every(v => aLinea(v.P, ...q, 30) > v.calle.w / 2 + .05))) continue; const v = Q.slice(0, 4).map((q, k) => vert(V, ...Y(...q, -.05), [d + (k === 1 || k === 2 ? 3 : 0) + 90, 500 + e + (k > 1 ? 3 : 0), 1000, 99], [tx, tz, 0])); V.k.push(v[0], v[1], v[2], v[0], v[2], v[3]); }
   }
 
   // --- Aceras, plazas, parques y muelles ----------------------------------------
@@ -97,7 +100,10 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
       for (let i = 0; i < n; i++) { const j = (i + 1) % n, s1 = s + L[i] * k, an = q => Math.hypot(ant[q][0] - sig[q][0], ant[q][2] - sig[q][2]), o = A.p.length / 3; vtx(A, ant[j], s1, 0); vtx(A, ant[i], s, 0); vtx(A, sig[i], s, an(i)); vtx(A, sig[j], s1, an(j)); A.k.push(o, o + 1, o + 2, o, o + 2, o + 3); s = s1; } }
     // La plaza se pavimenta en anillos alrededor de su monumento; el resto, en losas del mundo
     const anillo = (M, a, b, c, d, i) => { const o = M.p.length / 3, r = q => 500 + radio - Math.hypot(q[0] - m.x, q[2] - m.z), g = k => k / n * Math.round(radio * 6.2832 / 2.6) * 2.6; vtx(M, a, g(i + 1), r(a)); vtx(M, b, g(i), r(b)); vtx(M, c, g(i), r(c)); vtx(M, d, g(i + 1), r(d)); M.k.push(o, o + 1, o + 2, o, o + 2, o + 3); };
-    for (const k of dentro) { ant = sig; sig = ant.map((_, i) => Y(m.x + (S[i][0] - m.x) * k, m.z + (S[i][1] - m.z) * k, BORDILLO)); for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (plaza) anillo(M2, ant[j], ant[i], sig[i], sig[j], i); else if (k) cua(M2, ant[j], ant[i], sig[i], sig[j]); else tri(M2, ant[j], ant[i], sig[0]); } }
+    // Si desde el centro no se ve todo el borde, los anillos se salían de la manzana y tapaban media calzada: se rellena por triángulos
+    let giro = 0; for (let i = 0; i < n; i++) { const a = S[i], b = S[(i + 1) % n], k = (a[0] - m.x) * (b[1] - m.z) - (a[1] - m.z) * (b[0] - m.x); giro |= k > .5 ? 1 : k < -.5 ? 2 : 0; }
+    if (giro === 3 && !plaza) { let B = E.filter((p, i) => Math.hypot(p[0] - E[(i + 1) % n][0], p[1] - E[(i + 1) % n][1]) > .05), a = 0; B.forEach((p, i) => { const q = B[(i + 1) % B.length]; a += p[0] * q[1] - q[0] * p[1]; }); if (a < 0) B = B.slice().reverse(); const { p, T: F } = rellenarContorno(B, 9), q = p.map(v => Y(...v, BORDILLO - .015)); for (const [a, b, c] of F) tri(M2, q[a], q[c], q[b]); }
+    else for (const k of dentro) { ant = sig; sig = ant.map((_, i) => Y(m.x + (S[i][0] - m.x) * k, m.z + (S[i][1] - m.z) * k, BORDILLO)); for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (plaza) anillo(M2, ant[j], ant[i], sig[i], sig[j], i); else if (k) cua(M2, ant[j], ant[i], sig[i], sig[j]); else tri(M2, ant[j], ant[i], sig[0]); } }
   }
   avance(.12); await respiro();
   // Silueta de la ciudad para verla desde el monte: un bloque por edificio, por barrios de cuatro trozos

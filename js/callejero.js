@@ -3,6 +3,7 @@
 import { azar, suave } from './ruido.js';
 import { crearAfueras, MUNDO, poblar } from './afueras.js';
 import { crearAltos } from './altos.js';
+import { contornoDe, esCruce, separar } from './cruces.js';
 import { patasDeGrua, rocasDeAfueras } from './obras.js';
 import { CIUDADES, ciudadDeColumna, global, PASOS } from './ciudades.js';
 
@@ -158,9 +159,13 @@ export function crearCallejero() {
   // --- Lo que hay en las aceras: farolas (se tumban), árboles y coches (macizos) y trastos (se rompen) ---
   // corte: metros que el cruce le quita a la calle por cada punta
   const grueso = id => { let w = 0; for (const v of nodos.get(id).vecinos) w = Math.max(w, v.calle.w); return w; }, farolas = [], aparcados = [], muebles = [], f = azar(515);
-  for (const c of calles.values()) { c.corte = c.fuera ? [c.a, c.b].map(id => c.tierra ? grueso(id) / 2 - 1 : /\d$/.test(id) && !id.includes(',') ? 0 : grueso(id) / 2 + 9) : c.callejon ? [c.a, c.b].map(id => (grueso(id) / 2 + 3) * 1) : [c.a, c.b].map(id => grueso(id) / 2 + 9); c.acum = [0]; for (let k = 1; k < c.P.length; k++) c.acum.push(c.acum[k - 1] + Math.hypot(c.P[k][0] - c.P[k - 1][0], c.P[k][1] - c.P[k - 1][1])); }
+  for (const c of calles.values()) { c.corte = c.fuera ? [c.a, c.b].map(id => c.tierra ? grueso(id) / 2 - 1 : /\d$/.test(id) && !id.includes(',') ? 0 : grueso(id) / 2 + 9) : c.callejon ? [c.a, c.b].map(id => (grueso(id) / 2 + 3) * 1) : [c.a, c.b].map(id => grueso(id) / 2 + 9); c.acum = [0]; for (let k = 1; k < c.P.length; k++) c.acum.push(c.acum[k - 1] + Math.hypot(c.P[k][0] - c.P[k - 1][0], c.P[k][1] - c.P[k - 1][1])); if (c.fuera) c.largo = c.acum.at(-1); }
   // Punto de una calle a `s` metros de su origen y `d` a la derecha
-  const puntoCalle = (c, s, d = 0) => { let k = 0; const A = c.acum; while (k < A.length - 2 && A[k + 1] < s) k++; const p = c.P[k], q = c.P[k + 1], l = A[k + 1] - A[k], u = (s - A[k]) / l, tx = (q[0] - p[0]) / l, tz = (q[1] - p[1]) / l; return { x: p[0] + (q[0] - p[0]) * u - tz * d, z: p[1] + (q[1] - p[1]) * u + tx * d, tx, tz, rumbo: Math.atan2(tx, tz) }; };
+  const puntoCalle = (c, s, d = 0) => { let k = 0; const A = c.acum; while (k < A.length - 2 && A[k + 1] < s) k++; const p = c.P[k], q = c.P[k + 1], l = A[k + 1] - A[k], u = (s - A[k]) / l; let tx = (q[0] - p[0]) / l, tz = (q[1] - p[1]) / l; const T = !k && c.t0 || k === A.length - 2 && c.t1; if (T) { const f = Math.max(0, Math.min(1, T === c.t0 ? 1 - u : u)), x = tx + (T[0] - tx) * f, z = tz + (T[1] - tz) * f, m = Math.hypot(x, z) || 1; tx = x / m; tz = z / m; } return { x: p[0] + (q[0] - p[0]) * u - tz * d, z: p[1] + (q[1] - p[1]) * u + tx * d, tx, tz, rumbo: Math.atan2(tx, tz) }; };
+  // Donde una pista parte una carretera en dos, los dos trozos comparten la dirección en la junta: si no, en una horquilla se abría una cuña sin asfalto
+  for (const N of nodos.values()) if (/^a-.*\d$/.test(N.id)) { const V = N.vecinos.filter(v => !v.calle.tierra); if (V.length !== 2) continue; const [a, b] = V.map(v => { const x = v.P[1][0] - v.P[0][0], z = v.P[1][1] - v.P[0][1], l = Math.hypot(x, z) || 1; return [x / l, z / l]; }), x = a[0] - b[0], z = a[1] - b[1], l = Math.hypot(x, z); if (l < .5) continue; V.forEach((v, k) => { const g = (k ? -1 : 1) / l, c = v.calle; if (c.a === N.id) c.t0 = [x * g, z * g]; else c.t1 = [-x * g, -z * g]; }); }
+  // Los cruces de las afueras: se separan las carreteras que se pisan y su asfalto cuenta como calzada
+  const cruces = [...nodos.values()].filter(esCruce); for (const N of cruces) separar(N, puntoCalle, grueso(N.id) / 2 + 9); for (const N of cruces) { N.contorno = contornoDe(N, puntoCalle); const ramas = N.vecinos.map(v => { const c = v.calle, ida = c.a === N.id, k = c.corte[ida ? 0 : 1], P = []; for (let s = c.tierra ? 0 : k; s < Math.min(k + 60, c.largo); s += 3) { const p = puntoCalle(c, ida ? s : c.largo - s); P.push([p.x, p.z]); } return [P, c.w / 2]; }); A.abrir(N, N.contorno.B, ramas, N.vecinos[0].calle.zona, grueso(N.id) / 2 + 2); }
   const TRASTOS = { brezal: ['pales', 'cajas', 'papelera', 'bidones', 'macetero', 'senal'], hangares: ['pales', 'bidones', 'conos', 'cajas', 'senal', 'papelera'], torres: ['terraza', 'puesto', 'conos', 'papelera', 'macetero', 'senal', 'buzon', 'cajas'], darsena: ['pales', 'bidones', 'cajas', 'conos', 'senal', 'papelera'], riscos: ['terraza', 'puesto', 'cajas', 'macetero', 'papelera', 'senal'], picon: ['bidones', 'pales', 'cajas', 'conos', 'senal', 'papelera'] };
   const NUEVOS = { brezal: ['banco', 'cubos', 'bombonas', 'cartel', 'motos'], hangares: ['bombonas', 'bolardos', 'hidrante', 'cubos', 'marquesina'], torres: ['motos', 'kiosco', 'marquesina', 'hidrante', 'cubos', 'banco', 'bolardos', 'cartel'], darsena: ['bombonas', 'cubos', 'bolardos', 'hidrante', 'sandias'], riscos: ['motos', 'sandias', 'banco', 'cubos', 'bombonas', 'hidrante', 'cartel'], picon: ['bombonas', 'cubos', 'hidrante', 'banco', 'motos'] };
   const GRANDES = { brezal: ['deposito', 'cartelon'], hangares: ['deposito', 'bidonada', 'cartelon'], torres: ['cartelon'], darsena: ['bidonada', 'deposito', 'cartelon'], riscos: ['cartelon', 'deposito'], picon: ['bidonada', 'tolva', 'cartelon'] };
@@ -242,6 +247,12 @@ export function crearCallejero() {
       for (let b = Math.max(0, Math.floor(m.z - m.R - Z0)); b < Math.min(U.H, m.z + m.R - Z0 + 1); b++) for (let a = Math.max(0, Math.floor(m.x - m.R - X0)); a < Math.min(U.W, m.x + m.R - X0 + 1); a++) if (U.suelo[b * U.W + a] === 9) U.suelo[b * U.W + a] = A.en(X0 + a + .5, Z0 + b + .5) === 1 ? 1 : 0;
       m.P = P; m.solar = solar;
     } }
+
+  // A los lados de las salidas se había guardado sitio como si fuera calzada. Ya está todo puesto: lo que no lleva asfalto vuelve a ser campo, y la tierra se dibuja a su altura en vez de hundida en una zanja
+  for (const U of CIUDADES) for (const id in U.salidas) {
+    const N = nodos.get(global(U.id + ':' + id)), { p, recta } = salida(N.id), L = [p, ...recta], q = cuadroDe(N), { X0, Z0 } = U.limites, V = N.vecinos.filter(v => !v.calle.fuera), hijas = V.flatMap(v => v.a.vecinos.filter(u => !u.calle.fuera)), a0 = Math.max(0, Math.floor(p[0] - X0 - 130)), b0 = Math.max(0, Math.floor(p[1] - Z0 - 130));
+    for (let b = b0; b <= Math.min(U.H - 1, b0 + 260); b++) for (let a = a0; a <= Math.min(U.W - 1, a0 + 260); a++) { const k = b * U.W + a; if (U.suelo[k] !== 1) continue; const x = X0 + a + .5, z = Z0 + b + .5, dx = x - q.x, dz = z - q.z; if (cercaDe(L, x, z) > 12 && A.en(x, z) !== 1 || Math.abs(dx * q.tx + dz * q.tz) < q.R && Math.abs(dz * q.tx - dx * q.tz) < q.R || [...V, ...hijas].some(v => cercaDe(v.P, x, z) < v.calle.w / 2 + 1.2)) continue; U.suelo[k] = 0; }
+  }
 
   hecho = { calles: [...calles.values()], nodos, cuadroDe, manzanas, edificios, macizos, jardin, farolas, aparcados, muebles, puntoCalle, altura, gradiente, en, cerca, altos, ciudades: CIUDADES, juntoA, enDarsena, calleEn, camino, esquinas, enCiudad, vuelta, calleLejos, afueras: A, arboles: B.arboles, campos: B.campos, tendido: B.tendido, marcas: B.marcas, hitos: B.hitos, autodromo: B.autodromo, baranda: B.baranda, enPuente: (x, z) => B.baranda.some(b => Math.hypot(b.x - x, b.z - z) < 2.6), mundo: MUNDO };
   for (const q of patasDeGrua(D)) guardar({ ...caja(q.x, q.z, q.g, 1.4, 1.4), m: -1, fuera: true }); hecho.rocas = rocasDeAfueras(hecho, guardar, caja); hecho.cerca = conTroncos; return hecho;

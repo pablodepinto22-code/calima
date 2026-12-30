@@ -1,5 +1,6 @@
 // Las afueras: lo que hay entre las seis ciudades. Carreteras, relieve, pueblos y arbolado. Todo inventado y sin gráficos.
 // Las carreteras son curvas que se cruzan solo en los nudos. El monte se corta o se rellena para que pasen, y se guarda en una rejilla de alturas.
+import { aBorde, aLinea, dentroDe } from './cruces.js';
 import { azar, cresta, fbm, ruido, suave } from './ruido.js';
 import { global } from './ciudades.js';
 import { montarAutodromo } from './autodromo.js';
@@ -157,13 +158,19 @@ export function crearAfueras({ ciudades, salida }) {
   // Firme de cada metro: 1 asfalto, 5 pista de tierra
   for (const c of calles.slice().sort((a, b) => (a.tierra ? 0 : 1) - (b.tierra ? 0 : 1))) for (let k = 0; k < c.P.length - 1; k++) for (const f of [0, .5]) { const x = c.P[k][0] + (c.P[k + 1][0] - c.P[k][0]) * f, z = c.P[k][1] + (c.P[k + 1][1] - c.P[k][1]) * f, R = c.w / 2 + .5; for (let j = Math.floor((z - R - MUNDO.Z0) / FINO); j <= (z + R - MUNDO.Z0) / FINO; j++) for (let i = Math.floor((x - R - MUNDO.X0) / FINO); i <= (x + R - MUNDO.X0) / FINO; i++) if (hip(MUNDO.X0 + (i + .5) * FINO - x, MUNDO.Z0 + (j + .5) * FINO - z) < R && i >= 0 && j >= 0 && i < MXM && j < MZM) mapa[j * MXM + i] = c.tierra && !c.losa ? 5 : 1; }
 
+  /** Pone como calzada el asfalto de un cruce, y solo ese: cada carretera acababa en un medio círculo que en los codos sobresalía por un lado y se quedaba corto por el otro. `ramas`: lo que sigue de cada una, [puntos, medio ancho] */
+  const abrir = ({ x: nx, z: nz }, B, ramas, zona, R) => {
+    let a = nx - R, b = nx + R, c = nz - R, d = nz + R; for (const [x, z] of B) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); } const aRama = (x, z) => { let m = 99; for (const [P, w] of ramas) m = Math.min(m, aLinea(P, x, z) - w); return m; };
+    for (let j = Math.max(0, Math.floor((c - MUNDO.Z0) / FINO)); j <= Math.min(MZM - 1, (d - MUNDO.Z0) / FINO); j++) for (let i = Math.max(0, Math.floor((a - MUNDO.X0) / FINO)); i <= Math.min(MXM - 1, (b - MUNDO.X0) / FINO); i++) { const x = MUNDO.X0 + (i + .5) * FINO, z = MUNDO.Z0 + (j + .5) * FINO, k = j * MXM + i; if (dentroDe(B, x, z)) mapa[k] = 1; else if (mapa[k] === 1 && hip(x - nx, z - nz) < R && aRama(x, z) > .5) mapa[k] = 0; }
+    for (let j = Math.max(0, Math.floor((c - 16 - MUNDO.Z0) / CEL)); j <= Math.min(NZM - 1, (d + 16 - MUNDO.Z0) / CEL); j++) for (let i = Math.max(0, Math.floor((a - 16 - MUNDO.X0) / CEL)); i <= Math.min(NXM - 1, (b + 16 - MUNDO.X0) / CEL); i++) { const x = MUNDO.X0 + i * CEL, z = MUNDO.Z0 + j * CEL, q = j * NXM + i, e = aBorde(B, x, z) * (dentroDe(B, x, z) ? -1 : 1), m = hip(x - nx, z - nz) < R + 10 ? Math.min(e, aRama(x, z)) : Math.min(e, DI[q]); if (m < 18 || DI[q] > 90) { if (m < DI[q] || hip(x - nx, z - nz) < R + 10) DI[q] = m; if (m < 90) ZO[q] ||= zonas.indexOf(zona) + 1; } }
+  };
   const alturaDe = R => (x, z) => leer(R, NXM, NZM, (x - MUNDO.X0) / CEL, (z - MUNDO.Z0) / CEL), alto = alturaDe(alturas);
   /** 0 agua, 1 carretera, 4 campo, 5 pista de tierra */
   const en = (x, z) => { const i = Math.floor((x - MUNDO.X0) / FINO), j = Math.floor((z - MUNDO.Z0) / FINO); if (i < 4 || j < 4 || i >= MXM - 4 || j >= MZM - 4) return 0; return mapa[j * MXM + i] || (alto(x, z) > .45 ? 4 : 0); };
   const celda = (x, z) => ac(Math.round((z - MUNDO.Z0) / CEL), 0, NZM - 1) * NXM + ac(Math.round((x - MUNDO.X0) / CEL), 0, NXM - 1);
   /** Metros hasta el borde de la carretera más cercana (99 si no hay) y su zona. `borde` redondea a la celda (falla hasta 3 m); `orilla` afina entre celdas */
   const borde = (x, z) => DI[celda(x, z)], orilla = (x, z) => leer(DI, NXM, NZM, (x - MUNDO.X0) / CEL, (z - MUNDO.Z0) / CEL), zonaDe = (x, z) => zonas[ZO[celda(x, z)] - 1] || null;
-  return { calles, nudos, altura: alto, vista: alturaDe(vista), en, borde, orilla, zonaDe, adentro, natural, enPuente, enCaja, ciudadEn };
+  return { calles, nudos, altura: alto, vista: alturaDe(vista), en, borde, orilla, abrir, zonaDe, adentro, natural, enPuente, enCaja, ciudadEn };
 }
 
 /** Lo que hay junto a las carreteras: casas, farolas, árboles, rocas, vallas del viaducto. Necesita el plano ya montado */
