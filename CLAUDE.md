@@ -1,5 +1,7 @@
 # Rebufo · Continuidad de la versión 0.54
 
+La rama `rebufo-personajes` añade el trabajo de personajes sobre la 0.54. [Personajes en 3D](PERSONAJES.md) reúne comparativas, el visor sin conexión, los cambios de malla y materiales, los presupuestos de triángulos y la regeneración de sombras.
+
 La 0.54 (rama `fresco-2`) baja el gasto del móvil sin cambiar la imagen. La 0.53 (rama `nitido-fluido`) cambió cómo se dibuja en el móvil. La 0.52 (rama `mas-dificil`) juntó la 0.51 de `guia-mapa` (lección para cambiar de coche y mapa por apartados) con la 0.51 de `rebufo-mejoras` y subió la dificultad. Calima es la isla. El juego incluye 17 deportivos, 42 circuitos, 91 pruebas de campaña y seis bandas. Conserva la clave de guardado `calima` y la consola `globalThis.calima`. En Android, el identificador de instalación es `juego.calima.realista` y el espacio de nombres es `juego.calima.app`. La versión 0.54 usa el código 55 y la caché web `calima-57r`.
 
 El objetivo sigue siendo una conducción arcade precisa y un aspecto realista. Se pueden ampliar los recursos sin un límite de 30 MB. Hay que vigilar especialmente la memoria de Android. Consulta [APUNTES.md](APUNTES.md) para el historial.

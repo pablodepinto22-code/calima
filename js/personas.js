@@ -1,12 +1,12 @@
 // Los personajes: quién es quién, sus posturas y sus gestos, y los actores que se mueven por la calle y salen en las tarjetas.
 // Cada uno es una sola malla con huesos (la hace persona-malla.js), así que cuesta una llamada de dibujo.
 import { BufferAttribute, BufferGeometry, Color, DepthTexture, Euler, Group, DataTexture, Matrix4, Mesh, MeshBasicMaterial, NearestFilter, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderTarget } from './three.min.js';
-import { material, uniformes as COMUNES } from './materiales.js';
-import { GLSL_PBR, PBR } from './pbr.js';
+import { GLSL_FOTO, material, uniformes as COMUNES } from './materiales.js';
+import { LUZ, microPiel } from './retrato.js';
 import { CINTURA, CODO, CY, H, hacerMalla, HOMBRO, HUESOS as NOMBRES, lin, NUCA, pieza } from './persona-malla.js';
 import { fichaDe, NUEVA } from './aspecto.js';
 import { aspectoDe } from './caras.js';
-import { hayGente, tejerGente, leerGente, pedirLamina, prepararGente } from './gente.js';
+import { hayGente, tejerGente, leerGente, leerSombras, pedirLamina, prepararGente } from './gente.js';
 
 const HUESOS = NOMBRES.length, { bola, tubo, curva, torno, aro, con, osc, METAL, NEGRO } = pieza, TAU = Math.PI * 2;
 
@@ -49,7 +49,7 @@ export const GESTOS3 = {
   furia: { ce: .56, al: -.018, bo: [1.16, -2.4, .70], oj: .82 }, burla: { ce: .30, al: -.004, bo: [1.12, 2.2, .22], oj: .64 }, sorpresa: { ce: -.10, al: .020, bo: [.62, 0, .85], oj: 1.22 },
 };
 // Los mismos gestos en una cara de verdad: abre, sonrie, triste, cierra, abiertos, ceno, sube, pena, dientes, redonda
-const REALES = { normal: [0, .06, 0, .06, 0, .22], risa: [.24, .95, 0, .22, 0, .05, .25], serio: [0, 0, .30, .14, 0, .75], pena: [0, 0, .70, .20, 0, 0, 0, 1], furia: [.46, 0, .30, 0, .30, 1.1, 0, 0, .16], burla: [.04, .60, 0, .26, 0, .45, 0, 0, .12], sorpresa: [.55, 0, 0, 0, .9, 0, 1] };
+const REALES = { normal: [0, .11, 0, .135, 0, .13], risa: [.24, .95, 0, .22, 0, .05, .25], serio: [0, 0, .30, .14, 0, .75], pena: [0, 0, .70, .20, 0, 0, 0, 1], furia: [.46, 0, .30, 0, .30, 1.1, 0, 0, .16], burla: [.04, .60, 0, .26, 0, .45, 0, 0, .12], sorpresa: [.55, 0, 0, 0, .9, 0, 1] };
 const POSTURA = { risa: 'abre', serio: 'cruza', furia: 'senala', burla: 'caderas', pena: 'pena', sorpresa: 'firme' };
 
 // --- Moldes: la malla de cada cual se hace una vez -------------------------------------------------
@@ -67,43 +67,18 @@ const telar = new Map();
 function encargar(quien) { quien = vestir(quien); if (moldes.has(quien) || !hayGente() || !GENTE3[quien].real) return true; if (!telar.has(quien)) telar.set(quien, tejerGente(GENTE3[quien])); return false; }
 function tejer(ms) { if (!telar.size) return; const [id, g] = telar.entries().next().value, fin = performance.now() + ms; let q; do q = g.next(); while (!q.done && performance.now() < fin); if (q.done) { telar.delete(id); moldes.set(id, q.value); } }
 /** Trae los cuerpos de verdad. Hasta entonces valen los de siempre. crudo: el archivo ya leído, para las pruebas */
-export async function traerGente(bajar, grande = false, crudo = null) { if (hayGente()) return; prepararGente(bajar, grande); await leerGente(crudo || await (await bajar('gente/gente.bin')).arrayBuffer()); for (const m of moldes.values()) m.g.dispose(); moldes.clear(); telar.clear(); for (const k of Object.keys(fotos)) delete fotos[k]; version++; }
+export async function traerGente(bajar, grande = false, crudo = null) { if (hayGente()) return; prepararGente(bajar, grande); const [datos, sombras] = await Promise.all([crudo || bajar('gente/gente.bin').then(r => r.arrayBuffer()), bajar && leerSombras(bajar)]); await leerGente(datos, sombras); for (const m of moldes.values()) m.g.dispose(); moldes.clear(); telar.clear(); for (const k of Object.keys(fotos)) delete fotos[k]; version++; }
 export const PERSONAS = Object.keys(GENTE3), triangulos = (quien, ligera = false) => molde(quien, ligera).g.index.count / 3;
 /** Cambia el aspecto de quien juega. Las tarjetas y las fotos lo notan solas */
 export function vestirYo(aspecto) { GENTE3.tu = fichaDe(aspecto); for (const k of ['tu', 'tu.']) { moldes.get(k)?.g.dispose(); moldes.delete(k); telar.delete(k); } for (const k of Object.keys(fotos)) if (k.startsWith('tu')) delete fotos[k]; version++; }
 let version = 0; const fotos = {}, NOCHE = new Color('#1b1a22'); // las tarjetas van sobre un fondo de estudio casi negro
 
 const GLHUESO = `uniform highp sampler2D tGes; uniform float uGe[10]; uniform float uFilas, uReal; attribute float aG; varying vec2 vLa; vec3 conGesto(vec3 p){ if (uReal < .5 || aG < -.5) return p; int i = int(aG + .5); for (int j = 0; j < 10; j++) if (uGe[j] != 0.) p += uGe[j] * texelFetch(tGes, ivec2(i % 1024, j * int(uFilas + .5) + i / 1024), 0).xyz; return p; }
-  uniform mat4 uH[${HUESOS}]; uniform vec4 uCurva; attribute vec3 aH; attribute vec2 aQ; varying vec2 vQ; varying vec3 vP; mat4 miH(){ return uH[int(aH.x + .5)] * (1. - aH.z) + uH[int(aH.y + .5)] * aH.z; } vec3 torcer(vec3 p){ float h = aH.x; if (h > ${H.BOCA - .5} && h < ${H.LABIO_I + .5}) p.y += uCurva.w * p.x + p.x * p.x * (h < ${H.BOCA + .5} ? uCurva.x : h < ${H.LABIO_S + .5} ? uCurva.y : uCurva.z); return p; }`;
-// Luz propia: una llave fija a la izquierda de la cámara y un filo de color detrás, para que se les vea en plena noche
-const LUZ = `${GLSL_PBR} uniform sampler2D tLam; uniform float uReal; varying vec2 vLa, vQ; float gLum = 0., gA = 1.;
-  // El color de la lámina en este punto. En el pelo, el rojo es la claridad del mechón y el verde dónde lo hay
-  vec3 laminado(float q){ if (uReal < .5 || (q > 3.5 && q < 4.5)) return vec3(1.); vec3 t = texture2D(tLam, vLa).rgb; if (q > 1.5 && q < 2.5) { float h = pow(t.g, .4545); bool ceja = vQ.y > .02 && vQ.y < .08; /* cuánto tapa: las cejas y las pestañas, pelo a pelo; el resto, un borde fino */ gA = ceja ? smoothstep(.10, .85, h) * .92 : vQ.y < .015 ? smoothstep(.30, .95, h) * .85 : clamp((h - .40) / max(fwidth(h), .04) + .5, 0., 1.); if (gA < .04) discard; float l = pow(t.r, .4545); gLum = l; return vec3(clamp(ceja ? 1.25 + (l - .5) * 1.6 : .82 + (l - .5) * 2.7, .12, 1.9)); } gLum = pow(dot(t, vec3(.3, .6, .1)), .5); if (q > 2.5 && q < 3.5) t = mix(t, vec3(gLum * gLum), .35); /* ojos de color natural */ return t; }
-  varying vec3 vP; uniform vec3 uFilo; uniform float uLlave;
-  float granoP(vec3 p){ vec3 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); vec4 a = vec4(0., 1., 57., 58.) + i.x + i.y * 57. + i.z * 113.; vec4 b = fract(sin(a) * 43758.5453), c = fract(sin(a + 113.) * 43758.5453); return mix(mix(mix(b.x, b.y, f.x), mix(b.z, b.w, f.x), f.y), mix(mix(c.x, c.y, f.x), mix(c.z, c.w, f.x), f.y), f.z); }
-  // Retrato: llave suave a la izquierda, relleno frío, penumbra rojiza en la piel, brillo según el tejido y contraluz de color
-  vec3 retrato(vec3 n, vec3 v, vec3 c, vec3 PV){
-    float g = vQ.y, pelo = step(.7, g), l = dot(c, vec3(.3, .6, .1)), piel = smoothstep(1.10, 1.35, c.r / max(c.g, .001)) * smoothstep(2.9, 2.2, c.r / max(c.g, .001)) * step(c.b, c.g) * smoothstep(.10, .20, c.r); float gr = granoP(vP * 210.) * .6 + granoP(vP * 90.) * .4;
-    if (uReal > .5) { float q = floor(vQ.x + .5); pelo = q == 2. ? 1. : 0.; if (q == 6.) { /* lana de punto: canalé vertical y pasadas */ float a = atan(vP.x, vP.z) * 46., s = sin(a), r = sin(vP.y * 1300. + abs(s) * 2.2); vec3 t = normalize(cross(vec3(0., 1., 0.), n) + 1e-4); n = normalize(n + t * cos(a) * .55 + vec3(0., 1., 0.) * r * .16); float cv = dot(n, v); if (cv < .25) n = normalize(n + v * (.25 - cv)); c *= .62 + .30 * s * s + .10 * r; } piel = q == 0. ? 1. : 0.; if (q == 3. || q == 5.) gr = .5; if (dot(n, v) < 0.) n = -n;
-      if (q < 2.5) { /* arrugas, costuras y mechones: el relieve sale de la propia foto, leída un punto más allá en cada sentido */
-        vec2 px = vec2(1. / 1536.); vec3 W = q > 1.5 ? vec3(1., 0., 0.) : vec3(.3, .6, .1); float e = q > 1.5 ? .4545 : .5, a = pow(dot(texture2D(tLam, vLa + vec2(px.x, 0.)).rgb, W), e) - gLum, b = pow(dot(texture2D(tLam, vLa + vec2(0., px.y)).rgb, W), e) - gLum; vec2 r = -vec2(a, b) * (q < .5 ? 3.2 : q < 1.5 ? 4.4 : 4.2);
-        float cerca = 1. - smoothstep(.0012, .0045, length(fwidth(vLa))); // de lejos, ni poros ni trama
-        if (q < .5) { vec4 po = pbN(vLa * 9., ${PBR.cuero}); r += (po.xy * 2. - 1.) * 1.5 * cerca; gr = mix(gr, .1 + 1.2 * (1. - po.b), .8 * cerca); c *= 1. - .10 * cerca * clamp(length(po.xy * 2. - 1.) * 2., 0., 1.); }
-        else if (q < 1.5) { if (vLa.x > .75 && vLa.y > .625) { vec4 po = pbN(vLa * 16., ${PBR.cuero}); r += (po.xy * 2. - 1.) * .8 * cerca; gr = mix(gr, 1.4 - po.b, .6); } else { /* sarga: hilos en diagonal */ vec2 h = vLa * 2048. * 1.9; float d = h.x + h.y, s = 1. - smoothstep(1., 2.8, fwidth(d)); r += vec2(sin(d), sin(d + 1.57)) * (.7 + .3 * sin((h.x - h.y) * .37)) * .22 * s; c *= 1. + .12 * s * sin(d + .7); } }
-        n = pbNormal(n, -PV, vLa, clamp(r, -1.2, 1.2)); if (dot(n, v) < .06) n = normalize(n + v * (.06 - dot(n, v))); } }
-    c = mix(vec3(l), c, uReal > .5 ? 1. : piel > .5 ? .90 : .74) * (.86 + .28 * gr); vec3 L = normalize(vec3(-.52, .46, .72)), L2 = normalize(vec3(.85, .10, .52)), R = normalize(vec3(.72, .34, -.60));
-    float hebra = 0.; if (pelo > .5 && uReal > .5) { /* cada mechón brilla a lo largo, como un hilo, y no como una bola */ vec3 T = normalize(vec3(0., -1., .12) - n * dot(vec3(0., -1., .12), n)); T = normalize(T + n * (gLum - .5) * .55); vec3 h1 = normalize(L + v), h2 = normalize(L2 + v); float a = dot(T, h1), b = dot(T, h2); hebra = pow(max(0., 1. - a * a), 46.) * .55 * smoothstep(-.1, .5, dot(n, L)) + pow(max(0., 1. - b * b), 30.) * .10; gr = .5; g = .10; }
-    else if (pelo > .5) { n = normalize(n + (vec3(granoP(vP * vec3(520., 60., 520.)), granoP(vP * vec3(90., 420., 90.) + 7.), granoP(vP * vec3(480., 90., 480.) + 19.)) - .5) * .9); g = .34; }
-    float k = dot(n, L), w = .10 + .22 * piel, d = max(0., (k + w) / (1. + w)); d *= d; float f = .5 + .5 * n.y, e = pow(1. - max(dot(n, v), 0.), 4.);
-    vec3 s = c * (vec3(1., .95, .87) * d * .95 + vec3(.34, .42, .60) * (max(dot(n, L2), 0.) * .20 + f * .10) + .030); s += c * vec3(.55, .13, .06) * piel * smoothstep(-.25, .10, k) * smoothstep(.50, .08, k) * (uReal > .5 ? .16 : .35);
-    float po = uReal > .5 && piel > .5 ? 26. : mix(9., 160., min(1., g * 1.2)), hs = pow(max(dot(n, normalize(L + v)), 0.), po), h2 = pow(max(dot(n, normalize(L2 + v)), 0.), po); s += (hs + h2 * .3) * (.02 + .05 * piel + .55 * g * (1. - .68 * piel * uReal)) * (.6 + .8 * gr) * mix(vec3(1.), c * 2.4 + .12, pelo); s += e * vec3(.10, .13, .19) * (.4 + g); s += hebra * (c * 1.5 + .025);
-    if (uReal > .5) { /* como en una película: ni quemado ni de plástico */ s *= vec3(.98, .97, 1.) * (1. - .30 * piel); s = s * (1.15 + s * .35) / (1. + s * 1.05); if (vQ.x > 3.5 && vQ.x < 4.5 && vQ.y < .3) s *= .82 + .36 * granoP(vP * 900.); }
-    return s * uLlave + uFilo * pow(max(dot(n, R), 0.), 1.6) * (.10 + c * .75) * (.4 + e);
-  }`;
+  uniform mat4 uH[${HUESOS}]; uniform vec4 uCurva; attribute vec3 aH; attribute vec3 aQ; varying vec3 vQ; varying vec3 vP; mat4 miH(){ return uH[int(aH.x + .5)] * (1. - aH.z) + uH[int(aH.y + .5)] * aH.z; } vec3 torcer(vec3 p){ float h = aH.x; if (h > ${H.BOCA - .5} && h < ${H.LABIO_I + .5}) p.y += uCurva.w * p.x + p.x * p.x * (h < ${H.BOCA + .5} ? uCurva.x : h < ${H.LABIO_S + .5} ? uCurva.y : uCurva.z); return p; }`;
 const UNO1 = new DataTexture(new Uint8Array([150, 150, 150, 255]), 1, 1), CERO1 = new DataTexture(new Uint8Array(4), 1, 1); UNO1.needsUpdate = CERO1.needsUpdate = true;
-const uniformes = filo => ({ uPbrC: COMUNES.uPbrC, uPbrN: COMUNES.uPbrN, tLam: { value: UNO1 }, tGes: { value: CERO1 }, uGe: { value: new Float32Array(10) }, uFilas: { value: 1 }, uReal: { value: 0 }, uH: { value: Array.from({ length: HUESOS }, () => new Matrix4()) }, uCurva: { value: new Vector4() }, uFilo: { value: new Color(...filo) }, uLlave: { value: 1 } });
+const uniformes = filo => ({ uPbrC: COMUNES.uPbrC, uPbrN: COMUNES.uPbrN, tLam: { value: UNO1 }, tGes: { value: CERO1 }, uGe: { value: new Float32Array(10) }, uFilas: { value: 1 }, uReal: { value: 0 }, uH: { value: Array.from({ length: HUESOS }, () => new Matrix4()) }, uCurva: { value: new Vector4() }, uFilo: { value: new Color(...filo) }, tPiel: { value: microPiel() }, uOjo: { value: new Vector3() }, uEdad: { value: 0 }, uManga: { value: new Vector3() }, uBanda: { value: new Color() } });
 function tejido(filo) {
-  const u = uniformes(filo), m = material({ vertexColors: true }, { sol: false, faros: false, clave: 'persona', uniforms: u, parches: { vPars: GLHUESO, vFin: 'vQ = aQ; vP = position; vLa = uv; transformed = (miH() * vec4(torcer(conGesto(transformed)), 1.)).xyz;', fPars: LUZ, albedo: 'diffuseColor.rgb *= laminado(vQ.x); if (gA < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * .9 + .05) discard;', emision: 'totalEmissiveRadiance += retrato(normalize(normal), normalize(vViewPosition), diffuseColor.rgb, -vViewPosition) * .85;' } }), antes = m.onBeforeCompile;
+  const u = uniformes(filo), m = material({ vertexColors: true }, { sol: false, faros: false, clave: 'persona', uniforms: u, parches: { vPars: GLHUESO, vFin: 'vQ = aQ; vP = position; vLa = uv; transformed = (miH() * vec4(torcer(conGesto(transformed)), 1.)).xyz;', fPars: GLSL_FOTO + LUZ, albedo: 'diffuseColor.rgb *= laminado(vQ.x); gAO *= 1. - .9 * vQ.z; gSol *= 1. - .75 * vQ.z; if (gA < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * .9 + .05) discard;', emision: 'totalEmissiveRadiance += retrato(normalize(normal), normalize(vViewPosition), diffuseColor.rgb, -vViewPosition) * mix(.91, .39, uDia); diffuseColor.rgb *= .68 - .36 * vQ.z;' } }), antes = m.onBeforeCompile;
   m.onBeforeCompile = (s, r) => { antes(s, r); s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(mat3(miH()) * objectNormal);'); }; m.u = u; return m;
 }
 // Para las tarjetas: se pinta aparte, sin pasar por la cadena final
@@ -117,7 +92,32 @@ const poner = (m, x, y, z, a = 0, b = 0, c = 0, orden = 'XYZ', s = UNO) => m.com
 export function crearPersona(quien, { directo = false, filo = '#4fd8ff' } = {}) {
   usan.set(quien, (usan.get(quien) || 0) + 1); let K = molde(quien), hecha = version, lig = false, viva = true; const raiz = new Group(), F = lin(filo), m = directo ? new ShaderMaterial({ vertexShader: VS, fragmentShader: FS, vertexColors: true, alphaToCoverage: true, uniforms: uniformes(F) }) : tejido(F), u = directo ? m.uniforms : m.u, malla = new Mesh(K.g, m); raiz.add(malla); malla.frustumCulled = malla.castShadow = malla.receiveShadow = false; raiz.scale.setScalar(K.G.alto || 1);
   // Lo que depende de si es un cuerpo de verdad: la lámina y la textura de gestos
-  let suelta = null; const vestida = () => { const s = suelta; suelta = null; if (K.real) { u.uReal.value = 1; e.lista = false; const id = quien === 'tu' ? 'tu' + version : quien; malla.visible = u.tLam.value !== UNO1; suelta = pedirLamina(id, K.G, t => { u.tLam.value = t; malla.visible = true; e.lista = true; for (const f of e.avisos.splice(0)) f(); }); gestual(); } else { u.uReal.value = 0; malla.visible = e.lista = true; } s?.(); }, gestual = () => { const m = molde(quien, lig); if (m.real) { u.tGes.value = m.gestos; u.uFilas.value = m.filas; } };
+  let suelta = null;
+  const gestual = () => {
+    const m = molde(quien, lig);
+    if (m.real) { u.tGes.value = m.gestos; u.uFilas.value = m.filas; }
+  };
+  const vestida = () => {
+    const s = suelta;
+    suelta = null;
+    u.uReal.value = K.real ? 1 : 0;
+    if (K.real) {
+      u.uOjo.value.set(...K.cejas[0]);
+      u.uEdad.value = quien === 'candelaria' || quien === 'bentor' ? 1 : quien === 'doramas' ? .5 : 0;
+      const [x, y] = K.sitios[H.BRAZO_I], [prenda, , tono] = K.G.ropa;
+      u.uManga.value.set(x, y, prenda === 'mono' ? 2 : prenda === 'cazadora' || prenda === 'abrigo' ? 1 : 0);
+      u.uBanda.value.setRGB(...lin((prenda === 'mono' ? tono : K.G.parche || tono) || '#c0915e'));
+      e.lista = false;
+      const id = quien === 'tu' ? 'tu' + version : quien;
+      malla.visible = u.tLam.value !== UNO1;
+      suelta = pedirLamina(id, K.G, t => {
+        u.tLam.value = t; malla.visible = true; e.lista = true;
+        for (const f of e.avisos.splice(0)) f();
+      });
+      gestual();
+    } else malla.visible = e.lista = true;
+    s?.();
+  };
   const base = () => POSES[K.G.pose || 'firme'], copia = P => ({ i: [...P.i], d: [...P.d], t: [...P.t], c: [...P.c], dedo: P.dedo || 0 }), REL = Array.from({ length: HUESOS }, () => new Matrix4()); let fase = quien.length * 1.7 + quien.charCodeAt(0), pestaneo = 1 + fase % 3, abre = 0, salto = 0, sx = 0, sy = 0, vx = 0, vy = 0, pos = copia(base()); const cara = { ce: .16, al: 0, an: 1, cu: .3, la: 0, oj: .92 };
   const e = {
     quien, raiz, u, lista: false, avisos: [], get K() { return K; }, gesto: 'normal', pose: null, habla: false, mira: 0,
@@ -133,14 +133,14 @@ export function crearPersona(quien, { directo = false, filo = '#4fd8ff' } = {}) 
       const s = Math.sin, sil = e.habla ? acotar(.42 + .42 * s(fase * 17) * s(fase * 6.3 + 1) + .20 * s(fase * 29), .06, .95) : g.bo[2]; abre += (sil - abre) * (seco ? 1 : 1 - Math.exp(-dt * 26)); const enf = e.habla ? 1 : .25, res = s(fase * 1.9) * .012;
       if ((pestaneo -= dt) < -.13) pestaneo = 1.6 + (fase * 7.3 % 3); const ojo = pestaneo < 0 ? 0 : g.oj; cara.oj += (ojo - cara.oj) * (seco ? 1 : 1 - Math.exp(-dt * 40)); if (seco) cara.oj = g.oj;
       // La mirada va a saltos, como la de cualquiera
-      if ((salto -= dt) <= 0) { salto = .5 + (fase * 3.7 % 1.9); sx = seco ? 0 : s(fase * 12.9) * .0030; sy = seco ? 0 : s(fase * 7.7) * .0016; } vx += (sx + acotar(e.mira, -1, 1) * .0055 - vx) * (seco ? 1 : 1 - Math.exp(-dt * 30)); vy += (sy - vy) * (seco ? 1 : 1 - Math.exp(-dt * 30));
+      if ((salto -= dt) <= 0) { salto = .5 + (fase * 3.7 % 1.9); sx = seco ? 0 : s(fase * 12.9) * .00155; sy = seco ? 0 : s(fase * 7.7) * .00092; } vx += (sx + acotar(e.mira, -1, 1) * .0055 - vx) * (seco ? 1 : 1 - Math.exp(-dt * 30)); vy += (sy - vy) * (seco ? 1 : 1 - Math.exp(-dt * 30));
       const R = REL, U = u.uH.value, m = e.mira, D = (a, b) => [S[a][0] - S[b][0], S[a][1] - S[b][1], S[a][2] - S[b][2]], cab = q => D(q, H.CABEZA);
       R[H.CADERA].identity(); poner(R[H.PECHO], S[H.PECHO][0], S[H.PECHO][1] + res * .25, S[H.PECHO][2], pos.t[0] + res + enf * .025 * s(fase * 3.1), pos.t[1] + m * .35, enf * .02 * s(fase * 1.7));
       { const q = D(H.CABEZA, H.PECHO); poner(A, ...q, pos.c[0] + enf * (.05 * s(fase * 5.3) + .03 * s(fase * 2.1)), pos.c[1] + m * .60 + enf * .05 * s(fase * 1.3), pos.c[2] + enf * .03 * s(fase * 2.7), 'YXZ'); R[H.CABEZA].multiplyMatrices(R[H.PECHO], A); }
       [[1, H.BRAZO_I, H.ANTE_I, pos.i], [-1, H.BRAZO_D, H.ANTE_D, pos.d]].forEach(([l, b, a, q], j) => { const v = enf * (j ? .09 : .05), d = D(b, H.PECHO), c = D(a, b); A.makeRotationFromEuler(E.set(q[0] + v * s(fase * 4.1 + j), q[2] * l, q[1] * l + res, 'ZXY')); A.setPosition(d[0], d[1] + res * .4, d[2]); R[b].multiplyMatrices(R[H.PECHO], A); poner(B, ...c, q[3] - v * (1 + s(fase * 5.7 + j * 2))); R[a].multiplyMatrices(R[b], B); });
       const recoge = 1 - acotar(pos.dedo, 0, 1); poner(A, ...D(H.DEDO, H.ANTE_D), 0, 0, recoge * .55); R[H.DEDO].multiplyMatrices(R[H.ANTE_D], A); poner(A, ...D(H.YEMA, H.DEDO), 0, 0, recoge * 2.0); R[H.YEMA].multiplyMatrices(R[H.DEDO], A);
       if (K.real) { const w = u.uGe.value, q = REALES[e.gesto], va2 = (j, v, r) => { w[j] += (v - w[j]) * (seco ? 1 : 1 - Math.exp(-dt * r)); }, son = e.habla ? .5 + .5 * s(fase * 7.9) : 0; for (let j = 0; j < 10; j++) if (j !== 0 && j !== 3) va2(j, (q[j] || 0) * (e.habla && j !== 5 && j !== 6 && j !== 7 ? .55 : 1) + (j === 9 ? son * .45 * abre : j === 5 && e.habla ? .12 * s(fase * 3.3) : 0), 9); w[0] = e.habla ? abre * .52 : seco ? q[0] || 0 : w[0] + ((q[0] || 0) - w[0]) * (1 - Math.exp(-dt * 12)); const ci = pestaneo < 0 ? 1 : q[3] || 0; va2(3, ci, 42);
-        for (const b of [H.CEJA_I, H.CEJA_D]) { poner(A, ...cab(b), -vy * 40 + .02, vx * 40, 0); R[b].multiplyMatrices(R[H.CABEZA], A); } }
+        for (const b of [H.CEJA_I, H.CEJA_D]) { poner(A, ...cab(b), -vy * 40 + .01, vx * 40 + (b === H.CEJA_I ? -.028 : .028) - (directo ? .12 : 0), 0); R[b].multiplyMatrices(R[H.CABEZA], A); } }
       poner(A, ...cab(H.OJOS)); A.elements[12] += vx; A.elements[13] += vy; R[H.OJOS].multiplyMatrices(R[H.CABEZA], A); poner(A, ...cab(H.PARPADO), acotar((1 - cara.oj) * .92, -.24, .92)); R[H.PARPADO].multiplyMatrices(R[H.CABEZA], A);
       if (!K.real) for (const [l, b] of [[1, H.CEJA_I], [-1, H.CEJA_D]]) { const c = cab(b); poner(A, c[0], c[1] + cara.al + (l > 0 ? cara.la * .4 : 0) + (e.habla ? .003 * s(fase * 4.4) : 0), c[2], 0, 0, l * cara.ce); R[b].multiplyMatrices(R[H.CABEZA], A); }
       // Cada labio sube o baja con la boca; entre los dos queda el hueco
@@ -179,7 +179,7 @@ export function crearBustos(renderer) {
   const actor = quien => { let a = actores.get(quien); if (a) { actores.delete(quien); actores.set(quien, a); } else { let n = 0; for (const [q, o] of [...actores].reverse()) if (aspectoDe(q) && !M.some(m => m.a === o) && ++n > 2) { o.soltar(); actores.delete(q); } } if (!a) actores.set(quien, a = crearPersona(quien, { directo: true, filo: '#ffffff' })); return a; };
   // plano: 'cara' para las tarjetas, 'busto' y 'cuerpo' para el editor. vira: cuánto se gira
   const PLANOS = { cara: [-.36, 1.68, 1.625, 1.72, 1, 1.05], busto: [-.2, 1.52, 1.50, 2.9, 1, 1.05], cuerpo: [-.35, 1.25, .95, 5.0, .75, 2.1] }; // x, altura, a qué altura mira, distancia, cuánto le cuenta la estatura y ancho mínimo
-  const encuadrar = (a, asp, v) => { let [x, y, m, d, w, an] = v; const k = 1 + (a.raiz.scale.x - 1) * w; if (a.K.real && w === 1) { /* la cabeza de verdad es menor y está a su altura */ const s = (a.K.ojosY - 1.665) * a.raiz.scale.x; d *= .80; y += s + .02; m += s + (m > 1.6 ? .010 : .03); } const le = d * k / Math.min(1, asp * an); cam.aspect = asp; cam.near = Math.max(.3, le - 2); cam.far = le + 3; cam.updateProjectionMatrix(); cam.position.set(x, y * k, le); cam.lookAt(0, m * k, 0); cam.updateMatrixWorld(); };
+  const encuadrar = (a, asp, v) => { let [x, y, m, d, w, an] = v; const k = 1 + (a.raiz.scale.x - 1) * w; if (a.K.real && w === 1) { /* la cabeza de verdad es menor y está a su altura */ const s = (a.K.ojosY - 1.665) * a.raiz.scale.x; d *= m > 1.6 ? .72 : .80; y += s + .012; m += s + (m > 1.6 ? -.009 : .03); } const le = d * k / Math.min(1, asp * an); cam.aspect = asp; cam.near = Math.max(.3, le - 2); cam.far = le + 3; cam.updateProjectionMatrix(); cam.position.set(x, y * k, le); cam.lookAt(0, m * k, 0); cam.updateMatrixWorld(); };
   // Se dibuja aparte, con antialiasing y profundidad propios, y se copia entintado a su hueco: el lienzo del juego no tiene ni una cosa ni la otra
   const copia = new ShaderMaterial({ uniforms: { t: { value: null }, d: { value: null }, px: { value: new Vector2() }, grueso: { value: 1 }, fino: { value: 1 } }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: COPIA, depthTest: false, depthWrite: false }), marco = new Scene(), VP = new Vector4(); let RT = null, escala = 1;
   { const m = new Mesh(new PlaneGeometry(2, 2), copia); m.frustumCulled = false; marco.add(m); }

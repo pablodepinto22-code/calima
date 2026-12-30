@@ -29,7 +29,17 @@ export function crearCareo(escena, { suelo, charla, calma = false, alCortar = ()
     /** La cámara mira a quien habla. Cambia de plano con cada persona y se acerca un poco mientras dura la frase */
     camara(cam) {
       const a = R.de(ultimo) || R.lista[0]; if (!a) return false; const al = a.raiz.scale.x, p = a.raiz.position, r = a.raiz.rotation.y, k = calma ? .5 : suave(Math.min(1, t / 5)), l = n % 2 ? 1 : -1;
-      const [an, d, h, m, fov] = [[.42, 1.62, 1.60, 1.50, 34], [.62, 2.3, 1.22, 1.44, 36], [.30, 1.9, 1.74, 1.48, 32]][n % 3], g = r + l * (an - .10 * k), D = d * (1 - .09 * k); cam.position.set(p.x + Math.sin(g) * D, p.y + h * al, p.z + Math.cos(g) * D); lente(cam, fov); cam.lookAt(p.x, p.y + m * al, p.z); for (const o of R.lista) if (o !== a) o.raiz.visible = Math.hypot(o.raiz.position.x - cam.position.x, o.raiz.position.z - cam.position.z) > 1.75; /* nadie mete el hombro en el plano */ return true;
+      // Alturas respecto a los ojos. Plano corto, medio y primer plano, con espacio hacia la mirada.
+      const ojos = a.K.ojosY || 1.665;
+      const [an, d, h, m, fov] = [[.39, 1.48, -.04, -.126, 30], [.53, 2.15, -.31, -.224, 34], [.29, 1.32, .042, -.080, 29]][n % 3];
+      const g = r + l * (an - .075 * k), D = d * (1 - .062 * k) * al;
+      const aire = Math.min(1, cam.aspect) * l * D * .048;
+      cam.position.set(p.x + Math.sin(g) * D, p.y + (ojos + h) * al, p.z + Math.cos(g) * D);
+      lente(cam, fov);
+      cam.lookAt(p.x - Math.cos(g) * aire, p.y + (ojos + m) * al, p.z + Math.sin(g) * aire);
+      cam.userData.focoActor = D - .105 * al;
+      for (const o of R.lista) if (o !== a) o.raiz.visible = Math.hypot(o.raiz.position.x - cam.position.x, o.raiz.position.z - cam.position.z) > 1.75;
+      return true;
     },
     /** Toma libre medida desde la base: de y a son [f, l, altura]; mira, el punto al que apunta */
     toma: (de, a, m0, m1 = m0, fov = 44) => (cam, k) => { const q = suave(k), v = i => de[i] + (a[i] - de[i]) * q, w = i => m0[i] + (m1[i] - m0[i]) * q, p = e.punto(v(0), v(1)), o = e.punto(w(0), w(1)); cam.position.set(p.x, p.y + v(2), p.z); lente(cam, fov); cam.lookAt(o.x, o.y + w(2), o.z); },
