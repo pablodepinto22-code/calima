@@ -1,11 +1,8 @@
-// Escenas de los territorios, de los jefes y de Ciudad Circuito. Solo texto: cuándo salen lo decide historia.js.
-// Hay alguien que da vueltas por Ciudad Circuito con la verja cerrada, las noches de calima. Le llaman Polvo, y también estuvo en la última Vuelta: entra con la séptima llave, la de quien la ganó.
-// Cada año, Bentor deja su coche en una cuneta con las luces puestas, y a quien para a ayudar le escribe la carta. Quien juega paró, y eso le costó una carrera.
-const X = 'tu', C = 'candelaria', G = 'guaci', Y = 'yaiza', D = 'doramas', T = 'tino', N = 'nira', U = 'ubay', A = 'arminda', P = 'polvo', B = 'bentor';
+// Escenas de los territorios, sobremesas del taller y lo que pasa la primera vez. Solo texto: cuándo salen lo decide historia.js.
+// Una línea es [quién, gesto, qué dice]. Con 'acto' se cuenta lo que se ve.
+const X = 'tu', C = 'candelaria', G = 'guaci', Y = 'yaiza', D = 'doramas', T = 'tino', N = 'nira', U = 'ubay', A = 'arminda', V = 'acto';
 const antes = (titulo, ...lineas) => ({ titulo, cuando: 'antes', lineas }), despues = (titulo, ...lineas) => ({ titulo, cuando: 'despues', lineas });
-
-const junto = (a, b, titulo, ...lineas) => ({ titulo, cuando: 'menu', si: e => e.rendidas.includes(a) && e.rendidas.includes(b), lineas });
-const suya = (a, titulo, ...lineas) => junto(a, a, titulo, ...lineas);
+const cuando = (si, titulo, ...lineas) => ({ titulo, cuando: 'menu', si, lineas }), junto = (a, b, ...mas) => cuando(e => e.rendidas.includes(a) && e.rendidas.includes(b), ...mas);
 
 export const ESCENAS_NUEVAS = {
   // --- Al quedarte un territorio
@@ -28,106 +25,22 @@ export const ESCENAS_NUEVAS = {
   'zona:plataforma': despues('Una línea de salida', [A, 'serio', 'La Plataforma es tuya. Ciudad Circuito, no. Tampoco es mía. Está cerrada con seis llaves y no entra nadie.'], [X, 'serio', 'Pues alguien ha repintado la línea de salida. Se ve desde la verja, y la pintura está fresca.']),
   'zona:aero': despues('El hangar', [A, 'risa', 'Aquí aprendí a frenar: la pista se acaba y el mar no.'], [A, 'pena', 'Aquella noche trajeron mi coche a ese hangar, colgado de una grúa. No he vuelto a entrar.'], [X, 'normal', 'Si algún día quieres, entro contigo.'], [A, 'furia', '¡No necesito que…! … Algún día.']),
 
-  // --- Segunda parte de cada jefe: ya le has ganado cara a cara y toca tirar del hilo
-  'tirar:risco': antes('Cuesta abajo', [Y, 'furia', '¡Una carrera la gana cualquiera! ¡El hilo hay que arrancármelo!'], [X, 'normal', '¿Y si me lo das y nos ahorramos el susto?'], [Y, 'risa', '¡Ja! Cuesta abajo y sin red, {n}. Como te despistes, te como.']),
-  'tirar:bajamar': antes('Sin luz', [D, 'serio', 'En el faro me has ganado con la luz encendida.'], [D, 'furia', 'En la bocana no hay luz, ni testigos, ni sitio para los dos.'], [X, 'serio', 'Entonces, ¿quién va a contar que has perdido?'], [D, 'furia', '… Agarra el hilo.']),
-  'tirar:picon': antes('Sin frenos', [T, 'furia', '¡Me has quemado los frenos! ¡Pues ahora bajo sin ellos! ¡Y tú delante!'], [X, 'sorpresa', '¿Es que quieres matarte?'], [T, 'risa', '¡Quiero GANAR! ¡Ata bien el hilo, que te voy a arrancar el brazo!']),
-  'tirar:brezo': antes('El acantilado no te conoce', [U, 'serio', 'El pinar te ha perdonado. El acantilado no perdona a nadie.'], [U, 'furia', 'No mires abajo. Abajo ya te está mirando a ti.']),
-  'tirar:alisios': antes('No volverá a pasar', [N, 'furia', '¡Ha sido la lluvia! ¡Y la rueda! ¡Y tú, que no sabes ni lo que has hecho!'], [X, 'normal', 'He frenado antes que tú.'], [N, 'serio', 'Eso me enseñaron a no hacerlo nunca. … Coge tu extremo y prepárate para soltarlo.']),
-  'tirar:cero': antes('Querer tirar', [A, 'furia', '¿Una carrera y ya te crees alguien? ¡Tira del hilo! ¡Tira, si te atreves!'], [X, 'serio', 'Suéltalo tú. Pesará menos.'], [A, 'pena', 'Llevo media vida sujetándolo. No sé tener la mano abierta.']),
-  'pierde:risco': despues('Ni de lejos', [Y, 'risa', '¡Ni de lejos! ¿Te traigo una silla para que veas la próxima desde la acera?'], [G, 'furia', '¡Pues que sea cómoda, que nos quedamos!']),
-  'pierde:bajamar': despues('Al fondo', [D, 'serio', 'Al fondo. Con los demás. Vuelve cuando aprendas a flotar, {n}.'], [X, 'serio', 'Mañana.'], [D, 'normal', 'Aquí estaré. Yo no me muevo.']),
-  'pierde:picon': despues('Chatarra', [T, 'risa', '¡Chatarra! ¡Más chatarra para mi patio! ¡Trae otro, que este ya lo he roto!'], [G, 'serio', 'Se ha pasado de frenada en la mitad de las curvas, {n}. Ahí es donde lo tienes.']),
-  'pierde:brezo': despues('Silencio', [U, 'serio', '¿Oyes eso? Es el monte, tranquilo otra vez.'], [X, 'normal', 'Disfrútalo. Vuelvo enseguida.']),
-  'pierde:alisios': despues('Qué aburrimiento', [N, 'burla', 'Tercera curva, medio segundo tarde. Qué aburrimiento. Que alguien le llame un taxi.'], [G, 'risa', 'Te está diciendo dónde pierdes. O es muy mala o es muy buena.']),
-  'pierde:cero': despues('Otra vez en cero', [A, 'furia', '¡Otra vez en cero! ¡Donde te dejé, {n}! ¡Levántate y vuelve, o vete de una vez!'], [X, 'furia', '¡Me estoy levantando!'], [A, 'serio', '… Bien.']),
+  // --- Sobremesas en el taller: de una en una y solo si no hay nada más que contar
+  'par:risco-alisios': junto('risco', 'alisios', 'La foto de la cena', [V, 'normal', 'Nira cuenta hacia atrás desde diez y corre a sentarse. La foto sale movida.'], [Y, 'normal', 'Pero si estamos todas.'], [N, 'serio', 'A ti se te ve comiendo.'], [Y, 'risa', '¿Y qué te crees que he venido a hacer?'], [N, 'pena', 'A mí se me ha cerrado un ojo.'], [Y, 'normal', 'Mándasela a tu padre. Para que vea que cenas.'], [N, 'normal', '¿Me la mandas a mí primero?']),
+  'par:bajamar-brezo': junto('bajamar', 'brezo', 'La bombilla', [U, 'normal', 'Desde el lagar se ve tu cocina.'], [D, 'normal', 'La luz pequeña que se ve desde mi cocina eres tú, entonces.'], [U, 'serio', 'La semana pasada tuviste tres noches la luz apagada.'], [D, 'normal', 'Fui a arreglar la radio del faro. No sabía que tenía que avisar.'], [V, 'normal', 'Se quedan un momento en silencio.'], [D, 'normal', 'La próxima vez te aviso.']),
+  'par:picon-cero': junto('picon', 'cero', 'Domingo', [A, 'normal', '¿Tu padre sigue haciendo sancocho los domingos?'], [T, 'normal', 'Sí. Dice que si vas, que lleves pan.'], [A, 'sorpresa', '¿Le has dicho que iba a ir?'], [T, 'risa', 'Se lo lleva diciendo él a mi madre desde que yo era chico. Ahora tengo que averiguar a quién sentamos en la silla de la ropa.'], [A, 'risa', 'A mí. La doblo mientras espero.']),
+  'par:cancion': cuando((e, q, h) => h.vistas.includes('isla'), 'La canción', [A, 'normal', 'En las rocas la cantaste diecisiete veces.'], [C, 'risa', 'Qué va. Catorce. Las iba contando.'], [A, 'normal', 'Las tres primeras solo hacías el ruido de la bocina.'], [C, 'risa', 'Ah, si esas cuentan…'], [A, 'pena', 'Esas fueron las que me dijeron que venías.']),
+  'par:obra': cuando((e, q, h) => h.vistas.includes('arena'), 'Mano de obra', [G, 'normal', '¿Cuánto se cobra por reconocer una carretera?'], [C, 'normal', '¿Cuántas veces vas a pasar por ella?'], [G, 'normal', 'Tres con luz. Dos de noche. Si llueve, vuelvo.'], [C, 'normal', 'Pues pon seis.'], [G, 'sorpresa', '¿Y si no llueve?'], [C, 'risa', 'En la sexta miras si te has equivocado en las otras cinco.']),
+  bolsillo: cuando(e => e.bolsa.dinero >= 9000, 'El dinero no frena', [C, 'risa', 'Eso que llevas en el bolsillo abulta más que el motor.'], [C, 'normal', 'Gástalo en el coche. El dinero no frena en las curvas.']),
+  cuatro: cuando(e => e.bolsa.coches.length >= 4, 'La llave del doce', [G, 'risa', 'Cuatro coches. He tenido que aparcar el mío en casa de mi madre.'], [C, 'normal', 'Y los cuatro con mis herramientas. Alguien tiene mi llave del doce, y no miro a nadie.'], [G, 'pena', '… Mañana te la traigo.']),
 
-  // --- Ciudad Circuito
-  'final:risco': antes('Mi espalda', [Y, 'burla', 'Que me caigas bien no significa que levante el pie. Te saco ciento cincuenta metros.'], [Y, 'risa', 'Si me coges, te cuento el truco de mi abuela. Ha venido. Es la del cojín. ¡Salúdala!']),
-  'fin:risco': despues('El truco', [Y, 'normal', 'El truco es que no hay truco. Frenaba antes que nadie y aceleraba antes que nadie.'], [Y, 'risa', 'Y eso ya lo hacías tú la primera noche. Por eso te quité las ruedas, {n}. ¡Me diste miedo! Ve y gánale.']),
-  'final:bajamar': antes('Nadie sale solo', [D, 'normal', 'Vengo con toda mi gente. Al mar no se sale a solas.'], [D, 'risa', 'Y con mi hermano. Llegó ayer. Trae la lista de ruedas. Por si acaso.']),
-  'fin:bajamar': despues('Lo que le falta', [D, 'risa', 'Siete contra ti y nos has mojado a todos.'], [D, 'serio', 'Polvo lleva la radio apagada desde aquella noche. Tú la llevas llena de gente. Eso es lo que le falta.']),
-  'final:picon': antes('Lluvia en el óvalo', [T, 'risa', '¡Lluvia y un óvalo! ¡Todo el rato a fondo! Cada poco echamos a quien vaya en cola. ¡Espero no ser yo, que tengo sancocho en el fuego!'], [T, 'serio', 'He estrenado pastillas de freno. No se lo digas a nadie.']),
-  'fin:picon': despues('El cable', [T, 'serio', 'Toma. Es el cable de aquella noche. Llévalo en el maletero.'], [T, 'normal', 'No es para correr. Es por si alguien se cae.'], [X, 'normal', 'Espero no usarlo.'], [T, 'pena', 'Eso mismo dijo ella.']),
-  'final:brezo': antes('Tres circuitos y niebla', [U, 'serio', 'De un circuito a otro y con niebla. Aquí no hay pinos que te avisen. No me sigas a mí: sigue la carretera.'], [X, 'normal', '¿Y si no la veo?'], [U, 'normal', 'Entonces confía. Es lo mismo, pero más rápido.']),
-  'fin:brezo': despues('Quien la levanta', [U, 'normal', 'Polvo conoce la calima mejor que yo la niebla.'], [U, 'serio', 'Pero el polvo también ciega a quien lo levanta. Espera su fallo. Siempre afloja en la última curva.']),
-  'final:cero': antes('No levantar el pie', [A, 'serio', 'No me importa quién llegue antes. Quiero ver quién se atreve a no levantar el pie.'], [A, 'normal', 'He vuelto a entrar en el hangar. Olía a goma y a miedo. Ya no me ha parecido tan grande. ¡Arranca!']),
-  'fin:cero': despues('El otro coche', [A, 'pena', 'Aquella noche, desde las rocas, vi pasar otro coche. Redujo. Vio mis luces. Y siguió.'], [X, 'serio', '¿Viste quién era?'], [A, 'normal', 'Color claro. No quise saber más: bastante tenía con mi parte de la culpa.'], [X, 'serio', 'Color arena.']),
-  'final:alisios': antes('Su manera de frenar', [N, 'serio', 'He visto frenar a Polvo. Frena como me enseñaron a frenar a mí.'], [X, 'sorpresa', 'Nira… ¿qué quieres decir?'], [N, 'pena', 'Que no me preguntes más. Tira del hilo y gáname.']),
-  'fin:alisios': despues('La letra de la nevera', [N, 'pena', '{n}, enséñame esa carta tuya. … Esa letra me dejaba notas en la nevera: «Hay sopa. Vuelvo tarde».'], [X, 'sorpresa', '¿Tu padre?'], [N, 'serio', 'Sale todas las noches de calima. Arena en los zapatos. Qué tonta he sido.'], [N, 'pena', 'Si es él, gánale. No para hundirlo. Para que pueda parar.']),
-
-  luces: { titulo: 'La verja cerrada', capitulo: 3, cuando: 'menu', si: e => e.rendidas.length >= 2, lineas: [ [G, 'serio', 'Anoche vi encendidas las torres de Ciudad Circuito. Y unos faros dentro, dando vueltas.'], [X, 'serio', '¿Dentro? Si la verja está cerrada. Y todavía nos faltan llaves para abrirla.'], [C, 'serio', 'Sería el vigilante.'], [X, 'burla', '¿El vigilante, a doscientos por hora?'], [C, 'serio', 'Tendrá prisa por acabar el turno. Come algo, {n}, que te estás quedando en los huesos.'], [G, 'serio', 'Era Polvo. Tiene que tener otra llave. Da vueltas y vueltas. Como quien ha perdido algo.'], [C, 'pena', '… O como quien no se atreve a volver a por ello.'] ] },
-  visita: { titulo: 'A deshora', cuando: 'menu', si: e => e.rendidas.length >= 3, lineas: [
-    [G, 'sorpresa', '{n}… hay un coche en la puerta. Color arena. Con el motor en marcha.'],
-    [P, 'serio', 'Ya tienes con qué marcharte. El ferri sale a las seis.'],
-    [X, 'serio', 'Si quieres que me vaya, ¿por qué vienes hasta aquí a decírmelo?'],
-    [P, 'normal', '… Has cambiado el reglaje de frenos. Está bien hecho.'],
-    [C, 'sorpresa', 'Esa voz. Un momento. ¡Oiga! ¡Espere!'],
-    [G, 'serio', 'Se ha ido. Y ha dejado el suelo lleno de arena. ¿Quién barre esto?'] ] },
-  arena: { titulo: 'Color arena', capitulo: 5, cuando: 'menu', si: e => e.rendidas.length >= 4, lineas: [
-    [G, 'serio', 'Cuatro bandas, y ninguna sabe quién es Polvo. Solo que aparece, gana y se va.'],
-    [X, 'serio', 'Guaci, ¿te acuerdas del coche de la cuneta? Ayudé a sacarlo y me dieron las gracias sin decirme el nombre.'],
-    [X, 'sorpresa', 'Llevaba un pañuelo hasta los ojos. Y me dejó el asiento lleno de arena.'],
-    [G, 'sorpresa', 'Arena. Como la de nuestra puerta. Candelaria, ¿tú sabes quién es?'],
-    [C, 'pena', '… No. Claro que no.'],
-    [G, 'serio', 'Has tardado mucho en decir que no.'],
-    [C, 'pena', 'Es que a lo mejor no quería echarte, {n}. A lo mejor quería ver si volvías.'] ] },
-  verja: { titulo: 'Una nota en la verja', cuando: 'menu', si: (e, q) => q.terminada, lineas: [
-    [G, 'serio', '{n}, han saltado los seis cerrojos. La verja de Ciudad Circuito está abierta, y alguien había dejado esto entre los barrotes.'],
-    [X, 'serio', '«Has vuelto. Nadie vuelve. Entra». Es la misma letra que la de mi carta.'],
-    [D, 'serio', 'Entonces la carta era de Polvo. Te llama, te lo quita todo y te vuelve a llamar. No lo entiendo.'],
-    [N, 'normal', 'Entramos contigo. Cada cual te pondrá la prueba que mejor se le da en su circuito, y nadie va a levantar el pie.'],
-    [Y, 'risa', 'Si puedes con los seis, no quedará en la isla quien te gane. Bueno, quedará Polvo.'] ] },
-  calima: { titulo: 'Se levanta la calima', capitulo: 8, cuando: 'menu', si: (e, q) => q.polvo, recuerdos: ['En la recta de boxes, un coche color arena espera con el motor en marcha.'], lineas: [
-    [G, 'serio', 'Mira el cielo. Se está levantando la calima, como aquella noche.'],
-    [C, 'serio', 'Son dos vueltas a los tres circuitos, donde te lo quitaron todo: la que se cortó y la que falta. Guarda algo para la segunda.'],
-    [X, 'normal', '¿Y si en la última curva hay luces?'], [C, 'normal', 'Tú ya sabes lo que hay que hacer. Lo sabías antes de llegar.'],
-    [C, 'pena', 'Y si es quien yo creo… dile que el café sigue en el mismo sitio.'] ] },
-  'vuelta:antes': antes('Polvo', [P, 'serio', 'En esta misma recta te lo quité todo, {n}. Coche, dinero y nombre. ¿Qué haces aquí?'], [X, 'serio', 'Me llamaste tú. «Se busca a alguien que corra y que sepa parar».'], [P, 'furia', '¡Escribo esa carta todos los años! ¡Vienen, pierden y cogen el ferri! ¡Nadie vuelve! ¡Nadie!'], [X, 'normal', 'Pues ya ves.'], [P, 'serio', 'No te voy a regalar ni un metro. Si lo hiciera, no serviría de nada.'], [X, 'serio', 'Mejor. Candelaria dice que el café sigue en el mismo sitio.'], [P, 'pena', '… Arranca.']),
-  'vuelta:pierde': despues('La calima vuelve', [P, 'pena', 'No basta. … Creí que esta vez sí.'], [G, 'sorpresa', '¿Habéis oído eso? ¡Quería perder!'], [C, 'risa', 'Has llegado a la meta, {n}. Yo no puedo decir lo mismo. Descansa y otra vez.']),
-  'vuelta:pierde2': despues('Mira la carretera', [P, 'furia', '¡Miras mi coche y no la carretera! ¡Es lo que hice yo! ¡No hagas lo que hice yo!'], [G, 'normal', 'En la segunda vuelta gasta el turbo antes que tú. Pégate a su rebufo y sal en la última recta.']),
-  'vuelta:gana': { recuerdos: ['Veinticinco años después, alguien rompe el hilo.'], ...despues('El hilo se rompe', [G, 'risa', '¡El hilo! ¡{n} ha roto el hilo!'], [N, 'pena', 'Quítate el casco, papá. Hace veinticinco años que lo llevas puesto.'],
-    [B, 'pena', 'Vi las luces entre las rocas. Reduje. Y pensé: «Ya parará alguien». Paró ella. Yo gané.'],
-    [B, 'pena', 'A quien gana la Vuelta le dan una llave. La séptima. Llevo veinticinco años entrando aquí por las noches, a pasar otra vez por esa curva.'],
-    [B, 'pena', 'Desde entonces, cada año cruzo el mar, dejo el coche en una cuneta con las luces puestas y espero.'],
-    [B, 'normal', 'Casi todos pasan de largo. A quien para, le escribo.'],
-    [X, 'sorpresa', 'El del pañuelo. Eras tú. Perdí aquella carrera por ti.'],
-    [B, 'pena', 'Y yo te lo pagué quitándotelo todo. Quería que alguien contara la verdad, y me moría de miedo de que la contara. Lo siento, {n}.'],
-    [X, 'normal', 'Volvería a parar.'], [B, 'pena', 'Ya lo sé. Por eso eras tú.'], [A, 'normal', 'Yo también me callé, Bentor. Ponte a la cola.'],
-    [C, 'pena', 'Veinticinco años dando vueltas, con lo cerca que está mi taller. Qué bobo eres. … Anda, ven.'],
-    [C, 'risa', 'Y tú, {n}, ponle otro nudo al hilo, que el año que viene se corre otra vez. Y el otro, y el otro.']) },
-  ronda: { titulo: 'Otra calima', cuando: 'menu', si: e => e.ronda > 1, lineas: [
-    [G, 'sorpresa', '{n}, no te lo vas a creer. Anoche se levantó polvo y la isla entera ha cambiado de manos.'],
-    [C, 'risa', 'Pasa cada vez que alguien gana la Vuelta. Quien servía, ahora manda. Quien mandaba, ahora barre.'],
-    [G, 'serio', 'Se han mezclado las bandas y corren todos más que antes. Y los trozos del hilo, otra vez repartidos.'],
-    [X, 'normal', '¿Y mis coches?'],
-    [C, 'normal', 'Los coches son tuyos. La isla, no. Esa hay que ganársela cada año.'] ] },
-  epilogo: { titulo: 'El año que viene', capitulo: 9, cuando: 'menu', si: (e, q) => q.campeon, lineas: [
-    [G, 'risa', 'Ya hay cuarenta coches apuntados para la próxima. Y uno color arena, con acompañante.'],
-    [N, 'risa', 'Conduzco yo. Él se marea si no lleva el volante. Me encanta.'],
-    [A, 'normal', 'Las luces de la última curva las pongo yo. Todas. Y la verja se queda abierta, que ya he tirado los cerrojos.'],
-    [B, 'risa', 'Este año no he escrito ninguna carta. Y he traído la copa. Candelaria la usa de tiesto.'],
-    [C, 'risa', 'Es el geranio más rápido de la isla.'], [X, 'risa', '¿Y mi motor cómo se llama ahora?'], [T, 'risa', '¡Igual! ¡{n}! ¡Pero ahora con cariño!'],
-    [C, 'normal', 'Me queda una lona vacía, {n}. Y una séptima llave, que ahora es tuya. Por si te apetece quedarte.'], [X, 'normal', '… ¿Dónde aparco?'] ] },
-  // --- Charlas en el taller: a solas, quien ya te ha dado su trozo te cuenta lo suyo
-  'par:risco': suya('risco', 'La llamada', [Y, 'normal', 'He llamado a mi abuela. Le he dicho que tenía razón con lo de Candelaria.'], [X, 'normal', '¿Y qué ha dicho?'], [Y, 'risa', 'Que ya era hora, que la cena se enfría y que si le he devuelto las ruedas a esa criatura. Tú eres la criatura.']),
-  'par:bajamar': suya('bajamar', 'Una frase entera', [D, 'normal', 'He contado lo de la radio en la cantina. Delante de todos.'], [X, 'normal', '¿Y qué te han dicho?'], [D, 'pena', 'El patrón más viejo se ha levantado, me ha puesto la mano en el hombro y ha dicho: «Lo sabíamos, chaval. Esperábamos que lo dijeras tú».']),
-  'par:picon': suya('picon', 'Bajar la voz', [T, 'normal', '¿Has notado que ya no grito?'], [G, 'sorpresa', 'Es verdad. Me estaba preguntando qué era ese silencio.'], [T, 'risa', '¡PUES YO TAMBIÉN! ¡Ay! Perdón. Es la costumbre.']),
-  'par:brezo': suya('brezo', 'Bajar del monte', [U, 'normal', 'Hacía seis años que no dormía bajo un techo que no goteara.'], [C, 'normal', 'El sofá es tuyo mientras no metas ramas.'], [U, 'serio', 'Es un esqueje. Se llama Doce. Le va a dar sombra a tus llaves.']),
-  'par:alisios': suya('alisios', 'La libreta de Nira', [N, 'normal', 'Tengo una libreta con todos mis tiempos desde los nueve años. Iba a enseñársela cuando estuviera perfecta.'], [X, 'normal', '¿Y cuándo iba a estarlo?'], [N, 'pena', 'Nunca, supongo. Se la he dejado en la mesa. Con las páginas malas y todo.']),
-  'par:cero': suya('cero', 'La canción', [A, 'serio', 'Candelaria, aquella noche cantabas. Entre las rocas. ¿Qué canción era?'], [C, 'risa', 'La de la bocina, que era la única que me sabía. La canté catorce veces.'], [A, 'pena', 'Diecisiete. Las conté.']),
-  // --- Y, entre bandas, se van conociendo
-  'par:risco-picon': junto('risco', 'picon', 'Sin frenos', [T, 'risa', 'Yaiza, ¿tu abuela corría de verdad o lo cuentas para presumir?'], [Y, 'serio', 'Tres Vueltas. En ninguna gastó las pastillas de freno.'], [T, 'normal', 'Tráela al taller. A ver si me enseña.'], [C, 'risa', 'Ni se os ocurra, que luego quiere conducir ella.']),
-  'par:risco-bajamar': junto('risco', 'bajamar', 'La rueda de repuesto', [D, 'normal', 'Ha aparecido la lista de ruedas de mi hermano. El último nombre es el Cernícalo.'], [Y, 'normal', '¿Cuántas se llevó?'], [D, 'serio', 'Cuatro. Y una nota al lado: «La de repuesto no, que pesa. Mejor un cable».'], [Y, 'pena', 'Lo llevaba antes de saber que haría falta.']),
-  'par:bajamar-brezo': junto('bajamar', 'brezo', 'Dos que hablan poco', [D, 'normal', 'Buenas.'], [U, 'normal', 'Buenas.'], [G, 'risa', 'Llevan así media hora. Creo que se han hecho amigos.'], [U, 'risa', 'Desde su puerto se oye mi viento.']),
-  'par:risco-alisios': junto('risco', 'alisios', 'El limonero', [Y, 'risa', 'Nira, ¿es verdad que en Las Torres los garajes tienen moqueta?'], [N, 'normal', 'Moqueta no. Suelo radiante.'], [Y, 'risa', 'En el mío hay un limonero. Gano yo.'], [N, 'risa', '… ¿Dentro? Eso tengo que verlo.']),
-  'par:picon-cero': junto('picon', 'cero', 'Pagado con un gracias', [A, 'pena', 'Tino, tu padre me subió el coche con la grúa y nunca me pasó la factura.'], [T, 'normal', 'Lo apuntaba todo en una libreta. En lo tuyo pone: «Pagado con un gracias».'], [A, 'pena', 'No se lo llegué a dar.'], [T, 'risa', 'Vive a dos calles y los domingos hace sancocho. Tú verás.']),
-  'par:alisios-cero': junto('alisios', 'cero', 'Tu nombre', [N, 'serio', 'Arminda, mi padre nunca pronuncia tu nombre. Si sales en la radio, la apaga.'], [A, 'normal', 'Cada cual tiene su manera de acordarse de aquella noche.'], [N, 'pena', 'Él dice que no se acuerda de nada.'], [A, 'serio', 'Pues mira por la ventana cuando haya calima, a ver si sigue en casa.']),
-  'par:brezo-alisios': junto('brezo', 'alisios', 'Una estrella', [N, 'normal', 'Ubay, desde mi piso treinta no se ve ni una estrella.'], [U, 'normal', 'Desde mi pino, todas. Pero no tengo ascensor.'], [N, 'risa', '¿Se puede subir con tacones?'], [U, 'risa', 'Se puede subir sin ellos.']),
-  'par:picon-brezo': junto('picon', 'brezo', 'El turbo cantor', [T, 'normal', 'Oye, Ubay. Lo del turbo colgado del pino, que canta. ¿Eso cómo se hace?'], [U, 'normal', 'Se cuelga. Y se calla uno.'], [T, 'pena', 'La primera parte la tengo.']),
-  'par:bajamar-cero': junto('bajamar', 'cero', 'Lo que oí', [D, 'pena', 'Yo tenía la radio aquella noche, Arminda. Oí que había alguien abajo. Y colgué.'], [A, 'normal', 'Tenías quince años.'], [D, 'pena', 'Y tú, dieciocho.'], [A, 'normal', 'Pues ya está. Entre los dos no juntamos ni una persona mayor. Dame la mano, anda.']),
-  bolsillo: { titulo: 'El dinero no frena', cuando: 'menu', si: e => e.bolsa.dinero >= 9000, lineas: [ [C, 'risa', 'Eso que llevas en el bolsillo abulta más que el motor.'], [C, 'normal', 'Gástalo en el coche. El dinero no frena en las curvas.'] ] },
-  cuatro: { titulo: 'La llave del doce', cuando: 'menu', si: e => e.bolsa.coches.length >= 4, lineas: [ [G, 'risa', 'Cuatro coches. He tenido que aparcar el mío en casa de mi madre.'], [C, 'normal', 'Y los cuatro con mis herramientas. Alguien tiene mi llave del doce, y no miro a nadie.'], [G, 'pena', '… Mañana te la traigo.'] ] },
+  // --- Una mala noche, y lo que se deja en prenda
+  perdida: cuando((e, q, h) => h.dejadas.length > 0, 'Dos agujeritos', [C, 'normal', 'He descolgado la chapa. Los dos agujeritos los he dejado, por si vuelves con ella.']),
+  recupera: cuando((e, q, h) => h.vistas.includes('perdida') && h.dejadas.some(z => e.mias.includes(z)), 'Ni taladro', [C, 'risa', '¿Ves? Ni taladro ha hecho falta.']),
+  casa: despues('El segundo intento', [X, 'pena', 'No me lo digas.'], [G, 'normal', 'No iba a decir nada.'], [X, 'normal', '¿Dónde?'], [G, 'normal', 'En la entrada. Llegas peleándote con el coche.']),
+  'prenda:juega': antes('Un coche en prenda', [G, 'serio', 'Si pierdes, el coche se queda aquí hasta que vuelvas y ganes. ¿Te acuerdas de cómo nos fue con lo de «hecho»?'], [X, 'normal', 'Esta vez te estoy escuchando.']),
+  'prenda:queda': despues('Se atasca al cerrar', [X, 'pena', 'Se atasca un poco al cerrar.'], [G, 'normal', 'Ya le has explicado tres veces cómo se cierra. Vamos a casa.']),
+  'prenda:vuelve': despues('El cuentakilómetros', [G, 'normal', 'Mira el cuentakilómetros.'], [X, 'sorpresa', '¿Lo apuntaste?'], [G, 'furia', 'Y la emisora. Me la han cambiado.']),
   'modo:tropel': antes('Tropel', [G, 'risa', 'Tropel: sale la banda entera, ocho coches en una calle. En la primera curva, cabeza fría; el hueco viene después.']),
   'modo:caza': antes('Caza', [G, 'normal', 'Esto es una caza. Tu rival sale con ventaja: tienes que adelantarlo y dejarlo atrás antes de la meta.']),
 };

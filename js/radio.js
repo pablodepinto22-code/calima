@@ -23,9 +23,9 @@ const AMIGOS = {
 };
 // La última carrera lleva su guion: a qué parte del recorrido habla cada cual
 const FINAL = [
-  [.03, 'guaci', 'Tranquilidad, {n}. Son dos vueltas.'], [.10, 'polvo', '¿Has vuelto para esto? ¡Pues corre!'], [.17, 'doramas', 'Ni caso. Aquí seguimos todos.'], [.25, 'nira', 'Frena tarde y abre la salida. Es él. Es su manera.'], [.34, 'tino', '¿Llevas el cable? ¡Bien! ¡Y que no haga falta!'],
-  [.42, 'arminda', 'La última curva. Fue aquí. Mira las rocas… Nada. Sigue.'], [.47, 'polvo', '¿Has mirado? … Has mirado.'], [.52, 'candelaria', 'Una vuelta. Hasta aquí llegué yo.'], [.60, 'polvo', '¿Por qué no te rindes? ¡Todos cogieron el ferri!'], [.68, 'ubay', 'La calima también le ciega a él. Espera su fallo.'],
-  [.76, 'yaiza', 'Mi abuela está de pie. ¡Encima de la silla!'], [.84, 'nira', 'Papá, sé que me oyes. Corre de verdad. Y luego vuelve a casa.'], [.90, 'polvo', 'Te oigo.'], [.955, 'candelaria', '¡Doscientos metros, {n}! ¡No pares ahora!'],
+  [.03, 'guaci', 'Dos vueltas. Te canto las dos.'], [.10, 'polvo', '¿Te sabes también la última curva?'], [.17, 'doramas', 'Puerto a pista. Aquí seguimos.'], [.25, 'nira', 'Ese doble toque al freno… Lo conozco.'], [.34, 'tino', '¡El cable va bien amarrado! Tú, a correr.'],
+  [.42, 'arminda', 'Veo las rocas. Está libre la salida.'], [.47, 'polvo', 'Has mirado. Yo también miré.'], [.52, 'candelaria', 'Desde aquí me lo cuentas tú, Guaci.'], [.60, 'guaci', 'Va. Ya hemos pasado tu marca, Candelaria.'], [.68, 'ubay', 'A él también le entra polvo en los ojos.'],
+  [.76, 'yaiza', '¡Mi abuela ha roto la silla! ¡Está de pie!'], [.84, 'nira', 'Si me oyes, deja la radio puesta al llegar.'], [.90, 'polvo', 'La dejo puesta.'], [.955, 'guaci', 'Curva libre, {n}. ¡Sigue!'],
 ];
 // La gente de la Escalera habla según su oficio, y los tenientes, a su manera. Lo primero que sueltan es lo suyo (escalera.js)
 const GREMIO = {

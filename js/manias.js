@@ -1,9 +1,9 @@
 // Lo que las bandas aprenden de ti. Cada una apunta tus costumbres cuando le ganas; si repites, en la siguiente ya te esperan. Si cambias, se les olvida. Solo reglas.
 /** sabe: lo que pasa cuando lo han aprendido. nota: cómo se cuenta al acabar. aviso: lo que te dice Guaci en carrera */
 export const MANIAS = {
-  atajo: { nombre: 'Siempre por el atajo', nota: 'siempre tiras por el atajo. La próxima vez irán detrás', aviso: 'Se saben tu atajo. Hoy se meten por él también.' },
-  salida: { nombre: 'Turbo en la salida', nota: 'sales con el turbo puesto. La próxima vez harán lo mismo', aviso: 'Han visto cómo sales. Hoy gastan turbo desde el principio.' },
-  golpe: { nombre: 'A empujones', nota: 'ganas a empujones. La próxima vez vendrán con lastre', aviso: 'Llevan lastre por si empujas. Hoy, mejor por fuera.' },
+  atajo: { nombre: 'Siempre por el atajo', nota: 'siempre tiras por el atajo. La próxima vez irán detrás', aviso: 'Han visto tu entrada. Hoy van a caber por ahí también.' },
+  salida: { nombre: 'Turbo en la salida', nota: 'sales con el turbo puesto. La próxima vez harán lo mismo', aviso: 'Mira los escapes. Van a gastar el turbo de salida.' },
+  golpe: { nombre: 'A empujones', nota: 'ganas a empujones. La próxima vez vendrán con lastre', aviso: 'Llevan lastre. Intenta pasarlos sin tocar chapa.' },
 };
 export const APRENDE = .6, PESO = .45; // con dos carreras seguidas haciendo lo mismo, lo saben; con una distinta, se les olvida
 const claves = Object.keys(MANIAS);

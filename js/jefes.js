@@ -22,5 +22,6 @@ export const CONDUCE = {
   candelaria: { nombre: 'Candelaria', coche: 'tabaiba', pintura: 'atardecer' }, guaci: { nombre: 'Guaci', coche: ALIADOS.guaci.otro, pintura: 'retama' },
   ...Object.fromEntries(Object.values(BANDAS).map(B => [B.jefe.toLowerCase(), { nombre: B.jefe, coche: B.coche, pintura: B.pintura }])),
   ...Object.fromEntries(Object.values(PELDANOS).map(Q => [Q.id, { nombre: Q.nombre, coche: Q.coche, pintura: BANDAS[ZONAS_MAPA[Q.casa].banda].pintura }])),
+  ines: { nombre: 'Inés', coche: 'cardon', pintura: 'retama' }, elio: { nombre: 'Inés', coche: 'cardon', pintura: 'retama' },
   polvo: { nombre: 'Polvo', coche: POLVO.coche, pintura: POLVO.pintura }, bentor: { nombre: 'Polvo', coche: POLVO.coche, pintura: POLVO.pintura },
 };

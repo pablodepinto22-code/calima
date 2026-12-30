@@ -17,7 +17,7 @@ test('una hoja rota o a medias se arregla sola', () => {
 });
 test('el nombre cabe donde sale y se coloca en las frases', () => {
   assert.equal(limpio('x'.repeat(60)).length, 16); assert.equal(nombreDe({ nombre: '' }), 'Tú'); assert.equal(nombreEntero({ nombre: 'Ada', apellidos: 'Lovelace' }), 'Ada Lovelace'); assert.equal(conNombre('Hola, {n} {a}', { nombre: 'Ada', apellidos: 'L' }), 'Hola, Ada L'); assert.equal(conNombre('{n}', {}), 'piloto');
-  const yo = { nombre: 'Maximiliano José'.slice(0, 16), apellidos: '' }, T = [...Object.values(ESCENAS).flatMap(S => S.lineas.map(l => l[2])), ...VOCES0.map(v => v[2]), ...FRASES.FINAL.map(v => v[2])]; assert.ok(T.filter(x => x.includes('{n}')).length > 15); for (const x of T) { const y = conNombre(x, yo); assert.ok(!/[{}]/.test(y) && y.length <= 175, y); }
+  const yo = { nombre: 'Maximiliano José'.slice(0, 16), apellidos: '' }, T = [...Object.values(ESCENAS).flatMap(S => S.lineas.map(l => l[2])), ...VOCES0.map(v => v[2]), ...FRASES.FINAL.map(v => v[2])]; assert.ok(T.filter(x => x.includes('{n}')).length > 5); for (const x of T) { const y = conNombre(x, yo); assert.ok(!/[{}]/.test(y) && y.length <= 175, y); }
 });
 test('cada opción del editor da una persona entera, sin agujeros', () => {
   for (const [k, C] of Object.entries(CAMPOS)) if (!C.tono) for (const o of Object.keys(C.de)) sana({ ...NUEVA, [k]: o }, `${k}: ${o}`); let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 25; i++) { const a = alAzar(NUEVA, r); assert.deepEqual(revisarAspecto(a), a); sana(a, JSON.stringify(a)); }

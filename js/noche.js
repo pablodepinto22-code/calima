@@ -13,8 +13,8 @@ export const ELENCO0 = [
 ];
 // Por la radio, según lo que llevas corrido
 export const VOCES0 = [
-  [.03, 'yaiza', '¡Quita de ahí, turista!'], [.13, 'tino', '¡Te voy a dejar el coche como un acordeón!'], [.23, 'nira', 'Mira bien el Alisio. Es la última vez que lo conduces.'], [.34, 'guaci', '¡{n}, Polvo está ahí mismo! ¡Se le puede coger!'],
-  [.45, 'polvo', '¿Me ves? Es porque te dejo.'], [.56, 'arminda', 'Levanta el pie. Nadie te va a llamar cobarde. Bueno, yo sí.'], [.66, 'polvo', 'Hasta aquí. No eres quien esperaba.'], [.76, 'guaci', 'Pero… ¿cómo puede correr tanto?'], [.88, 'doramas', 'Ve sacando las llaves.'],
+  [.03, 'yaiza', '¡Saluda a la del quinto! ¡Más arriba!'], [.13, 'tino', '¡Eso que suena a lata es mío! ¡Tú dale!'], [.23, 'nira', '¿El espejo derecho siempre vibra así?'], [.34, 'guaci', 'Lo tenemos a la vista. Ahora, tu curva.'],
+  [.45, 'polvo', '¿Te ha costado mucho volver a correr?'], [.56, 'arminda', 'A partir de aquí, por fuera te quedas sin pista.'], [.66, 'polvo', 'Pensaba que ibas a durar menos.'], [.76, 'guaci', 'Te canto la salida. Espera… ¡ahora!'], [.88, 'doramas', 'Se acabó el muelle. Suerte.'],
 ];
 // Metros que cada jefe quiere sacarte en la salida y en la meta. Entre medias, lo que toque
 const SACA = [[14, 190], [8, 150], [2, 115], [-5, 80], [-11, 50], [-18, 22]];

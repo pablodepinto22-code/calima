@@ -18,6 +18,8 @@ export const DICHOS = {
   turbo: ['Te sobra calle y te falta turbo. Toma del mío.', 'Ponte a mi lado un momento, que te relleno.', 'Se te oye la chapa suelta. Quieto, que esto es un minuto.'],
   atajo: ['Sigue la guía. Por ahí hay un sitio que no sale en los mapas.', 'Te marco una cosa que no enseño a cualquiera.', '¿Conoces {p}? Pues ya es hora.'], aviso: ['Ojo: {p} anda buscándote por esta zona.', 'Acabo de ver a {p}. Y no iba de paseo.'],
 };
+// Quien tiene algo suyo que decir en vez de lo de todos: [al llegar, al acabar]
+export const SUYO = { asalto: { sira: ['Te he puesto a las ocho. Son las ocho.', 'Te cambio la cita al jueves.'] }, visita: { ayoze: ['Ponte a mi lado. Tengo un minuto antes del partido.', '¡Vete, que te meten gol!'] }, reto: { fayna: ['Hasta {p}. El pan se enfría.', 'Te guardo uno en la bolsa de papel.'] } };
 export const DURA = { asalto: 32, ofrece: 9, cuenta: 3, reto: 110, visita: 9 }, CALMA = [48, 85]; // segundos
 
 /**
@@ -46,19 +48,19 @@ export function crearVida(J0) {
     if (tipo === 'reto') { const q = lugar(); if (!q) { lance = null; return false; } L.meta = q.s; L.donde = corto(q.s); L.gana = pago(Q.zona); L.pierde = Math.round(L.gana * .4 / 10) * 10; }
     const c = await J.traer(quien, tipo === 'asalto' ? 'caza' : 'escolta', tipo === 'asalto' ? 46 : 24); if (!c) { if (lance === L) lance = null; return false; } if (!viva || lance !== L) { J.irse(c); return false; }
     L.coche = c; L.t = 0; L.fase = { asalto: 'corre', reto: 'ofrece', visita: 'habla' }[tipo]; L.suelta = false;
-    if (tipo === 'asalto') { J.avisar(`¡${Q.nombre} viene a por ti!`, 'mal', 2600); di(quien, 'furia', uno(DICHOS.asalto)); }
-    if (tipo === 'reto') di(quien, 'burla', uno(DICHOS.reto), { p: L.donde });
+    if (tipo === 'asalto') { J.avisar(`¡${Q.nombre} viene a por ti!`, 'mal', 2600); di(quien, 'furia', SUYO.asalto[quien]?.[0] || uno(DICHOS.asalto)); }
+    if (tipo === 'reto') di(quien, 'burla', SUYO.reto[quien]?.[0] || uno(DICHOS.reto), { p: L.donde });
     if (tipo === 'visita') {
       const malos = conTrato('cobro'), faltan = Object.keys(ATAJOS).filter(a => !e.atajos.includes(a)).map(a => { const l = lineaDe(P, a); return { a, p: l[0] }; }).filter(q => q.p && hipo(q.p[0] - yo.x, q.p[1] - yo.z) < 800);
       const O = [...(yo.nitro < .8 || yo.dano.total > .15 ? ['turbo', 'turbo'] : []), ...(faltan.length && !C.destino ? ['atajo', 'atajo'] : []), ...(malos.length ? ['aviso'] : [])]; L.regalo ||= O.length ? uno(O) : 'turbo';
-      if (L.regalo === 'atajo') { if (faltan.length) L.atajo = uno(faltan); else L.regalo = 'turbo'; } if (L.regalo === 'aviso' && !malos.length) L.regalo = 'turbo'; di(quien, 'risa', uno(DICHOS[L.regalo]), { p: L.regalo === 'aviso' ? PELDANOS[uno(malos)].nombre : L.atajo ? ATAJOS[L.atajo.a].nombre : '' });
+      if (L.regalo === 'atajo') { if (faltan.length) L.atajo = uno(faltan); else L.regalo = 'turbo'; } if (L.regalo === 'aviso' && !malos.length) L.regalo = 'turbo'; di(quien, 'risa', L.regalo === 'turbo' && SUYO.visita[quien]?.[0] || uno(DICHOS[L.regalo]), { p: L.regalo === 'aviso' ? PELDANOS[uno(malos)].nombre : L.atajo ? ATAJOS[L.atajo.a].nombre : '' });
     }
     return true;
   }
-  function acabar(dicho = null, gesto = 'normal') { const L = lance; lance = null; espera = entre(...CALMA); if (L.coche) J.irse(L.coche); if (L.tipo === 'reto' && L.fase !== 'ofrece' && L.fase !== 'llega') J.rumbo(L.volver || null); if (dicho) di(L.quien, gesto, uno(DICHOS[dicho])); }
+  function acabar(dicho = null, gesto = 'normal') { const L = lance; lance = null; espera = entre(...CALMA); if (L.coche) J.irse(L.coche); if (L.tipo === 'reto' && L.fase !== 'ofrece' && L.fase !== 'llega') J.rumbo(L.volver || null); const Q = L.quien, S = dicho === 'asaltoGana' ? SUYO.asalto[Q] : dicho === 'retoNo' ? SUYO.reto[Q] : null; if (dicho) di(Q, gesto, S?.[1] || uno(DICHOS[dicho])); }
   function pasoLance(dt, S, m) {
     const L = lance; L.t += dt; const c = L.coche; if (!c) { if (L.t > 9) lance = null; return; } const d = dist(c);
-    if (L.tipo === 'visita') { if (L.t > 2.6 && !L.dado) { L.dado = true; if (L.regalo === 'turbo') { yo.nitro = 1; yo.nitroSeco = false; enderezar(yo); J.avisar('Turbo lleno', 'bien', 1800); } if (L.atajo && !C.destino) { const [x, z] = L.atajo.p; J.rumbo({ id: 'soplo', clase: 'aviso', x, z, nombre: ATAJOS[L.atajo.a].nombre, color: '#ffc21a' }); } } if (L.t > DURA.visita) acabar(); return; }
+    if (L.tipo === 'visita') { if (L.t > 2.6 && !L.dado) { L.dado = true; if (L.regalo === 'turbo') { yo.nitro = 1; yo.nitroSeco = false; enderezar(yo); J.avisar('Turbo lleno', 'bien', 1800); } if (L.atajo && !C.destino) { const [x, z] = L.atajo.p; J.rumbo({ id: 'soplo', clase: 'aviso', x, z, nombre: ATAJOS[L.atajo.a].nombre, color: '#ffc21a' }); } } if (L.t > DURA.visita) { const S = L.regalo === 'turbo' && SUYO.visita[L.quien]; acabar(); if (S) di('guaci', 'risa', S[1]); } return; }
     if (L.tipo === 'asalto') {
       const roto = S.some(x => x.tipo === 'roto' && x.coche === c); if (roto) { const n = cobra(pago(L.zona) * 2); J.avisar(`${L.nombre}, coche roto. +${miles(n)}`, 'bien', 3200); return acabar(null); }
       if (yo.dano.roto > 0 || (L.parado = yo.vel < 1.5 && d < 7 ? (L.parado || 0) + dt : 0) > 3.5) { const n = paga(Math.round(pago(L.zona) * .6 / 10) * 10); J.avisar(`${L.nombre} se cobra ${miles(n)}`, 'mal', 3200); return acabar('asaltoPierde', 'burla'); }

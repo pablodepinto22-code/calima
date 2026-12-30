@@ -25,11 +25,16 @@ const TENIENTES = {
   ancor: { figura: 'fuerte', piel: 'p3', rostro: 'cuadrada', peinado: 'rapado', tinte: 'castano', barba: 'bigote', ojos: 'gris', prenda: 'mono', color: 'gris', color2: 'morado', adorno: 'todo', marca: 'cicatriz' },
   bentejui: { figura: 'media', piel: 'p5', rostro: 'ovalada', peinado: 'corto', tinte: 'canas', barba: 'perilla', prenda: 'cazadora', color: 'arena', color2: 'morado', gafas: 'sol', bajo: 'cargo' },
 };
+// La gente del ferri no es de ninguna banda
+const APARTE = {
+  ines: { figura: 'fuerte2', piel: 'p4', rostro: 'cuadrada', peinado: 'coleta', tinte: 'castano', mechas: 'no', prenda: 'chaleco', color: 'amarillo', color2: 'marino', debajo: 'blanco', gorro: 'cascos', colorGorro: 'amarillo', guantes: 'medios', marca: 'pecas' },
+  elio: { figura: 'media', piel: 'p4', rostro: 'afilada', peinado: 'corto', tinte: 'castano', barba: 'sombra', prenda: 'mono', color: 'marino', color2: 'amarillo', debajo: 'gris', marca: 'tizne' },
+};
 const DE_ELLA = { figura: ['fina', 'curva', 'fuerte2'], peinado: ['coleta', 'mono', 'bob', 'melena', 'trenzas', 'rastas'], barba: ['no'] }, DE_EL = { figura: ['media', 'fuerte', 'grande'], peinado: ['corto', 'rapado', 'calvo', 'cresta', 'flequillo', 'rastas'], barba: ['no', 'sombra', 'bigote', 'perilla', 'barba', 'larga'], mirada: ['natural'], labios: ['naturales'], pendientes: ['no', 'no', 'bolitas'] };
 const TINTES = ['negro', 'negro', 'castano', 'castano', 'miel', 'rubio', 'pelirrojo', 'canas'], PRENDAS = ['cazadora', 'mono', 'sudadera', 'chaleco', 'camiseta'];
 /** El aspecto de alguien de la Escalera, como el que sale del editor, o null si no es de los suyos */
 export function aspectoDe(id) {
-  const Q = PELDANOS[id]; if (!Q) return null; const [color, color2, debajo] = UNIFORME[ZONAS_MAPA[Q.casa].banda], a = { ...NUEVA, color, color2, debajo, pantalon: 'negro', botas: 'negro' }; if (TENIENTES[id]) return { ...a, ...TENIENTES[id] };
+  if (APARTE[id]) return { ...NUEVA, pantalon: 'negro', botas: 'negro', ...APARTE[id] }; const Q = PELDANOS[id]; if (!Q) return null; const [color, color2, debajo] = UNIFORME[ZONAS_MAPA[Q.casa].banda], a = { ...NUEVA, color, color2, debajo, pantalon: 'negro', botas: 'negro' }; if (TENIENTES[id]) return { ...a, ...TENIENTES[id] };
   let z = 11; for (const c of id) z = (z * 31 + c.charCodeAt(0)) % 2147483647; const r = () => (z = z * 16807 % 2147483647) / 2147483647, uno = L => L[Math.floor(r() * L.length)], S = Q.sexo === 'f' ? DE_ELLA : DE_EL; for (let n = 0; n < 5; n++) r();
   for (const k of ['piel', 'figura', 'altura', 'rostro', 'nariz', 'ojos', 'mirada', 'cejas', 'peinado', 'barba', 'adorno', 'bajo', 'guantes', 'labios', 'pendientes']) a[k] = uno(S[k] || Object.keys(CAMPOS[k].de));
   a.tinte = uno(+a.piel[1] > 5 ? ['negro', 'negro', 'castano', 'canas'] : TINTES); a.prenda = uno(PRENDAS); if (r() < .35) a.gorro = uno(['gorra', 'atras', 'beanie', 'cinta', 'cascos']); a.colorGorro = uno([color, color2]); if (r() < .3) a.gafas = uno(['redondas', 'sol', 'deporte']); if (r() < .3) a.marca = uno(['pecas', 'cicatriz', 'tizne', 'tirita']); return a;
