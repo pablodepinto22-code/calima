@@ -34,10 +34,32 @@ export function crearCampos(P, A, libre) {
   return {
     lista,
     /** Si el punto cae en un campo o a menos de `m` metros */
-    ocupa: (x, z, m = 0) => !!donde(x, z, m),
+    ocupa(x, z, m = 0) { return !!donde(x, z, m) || !!this.vinas?.ocupa(x, z, m); },
+    /** Lo mismo, solo con las flores */
+    florece: (x, z, m = 0) => !!donde(x, z, m), vinas: null,
     /** Bancal en el que está el punto, o null; en los surcos no hay */
     bancal(x, z) { const o = donde(x, z); if (!o) return null; for (const b of o.campo.bandas) if (o.d >= b.a && o.d < b.b) return b.b < o.fondo ? b : null; return null; },
   };
+}
+
+// --- Viñas del malpaís, como en La Geria: hoyos en el picón al tresbolillo, cada uno con su murete en media luna contra el alisio ---
+const HOYO = 6.2, FILA = 5.4, ALISIO = -.785;
+/** negro(x, z): cuánta colada hay. Devuelve las viñas, cada una con sus hoyos, y cómo preguntar si un punto cae en una */
+export function crearVinas(P, A, libre, negro) {
+  const r = azar(6121), lista = [], celdas = new Map(), cerca = (x, z, d) => { const n = Math.ceil(d / 8), a = Math.floor(x / 8), b = Math.floor(z / 8); for (let i = a - n; i <= a + n; i++) for (let j = b - n; j <= b + n; j++) for (const h of celdas.get(i * 4096 + j) || []) if (hip(h.x - x, h.z - z) < d) return true; return false; };
+  const vale = (x, z) => { if (P.en(x, z) !== 4 || A.borde(x, z) < 7.6 || A.enCaja(x, z, 12) || negro(x, z) < .55 || cerca(x, z, 4.7)) return false; const y = P.altura(x, z); return y > 5 && hip(P.altura(x + 2, z) - y, P.altura(x, z + 2) - y) / 2 < .52 && libre(x, z, 2.6); };
+  for (const c of A.calles) {
+    if (c.tierra || c.zona !== 'lava') continue;
+    for (const l of [-1, 1]) for (let s = 18 + r() * 40; s < c.largo - 40;) {
+      const hasta = Math.min(c.largo - 16, s + 70 + r() * 90), n = 4 + Math.floor(r() * 4), va = r() < .74, hoyos = [];
+      if (va) for (let k = 0; k < n; k++) for (let q = s + (k % 2) * HOYO / 2; q < hasta; q += HOYO) {
+        const p = P.puntoCalle(c, q + (r() - .5) * .7, l * (c.w / 2 + 9.2 + k * FILA + (r() - .5) * .7)), g = ALISIO + (r() - .5) * .5, e = .86 + r() * .28, cepa = r(); if (!vale(p.x, p.z)) continue;
+        const h = { x: p.x, z: p.z, g, s: e, cepa }, t = Math.floor(p.x / 8) * 4096 + Math.floor(p.z / 8); hoyos.push(h); if (!celdas.has(t)) celdas.set(t, []); celdas.get(t).push(h);
+      }
+      if (hoyos.length > 5) lista.push(hoyos); s = hasta + 16 + r() * 60;
+    }
+  }
+  return { lista, ocupa: (x, z, m = 0) => cerca(x, z, 3.6 + m) };
 }
 
 // --- Postes de madera con sus cables, a un lado de la carretera ---

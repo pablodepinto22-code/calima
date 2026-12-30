@@ -18,7 +18,7 @@ export function crearRocas(t, suelo, sol, luces, R, cabe, ligero = false, sector
     // Dos escalas de la misma roca: la de cerca y otra cinco veces mayor, que parte los peñascos grandes en grietas y resaltes
     albedo: `vec3 Nm = normalize(vNorM), q = vMundo / 2.6; vec4 m = texture2D(uRuido, vMundo.xz * .09 + vMundo.y * vec2(.05,.07)); vec3 an = abs(Nm) + (m.rgb - .5) * .3, qx = dFdx(q), qy = dFdy(q); bool ex = an.x > max(an.y, an.z), ey = !ex && an.y > an.z;
       vec2 u = ex ? q.zy : ey ? q.xz : q.xy; float nr = nivelDe(dot(qx, qx), dot(qy, qy)) + ladoDe(tR); vec3 c2 = textureLod(tR, u * .19 + .3, nr - 2.4).rgb, a = textureLod(tRn, u, nr).rgb, b = textureLod(tRn, u * .19 + .3, nr - 2.4).rgb;
-      diffuseColor.rgb *= textureLod(tR, u, nr).rgb * vec3(${t.ficha.ciudad ? '.84,.97,1.12' : '1.,1.,1.'}) * mix(1., dot(c2, vec3(${t.ficha.paisaje === 'malpais' ? '6.7' : '2.7'})), .9); vec2 dn = (a.xy - .5) * 1.1 + (b.xy - .5) * 2.4;
+      diffuseColor.rgb *= textureLod(tR, u, nr).rgb * vec3(${t.ficha.ciudad ? '.84,.97,1.12' : '1.,1.,1.'}) * mix(1., dot(c2, vec3(${t.ficha.paisaje === 'malpais' ? '6.7' : '4.6'})), .9); vec2 dn = (a.xy - .5) * 1.1 + (b.xy - .5) * 2.4;
       gRug = mix(a.z, .4, uMojado * .5); gN = ex ? vec3(0., dn.y, dn.x) : ey ? vec3(dn.x, 0., dn.y) : vec3(dn.x, dn.y, 0.);
       if (uDetalle > .5) {
         vec3 grano = texture2D(uArido, q.xz * 1.8 + q.y * vec2(.8,1.3)).rgb;

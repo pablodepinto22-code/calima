@@ -66,17 +66,21 @@ export function materialFachada(T, ligero = false) {
         diffuseColor.rgb = pared;
         if (hueco > .004) {
           // Habitación: se cruza el rayo con una caja detrás del cristal
-          float an = tipo < .5 ? 6. : tipo > 5.5 && tipo < 6.5 ? 3. : 1., fo = tipo > 2.5 && tipo < 3.5 ? 6. : tipo > 6.5 ? 14. : 4.6; vec2 cr = vec2(c.x / an, c.y), ir = floor(cr), fr = fract(cr);
+          float an = tipo < .5 ? 6. : tipo > 6.5 ? 4. : tipo > 5.5 ? 3. : 1., fo = tipo > 2.5 && tipo < 3.5 ? 6. : tipo > 6.5 ? 14. : 4.6; vec2 cr = vec2(c.x / an, c.y), ir = floor(cr), fr = fract(cr);
           vec3 rd = vec3(dot(Vg, Tg) / (M.x * an), Vg.y / M.y, max(-dot(Vg, Ng), .05) / fo), inv = 1. / (abs(rd) + 1e-4), qr = vec3(rd.x > 0. ? 1. - fr.x : fr.x, rd.y > 0. ? 1. - fr.y : fr.y, 1.) * inv;
           float tm = min(qr.x, min(qr.y, qr.z)), h1 = azC(ir + S * 1.7), h2 = azC(ir * 1.9 + S + 7.), h3 = azC(ir + S * .37 + 31.); vec3 p3 = vec3(fr, 0.) + rd * tm;
           bool techo = tm == qr.y && rd.y > 0., fondo = tm == qr.z;
           float ofi = tipo < 1.5 || tipo > 5.5 ? 1. : 0., pl = azC(vec2(ir.y, S)); // en oficinas se enciende casi toda la planta
           float en = ofi > .5 ? step(.52, pl * .62 + h1 * .5) : step(.50, h1); if (tipo > 2.5 && tipo < 3.5) en = step(.24, h1); if (tipo > 6.5) en = 1.; if (tipo > 3.5 && tipo < 4.5) en = step(.45, h1);
-          vec3 lz = ofi > .5 ? mix(vec3(1., .80, .54), vec3(.68, .88, 1.), step(.55, azC(vec2(S, ir.y)))) : h2 < .72 ? vec3(1., .64, .30) : h2 < .88 ? vec3(1., .84, .62) : vec3(.42, .62, 1.); if (tipo > 6.5) lz = vec3(.78, 1., .90); if (tipo > 3.5 && tipo < 4.5) lz = vec3(1., .60, .24);
+          vec3 lz = ofi > .5 ? mix(vec3(1., .80, .54), vec3(.68, .88, 1.), step(.55, azC(vec2(S, ir.y)))) : h2 < .72 ? vec3(1., .64, .30) : h2 < .88 ? vec3(1., .84, .62) : vec3(.42, .62, 1.); if (tipo > 6.5) lz = vec3(.52, .66, .59); if (tipo > 3.5 && tipo < 4.5) lz = vec3(1., .60, .24);
           vec3 par = mix(vec3(.50, .44, .37), vec3(.34, .40, .44), h3), cu = techo ? vec3(.72) : tm == qr.y ? vec3(.17, .12, .09) : par * (fondo ? 1. : .72);
           float caida = exp(-p3.z * (fo > 5. ? .7 : 1.1));
-          if (techo) cu += (ofi > .5 || tipo > 6.5 ? 5. * franja(fract(p3.x * an * (tipo > 6.5 ? 1. : .5)), .36, .64, .04) * franja(fract(p3.z * 3.), .18, .82, .04) : 5. * smoothstep(.16, .05, length((p3.xz - .5) * vec2(1., .9))));
-          if (fondo) { float mu = step(p3.y, .24 + .30 * azC(vec2(floor(p3.x * 5.), S + ir.x))); cu = mix(cu, vec3(.07, .055, .05), mu * .85); cu = mix(cu, vec3(azC(ir + 3.), azC(ir + 5.), azC(ir + 8.)) * .8, step(abs(p3.x - .3 - .4 * h2), .10) * step(abs(p3.y - .62), .10) * (1. - ofi)); }
+          if (tipo > 6.5) { // aparcamiento: forjado de vigas con tubos finos, pilares y una banda de color al fondo
+            if (techo) cu = vec3(.30) * (.40 + .60 * smoothstep(.10, .17, abs(fract(p3.z * 5.) - .5))) + 10. * franja(fract(p3.x * an * 2.), .44, .56, .03) * franja(fract(p3.z * 3.), .2, .8, .04);
+            else if (tm != qr.y) cu = mix(vec3(.27), azC(vec2(S, 2.)) < .5 ? vec3(.66, .40, .03) : vec3(.03, .20, .42), franja(p3.y, .34, .52, .015)) * (fondo ? 1. : .7);
+            float t2 = .32 / rd.z; vec3 p2 = vec3(fr, 0.) + rd * t2; if (t2 < tm) cu = mix(cu, mix(vec3(.24), vec3(.60, .38, .02), step(p2.y, .36)), step(abs(fract(p2.x * an) - .5), .035));
+          } else if (techo) cu += (ofi > .5 ? 5. * franja(fract(p3.x * an * .5), .36, .64, .04) * franja(fract(p3.z * 3.), .18, .82, .04) : 5. * smoothstep(.16, .05, length((p3.xz - .5) * vec2(1., .9))));
+          if (fondo && tipo < 6.5) { float mu = step(p3.y, .24 + .30 * azC(vec2(floor(p3.x * 5.), S + ir.x))); cu = mix(cu, vec3(.07, .055, .05), mu * .85); cu = mix(cu, vec3(azC(ir + 3.), azC(ir + 5.), azC(ir + 8.)) * .8, step(abs(p3.x - .3 - .4 * h2), .10) * step(abs(p3.y - .62), .10) * (1. - ofi)); }
           if (lej < .6 && (tipo < 2.5 || tipo > 4.5 && tipo < 6.5)) { // la pared del costado también cuenta algo: puerta, cuadros, un zócalo y la mancha de luz de arriba
             float u = fondo ? p3.x * an * 1.3 : p3.z * 2.4, ku = floor(u) + (fondo ? 40. : 0.), fu = fract(u), hu = azC(vec2(ku, S + ir.x * 5. + ir.y * 11.)); float pd = step(abs(fu - .5), .34);
             if (!techo && tm != qr.y) { cu *= mix(vec3(.50, .46, .42), vec3(1.05), smoothstep(.15, .95, p3.y)) * (.55 + .75 * exp(-abs(fu - .5) * 2.2) * smoothstep(.2, 1., p3.y)); if (hu < .30) cu = mix(cu, vec3(.13, .085, .055), pd * step(p3.y, .80)); else if (hu < .62) cu = mix(cu, vec3(azC(vec2(ku, 3.)), azC(vec2(ku, 5.)), azC(vec2(ku, 8.))) * .45 + .04, step(abs(fu - .5), .26) * step(abs(p3.y - .66), .13)); else if (hu < .86) cu = mix(cu, vec3(.20, .16, .13) * (.4 + .9 * azC(vec2(floor(fu * 14.) + ku * 3., floor(p3.y * 7.)))), pd * step(p3.y, .88) * step(.16, fract(p3.y * 7.))); cu *= .82 + .18 * smoothstep(.0, .05, min(p3.y, 1. - p3.y)); }

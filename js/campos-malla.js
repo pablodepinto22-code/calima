@@ -3,7 +3,7 @@ import { BufferAttribute, BufferGeometry, DoubleSide, InstancedMesh, Matrix4, Me
 import { ALTO_BANCAL } from './campos.js';
 import { Malla } from './malla.js';
 import { GLSL_PLIEGUE, material, uniformes } from './materiales.js';
-import { pisoVisto } from './monte.js';
+import { pisoDibujado, pisoVisto } from './monte.js';
 import { gemelo } from './quieto.js';
 import { azar } from './ruido.js';
 
@@ -68,10 +68,28 @@ function poste(m, caja) {
   if (caja) { m.tubo([-.34, 6.75, .05], [-.34, 7.5, .05], .25, .25, 10, CHAPA); m.tubo([-.34, 7.5, .05], [-.34, 7.56, .05], .27, .02, 10, CHAPA); for (const s of [-1, 1]) m.tubo([-.34 + s * .12, 7.52, .05], [-.34 + s * .12, 7.74, .05], .035, .02, 5, LOZA); m.caja(-.13, 6.95, .02, .2, .09, .09, 0, CHAPA); m.caja(-.13, 7.32, .02, .2, .09, .09, 0, CHAPA); }
 }
 
+// --- Hoyo de viña: murete de piedra negra en media luna, el cono de picón y una cepa baja. El murete queda hacia -z ---
+const NEGRA = [.150, .134, .124, .028], PICON = [.082, .066, .063], PAMPANO = [[.085, .165, .030], [.130, .215, .040], [.060, .120, .024]];
+function hoyo(m) {
+  const N = 9, R0 = 1.42, R1 = 1.88, q = azar(31), alto = Array.from({ length: N + 1 }, (_, i) => (.36 + q() * .16) * (i && i < N ? 1 : .62)), P = (i, r, y) => { const a = -Math.PI / 2 + (i / N - .5) * 3.75; return [Math.cos(a) * r, y, Math.sin(a) * r]; };
+  for (let i = 0; i < N; i++) { const a = alto[i], b = alto[i + 1]; m.cara(P(i + 1, R1, -.45), P(i, R1, -.45), P(i, R1 - .07, a), P(i + 1, R1 - .07, b), NEGRA, { pie: .5 }); m.cara(P(i + 1, R1 - .07, b), P(i, R1 - .07, a), P(i, R0 + .05, a), P(i + 1, R0 + .05, b), NEGRA); m.cara(P(i, R0, -.1), P(i + 1, R0, -.1), P(i + 1, R0 + .05, b), P(i, R0 + .05, a), NEGRA, { pie: .35, cima: .8 }); }
+  for (const [i, l] of [[0, 1], [N, -1]]) { const L = [P(i, R1, -.45), P(i, R0, -.45), P(i, R0 + .05, alto[i]), P(i, R1 - .07, alto[i])]; if (l < 0) m.cara(...L, NEGRA, { pie: .5 }); else m.cara(L[1], L[0], L[3], L[2], NEGRA, { pie: .5 }); }
+  // El cono: por debajo del suelo no se puede dibujar, así que la hondura la fingen las normales
+  m.oc = .30; const c = m.vertice(0, .05, 0, 0, 1, 0, 0, 0, PICON); m.oc = .95; const F = [], b = [1.30, 1.52, 1.18, 1.46, 1.36, 1.6, 1.45, 1.45, 1.45, 1.45, 1.45, 1.5]; for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI * 2, x = Math.cos(a), z = Math.sin(a); F.push(m.vertice(x * b[i % 12], .01, z * b[i % 12], -x * .5, .86, -z * .5, 0, 0, PICON)); } for (let i = 0; i < 12; i++) m.k.push(c, F[i + 1], F[i]); m.oc = 1;
+  // La cepa: hojas tumbadas hacia fuera, que se ven por encima y por el costado
+  for (let i = 0; i < 34; i++) { const a = i * 2.4 + q() * .8, e = Math.sqrt((i + .6) / 34), d = e * .92, x = Math.cos(a), z = Math.sin(a), g = a + (q() - .5) * 2.2, u = Math.cos(g), w = Math.sin(g), l = .20 + q() * .11, h = .50 * (1 - e * e) + .10 + q() * .13, cae = .05 + .16 * e, col = PAMPANO[Math.floor(q() * 3)], v = (r, s, y, oc) => { m.oc = oc; return m.vertice(x * d + u * r - w * s, h + y, z * d + w * r + u * s, x * e * .75, .72, z * e * .75, 0, 0, col); }, o = .50 + .5 * e, A = v(-l * .7, 0, 0, o * .7), B = v(0, -l * .75, .02, o), C = v(l, 0, -cae, 1), D = v(0, l * .75, .02, o); m.oc = 1; m.k.push(A, D, C, A, C, B); }
+}
+
 /** Devuelve las mallas con el centro y la distancia hasta la que se ven */
 export function mallasDeCampos(plano, sol, gen) {
   const L = [], mata = materialBancal(), pon = (m, lejos) => { m.matrixAutoUpdate = false; const e = m.boundingSphere || m.geometry.boundingSphere; L.push({ m, x: e.center.x, z: e.center.z, r: e.radius, lejos }); };
   for (const c of plano.campos.lista) { const g = mallaDeCampo(plano, c); if (!g) continue; const m = new Mesh(g, mata); m.receiveShadow = true; m.name = 'campo'; pon(m, 620); }
+  if (plano.campos.vinas.lista.length) {
+    const m = new Malla(); hoyo(m); const nv = m.p.length, g = m.geometria(sol, { emi: true }), mat = gemelo(gen), Q = new Matrix4(), h = (x, z) => pisoDibujado(plano, x, z); g.setAttribute('aLuz', new BufferAttribute(new Uint8Array(nv).fill(2), 3, true));
+    for (const H of plano.campos.vinas.lista) { const I = new InstancedMesh(g, mat, H.length); H.forEach((o, i) => { // apoyado en la ladera, con su misma cuesta
+      const y = h(o.x, o.z), a = (h(o.x + 1.6, o.z) - h(o.x - 1.6, o.z)) / 3.2, b = (h(o.x, o.z + 1.6) - h(o.x, o.z - 1.6)) / 3.2, c = Math.cos(o.g), s = Math.sin(o.g), e = o.s;
+      Q.set(c * e, 0, s * e, o.x, (a * c - b * s) * e, e, (a * s + b * c) * e, y, -s * e, 0, c * e, o.z, 0, 0, 0, 1); I.setMatrixAt(i, Q); }); I.computeBoundingSphere(); I.receiveShadow = true; I.name = 'viña'; pon(I, 380); }
+  }
   const formas = [0, 1].map(k => { const m = new Malla(); poste(m, k); const nv = m.p.length, g = m.geometria(sol, { emi: true }); g.setAttribute('aLuz', new BufferAttribute(new Uint8Array(nv).fill(2), 3, true)); return g; }), mat = gemelo(gen), M = new Matrix4(), r = azar(77);
   for (const P of plano.tendido) {
     const cual = [[], []], cables = [], en = (p, g, [x, y]) => { const c = Math.cos(g), s = Math.sin(g), z = x ? .13 : 0; return [p.x + x * c + z * s, p.y + y, p.z - x * s + z * c]; };
