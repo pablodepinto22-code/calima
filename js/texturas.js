@@ -59,17 +59,6 @@ export function texturaVallas() {
   usado(g, 1024, 1024, r, 700); return textura(c, { aniso: 4 });
 }
 
-// Sombra de contacto: el hueco bajo el coche y el apoyo de cada rueda. Medidas en fracción de ancho y largo.
-export function texturaContacto(ejes, largo, via) {
-  const W = 128, H = 256, [c, g] = lienzo(W, H), pon = (x, y, w, h, b, a) => { g.save(); g.shadowColor = `rgba(255,255,255,${a})`; g.shadowBlur = b; g.shadowOffsetX = 1000; g.fillStyle = '#fff'; g.fillRect(x - w / 2 - 1000, y - h / 2, w, h); g.restore(); };
-  pon(64, 128, 72, 178, 34, .80); pon(64, 128, 66, 172, 14, .85); // penumbra ancha y, dentro, el negro de los bajos
-  for (const [i, z] of ejes.entries()) for (const s of [-1, 1]) {
-    const x = 64 + s * via[i] / 2.9 * W, y = 128 + z / (largo * 1.26) * H;
-    pon(x, y, 18, 22, 9, .94); pon(x, y, 13, 15, 3, 1);
-  }
-  return textura(c, { srgb: false });
-}
-
 export function texturaHumo() {
   const N = 128, [c, g] = lienzo(N, N), im = g.createImageData(N, N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -79,20 +68,6 @@ export function texturaHumo() {
   }
   g.putImageData(im, 0, 0);
   return textura(c, { srgb: false });
-}
-
-// Resplandor de la luz bajo el chasis: fuerte junto al faldón y apagado bajo el coche
-// Charco de los faros visto desde arriba: dos haces que se abren y se juntan, con más luz cerca. Arriba de la imagen es lejos
-export function texturaHaz() {
-  const W = 64, H = 128, [c, g] = lienzo(W, H), I = g.createImageData(W, H);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const l = (y + .5) / H * 17, u = (x + .5 - W / 2) / W * 7.5; let k = 0; for (const s of [-.68, .68]) k += Math.exp(-(((u - s) / (.34 + l * .115)) ** 2)) ; k *= Math.min(1, l / 1.6) * Math.exp(-l * .13) * Math.max(0, 1 - l / 17) * Math.min(1, (3.75 - Math.abs(u)) / .8); const i = (y * W + x) * 4; I.data[i] = I.data[i + 1] = I.data[i + 2] = 255; I.data[i + 3] = Math.min(255, k * 190); }
-  g.putImageData(I, 0, 0); return textura(c);
-}
-
-export function texturaNeon() {
-  const N = 128, [c, g] = lienzo(N, N), I = g.createImageData(N, N);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = Math.abs(x + .5 - N / 2) / (N / 2) * 2.15, v = Math.abs(y + .5 - N / 2) / (N / 2) * 1.52, a = Math.max(0, u - .80), b = Math.max(0, (v - .92) * 2.25), d = Math.hypot(a, b), k = (d > 0 ? Math.exp(-d * 2.6) : .55) * Math.max(0, 1 - d / 1.33) ** 1.2, i = (y * N + x) * 4; I.data[i] = I.data[i + 1] = I.data[i + 2] = 255; I.data[i + 3] = k * 235; }
-  g.putImageData(I, 0, 0); return textura(c);
 }
 
 // Banda lateral del neumático, desenrollada en una vuelta. El relieve se lee

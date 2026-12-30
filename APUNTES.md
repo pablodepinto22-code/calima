@@ -8,6 +8,28 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.57: la isla remodelada, con la luz y los materiales de los grandes
+
+En la rama `claude/determined-knuth-o045th`, sobre la 0.56. El modelo a seguir es un vídeo de Forza Horizon 6 que mandó el usuario: sol bajo entre nubes, campos de flores, postes con cables, montes de pinar y el coche cerca. Cambian el dibujo, los edificios, el campo, la cámara y el cuentavueltas. No cambian la física, la dificultad ni el guardado.
+
+- **Edificios con relieve** (`js/kit.js`, `js/vestido.js`). Marcos, balcones, cornisas, toldos, portales, zócalos, escaleras de incendios, azoteas y mobiliario de calle son 68 piezas en tres dimensiones que se repiten. Solo existen las que rodean a la cámara: se calculan al acercarse y se olvidan al alejarse. A su distancia límite se hunden en la pared, así que ni aparecen ni desaparecen de golpe. `js/vestido.js` decide qué lleva cada edificio según su estilo.
+- **Pueblos** (`js/pueblo.js`). Vuelta a la Isla, Mar de Lava y Laurisilva dejan las casas viejas y usan la misma obra que la ciudad (`crearSolar`, `anotador` y `alinear` en `js/ciudad.js`). Sobran `recursos/tex/fachadas_*` y su horno.
+- **Calle**: aceras de granito con bordillo, cenefa de adoquín y rigola, alcorques con rejilla, plazas, tejados de teja y casas en cuesta con zócalo y escalera.
+- **Campo**: barrancos y crestas dibujados con lluvia simulada (`scripts/recursos/isla.mjs`, `recursos/tex/isla_n.jpg`), matorral y piedras (`js/matorral.js`), muros de piedra seca y quitamiedos (`js/vallas.js`), campos de flores y tendido eléctrico (`js/campos.js`, `js/campos-malla.js`), almendros en flor, malpaís en el Volcán y pinar continuo en los montes.
+- **Árboles lejanos** recortados a su contorno (`js/siluetas.js`, que se hace con `scripts/recursos/siluetas.py`): la gráfica ya no calcula el aire que los rodea. `scripts/recursos/orillar.py` limpia el borde de sus láminas.
+- **Luz** (`js/rebote.js`). El sol y el cielo tienen en cuenta todos los edificios de la isla: sombra lejana, cielo que se ve desde cada punto y luz que devuelven el suelo y las fachadas. Va en una textura que se lee por vértice. El ambiente nuevo `claros` (nubes rotas y sol bajo) es el del campo y el del paseo de día. Agarra como de noche para no tocar la dificultad.
+- **Color** (`js/posproceso.js`). El tono, el contraste y el tinte van juntos en una tabla de 3D que se rehace al cambiar de ambiente. Sale más barato que calcularlos.
+- **Coches**. `envMapIntensity` no hacía nada con el mapa de reflejos puesto en la escena y la laca se veía mate: ahora cada material lleva su `uEspejo`. Los 17 modelos están regenerados con zaga, paragolpes, escapes, alerón y difusor nuevos.
+- **Movimiento**. Desenfoque a media resolución también en el móvil, con el coche propio nítido. Cámara a 4,4 m y cuentavueltas redondo entre el coche y los pedales.
+- **Volver de otra app**. Si se pierde la gráfica, al recuperarla se rehacen los reflejos y la tabla de color. Antes la pantalla quedaba negra.
+
+Lo que lo paga:
+
+- **Lecturas de textura**. `textureGrad` cuesta el doble que una lectura normal: sin acumulación temporal ya no se usa. El terreno en Baja y Media solo lee cada textura donde pesa.
+- **three.js a medida** (`scripts/three.mjs`). `js/three.min.js` se genera con seis ahorros de procesador, explicados al principio del archivo. No lo regeneres con esbuild a secas: una prueba lo vigila.
+- **Lo que no se ve no se recorre** (`vistas` en `js/tapados.js`), y las mallas del mapa que nunca cambian se suben una vez (`quieta` y `fija` en `js/quieto.js`). Si tocas los puntos de una de ellas, pon antes su `quieta` a 1 o a 0.
+- **El suelo de los coches en una orden** (`js/bajocoche.js`): sombra, neón y charco de los faros de todos los coches salen juntos. Cambiar de material es lo que más procesador gasta.
+
 ### 0.56: la imagen del móvil, a por los grandes y al mismo coste
 
 En la rama `claude/determined-knuth-o045th`, que sale de `main` con la 0.54 y lleva dentro la 0.55 (`arranque`). Solo cambia el dibujo: ni física, ni guardado, ni textos.

@@ -14,13 +14,13 @@ Rebufo es un juego original: islas, circuitos, coches, nombres, rótulos, marcad
 | Cuerpo humano, variantes, pieles, ojos, pelo y ropa de [MakeHuman](https://static.makehumancommunity.org/) y MPFB | Data Collection AB, Joel Palmius, Jonas Hauquier y la comunidad de MakeHuman | CC0 | `recursos/gente`. Simplificados, con otras texturas y colores, y ajustados a nuestras figuras |
 | Pelo `Shaggy hair`; `Polanski viking beard & moustache` en la comunidad de MakeHuman | Cortu Johnstone; Rehman Polanski | CC0 | `recursos/gente`. Simplificados |
 | Monos `racing fire suit` (dos), chaqueta `hooded sweat jacket` y peinados `50s updo`, `Maxwell hair` y `braided rows`, en la comunidad de MakeHuman | Elvaerwyn | [CC BY](https://creativecommons.org/licenses/by/4.0/) (los archivos no dicen la versión) | `recursos/gente`. Simplificados, sin marcas y con otros colores |
-| [Three.js](https://threejs.org) | Autores de Three.js | MIT (`js/three-LICENSE.txt`) | `js/three.min.js`. Recortado |
+| [Three.js](https://threejs.org) | Autores de Three.js | MIT (`js/three-LICENSE.txt`) | `js/three.min.js`. Recortado y con los cambios de `scripts/three.mjs` |
 | Descompresor de mallas [meshoptimizer](https://github.com/zeux/meshoptimizer) 1.3 | Arseny Kapoulkine; la versión en JavaScript puro, Jasper St. Pierre | MIT (`js/meshopt-LICENSE.txt`) | `js/meshopt_decoder.js` y `js/meshopt_decoder_reference.js`. Solo cambia el nombre del primero |
 | Letra [Saira Extra Condensed](https://github.com/Omnibus-Type/Saira) | The Saira Project Authors | SIL OFL 1.1 (`recursos/letra/LICENSE.txt`) | `recursos/letra` |
 | Grabaciones de motor `racing-car-engine-sound-loops` | [domasx2](https://opengameart.org/content/racing-car-engine-sound-loops) | CC0 | Referencia para el timbre de los motores de `recursos/sonidos.bin`, que se calculan |
 | Golpes, roturas, cristal, chapoteo y arranque: `car-sound-effects-pack-low-quality`, `metal-impact-sounds`, `75-cc0-breaking-falling-hit-sfx`, `100-cc0-sfx`, `100-cc0-sfx-2`, `crash-collision`, `glass-break` | GGBotNet, BMacZero, rubberduck, qubodup y Till Behrend, en [OpenGameArt](https://opengameart.org) | CC0 | `recursos/sonidos.bin`. Recortados, filtrados y mezclados por capas |
 
-Las nueve carrocerías, las llantas y los vinilos son diseños propios (`scripts/recursos/modelos.mjs`, `scripts/recursos/piezas.mjs`, `js/llantas.js`, `js/vinilos.js`), igual que los objetos que se rompen. Los barrios de noche, sus fachadas, letreros y anuncios, el mapa de la isla y las bandas también son propios (`js/ciudad.js`, `js/fachadas.js`, `js/conquista.js`, `js/mapa-isla.js`).
+Las diecisiete carrocerías, las llantas y los vinilos son diseños propios (`scripts/recursos/modelos.mjs`, `scripts/recursos/piezas.mjs`, `js/llantas.js`, `js/vinilos.js`), igual que los objetos que se rompen. Los barrios de noche, sus fachadas, letreros y anuncios, el mapa de la isla y las bandas también son propios (`js/ciudad.js`, `js/fachadas.js`, `js/kit.js`, `js/pueblo.js`, `js/conquista.js`, `js/mapa-isla.js`).
 
 La fronda de las palmeras es un dibujo propio.
 

@@ -44,7 +44,7 @@ test('en una ciudad al azar, de lo escondido no se ve ni un punto', () => {
 
 test('three.min.js lleva los ahorros que usa el juego (se genera con scripts/three.mjs, no con esbuild a secas)', () => {
   const s = readFileSync(new URL('../js/three.min.js', import.meta.url), 'utf8');
-  for (const n of ['quieta', 'vistas', '__gl', 'comunes']) assert.ok(s.includes(n), `falta ${n}`);
+  for (const n of ['quieta', 'vistas', '__gl', 'comunes', 'fija', 'fila']) assert.ok(s.includes(n), `falta ${n}`);
 });
 
 test('ver() deja solo lo que se ve, detrás de lo que ya había en la lista', () => {

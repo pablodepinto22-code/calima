@@ -1,10 +1,11 @@
 // Coches: carrocería, cristales, interior y ruedas a partir de las mallas de recursos/coches y de lo elegido en el garaje.
 // Cada coche se dibuja con muy pocas mallas: chapa, resto de piezas (unidas), cristales y ruedas.
-import { AddEquation, BufferAttribute, CanvasTexture, Color, CustomBlending, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, SrcAlphaFactor, SRGBColorSpace, Vector3, Vector4, ZeroFactor } from './three.min.js';
+import { BufferAttribute, CanvasTexture, Color, Euler, Group, InstancedMesh, Matrix4, Mesh, SRGBColorSpace, Vector3 } from './three.min.js';
 import { GLSL_REFLEJO, GLSL_FOTO, material, uniformes } from './materiales.js';
 import { gemelo } from './quieto.js';
 import { aGeometria, pieza } from './recursos.js';
-import { lienzo, texturaContacto, texturaFlanco, texturaHaz, texturaNeon } from './texturas.js';
+import { lienzo, texturaFlanco } from './texturas.js';
+import { HAZ, NEON, SOMBRA } from './bajocoche.js';
 import { llanta } from './llantas.js';
 import { accesorios, planas, PZ, rueda, unir } from './piezas-coche.js';
 import { ACABADOS, ALTURAS, CAIDAS, COLORES, deSerie, FAROS, LUNAS, NEONES, PINZAS, TALLAS, TINTES } from './garaje.js';
@@ -176,9 +177,10 @@ const COMUN = {
   carbono: [0x202327, .29, .28, 1], negro: [0x17181a, .55, 0, 7], interior: [0x17181a, .8, 0, 0], cuero: [0x3a2016, .6, 0, 0], piloto: [0x5a0503, .10, 0, 6], ambar: [0xb35408, .25, 0, 0, 0xff7a10, .10], reflex: [0x8c0c08, .14, 0, 0, 0xff1a10, .05], blanco: [0xdcd9d0, .22, 0, 0], faro: [0x70777f, .07, .85, 5, 0xeaf2ff, .55],
   cromo: [0xc9ccd0, .14, 1, 0], ala: [0x202327, .29, .28, 1], goma: [0x141517, .82, 0, 2], llanta: [0x7b8089, .24, .92, 4], disco: [0xaba9a4, .31, .83, 3],
 };
-const SANO = { uGolpes: { value: 0 }, uAbo: { value: Array.from({ length: ABOLLADURAS }, () => new Vector4()) }, uHon: { value: Array.from({ length: ABOLLADURAS }, () => new Vector3()) }, uRoto: { value: 0 } };
+// Las listas van en fila (r, g, b, r, g, b...): así llegan a la gráfica sin copiarlas antes una a una
+const entero = () => ({ uGolpes: { value: 0 }, uAbo: { value: new Float32Array(ABOLLADURAS * 4) }, uHon: { value: new Float32Array(ABOLLADURAS * 3) }, uRoto: { value: 0 } }), SANO = entero(), enFila = L => { const F = new Float32Array(L.length * 3); L.forEach((q, i) => q.toArray(F, i * 3)); return F; };
 function conjunto(cambios = {}, golpes = SANO) {
-  const T = { ...COMUN, ...cambios }, L = PZ.map(k => T[k]), C = L.map(q => new Color(q[0])), D = L.map(q => new Vector3(q[1], q[2], q[3])), E = L.map(q => new Color(q[4] || 0).multiplyScalar(q[5] || 0));
+  const T = { ...COMUN, ...cambios }, L = PZ.map(k => T[k]), C = enFila(L.map(q => new Color(q[0]))), D = enFila(L.map(q => new Vector3(q[1], q[2], q[3]))), E = enFila(L.map(q => new Color(q[4] || 0).multiplyScalar(q[5] || 0))), luce = new Color();
   const m = material({ color: 0xffffff, roughness: 1, metalness: 1, envMapIntensity: 1.7 }, {
     ...faros, clave: 'conjunto', uniforms: { ...golpes, tFlanco: { value: hoja('flanco', texturaFlanco) }, uPzC: { value: C }, uPzD: { value: D }, uPzE: { value: E } },
     parches: {
@@ -190,7 +192,7 @@ function conjunto(cambios = {}, golpes = SANO) {
       rugosidad: 'roughnessFactor = vPzD.x;', metal: 'metalnessFactor = vPzD.y;', emision: LUZ + ' { vec3 lz = vPzE * gOptica; totalEmissiveRadiance += lz / max(1., max(lz.r, max(lz.g, lz.b)) * (vPzD.z > 5.5 ? mix(.72, .46, uNoche) : .30)); } totalEmissiveRadiance += luzPropia * (.65 + .35 * (transpose(mat3(viewMatrix)) * normal).y);',
     },
   });
-  m.userData.brillo = (k, color, f) => E[PZ.indexOf(k)].set(color).multiplyScalar(f); return m;
+  m.userData.brillo = (k, color, f) => luce.set(color).multiplyScalar(f).toArray(E, PZ.indexOf(k) * 3); return m;
 }
 const cristal = ({ color, opaca, metal = 0 }, golpes = SANO) => material({ color, roughness: .03, metalness: metal, transparent: true, opacity: opaca, envMapIntensity: 1.48 }, { ...faros, clave: 'cristal', uniforms: golpes, parches: { ...CARROCERIA, fPars: LACA + GRIETAS, reflejo: REFLEJO, emision: LUZ, albedo: 'gSol *= 1. - uTunel; float gri = uRoto > .01 ? grietas(vPos) : 0.; diffuseColor = mix(mix(diffuseColor, vec4(.05,.055,.06,.05), step(vO2, .03)), vec4(.62,.68,.70,.85), gri); /* oclusión 0: la tapa transparente de faros y pilotos */', normal: 'if (uMojado > .01) normal = gotas(normal, capa().xy * 2. - 1.);', fin: '{ float l = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)); gl_FragColor.a = clamp(diffuseColor.a + l * .5, 0., 1.); }'} });
 const liso = (op, clave = 'liso') => material(op, { ...faros, clave, uniforms: SANO, parches: { ...O, fPars: OF, reflejo: REFLEJO, emision: LUZ, albedo: 'gAO *= vO2; gSol *= 1. - uTunel;'} });
@@ -241,7 +243,7 @@ let serie = 0;
 /** estilo: lo elegido en el garaje. yo: el coche del jugador lleva siempre el modelo completo. calidad: 0 sin barniz */
 export function crearCocheMalla(R, id, estilo, { calidad = 2, yo = false } = {}) {
   const e = { ...deSerie(id), ...estilo }, G = geometrias(R, id), I = G.info, raiz = new Group(), chasis = new Group(), neonC = new Color(NEONES[e.neon] || '#000000'), uNeon = { value: 0 }, conNeon = !!NEONES[e.neon];
-  const golpes = { uGolpes: { value: 0 }, uAbo: { value: Array.from({ length: ABOLLADURAS }, () => new Vector4()) }, uHon: { value: Array.from({ length: ABOLLADURAS }, () => new Vector3()) }, uRoto: { value: 0 } };
+  const golpes = entero();
   const pint = chapa(e, I, neonC, uNeon, golpes), Ti = TINTES[e.tinte], resto = conjunto({ llanta: [Ti.color, ...Ti.mat, 4], ...(e.faros !== 'serie' ? { faro: [0x9aa1a8, .08, .45, 5, FAROS[e.faros].color, .75] } : {}) }, golpes), luna = cristal(LUNAS[e.lunas], golpes), mPinza = liso({ color: PINZAS[e.pinza], roughness: .4 }), propios = [pint.cerca, pint.lejos, resto, luna, mPinza], tirar = [];
   const kit = accesorios(G.bin, e), malla = (g, m, donde, sombra = false) => { const o = new Mesh(g, m); o.receiveShadow = sombra; donde.add(o); return o; };
   const niveles = G.niveles.map((n, l) => {
@@ -265,27 +267,23 @@ export function crearCocheMalla(R, id, estilo, { calidad = 2, yo = false } = {})
     });
     gomas.instanceMatrix.needsUpdate = pinzas.instanceMatrix.needsUpdate = true; if (apoya !== c.enSuelo) { apoya = c.enSuelo; poner(); }
   }
-  const plano = (w, l, map, col, op, sumar, z) => {
-    const m = new Mesh(new PlaneGeometry(w, l).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map, color: col, opacity: op, transparent: true, depthWrite: false, fog: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: SrcAlphaFactor, blendDst: sumar ? OneFactor : OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, polygonOffset: true, polygonOffsetFactor: z, polygonOffsetUnits: z }));
-    // La calzada no es un plano: estas capas se adelantan hacia la cámara sin moverse en pantalla, para que el asfalto no las corte
-    m.material.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n mvPosition.xyz *= 1. - min(.5, ' + (z < -2 ? '.09' : '.05') + ' / length(mvPosition.xyz)); vec4 pq = projectionMatrix * mvPosition; gl_Position.z = pq.z / pq.w * gl_Position.w;'); };
-    m.renderOrder = 2; raiz.add(m); tirar.push(m.geometry); propios.push(m.material); return m;
-  };
-  const contacto = plano(2.9, I.largo * 1.26, G.contacto ||= texturaContacto(I.ejes, I.largo, G.via), 0x05060a, .92, false, -2); contacto.position.y = .02;
-  // Luz bajo el chasis: solo se enciende con poca luz
-  const neon = plano(4.3, I.largo * 1.52, hoja('neon', texturaNeon), neonC, 1, true, -3); neon.position.set(0, .03, (I.zMin + I.zMax) / 2); neon.visible = false;
-  // Los faros del jugador alumbran de verdad cada material; los de los demás dejan su charco en el suelo, y todos el rojo de atrás
-  const haz = yo ? null : plano(7.5, 17, hoja('haz', texturaHaz), 0xcfe0ff, 1, true, -3); if (haz) { haz.position.set(0, .03, I.zMax + 8.6); haz.visible = false; }
+  raiz.traverse(o => { if (o.isMesh && !o.isInstancedMesh) o.geometry.quieta ??= 1; }); // sus puntos no cambian nunca: se suben una vez (quieto.js). Las copias no: varios coches comparten la rueda
   let nivel = 0, visto = true, luz = 0, noche = 0;
-  const poner = () => { niveles.forEach((g, i) => { g.visible = visto && i === nivel; }); if (placa) placa.visible = visto && nivel < 2; gomas.visible = visto; pinzas.visible = visto && nivel === 0; contacto.visible = visto && apoya; neon.visible = visto && luz > .01; if (haz) haz.visible = visto && apoya && noche > .05 && nivel < 2; };
+  const poner = () => { niveles.forEach((g, i) => { g.visible = visto && i === nivel; }); if (placa) placa.visible = visto && nivel < 2; gomas.visible = visto; pinzas.visible = visto && nivel === 0; };
   const cortes = yo ? [calidad ? 24 : 0, 60] : calidad > 1 ? [6.5, 40] : calidad ? [4, 42] : [0, 40];
   poner(); rodar({ modelo: COCHES[id], vF: 0, giroVel: 0, gas: 0, patina: 0, mano: false, enSuelo: true }, 0, 0);
   return {
     raiz, chasis, spec: I, radio: I.radio, escapes: kit.llamas, altura: ALTURAS[e.altura].y, via: G.via, rodar,
     discos(calor) { resto.userData.brillo('disco', 0xff400e, calor * 2.6); },
-    alumbrar(f, n = 0) { if (haz && n !== noche) { noche = n; haz.material.opacity = n * .34; } luz = conNeon ? f : 0; neon.material.opacity = f; uNeon.value = luz; }, frenar(f) { resto.userData.brillo('piloto', 0xff0a2c, f); },
+    alumbrar(f, n = 0) { noche = n; luz = conNeon ? f : 0; uNeon.value = luz; },
+    // Lo que deja en el suelo (bajocoche.js): su sombra, la luz de debajo con poca luz y, si no es el del jugador, el charco de los faros. Los del jugador alumbran de verdad cada material
+    suelo(pon, luces) {
+      if (!visto) return; const L = I.largo * 1.26, px = 128 / 2.9, pz = 256 / L; if (!luces) { if (apoya) pon(raiz.matrix, SOMBRA, 2.9, L, .02, 0, .0015, .0018, .003, G.via[0] * px, I.ejes[0] * pz, G.via[1] * px, I.ejes[1] * pz); return; }
+      if (luz > .01) pon(raiz.matrix, NEON, 4.3, I.largo * 1.52, .03, (I.zMin + I.zMax) / 2, neonC.r * luz, neonC.g * luz, neonC.b * luz); if (!yo && apoya && noche > .05 && nivel < 2) pon(raiz.matrix, HAZ, 7.5, 17, .03, I.zMax + 8.6, .624 * noche * .34, .745 * noche * .34, noche * .34);
+    },
+    frenar(f) { resto.userData.brillo('piloto', 0xff0a2c, f); },
     // Copia los golpes al sombreador
-    abollar(D) { const G = D.golpes; golpes.uGolpes.value = G.length; G.forEach((q, i) => { golpes.uAbo.value[i].set(q.x, q.y, q.z, q.r); golpes.uHon.value[i].set(q.dx, q.dy || 0, q.dz); }); golpes.uRoto.value = Math.max(0, Math.min(1, (D.total - .3) / .6)); },
+    abollar(D) { const G = D.golpes; golpes.uGolpes.value = G.length; G.forEach((q, i) => { golpes.uAbo.value.set([q.x, q.y, q.z, q.r], i * 4); golpes.uHon.value.set([q.dx, q.dy || 0, q.dz], i * 3); }); golpes.uRoto.value = Math.max(0, Math.min(1, (D.total - .3) / .6)); },
     // d: metros a la cámara; v: si entra en pantalla. La sombra se sigue echando aunque el coche no se vea
     detalle(d, v = true) { const n = d < cortes[0] ? 0 : d < cortes[1] ? 1 : 2; if (n !== nivel) { nivel = n; gomas.geometry = deRueda[n ? 1 : 0]; } visto = v; poner(); },
     liberar() { for (const m of propios) m.dispose(); for (const g of tirar) g.dispose(); gomas.dispose(); pinzas.dispose(); },

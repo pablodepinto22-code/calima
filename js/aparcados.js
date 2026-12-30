@@ -9,7 +9,7 @@ const COLORES = ['#8d9399', '#15171b', '#c9cac6', '#3a1410', '#122236', '#4a4d50
 export function crearAparcados(R, sitios, altura = null) {
   if (!sitios.length) return null;
   const M = materialesAparcado(), g = MODELOS.map(id => {
-    const G = mallasAparcado(R, id), pon = (geo, mat) => { const o = new InstancedMesh(geo, mat, MAX); o.frustumCulled = false; o.count = 0; return o; }, chapa = pon(G.chapa, M.chapa), resto = pon(G.resto, M.resto); chapa.castShadow = true; chapa.setColorAt(0, BLANCO); /* el color por coche cambia el programa: que exista desde el principio */ return { chapa, resto, n: 0 };
+    const G = mallasAparcado(R, id), pon = (geo, mat) => { geo.quieta = 1; const o = new InstancedMesh(geo, mat, MAX); o.frustumCulled = false; o.count = 0; return o; }, chapa = pon(G.chapa, M.chapa), resto = pon(G.resto, M.resto); chapa.castShadow = true; chapa.setColorAt(0, BLANCO); /* el color por coche cambia el programa: que exista desde el principio */ return { chapa, resto, n: 0 };
   });
   // En cuesta el coche se inclina con la acera: en llano, el morro quedaba enterrado y la cola en el aire
   const DE_LADO = new Vector3(1, 0, 0), girada = new Quaternion(), postura = s => { const m = new Matrix4().makeRotationY(s.giro); if (altura) { const dx = Math.sin(s.giro) * 1.3, dz = Math.cos(s.giro) * 1.3, sube = altura(s.x + dx, s.z + dz) - altura(s.x - dx, s.z - dz); if (Math.abs(sube) < 1) m.multiply(new Matrix4().makeRotationFromQuaternion(girada.setFromAxisAngle(DE_LADO, -Math.atan2(sube, 2.6)))); } return m.setPosition(s.x, s.y, s.z); };

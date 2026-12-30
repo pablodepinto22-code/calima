@@ -72,15 +72,18 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/tapados.js`: lo que tapan los edificios no se dibuja.
   - `js/postes.js`: farolas, con su luz, que caen al golpearlas. `js/arcos.js`: arcos de radares y puertas.
   - `js/escena.js`: monta y desmonta cada circuito (`montar`), coches, sol, sombras y calidades (baja, media, alta y máxima).
-  - `js/ambientes.js`: hora y tiempo (`AMBIENTES`): tarde, ocaso, bruma, noche, lluvia y calima.
+  - `js/ambientes.js`: hora y tiempo (`AMBIENTES`): claros (nubes rotas y sol bajo), tarde, ocaso, bruma, noche, lluvia y calima.
   - `js/recursos.js`: carga lo común, el paisaje de cada circuito y los coches cuando hacen falta.
-  - `js/terreno.js`, `js/carretera.js`, `js/entorno.js`, `js/vegetacion.js`, `js/rocas.js`: relieve, calzada, pueblo, puerto, túnel, puente, mar, cielo, volcán, árboles y peñascos. Se colocan por código con semilla fija.
+  - `js/terreno.js`, `js/carretera.js`, `js/entorno.js`, `js/vegetacion.js`, `js/rocas.js`: relieve, calzada, puerto, túnel, puente, mar, cielo, volcán, árboles y peñascos. Se colocan por código con semilla fija. `js/siluetas.js`: el contorno de cada árbol lejano.
   - `js/urbe.js`: levanta la ciudad abierta por trozos y pone encima las señales de cada ruta.
   - `js/monte.js`: dibuja las afueras por losetas, con viaducto, faro, molinos, observatorio, aeródromo y volcán.
-  - `js/ciudad.js`, `js/fachadas.js`: los tres barrios de noche (`ESTILOS`): fachadas con interiores, letreros, pantallas, puerto y tranvía. Todo se genera por código.
+  - `js/ciudad.js`, `js/fachadas.js`: los tres barrios de noche (`ESTILOS`): fachadas con interiores, letreros, pantallas, puerto y tranvía. Todo se genera por código. `js/pueblo.js`: los pueblos de los circuitos clásicos, con la misma obra.
+  - `js/kit.js`, `js/vestido.js`: las piezas en relieve (marcos, balcones, cornisas, toldos, mobiliario) que visten los edificios alrededor de la cámara, y qué lleva cada uno. `js/pbr.js`: los materiales por capas que usan.
+  - `js/rebote.js`: la luz entre las casas: sombra lejana, cielo que se ve desde cada punto y luz que devuelven el suelo y las fachadas.
+  - `js/campos.js`, `js/campos-malla.js`, `js/matorral.js`, `js/vallas.js`: campos de flores, tendido eléctrico, matas y piedras, muros y quitamiedos.
   - `js/tiendas.js`: lo que se ve en los escaparates. `js/guia.js`: flechas de frenada sobre el suelo. `js/filtro.js`: filtrado de texturas según la calidad.
   - `js/aparcados.js`, `js/lluvia.js`: coches junto a la acera y lluvia.
-  - `js/coche-malla.js`: monta cada coche con su estilo en pocas mallas (chapa, resto unido, lunas, ruedas y una silueta sencilla para la sombra).
+  - `js/coche-malla.js`: monta cada coche con su estilo en pocas mallas (chapa, resto unido, lunas, ruedas y una silueta sencilla para la sombra). `js/bajocoche.js`: la sombra de debajo, el neón y el charco de los faros de todos, juntos.
   - `js/piezas-coche.js`: une mallas y construye capós, alerones, bajos y aletines midiendo la chapa de cada coche, para que encajen en todos.
   - `js/vinilos.js`, `js/llantas.js`: vinilos y llantas, dibujados por código.
   - `js/destrozos-malla.js`: aspecto de los objetos, por lotes alrededor de la cámara.
@@ -89,7 +92,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/efectos.js`, `js/camara.js`: humo, huellas, chispas, polvo y cámaras.
 - **Partida**: `js/principal.js` (primera noche, calle, carreras y bucle; no hay menú), `js/entrada.js` (teclado, mando y táctil), `js/sonido.js` (motores por capas de régimen, choques y roturas grabados), `js/musica.js` (secuenciador que toca los temas y sube de intensidad), `js/marcador.js`, `js/minimapa.js` (redondo, gira con el coche), `js/iconos.js` (iconos del mapa), `js/mapa-isla.js` (pantalla de la conquista) y `js/garaje-panel.js` (pantalla del garaje).
 - `js/mallas.js`: abre las mallas comprimidas de los coches con `js/meshopt_decoder.js` (meshoptimizer 1.3, WebAssembly) o, si no se permite, con `js/meshopt_decoder_reference.js` (JavaScript puro).
-- `js/three.min.js`: Three.js 0.187 (licencia MIT en `js/three-LICENSE.txt`) recortado a lo que pide `scripts/three-entrada.js` y con un ahorro para mallas quietas. Se genera con `scripts/three.mjs`.
+- `js/three.min.js`: Three.js 0.187 (licencia MIT en `js/three-LICENSE.txt`) recortado a lo que pide `scripts/three-entrada.js` y con seis ahorros de procesador. Se genera con `scripts/three.mjs`, que los explica.
 
 ## Controles
 
@@ -142,3 +145,4 @@ Los materiales, cielos y plantas parten de fotografías y escaneos libres. Las p
 - [x] Música propia, voces en carrera, jefes en dos partes, Ciudad Circuito y el rival final.
 - [x] Un solo aspecto de tebeo, menús a juego y viñetas de la historia.
 - [x] Un solo aspecto, el realista: fuera el de tebeo.
+- [x] Edificios con relieve, pueblos, campo, luz rebotada y coches remodelados para el móvil.

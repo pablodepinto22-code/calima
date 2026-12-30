@@ -1,6 +1,7 @@
 // Une el mundo, los coches, los efectos y el posproceso. Solo dibuja: la partida vive en carrera.js.
 import { calcasDeAtajos } from './senas.js';
 import { crearArcos } from './arcos.js';
+import { crearBajocoche } from './bajocoche.js';
 import { crearSueltas } from './sueltas.js';
 import {
   DirectionalLight, FogExp2, Group, HalfFloatType, NearestFilter, PlaneGeometry, LinearSRGBColorSpace, Matrix4, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, BackSide, Vector3, WebGLRenderer, WebGLRenderTarget,
@@ -317,7 +318,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     lejos3.fill(1e12); for (const q of lamparas) { const d = (q[0] - p.x) ** 2 + (q[2] - p.z) ** 2; if (d >= lejos3[2] || q[3]) continue; let i = 2; while (i > 0 && d < lejos3[i - 1]) { lejos3[i] = lejos3[i - 1]; cerca3[i] = cerca3[i - 1]; i--; } lejos3[i] = d; cerca3[i] = q; }
     uniformes.uLamp.value.forEach((v, i) => { if (lejos3[i] < 1e12) v.set(...cerca3[i], A.farolas * Math.max(0, 1 - lejos3[i] / 4900)); else v.w = 0; });
   }
-  const cajas = [], arcos = crearArcos(escena), sitios = crearSitios(escena), sueltas = crearSueltas(escena);
+  const cajas = [], bajocoche = crearBajocoche(); escena.add(bajocoche.malla); const arcos = crearArcos(escena), sitios = crearSitios(escena), sueltas = crearSueltas(escena);
   const api = {
     ponerSitios: l => sitios.poner(l, t.plano), romperSitio: id => sitios.romper(id), ponerVerja: (abierta, llaves) => urbe?.ponerVerja(abierta, llaves), sumar, restar, renderer, camara, escena, despeja: 4.1, camaraJuego, pos, uniformes, tamano, ponerCalidad, ponerCoches, vestir, luzTaller: 0, traerCoches, montar, efectos,
     get circuito() { return t; }, get urbe() { return urbe; }, get pradera() { return urbe?.pradera; }, get ambiente() { return A; },
@@ -352,7 +353,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       const quien = presentacion && foco && coches.find(o => o.c === foco) || yo, cx0 = camara.position.x, cz0 = camara.position.z, ex = quien.pos.x - cx0, ez = quien.pos.z - cz0, ee = ex * ex + ez * ez || 1, estorba = (k, q) => { const dx = q.x - cx0, dz = q.z - cz0; if (api.camaraLibre) return Math.hypot(dx, dz) < api.despeja; if (k === quien || k === yo) return false; if (!presentacion) return dx * dx + dz * dz < 2.3 * 2.3; const u = Math.min(.86, Math.max(0, (dx * ex + dz * ez) / ee)); return Math.hypot(dx, dz) < 4.1 || Math.hypot(dx - ex * u, dz - ez * u) < 2.4; };
       sitios.enseñar(presentacion && !api.camaraLibre ? quien.pos : null);
       for (const k of coches) { const q = k.pos; k.m.raiz.visible = !(k.c.fuera && carrera.tiempo - k.c.fuera > 3 && k !== yo) && !estorba(k, q); k.m.detalle(Math.hypot(camara.position.x - q.x, camara.position.y - q.y, camara.position.z - q.z) + (Q.ligero && !presentacion && !api.camaraLibre && camaraJuego.vista < 2 ? 24 : 0), !(capo && k === yo) && ve(q.x, q.y + .6, q.z, 3.4)); }
-      if (urbe && base) airear(); arcos.actualizar(carrera, dt); sitios.actualizar(carrera, camara, dt);
+      bajocoche.actualizar(coches); if (urbe && base) airear(); arcos.actualizar(carrera, dt); sitios.actualizar(carrera, camara, dt);
       const s = Math.sin(p.rumbo), q = Math.cos(p.rumbo);
       uniformes.uCuenta.value = presentacion ? -4 : carrera.reloj;
       uniformes.uFreno.value = presentacion ? 0 : c.mano ? 1 : c.freno;
