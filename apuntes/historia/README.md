@@ -24,6 +24,7 @@ En Calima te espera una mujer que lleva veinticinco años guardando otra hoja ma
 | Quiénes eran las dos personas que esperaban a Bentor en el puerto | [06 · El primer barco](06-el-primer-barco.md) |
 | Qué aporta cada uno de los 18 barrios y quién recoge el testigo al año siguiente | [07 · Las notas de Guaci](07-las-notas-de-guaci.md) |
 | Qué ocurre al perder territorio, dejar una cita pendiente o cambiar de temporada | [08 · Recorridos de prueba para Claude](08-recorridos-de-prueba.md) |
+| Cuánto cuesta preparar cada coche y cómo afectarían los tratos al taller | [Economía · Las cuentas de Candelaria](../economia/README.md) |
 
 El camino directo conserva las **73 victorias** que permiten ganar la Vuelta en una partida sin contratiempos. Quien recorra las **91 pruebas** podrá completar el trabajo de Guaci. El encargo del ferri tiene dos posibles estrenos después de la final. Es independiente de cuántas páginas hayas reunido.
 
