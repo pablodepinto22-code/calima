@@ -4,11 +4,11 @@ import { material } from './materiales.js';
 import { pieza } from './recursos.js';
 import { sortearRocas } from './obras.js';
 
-const NS = 16;
+const NS = 28;
 export function crearRocas(t, suelo, sol, luces, R, cabe, ligero = false, sectores = NS, lista = sortearRocas(t, suelo.altura, cabe)) {
   const F = R.B.rocas.info.rocas.map(f => ({ cerca: pieza(R.B.rocas, f.cerca, 3, 8), lejos: pieza(R.B.rocas, f.lejos, 3, 8) })), S = Array.from({ length: sectores }, () => ({ p: [], n: [], o: [], c: [], i: [] }));
   for (const { x: X, y, z: Z, T, e, f: cual, giro: a, al, i, tono: to } of lista) {
-    const f = F[Math.floor(cual * F.length)][T > 1.2 || e < (ligero ? 7 : 26) ? 'cerca' : 'lejos'] /* las grandes, siempre enteras: con noventa caras eran pirámides */, c = Math.cos(a), s = Math.sin(a), G = S[Math.floor(i / t.n * sectores)], b = G.p.length / 3;
+    const f = F[Math.floor(cual * F.length)][T / (e + 6) > (ligero ? .08 : .045) || e < (ligero ? 5 : 26) ? 'cerca' : 'lejos'] /* entera la que se ve grande desde la carretera: con noventa caras era una pirámide */, c = Math.cos(a), s = Math.sin(a), G = S[Math.floor(i / t.n * sectores)], b = G.p.length / 3;
     for (let v = 0; v < f.p.length; v += 3) { const x = f.p[v], z = f.p[v + 2], nx = f.n[v], nz = f.n[v + 2]; G.p.push(X + (x * c + z * s) * T, y - al * .16 + f.p[v + 1] * al, Z + (z * c - x * s) * T); G.n.push(nx * c + nz * s, f.n[v + 1], nz * c - nx * s); G.o.push(f.o[v / 3] / 255); G.c.push(to, to, to); }
     for (const v of f.i) G.i.push(b + v);
   }

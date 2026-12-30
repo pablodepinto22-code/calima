@@ -46,7 +46,7 @@ export const CALIDADES = {
 // En el móvil no se mezclan imágenes anteriores: con la cámara a 100 km/h lavaban el detalle. Los bordes los suaviza la gráfica con cuatro muestras, que en un móvil salen casi gratis.
 // borra: lecturas del desenfoque de movimiento a media resolución. mp: lo más que se llega a dibujar si la gráfica va sobrada. inicio: parte de eso con la que se empieza. salida: puntos del lienzo
 const dedo = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-if (dedo) for (const [k, v] of Object.entries({ baja: { mp: 1.04, salida: 1.68, inicio: .8, nitidez: .75 }, media: { mp: 1.53, salida: 2.3, inicio: .7, nitidez: .75, borra: 7 }, alta: { mp: 2.1, salida: 3.1, inicio: .8, nitidez: .6, borra: 9 }, maxima: { mp: 2.85, salida: 3.7, inicio: .85, nitidez: .6, borra: 11 } })) Object.assign(CALIDADES[k], { px: 3.5, temporal: 0, muestras: 4, movimiento: 0 }, v);
+if (dedo) for (const [k, v] of Object.entries({ baja: { mp: 1, salida: 1.62, inicio: .8, nitidez: .75 }, media: { mp: 1.53, salida: 2.3, inicio: .7, nitidez: .75, borra: 7 }, alta: { mp: 2.1, salida: 3.1, inicio: .8, nitidez: .6, borra: 9 }, maxima: { mp: 2.85, salida: 3.7, inicio: .85, nitidez: .6, borra: 11 } })) Object.assign(CALIDADES[k], { px: 3.5, temporal: 0, muestras: 4, movimiento: 0 }, v);
 const bajoCalle = (plano, c) => { const q = c.tabla && plano?.altos.en(c.x, c.z); return !!q && q.A.tapado(q.s); }; // en la sala de un atajo: ni lluvia ni cielo
 const MONTE = [.25, .35, 0, 1, .2, .15, .05]; // cuánto bosque se refleja en la chapa, por zona
 

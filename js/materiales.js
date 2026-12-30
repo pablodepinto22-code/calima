@@ -84,8 +84,9 @@ export const GLSL_REFLEJO = /* glsl */`
   }`;
 
 ShaderChunk.common += '\nuniform float uFase;';
-// Sin acumulación (móvil, donde uFase vale 0) nadie promedia el giro al azar de las muestras y la sombra sale con trama de tela: se deja fijo
-ShaderChunk.shadowmap_pars_fragment = ShaderChunk.shadowmap_pars_fragment.replace('fract( 52.9829189 * fract( dot( position,', 'uFase < .5 ? .11 : fract( 52.9829189 * fract( dot( position + uFase,').replaceAll('vec2 radius = shadowRadius * texelSize;', 'vec2 radius = shadowRadius * (uFase < .5 ? 1.35 : 1.) * texelSize;');
+// Sin acumulación (móvil, donde uFase vale 0) nadie promedia el giro al azar de las muestras y la sombra sale con trama de tela: se deja fijo, con los cinco sitios ya calculados (eran diez senos y cosenos por punto)
+{ const LEE = (x, y) => `texture( shadowMap, vec3( shadowCoord.xy + vec2( ${x}, ${y} ) * radius, shadowCoord.z ) )`, FIJAS = [[.3289, .2721], [-.7385, .0373], [.6705, -.6795], [-.0418, 1.1287], [-.8295, -.9758]].map(p => LEE(...p.map(v => v.toFixed(4)))).join(' + ');
+  ShaderChunk.shadowmap_pars_fragment = ShaderChunk.shadowmap_pars_fragment.replace('fract( 52.9829189 * fract( dot( position,', 'fract( 52.9829189 * fract( dot( position + uFase,').replace('float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;', `if ( uFase < .5 ) return mix( 1.0, ( ${FIJAS} ) * .2, shadowIntensity );\nfloat phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;`); }
 // Los brillos se ensanchan donde el relieve cambia más deprisa que los píxeles: así no chispean a lo lejos
 ShaderChunk.lights_physical_fragment = ShaderChunk.lights_physical_fragment.replace('material.roughness += geometryRoughness;', 'material.roughness += geometryRoughness; { vec3 rx = dFdx(normal), ry = dFdy(normal); float r2 = material.roughness * material.roughness; material.roughness = sqrt(sqrt(clamp(r2 * r2 + min(.5 * (dot(rx, rx) + dot(ry, ry)), .16), 0., 1.))); }');
 // Laca con algo más de brillo que un barniz corriente: el volumen del coche lo dibuja lo que refleja, no la luz de relleno

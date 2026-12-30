@@ -201,7 +201,7 @@ export function crearKit({ luces = null, cielo = () => .85, ligero = false, piez
   const grupo = new Group(), T = {}, celdas = new Map(), vivos = new Set(), vistas = new Set(); let siembra = null, propios = []; let ult = [1e9, 0, 0, 0], pend = false, mat = materialKit(piezas, ligero); grupo.matrixAutoUpdate = false;
   for (const [k, [, lejos, cabe, sombra, campo]] of Object.entries(PIEZAS)) {
     const alcance = lejos * piezas, g = modelar(k).geometria(), I = new InstancedMesh(g, mat, cabe); g.setAttribute('aLejos', new BufferAttribute(new Float32Array(g.attributes.position.count).fill(campo ? -lejos : lejos), 1)); I.instanceMatrix.setUsage(DynamicDrawUsage); const D = new InstancedBufferAttribute(new Uint8Array(cabe * 4), 4, true), L = new InstancedBufferAttribute(new Uint8Array(cabe * 4), 4, true); D.setUsage(DynamicDrawUsage); L.setUsage(DynamicDrawUsage); g.setAttribute('iDato', D); g.setAttribute('iLuz', L);
-    I.count = 0; I.visible = false; I.frustumCulled = false; I.matrixAutoUpdate = false; I.receiveShadow = true; I.name = 'kit-' + k; grupo.add(I); T[k] = { I, D, L, alcance, lejos, campo, cabe, n: 0, sombra: !!sombra };
+    I.count = 0; I.visible = false; I.frustumCulled = false; I.matrixAutoUpdate = false; I.receiveShadow = true; I.renderOrder = -2 /* antes que la pared: lo que tapan ya no se calcula */; I.name = 'kit-' + k; grupo.add(I); T[k] = { I, D, L, alcance, lejos, campo, cabe, n: 0, sombra: !!sombra };
   }
   function hacer(c) {
     const q = new Map(), pos = [], nor = [], quien = [];
