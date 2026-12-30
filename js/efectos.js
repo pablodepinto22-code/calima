@@ -25,7 +25,7 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
       void main(){ float cerca = smoothstep(.8, 3.2, vL); if (vC.b < 0.) { vec4 l = llama(); gl_FragColor = vec4(pliega(l.rgb), l.a * cerca); return; }
         float a = texture2D(t, vU).a * vA * cerca; float r = texture2D(uRuido, vU * .55 + vG.x + uTiempo * .03).g; a *= smoothstep(.18, .62, r + a * .9); /* se deshilacha */ if (a < .004) discard; gl_FragColor = vec4(pliega(vC.rgb * (cieloDifuso(vec3(0.,1.,0.)) + vec3(1.05,.95,.78) * (.45 + .5 * vU.y) * .6) * (1. - .85 * uTunel)), a); }`,
   }));
-  mh.frustumCulled = false; mh.renderOrder = 8; escena.add(mh);
+  mh.visible = mh.frustumCulled = false; mh.renderOrder = 8; escena.add(mh);
   // tam: diámetro en metros. suelo: altura que no debe atravesar
   const bolita = (x, y, z, vx, vy, vz, tam, vida, c, { peso = -.5, suelo = -1e4 } = {}) => { const p = H[hi = (hi + 1) % humo]; if (p.v <= 0) vivas++; Object.assign(p, { x, y, z, vx, vy, vz, tam, vida, peso, suelo, v: vida, g: Math.random(), r: c[0], v2: c[1], b: c[2] }); };
   // Una lengua de fuego: sube, tiembla y se apaga del amarillo al rojo. Va en la misma tanda que las bolitas (azul negativo)
@@ -53,9 +53,9 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
         float n = 9., k = floor(a * n), m = abs(fract(a * n + (az(k + 30.) - .5) * .5 * sin(r * 9. + k)) - .5), largo = .5 + .5 * az(k), raya = m * r * 6.2831853 / n, hueco = .17 + .07 * abs(fract(a * 7.) - .5);
         float h = r < hueco ? 1. : raya < .030 * (1. - r / largo) && r < largo ? 1. : 0.; float c2 = abs(r - .36 - .05 * az(k + 9.)) < .012 && az(k + 50.) > .45 ? 1. : 0.; if (max(h, c2) < .5) discard;
         gl_FragColor = vec4(pliega(r < hueco * .8 ? vec3(.05,.035,.04) : vec3(.02,.015,.025)), 1.); }`,
-  }), NC), kk = new InstancedBufferAttribute(new Float32Array(NC * 2), 2), mC = new Matrix4(), vN = new Vector3(), vX = new Vector3(), vY = new Vector3(); let ki = 0; mk.geometry.setAttribute('aK', kk); mk.count = 0; mk.frustumCulled = false; mk.renderOrder = 2; escena.add(mk);
-  const marcar = (x, y, z, nx, ny, nz, tam, tipo = 0) => { const i = ki++ % NC; vN.set(nx, ny, nz); vX.set(Math.abs(ny) > .8 ? 1 : 0, Math.abs(ny) > .8 ? 0 : 1, 0).cross(vN).normalize(); vY.crossVectors(vN, vX); mC.makeBasis(vX.multiplyScalar(tam), vY.multiplyScalar(tam), vN).setPosition(x, y, z); mk.setMatrixAt(i, mC); kk.setXY(i, tipo, i * 1.37); mk.count = Math.min(NC, ki); mk.instanceMatrix.needsUpdate = kk.needsUpdate = true; };
-  const borrar = () => { ki = 0; mk.count = 0; };
+  }), NC), kk = new InstancedBufferAttribute(new Float32Array(NC * 2), 2), mC = new Matrix4(), vN = new Vector3(), vX = new Vector3(), vY = new Vector3(); let ki = 0; mk.geometry.setAttribute('aK', kk); mk.count = 0; mk.visible = mk.frustumCulled = false; mk.renderOrder = 2; escena.add(mk);
+  const marcar = (x, y, z, nx, ny, nz, tam, tipo = 0) => { const i = ki++ % NC; vN.set(nx, ny, nz); vX.set(Math.abs(ny) > .8 ? 1 : 0, Math.abs(ny) > .8 ? 0 : 1, 0).cross(vN).normalize(); vY.crossVectors(vN, vX); mC.makeBasis(vX.multiplyScalar(tam), vY.multiplyScalar(tam), vN).setPosition(x, y, z); mk.setMatrixAt(i, mC); kk.setXY(i, tipo, i * 1.37); mk.count = Math.min(NC, ki); mk.visible = true; mk.instanceMatrix.needsUpdate = kk.needsUpdate = true; };
+  const borrar = () => { ki = 0; mk.count = 0; mk.visible = false; };
 
   // --- Motas de polvo a contraluz: una caja que se repite alrededor de la cámara ---
   const ga = new InstancedBufferGeometry(); ga.index = pl.index; ga.setAttribute('position', pl.attributes.position);

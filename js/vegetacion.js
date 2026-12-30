@@ -107,7 +107,7 @@ export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces 
     },
   });
   const matSombra = new ShaderMaterial({
-    side: DoubleSide, uniforms: { ...uL, uSol: { value: SOL } }, vertexShader: `uniform vec3 uSol; ${VERT} void main(){ vec2 u; vec3 d; vec3 p = lamina(vec3(uSol.x, 0., uSol.z), u, d); vI = u; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+    side: DoubleSide, uniforms: { ...uL, uSol: { value: SOL } }, vertexShader: `uniform vec3 uSol; ${VERT} void main(){ vec4 c = projectionMatrix * viewMatrix * vec4(aP.xyz, 1.); if (max(abs(c.x), abs(c.y)) > 1.6) { vI = vec2(0.); gl_Position = vec4(2., 2., 2., 1.); return; } /* el sector es mucho mayor que la zona con sombra: los que caen fuera, sin más cuentas */ vec2 u; vec3 d; vec3 p = lamina(vec3(uSol.x, 0., uSol.z), u, d); vI = u; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
     fragmentShader: 'uniform sampler2D tImp; varying vec2 vI; void main(){ if (textureLod(tImp, vI, 0.).a < .45) discard; gl_FragColor = vec4(1.); }',
   });
   const base = new Float32Array(FILAS * 6 + 12), normal = new Float32Array(FILAS * 6 + 12), caras = []; base.set([-.5, 0, 1, .5, 0, 1, .5, 1, 1, -.5, 1, 1], FILAS * 6); normal.set([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], FILAS * 6); for (let k = 0; k < FILAS; k++) { base.set([-.5, k / (FILAS - 1), 0, .5, k / (FILAS - 1), 0], k * 6); normal.set([0, 0, 1, 0, 0, 1], k * 6); if (k) { const b = k * 2; caras.push(b - 2, b - 1, b + 1, b - 2, b + 1, b); } }

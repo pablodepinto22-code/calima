@@ -29,12 +29,14 @@ const FORMAS = {
     return o;
   },
 };
-// Mata de flor de los campos: tallos, hojas y cabezuelas abiertas. 4: pétalo, 5: tallo
+// Mata de flor de los campos: tallos, hojas y cabezuelas abiertas. 4: pétalo, 4,2: copa lejana, que se vuelve hacia la cámara, 5: tallo
 FORMAS.flor = lejos => {
   const o = forma(), n = lejos ? 11 : 15; for (let k = 0; k < n; k++) {
     const a = k * 2.39996, R = .50 * Math.sqrt((k + .3) / n), x = Math.sin(a) * R, z = Math.cos(a) * R, h = .34 + .22 * dado(k, 21, 1), g = a * 1.7 + k, s = Math.sin(g), c = Math.cos(g), cae = .05 + .07 * dado(k, 22, 1);
     brizna(o, x, z, g, h, lejos ? .012 : .008, cae, 1, 5); if (k % 2 || !lejos) brizna(o, x + s * .03, z + c * .03, g + 2, h * .8, lejos ? .035 : .024, .14, 1, 5);
-    const X = x + s * cae, Z = z + c * cae, y = h * .72 + h * .24, l = (lejos ? .115 : .085) * (.8 + .5 * dado(k, 23, 1)), P = lejos ? 2 : 5; for (let j = 0; j < P; j++) { const b = g + j * (lejos ? 1.57 : 1.2566), u = lejos ? 0 : .62; hoja(o, X, y - (lejos ? .02 : 0), Z, [Math.sin(b) * u, lejos ? 1 : .62, Math.cos(b) * u], l, lejos ? l * .52 : l * .40, .75 + .25 * dado(k, j, 24), 4); if (lejos) { const B = o.b.length - 16; for (const i of [1, 2]) { const v = i === 1 ? 1 : -1; o.b[B + i * 4] = Math.cos(b) * l * .5 * v; o.b[B + i * 4 + 1] = -Math.sin(b) * l * .5 * v; } } }
+    const X = x + s * cae, Z = z + c * cae, y = h * .72 + h * .24, l = (lejos ? .115 : .085) * (.8 + .5 * dado(k, 23, 1)), claro = .75 + .25 * dado(k, 0, 24);
+    if (lejos) { const A = punto(o, [X, y - .03, Z], [0, .9, 0], 0, 0, claro, 4.2), B = punto(o, [X, y + l * .95, Z], [0, .9, 0], l * .47, 0, claro, 4.2), C = punto(o, [X, y + l * .95, Z], [0, .9, 0], -l * .47, 0, claro, 4.2); o.i.push(A, B, C); continue; } // una copa de un triángulo, siempre de cara: a esa distancia mide tres puntos
+    for (let j = 0; j < 5; j++) { const b = g + j * 1.2566; hoja(o, X, y, Z, [Math.sin(b) * .62, .62, Math.cos(b) * .62], l, l * .40, .75 + .25 * dado(k, j, 24), 4); }
   } return o;
 };
 // lado: metros de loseta. por: plantas que caben en cada una con todo puesto. tira: cuántos sitios se prueban por hueco. radio: hasta dónde, en partes de la distancia de hierba. corte: metros con la forma completa
@@ -56,7 +58,7 @@ export function crearPradera({ sitio, luces = null }) {
     parches: {
       vPars: `attribute vec4 aP, aD, aC, aB; uniform float uRadio; uniform vec2 uCentro; uniform vec4 uPisa[${PISAN}]; uniform vec2 uPisaD[${PISAN}]; uniform sampler2D uRuido; uniform float uNoche; varying vec3 vTono, vNor; varying float vAlto, vLu;`,
       vFin: `float gz = aD.x * 6.283, fl = aD.w * 3.19, es = aP.w * (1. - smoothstep(uRadio * .72, uRadio, distance(uCentro, aP.xz))), co = cos(gz), se = sin(gz); mat2 gi = mat2(co, -se, se, co); float dm = distance(cameraPosition, aP.xyz);
-        vec3 q = position * es; q.xz = gi * q.xz; vec2 an = gi * aB.xy; q.xz += an * es * (1. + dm * (aB.w > 2.5 && aB.w < 3.5 ? .012 : aB.w > 3.5 && aB.w < 4.5 ? .024 : .058)); vec2 raiz = aP.xz + q.xz; float pi = 0.; vec2 em = vec2(0.);
+        vec3 q = position * es; q.xz = gi * q.xz; vec2 an = gi * aB.xy, vi2 = aP.xz - cameraPosition.xz; if (aB.w > 4.1 && aB.w < 4.4) an = vec2(-vi2.y, vi2.x) * (aB.x / max(length(vi2), .1)); q.xz += an * es * (1. + dm * (aB.w > 2.5 && aB.w < 3.5 ? .012 : aB.w > 3.5 && aB.w < 4.5 ? .024 : .058)); vec2 raiz = aP.xz + q.xz; float pi = 0.; vec2 em = vec2(0.);
         for (int i = 0; i < ${PISAN}; i++) { vec2 r = raiz - uPisa[i].xy; if (abs(aP.y - uPisa[i].w) > 1.6 || dot(r, r) > 150.) continue; float u = dot(r, uPisaD[i]), at = clamp(u, -11., 2.3); vec2 f = r - uPisaD[i] * at; float d = length(f), k = smoothstep(1.7, .85, d) * smoothstep(-11., -2.5, u) * uPisa[i].z; if (k > pi) { pi = k; em = f / max(d, .05); } }
         float al = max(q.y, 0.); q.y *= 1. - .84 * pi; q.xz += em * pi * al * .75;
         float vi = sin(uTiempo * 1.7 + aP.x * .21 + aP.z * .17) * .6 + sin(uTiempo * 3.9 + aP.x * .9 + position.x * 5.) * .3; q.xz += vec2(.8, .6) * vi * al * al * .16 * (1. - pi);
