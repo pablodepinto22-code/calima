@@ -51,6 +51,7 @@ public class Principal extends Activity {
     private JavaScriptReplyProxy respuesta; // a quién se le contesta lo último que pidió el juego
     private String porGuardar;
     private int tope;
+    private String fluidez = "40"; // la que tiene puesta el juego; esta es la de serie
     private final Handler reloj = new Handler(Looper.getMainLooper());
     private final Runnable termometro = this::tomarTemperatura;
 
@@ -202,14 +203,14 @@ public class Principal extends Activity {
         }
     }
 
-    /** Busca una pantalla en la que 45-50 imágenes se repartan por igual: 144 Hz (una cada tres refrescos) o 90 (una cada dos). Si no la hay, 60. Lo que no se gasta en imágenes se gasta en nitidez */
+    /** Busca una pantalla en la que las imágenes elegidas se repartan por igual. Con 40, 120 Hz (una cada tres refrescos). Con lo demás, 90 o 144 Hz, que dan 45-50. Si no hay nada mejor, 60 */
     private void pedirPantalla() {
         Display d = getWindowManager().getDefaultDisplay();
         Display.Mode ahora = d.getMode(), mejor = null;
         int notaMejor = 0;
         for (Display.Mode m : d.getSupportedModes()) {
             if (m.getPhysicalWidth() != ahora.getPhysicalWidth() || m.getPhysicalHeight() != ahora.getPhysicalHeight()) continue;
-            int hz = Math.round(m.getRefreshRate()), nota = hz == 90 ? 3 : hz == 144 ? 2 : hz == 60 ? 1 : 0; // a 90 la pantalla gasta menos que a 144
+            int hz = Math.round(m.getRefreshRate()), nota = hz == 120 && "40".equals(fluidez) ? 4 : hz == 90 ? 3 : hz == 144 ? 2 : hz == 60 ? 1 : 0; // a 90 la pantalla gasta menos que a 144
             if (nota > notaMejor) {
                 notaMejor = nota;
                 mejor = m;
@@ -243,6 +244,12 @@ public class Principal extends Activity {
                 contenido = contener;
                 getWindow().setSustainedPerformanceMode(contener);
             }
+        });
+        vista.evaluateJavascript("globalThis.calimaFluidez ? calimaFluidez() : ''", r -> {
+            String f = r == null ? "" : r.replace("\"", "");
+            if (f.isEmpty() || "null".equals(f) || f.equals(fluidez)) return;
+            fluidez = f;
+            pedirPantalla();
         });
         reloj.postDelayed(termometro, CADA);
     }

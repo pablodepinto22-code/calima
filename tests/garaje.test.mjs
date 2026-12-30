@@ -8,7 +8,7 @@ import { TIPOS } from '../js/vinilos.js';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
 import { crearCarrera } from '../js/carrera.js';
 import { crearPiloto } from '../js/piloto.js';
-import { CALOR, crearFreno, crearRitmo, refrescos, toca, topeDeCalor, topeDeEstado, topeParejo } from '../js/ritmo.js';
+import { CALOR, crearFreno, crearRitmo, calidadDeSerie, refrescos, toca, topeCuarenta, topeDeCalor, topeDeEstado, topeParejo } from '../js/ritmo.js';
 
 test('lo guardado en el garaje se revisa y lo que no vale vuelve a como sale de serie', () => {
   for (const malo of [null, undefined, 7, 'x', [], { guirre: 3 }, { guirre: { color: '__proto__', vinilo: 'constructor', neon: 4, placa: {}, puesta: 'no' } }]) assert.deepEqual(revisarGaraje(malo).guirre, deSerie('guirre'));
@@ -61,7 +61,14 @@ test('cuanto más caliente, menos trabajo, y nunca se reparten mal las imágenes
   for (const T of [1000 / 60, 1000 / 90, 1000 / 120, 1000 / 144]) { let antes = Infinity; for (let n = 0; n < CALOR.length; n++) { const q = CALOR[n], f = Math.min(topeDeCalor(n, T) || 60, 60), va = 1000 / (refrescos(T, f) * T), trabajo = va * q.lienzo ** 2 * (.45 + .55 * q.escala ** 2); assert.ok(va >= 44.9, `${va} a ${T}`); assert.ok(trabajo < antes * .95, `nivel ${n} a ${(1000 / T).toFixed()} Hz: ${trabajo.toFixed(1)} de ${antes.toFixed(1)}`); antes = trabajo; } }
   assert.equal(topeDeCalor(0, 1000 / 60), 0); assert.equal(topeDeEstado('juego'), 0); assert.ok(topeDeEstado('pausa') <= 10);
 });
-test('el tope de serie del móvil se queda en 45-50 imágenes donde la pantalla lo reparte bien, y nunca por debajo', () => {
+test('se empieza en Media y a 40, y a las partidas de antes se les respeta lo elegido a mano', () => {
+  for (const dedo of [true, false]) { assert.deepEqual(calidadDeSerie({ calidad: 'baja', fluidez: dedo ? 'nitida' : '60', puesta52: true }, dedo), { calidad: 'media', fluidez: '40' }); assert.deepEqual(calidadDeSerie({ calidad: 'alta', fijada: true, fluidez: '30', puesta52: true }, dedo), { calidad: 'alta', fluidez: '30' }); assert.deepEqual(calidadDeSerie({ calidad: 'baja', fluidez: 'nitida', puesta58: true }, dedo), { calidad: 'baja', fluidez: 'nitida' }); }
+  assert.equal(calidadDeSerie({}, true).calidad, 'media'); assert.equal(calidadDeSerie({ fluidez: '60', puesta52: true }, true).fluidez, '60'); assert.equal(calidadDeSerie({ fluidez: '60' }, true).fluidez, '40');
+});
+test('40 imágenes no saltan de un ritmo a otro aunque la medida de la pantalla baile', () => {
+  for (const [hz, van] of [[60, 60], [90, 45], [120, 40], [144, 36]]) for (const mal of [.985, 1, 1.015]) { const T = 1000 / (hz * mal); assert.equal(Math.round(hz / refrescos(T, topeCuarenta(T))), van, `${hz} Hz`); }
+});
+test('el tope de «Nítida» se queda en 45-50 imágenes donde la pantalla lo reparte bien, y nunca por debajo', () => {
   for (const [hz, van] of [[60, 60], [90, 45], [120, 60], [144, 48]]) for (const mal of [.985, 1, 1.015]) { const T = 1000 / (hz * mal), n = refrescos(T, topeParejo(T)); assert.equal(Math.round(hz / n), van, `${hz} Hz`); }
 });
 test('ir a la mitad de imágenes no es para siempre, y si no sale bien se tarda más en volver a probar', () => {

@@ -8,6 +8,13 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.58: Media y 40 imágenes de serie
+
+- Lo pidió el usuario para todas las partidas, también en ordenador. `calidadDeSerie` (`js/ritmo.js`) se lo pone una vez a las de antes y respeta la calidad elegida a mano (`fijada`) y una fluidez distinta de la que venía de serie. Si el equipo no llega, el juego sigue bajando de calidad por su cuenta.
+- **40 a 60 Hz** caía justo entre 30 y 60 y podía saltar de una a otra según bailara la medida. `topeCuarenta` lo deja en 60. A 90 Hz son 45; a 120, 40; a 144, 36.
+- **Si ni a 40 llega**, baja a 30 también en pantallas de 120 Hz: antes se quedaba en 40.
+- **La app pide 120 Hz** cuando el juego está a 40 (`pedirPantalla` en `Principal.java`). Antes solo buscaba 90 o 144 y, sin ellos, ponía 60. Pregunta la fluidez con `calimaFluidez` cada ocho segundos, así que un cambio en los ajustes tarda eso en llegar a la pantalla.
+
 ### 0.57: la isla remodelada, con la luz y los materiales de los grandes
 
 En la rama `claude/determined-knuth-o045th`, sobre la 0.56. El modelo a seguir es un vídeo de Forza Horizon 6 que mandó el usuario: sol bajo entre nubes, campos de flores, postes con cables, montes de pinar y el coche cerca. Cambian el dibujo, los edificios, el campo, la cámara y el cuentavueltas. No cambian la física, la dificultad ni el guardado.
@@ -124,7 +131,7 @@ En la rama `mas-dificil`, que sale de `guia-mapa` y lleva unida `rebufo-mejoras`
 - **Marcas de tiempo** más justas, calculadas con un jugador simulado experto (`experto` en `scripts/persona.mjs`).
 - **De `rebufo-mejoras` se cambian dos cosas**: su regla del nivel de los rivales, que los aflojaba, y la curva extra del joystick a mucha velocidad, que hacía girar menos.
 - **Nitidez.** En Media la escena se dibujaba a 856 × 396 y se estiraba hasta la pantalla. Ahora son 1256 × 580, juntados en el tiempo sobre 1,9 millones de píxeles, y la última pasada va al tamaño de la pantalla. Las texturas se piden para el tamaño final y no para el que se dibuja (`afinarTexturas` en `js/materiales.js`). En pantallas táctiles no hay desenfoque de movimiento.
-- **45-50 imágenes en el móvil** (fluidez «Nítida», la de serie): `topeParejo` busca las menos imágenes que se reparten por igual sin bajar de 45. Son 45 a 90 Hz, 48 a 144 Hz y 60 a 60 o 120 Hz. La app pide a la pantalla 90 o 144 Hz. Si el móvil no llega o se calienta, cede primero la definición; a 30 solo se baja cuando ya no queda nada más que quitar.
+- **45-50 imágenes en el móvil** (fluidez «Nítida», la de serie hasta la 0.57): `topeParejo` busca las menos imágenes que se reparten por igual sin bajar de 45. Son 45 a 90 Hz, 48 a 144 Hz y 60 a 60 o 120 Hz. La app pide a la pantalla 90 o 144 Hz. Si el móvil no llega o se calienta, cede primero la definición; a 30 solo se baja cuando ya no queda nada más que quitar.
 - **Lo que cuesta**: con la gráfica simulada, cada imagen de Media sale por algo más del doble que en la 0.51. Falta medir el calor en un móvil real.
 - **Guía del suelo puesta para todos**, también para quien ya jugaba (`puesta52`). Quien la quita la deja quitada. Se ha ensanchado: con dos metros, el propio coche la tapaba justo al ir bien.
 ### 0.51: cambiar de coche y un mapa que dice adónde ir

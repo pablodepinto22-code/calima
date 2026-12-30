@@ -57,6 +57,10 @@ export const CALOR = [{ lienzo: 1, escala: 1, ahorro: 0 }, { lienzo: .95, escala
 export const MINIMO = 45;
 /** Las menos imágenes que, repartidas por igual en una pantalla que refresca cada T ms, no bajan de 45: 48 a 144 Hz, 45 a 90 y 60 a 60 o a 120 */
 export const topeParejo = T => 1000 / (T * Math.max(1, Math.floor(1000 / MINIMO / T + .06)));
+/** El tope de 40. A 120 Hz son 40 justas y a 90, 45. A 60 Hz cae a medio camino entre 30 y 60, y con que la medida baile un poco saltaría de una a otra: ahí van 60 */
+export const topeCuarenta = T => T > 14.5 ? 60 : 40;
+/** Con qué calidad y cuántas imágenes se empieza: Media y 40. A las partidas de antes se les pone una vez, salvo lo que se cambió a mano */
+export const calidadDeSerie = (g, dedo) => g.puesta58 ? { calidad: g.calidad, fluidez: g.fluidez } : { calidad: g.fijada ? g.calidad : 'media', fluidez: dedo && !g.puesta52 || g.fluidez === (dedo ? 'nitida' : '60') ? '40' : g.fluidez };
 /** Tope de imágenes de un nivel de calor. 0: ninguno */
 export const topeDeCalor = (n, T) => n > 1 ? topeParejo(T) : 0;
 /** Lo que hace falta dibujar según lo que se esté haciendo: parado en un menú no hay prisa. 0: lo que mande lo demás */
