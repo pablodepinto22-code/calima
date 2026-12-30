@@ -51,7 +51,7 @@ public class Principal extends Activity {
     private JavaScriptReplyProxy respuesta; // a quién se le contesta lo último que pidió el juego
     private String porGuardar;
     private int tope;
-    private String fluidez = "40"; // la que tiene puesta el juego; esta es la de serie
+    private String fluidez = "60"; // la que tiene puesta el juego; esta es la de serie
     private final Handler reloj = new Handler(Looper.getMainLooper());
     private final Runnable termometro = this::tomarTemperatura;
 
@@ -203,14 +203,15 @@ public class Principal extends Activity {
         }
     }
 
-    /** Busca una pantalla en la que las imágenes elegidas se repartan por igual. Con 40, 120 Hz (una cada tres refrescos). Con lo demás, 90 o 144 Hz, que dan 45-50. Si no hay nada mejor, 60 */
+    /** Busca una pantalla en la que las imágenes elegidas se repartan por igual. Con 60, 40 o yendo justo («lenta»), 120 Hz: salen 60 o 40, y una imagen tardía espera la mitad que a 60 Hz. Con lo demás, 90 o 144 Hz, que dan 45-50 */
     private void pedirPantalla() {
         Display d = getWindowManager().getDefaultDisplay();
         Display.Mode ahora = d.getMode(), mejor = null;
         int notaMejor = 0;
         for (Display.Mode m : d.getSupportedModes()) {
             if (m.getPhysicalWidth() != ahora.getPhysicalWidth() || m.getPhysicalHeight() != ahora.getPhysicalHeight()) continue;
-            int hz = Math.round(m.getRefreshRate()), nota = hz == 120 && "40".equals(fluidez) ? 4 : hz == 90 ? 3 : hz == 144 ? 2 : hz == 60 ? 1 : 0; // a 90 la pantalla gasta menos que a 144
+            int hz = Math.round(m.getRefreshRate()), sesenta = "60".equals(fluidez) ? 1 : 0;
+            int nota = hz == 120 && !"nitida".equals(fluidez) ? 5 : hz == 60 && sesenta == 1 ? 4 : hz == 90 ? 3 : hz == 144 ? 2 : hz == 60 ? 1 : 0; // a 90 la pantalla gasta menos que a 144
             if (nota > notaMejor) {
                 notaMejor = nota;
                 mejor = m;

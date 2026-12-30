@@ -8,6 +8,12 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.59: Media de suelo y 60 imágenes de serie
+
+- El usuario prefirió lo más fluido, pero sin bajar de Media, que en Baja se ve mal. `SIGUIENTE` (`js/ritmo.js`) solo deja pasar de Máxima a Alta y a Media. Si no llega, cede la definición, luego los efectos y al final las imágenes (`topeLento`): 40 a 120 Hz, 45 a 90 y 30 a 60.
+- La app pide 120 Hz para las 60: una imagen tardía espera la mitad. Sin 120, pide 60, y si va justa, 90, donde caben 45.
+- 60 a 90 Hz es refresco y medio y saltaba entre 90 y 45: `refrescos` decide ahora los empates.
+
 ### 0.58: Media y 40 imágenes de serie
 
 - Lo pidió el usuario para todas las partidas, también en ordenador. `calidadDeSerie` (`js/ritmo.js`) se lo pone una vez a las de antes y respeta la calidad elegida a mano (`fijada`) y una fluidez distinta de la que venía de serie. Si el equipo no llega, el juego sigue bajando de calidad por su cuenta.

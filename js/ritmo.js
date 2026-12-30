@@ -47,7 +47,8 @@ export function crearRitmo({ meta = 1000 / 60, escala = 1, ahorro = 0, fijada = 
 }
 // Hay pantallas de 90, 120 o 144. Cada imagen dura un número entero de refrescos, siempre el mismo, y nunca se dibujan más de las pedidas:
 // a 144 Hz, un tope de 60 son 72 imágenes iguales, no 60 a saltos.
-export const refrescos = (T, tope) => tope ? Math.max(1, Math.round(1000 / tope / T)) : 1;
+// El .04 decide los empates: 60 a 90 Hz es refresco y medio, y sin él saltaría entre 90 y 45 según bailara la medida.
+export const refrescos = (T, tope) => tope ? Math.max(1, Math.round(1000 / tope / T + .04)) : 1;
 export const toca = (desde, tope, T = 1000 / 60) => !tope || desde >= (refrescos(T, tope) - .5) * T;
 /**
  * Lo que se recorta según lo caliente que esté el móvil, de 0 (frío) a 4. Se empieza pronto y con poco: enfriar cuesta mucho más que no llegar a calentarse.
@@ -59,8 +60,12 @@ export const MINIMO = 45;
 export const topeParejo = T => 1000 / (T * Math.max(1, Math.floor(1000 / MINIMO / T + .06)));
 /** El tope de 40. A 120 Hz son 40 justas y a 90, 45. A 60 Hz cae a medio camino entre 30 y 60, y con que la medida baile un poco saltaría de una a otra: ahí van 60 */
 export const topeCuarenta = T => T > 14.5 ? 60 : 40;
-/** Con qué calidad y cuántas imágenes se empieza: Media y 40. A las partidas de antes se les pone una vez, salvo lo que se cambió a mano */
-export const calidadDeSerie = (g, dedo) => g.puesta58 ? { calidad: g.calidad, fluidez: g.fluidez } : { calidad: g.fijada ? g.calidad : 'media', fluidez: dedo && !g.puesta52 || g.fluidez === (dedo ? 'nitida' : '60') ? '40' : g.fluidez };
+/** Las imágenes a las que se pasa cuando no se llega a `iba`: las siguientes que la pantalla reparte por igual. 40 a 120 Hz, 45 a 90 y, si no hay otras, 30 */
+export const topeLento = (iba, T) => { const q = T < 9.5 ? 40 : T < 12.5 ? 45 : 30; return q < iba * .95 ? q : 30; };
+/** De Media no se baja sola: por debajo, el campo y las fachadas se ven mal. Antes se dan menos imágenes */
+export const SIGUIENTE = { maxima: 'alta', alta: 'media' };
+/** Con qué calidad y cuántas imágenes se empieza: Media y 60. A las partidas de antes se les pone una vez, salvo lo que se cambió a mano */
+export const calidadDeSerie = (g, dedo) => g.puesta59 ? { calidad: g.calidad, fluidez: g.fluidez } : { calidad: g.fijada ? g.calidad : 'media', fluidez: dedo && !g.puesta52 || g.fluidez === (g.puesta58 ? '40' : dedo ? 'nitida' : '60') ? '60' : g.fluidez };
 /** Tope de imágenes de un nivel de calor. 0: ninguno */
 export const topeDeCalor = (n, T) => n > 1 ? topeParejo(T) : 0;
 /** Lo que hace falta dibujar según lo que se esté haciendo: parado en un menú no hay prisa. 0: lo que mande lo demás */
