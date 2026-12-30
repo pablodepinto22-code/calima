@@ -38,11 +38,11 @@ const hacer = () => material({ color: 0xffffff }, { tipo: 'lam', sol: false, far
   // La ladera a la espalda del sol está en sombra entera, por mucho que alguna copa le dé la cara
   vFin: `transformed.y -= (1. - smoothstep(${FUERA}., ${ENTERA}., distance(position.xz, cameraPosition.xz))) * (aCopa.a * 18. + 2.5); vCopa = vec4(aCopa.rgb * aCopa.rgb, aCopa.a * 9.); vLadera = smoothstep(-.03, .16, dot(normalize(vec3(aLadera.x * 2., 1., aLadera.y * 2.)), uSol));`,
   fPars: 'uniform sampler2D uRuido; varying vec4 vCopa; varying mediump float vLadera; vec2 hc;',
-  // Ramas en pisos de dos metros: la punta de cada uno al sol y lo de debajo del siguiente, a oscuras
-  albedo: `vec3 pc = cameraPosition + vCalima; float dc = length(vCalima); hc = texture2D(uRuido, vec2(pc.x + pc.z, pc.x - pc.z + vCopa.a * 3.2) * .13).bg;
-    float piso = fract(vCopa.a + hc.x * 2.2); diffuseColor.rgb = vCopa.rgb * mix(1.42, .36, mix(piso, .45, smoothstep(300., 560., dc))) * (.7 + .6 * hc.y);`,
+  // Ramas en pisos de dos metros: la punta de cada uno al sol y lo de debajo del siguiente, a oscuras. Se funden pronto: de lejos un monte es una masa suave, no una pila de platos
+  albedo: `vec3 pc = cameraPosition + vCalima; float dc = length(vCalima); hc = texture2D(uRuido, vec2(pc.x + pc.z, pc.x - pc.z + vCopa.a * 3.2) * .17).bg;
+    float piso = fract(vCopa.a + hc.x * 2.2); diffuseColor.rgb = vCopa.rgb * mix(1.34, .44, mix(piso, .46, smoothstep(120., 300., dc))) * (.62 + .76 * hc.y);`,
   // En un triángulo de canto las dos derivadas pueden salir iguales: sin el mínimo, un punto sin número que el desenfoque convierte en un cuadro blanco
-  normal: 'vec3 nc = cross(dFdx(vCalima), dFdy(vCalima)); nc *= inversesqrt(max(dot(nc, nc), 1e-12)); if (dot(nc, vCalima) > 0.) nc = -nc; normal = normalize((viewMatrix * vec4(nc + vec3((hc.x - .5) * 1.6, .55, (hc.y - .5) * 1.6), 0.)).xyz);',
+  normal: 'vec3 nc = cross(dFdx(vCalima), dFdy(vCalima)); nc *= inversesqrt(max(dot(nc, nc), 1e-12)); if (dot(nc, vCalima) > 0.) nc = -nc; normal = normalize((viewMatrix * vec4(nc * .8 + vec3((hc.x - .5) * 1.8, .85, (hc.y - .5) * 1.8), 0.)).xyz);',
   emision: 'gSol *= vLadera;',
 } });
 
@@ -56,7 +56,7 @@ export async function crearCopas(plano, { loma, copa }) {
     const k = j * W + i; let n = Q.v.get(k); if (n !== undefined) return n; n = Q.v.size; Q.v.set(k, n); const x = xDe(i, j), z = zDe(i, j), c = hay(i, j), p = (i + j) % 2 === 0, r = azarDe(i, j, 3), q = azarDe(i, j, 4);
     // Mezcla de pino oscuro y frondosa más clara, a manchas; alguna copa sale más alta o falta
     const alto = c <= 0 ? 0 : Math.sqrt(c) * (p ? (r < .14 ? 3.6 : r > .95 ? 11.5 : 6.8) + 5 * q + 3 * ruido(x / 33, z / 33 + 7) : 2.2 + 1.8 * r), m = suave(.36, .62, ruido(x / 58 + 21, z / 58) * .75 + .25 * q), s = (p ? .78 + .44 * q : .20 + .10 * q) * (c <= 0 ? .8 : 1);
-    Q.p.push(x, plano.altura(x, z) + (c <= 0 ? -5 : alto), z); Q.c.push(tono(.042 + .040 * m, s), tono(.062 + .038 * m, s), tono(.027 + .006 * m, s), Math.min(255, Math.round(alto / 18 * 255)));
+    Q.p.push(x, plano.altura(x, z) + (c <= 0 ? -5 : alto), z); Q.c.push(tono(.040 + .034 * m, s), tono(.057 + .032 * m, s), tono(.034 + .012 * m, s), Math.min(255, Math.round(alto / 18 * 255)));
     plano.gradiente(x, z, G); Q.l.push(cuesta(G.x), cuesta(G.z)); return n;
   };
   for (let j = 0; j < nr; j++) {

@@ -334,12 +334,14 @@ function materialAgua({ rosa = false, fondo = null }) {
         float hue = dist * dist / (max(cameraPosition.y - vM.y, 1.) * 620.);
         n += smoothstep(7., 1.5, hue) * vec2(.041,.026) * cos(dot(mar,vec2(.31,.18)) - uTiempo * 1.83)
            + smoothstep(2.6, .6, hue) * vec2(-.017,.036) * cos(dot(mar,vec2(-.48,.93)) - uTiempo * 3.1) * q;
-        n *= mix(.18, 1., q) * ${rosa ? '.10' : '1.'}; vec3 N = normalize(vec3(n.x, 1., n.y)), R = reflect(v, N); R.y = abs(R.y) + .012; R = normalize(R); float f = .02 + .98 * pow(1. - max(dot(-v, N), 0.), 5.);
+        // Las olas que de lejos ya no se dibujan siguen ahí: se ven las caras vueltas hacia quien mira, que reflejan cielo más alto y menos parte de él. Sin esto el mar era un espejo del horizonte y a contraluz parecía arena
+        n *= mix(.18, 1., q) * ${rosa ? '.10' : '1.'}; float ru = ${rosa ? '0.' : '1. - q'}; vec3 N = normalize(vec3(n.x, 1., n.y)), R = reflect(v, N); R.y = abs(R.y) + .012 + .28 * ru; R = normalize(R); float f = .02 + .98 * pow(1. - max(dot(-v, N), 0.), 5. - 1.3 * ru) / (1. + ru * ${rosa ? '0.' : '(1.1 + 3.4 * texture2D(uRuido, vM.xz * .0042 + uTiempo * .0007).b)'}); /* el viento la riza a bandas: donde sopla refleja menos */
         ${rosa ? 'vec3 c = vec3(.42,.20,.17); float es = 0.;' : `float h = texture2D(tFondo, (vM.xz - uCaja.xy) / uCaja.zw).r * 18. - 14., pr = clamp(-h / 11., 0., 1.);
         vec3 c = mix(vec3(.10,.27,.25), vec3(.006,.052,.085), smoothstep(0., .8, pr)); c = mix(c, vec3(.30,.33,.25), smoothstep(-1.6, .2, h) * .6);
         float on = sin(h * 3.4 + uTiempo * .9 + texture2D(uRuido, vM.xz * .012).r * 9.), es = smoothstep(-2.4, -.1, h) * smoothstep(.35, .95, on * .5 + .5) * smoothstep(.40,.62, texture2D(uRuido, vM.xz * .09 + uTiempo * .01).g + .10) + smoothstep(-.5, .1, h) * .5;`}
-        c = mix(c, cieloFoto(R, 4.5 - 3. * q), clamp(f * ${rosa ? '1.' : '.92'}, 0., 1.)); c *= mix(1., .06, smoothstep(.12, .02, uCenit.y)); c = mix(c, (uCenit + uSolCol * .28) * .62, clamp(es, 0., .85));
+        c = mix(c, cieloFoto(R, 6.2 - 4.7 * q), clamp(f * ${rosa ? '1.' : '.92'}, 0., 1.)); c *= mix(1., .06, smoothstep(.12, .02, uCenit.y)); c = mix(c, (uCenit + uSolCol * .28) * .62, clamp(es, 0., .85));
         float br = clamp(dot(R, uSol), 0., 1.); c += uSolCol * (pow(br, 1400.) * 29. + pow(br, 160.) * .25) * step(dist, 6000.);
+        ${rosa ? '' : 'if (ru > .2) { vec3 H = normalize(uSol - v); vec2 ds = H.xz / max(H.y, .05) - n * 1.6; c += uSolCol * exp(-dot(ds, ds) / .022) * smoothstep(.2, .7, ru) * (.05 + .62 * smoothstep(.42, .72, texture2D(uRuido, vM.xz * vec2(.031, .023) + uTiempo * .013).b)); } /* la estela del sol */'}
         c = mix(c, horizonte(normalize(v.xz)), 1. - exp(-pow(dist * uDens * 1.1, 1.2))); gl_FragColor = vec4(pliega(c), 1.);
       }`,
   });

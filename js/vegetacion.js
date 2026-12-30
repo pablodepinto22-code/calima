@@ -93,7 +93,7 @@ export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces 
       int e = int(aD.x + .5); float a = atan(hacia.x, hacia.z), k = mod(floor((a - aD.y) / 6.2831853 * ${VISTAS}. + .5), ${VISTAS}.);
       gX = position.z > .5 ? position.x : (texelFetch(tSil, ivec2(int(position.y * ${FILAS - 1}. + .5) * 2 + int(position.x > 0.), e * ${VISTAS} + int(k + .5)), 0).r - ${(127.5 / 255).toFixed(4)}) * sign(position.x);
       der = vec3(cos(a), 0., -sin(a)); vec2 q = vec2(gX * 2. * uEsp[e * 2], position.y * uEsp[e * 2 + 1]) * aP.w;
-      uvI = vec2((k + gX + .5) / ${VISTAS}., 1. - (aD.x + 1. - position.y) / ${NE}.); return aP.xyz + der * q.x + vec3(0., q.y, 0.); }`;
+      uvI = vec2((k + gX + .5) / ${VISTAS}., 1. - (aD.x + 1. - position.y * .988) / ${NE}.); /* sin llegar al borde del recuadro: ahí empieza el pie del árbol de encima y salía una raya flotando sobre la copa */ return aP.xyz + der * q.x + vec3(0., q.y, 0.); }`;
   const matL = material({ color: 0xffffff, side: DoubleSide, alphaToCoverage: true }, {
     tipo: 'lam', sol: false, trasluz: .52, clave: 'lamina' + t.ficha.paisaje + (alcance ? 'L' : ''), faros: false, uniforms: uL,
     parches: {
