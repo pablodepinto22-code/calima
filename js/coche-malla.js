@@ -1,6 +1,6 @@
 // Coches: carrocería, cristales, interior y ruedas a partir de las mallas de recursos/coches y de lo elegido en el garaje.
 // Cada coche se dibuja con muy pocas mallas: chapa, resto de piezas (unidas), cristales y ruedas.
-import { BufferAttribute, CanvasTexture, Color, Euler, Group, InstancedMesh, Matrix4, Mesh, SRGBColorSpace, Vector3 } from './three.min.js';
+import { BufferAttribute, CanvasTexture, Color, Euler, Group, InstancedMesh, Matrix4, Mesh, Quaternion, SRGBColorSpace, Vector3 } from './three.min.js';
 import { GLSL_REFLEJO, GLSL_FOTO, material, uniformes } from './materiales.js';
 import { gemelo } from './quieto.js';
 import { aGeometria, pieza } from './recursos.js';
@@ -38,6 +38,7 @@ const HUNDE = /* glsl */`vAbo = 0.;
   }
   #endif
   `;
+const OJO = new Vector3(), GIRO = new Quaternion();
 export const CAPA_SOMBRA = 3; // las siluetas sencillas que solo se ven desde el sol
 const cache = new Map(), hoja = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
 const LADOS = [[0, 1], [0, -1], [1, 1], [1, -1]]; // eje y lado de cada rueda
@@ -45,10 +46,11 @@ const encaje = (I, e, s, k = 1) => { const q = I.radio / .38, m = new Matrix4().
 function geometrias(R, id) {
   return hoja(id, () => {
     const B = R.B[id], I = B.info, saca = k => I.partes[k]?.ni ? pieza(B, I.partes[k], 4) : null, g = { info: I, bin: B, niveles: [], via: I.via.map(x => Math.max(x, I.medio - I.radio / .38 * .266)) };
-    for (const l of [0, 1, 2]) {
+    // 0 entero; 1 y 2, de lejos; 3 y 4, solo lo que se ve desde atrás, para el coche propio y para los rivales (desdeAtras, en scripts/recursos/oclusion.mjs). Cada uno se abre cuando alguien lo pide
+    g.nivel = l => g.niveles[l] ||= (() => {
       const resto = PZ.map((k, pz) => ({ q: saca(k + l), pz })).filter(x => x.q), sin = resto.filter(x => PZ[x.pz] !== 'ala');
-      g.niveles.push({ chapa: aGeometria(saca('pintura' + l)), cristal: I.partes['cristal' + l]?.ni ? aGeometria(saca('cristal' + l)) : null, resto: unir(resto), sinAla: sin.length < resto.length ? unir(sin) : null });
-    }
+      return { chapa: aGeometria(saca('pintura' + l)), cristal: I.partes['cristal' + l]?.ni ? aGeometria(saca('cristal' + l)) : null, resto: unir(resto), sinAla: sin.length < resto.length ? unir(sin) : null };
+    })();
     if (I.partes.placa0) { g.placa = aGeometria(saca('placa0')); g.placa.setAttribute('uv', new BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2)); }
     // Silueta para la sombra: carrocería sencilla y ruedas, en una sola malla
     const goma = pieza(R.B.rueda, R.B.rueda.info.partes.goma1, 4), W = LADOS.map(([e, s]) => ({ q: goma, m: encaje(I, e, s).setPosition(s * g.via[e], I.radio, I.ejes[e]) }));
@@ -246,9 +248,9 @@ export function crearCocheMalla(R, id, estilo, { calidad = 2, yo = false } = {})
   const golpes = entero();
   const pint = chapa(e, I, neonC, uNeon, golpes), Ti = TINTES[e.tinte], resto = conjunto({ llanta: [Ti.color, ...Ti.mat, 4], ...(e.faros !== 'serie' ? { faro: [0x9aa1a8, .08, .45, 5, FAROS[e.faros].color, .75] } : {}) }, golpes), luna = cristal(LUNAS[e.lunas], golpes), mPinza = liso({ color: PINZAS[e.pinza], roughness: .4 }), propios = [pint.cerca, pint.lejos, resto, luna, mPinza], tirar = [];
   const kit = accesorios(G.bin, e), malla = (g, m, donde, sombra = false) => { const o = new Mesh(g, m); o.receiveShadow = sombra; donde.add(o); return o; };
-  const niveles = G.niveles.map((n, l) => {
-    const g = new Group(), mc = calidad && l < 2 ? pint.cerca : pint.lejos; malla(n.chapa, mc, g, l === 0); malla(e.ala !== 'serie' && n.sinAla || n.resto, resto, g, l === 0); if (n.cristal) malla(n.cristal, luna, g).renderOrder = 4;
-    if (kit.chapa && l < 2) malla(kit.chapa, mc, g, l === 0); if (kit.resto) malla(kit.resto, resto, g, l === 0); g.visible = l === 0; chasis.add(g); return g;
+  const usa = [0, 1, 2, yo ? 3 : 4], niveles = usa.map(l => {
+    const n = G.nivel(l), g = new Group(), mc = calidad && l !== 2 ? pint.cerca : pint.lejos, sol = l === 0 || l === 3 || l === 4 && calidad > 1; malla(n.chapa, mc, g, sol); malla(e.ala !== 'serie' && n.sinAla || n.resto, resto, g, sol); if (n.cristal) malla(n.cristal, luna, g).renderOrder = 4;
+    if (kit.chapa && l !== 2) malla(kit.chapa, mc, g, sol); if (kit.resto) malla(kit.resto, resto, g, sol); g.visible = l === 0; chasis.add(g); return g;
   });
   for (const g of [kit.chapa, kit.resto]) if (g) tirar.push(g);
   let placa = null; if (G.placa) { const q = serie++ % 12, rotulo = e.placa ? matricula(e.placa, false) : matricula(`${1200 + (q * 737) % 8000} ${['CLM', 'JBL', 'TGS'][q % 3]}`), mt = material({ map: rotulo, color: 0x989898, roughness: .5 }, { ...faros, clave: 'placa', uniforms: golpes, parches: { vPars: ABOLLA, vFin: HUNDE, fPars: LAMP, emision: LUZ, albedo: 'gSol *= 1. - uTunel;' } }); propios.push(mt); if (e.placa) propios.push(rotulo); placa = malla(G.placa, mt, chasis); }
@@ -269,7 +271,10 @@ export function crearCocheMalla(R, id, estilo, { calidad = 2, yo = false } = {})
   }
   raiz.traverse(o => { if (o.isMesh && !o.isInstancedMesh) o.geometry.quieta ??= 1; }); // sus puntos no cambian nunca: se suben una vez (quieto.js). Las copias no: varios coches comparten la rueda
   let nivel = 0, visto = true, luz = 0, noche = 0;
-  const poner = () => { niveles.forEach((g, i) => { g.visible = visto && i === nivel; }); if (placa) placa.visible = visto && nivel < 2; gomas.visible = visto; pinzas.visible = visto && nivel === 0; };
+  const fina = n => n === 0 || n > 2 && calidad > 1; // rueda y pinza completas
+  // La cámara está donde se calcularon los niveles 3 y 4: detrás, sin asomarse mucho ni a los lados ni por arriba
+  const detras = ojo => { OJO.copy(ojo).sub(raiz.position).applyQuaternion(GIRO.copy(raiz.quaternion).conjugate()); return OJO.z < -3.2 && Math.abs(OJO.x) < OJO.z * -.84 && OJO.y > .3 && OJO.y < .4 - OJO.z * .5; };
+  const poner = () => { niveles.forEach((g, i) => { g.visible = visto && usa[i] === nivel; }); if (placa) placa.visible = visto && nivel !== 2; gomas.visible = visto; pinzas.visible = visto && fina(nivel); };
   const cortes = yo ? [calidad ? 24 : 0, 60] : calidad > 1 ? [6.5, 40] : calidad ? [4, 42] : [0, 40];
   poner(); rodar({ modelo: COCHES[id], vF: 0, giroVel: 0, gas: 0, patina: 0, mano: false, enSuelo: true }, 0, 0);
   return {
@@ -279,13 +284,13 @@ export function crearCocheMalla(R, id, estilo, { calidad = 2, yo = false } = {})
     // Lo que deja en el suelo (bajocoche.js): su sombra, la luz de debajo con poca luz y, si no es el del jugador, el charco de los faros. Los del jugador alumbran de verdad cada material
     suelo(pon, luces) {
       if (!visto) return; const L = I.largo * 1.26, px = 128 / 2.9, pz = 256 / L; if (!luces) { if (apoya) pon(raiz.matrix, SOMBRA, 2.9, L, .02, 0, .0015, .0018, .003, G.via[0] * px, I.ejes[0] * pz, G.via[1] * px, I.ejes[1] * pz); return; }
-      if (luz > .01) pon(raiz.matrix, NEON, 4.3, I.largo * 1.52, .03, (I.zMin + I.zMax) / 2, neonC.r * luz, neonC.g * luz, neonC.b * luz); if (!yo && apoya && noche > .05 && nivel < 2) pon(raiz.matrix, HAZ, 7.5, 17, .03, I.zMax + 8.6, .624 * noche * .34, .745 * noche * .34, noche * .34);
+      if (luz > .01) pon(raiz.matrix, NEON, 4.3, I.largo * 1.52, .03, (I.zMin + I.zMax) / 2, neonC.r * luz, neonC.g * luz, neonC.b * luz); if (!yo && apoya && noche > .05 && nivel !== 2) pon(raiz.matrix, HAZ, 7.5, 17, .03, I.zMax + 8.6, .624 * noche * .34, .745 * noche * .34, noche * .34);
     },
     frenar(f) { resto.userData.brillo('piloto', 0xff0a2c, f); },
     // Copia los golpes al sombreador
     abollar(D) { const G = D.golpes; golpes.uGolpes.value = G.length; G.forEach((q, i) => { golpes.uAbo.value.set([q.x, q.y, q.z, q.r], i * 4); golpes.uHon.value.set([q.dx, q.dy || 0, q.dz], i * 3); }); golpes.uRoto.value = Math.max(0, Math.min(1, (D.total - .3) / .6)); },
-    // d: metros a la cámara; v: si entra en pantalla. La sombra se sigue echando aunque el coche no se vea
-    detalle(d, v = true) { const n = d < cortes[0] ? 0 : d < cortes[1] ? 1 : 2; if (n !== nivel) { nivel = n; gomas.geometry = deRueda[n ? 1 : 0]; } visto = v; poner(); },
+    // d: metros a la cámara; v: si entra en pantalla; ojo: dónde está la cámara. La sombra se sigue echando aunque el coche no se vea
+    detalle(d, v = true, ojo = null) { let n = d < cortes[0] ? 0 : d < cortes[1] ? 1 : 2; if (ojo && (yo ? n < 2 : n === 1) && detras(ojo)) n = usa[3]; if (n !== nivel) { nivel = n; gomas.geometry = deRueda[fina(n) ? 0 : 1]; } visto = v; poner(); },
     liberar() { for (const m of propios) m.dispose(); for (const g of tirar) g.dispose(); gomas.dispose(); pinzas.dispose(); },
   };
 }

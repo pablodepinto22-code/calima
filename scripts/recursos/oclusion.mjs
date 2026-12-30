@@ -62,3 +62,23 @@ export function hornear(clases, F, via) {
     }
   }
 }
+
+// Desde dónde mira la cámara de juego: por detrás, hasta 42 grados a cada lado, de cerca y de lejos
+const TRAS = [0, -10, 10, -21, 21, -32, 32, -42, 42].flatMap(g => [[4.2, .7], [4.3, 1.5], [4.6, 2.7], [7.8, 2.3], [16, 1.4], [12, 6]].map(([d, y]) => [Math.sin(g / 57.29578) * d, y, -Math.cos(g / 57.29578) * d]));
+/** Del nivel 0, solo los triángulos que se ven desde la cámara de juego y los que los tocan. Ni el cristal tapa, ni el alerón, que se cambia en el garaje */
+export function desdeAtras(partes) {
+  const T = [], R = {}; for (const [k, d] of Object.entries(partes)) if (k.endsWith('0') && !['cristal0', 'ala0', 'placa0'].includes(k)) for (const i of d.i) T.push(d.p[i * 3], d.p[i * 3 + 1], d.p[i * 3 + 2]);
+  const A = arbol(Float32Array.from(T)), o = [0, 0, 0], v = [0, 0, 0];
+  for (const [k, d] of Object.entries(partes)) {
+    if (!k.endsWith('0') || k === 'placa0') continue; const cerca = new Set(), I = [], pt = i => [d.p[i * 3], d.p[i * 3 + 1], d.p[i * 3 + 2]];
+    for (let t = 0; t < d.i.length; t += 3) {
+      const P = [0, 1, 2].map(j => pt(d.i[t + j])), g = [0, 1, 2].map(j => (P[0][j] + P[1][j] + P[2][j]) / 3), a = [0, 1, 2].map(j => P[1][j] - P[0][j]), b = [0, 1, 2].map(j => P[2][j] - P[0][j]), n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], l = Math.hypot(...n); if (l < 1e-12) continue;
+      const M = [g, ...P.map(q => [0, 1, 2].map(j => q[j] * .85 + g[j] * .15))];
+      const ve = TRAS.some(c => M.some(m => { for (let j = 0; j < 3; j++) v[j] = c[j] - m[j]; const L = Math.hypot(...v); if (v[0] * n[0] + v[1] * n[1] + v[2] * n[2] < 0) return false; for (let j = 0; j < 3; j++) { o[j] = m[j] + n[j] / l * .002; v[j] /= L; } return choque(A, o, v, L) >= L - 1e-6; }));
+      if (ve) for (let j = 0; j < 3; j++) cerca.add(d.i[t + j]);
+    }
+    for (let t = 0; t < d.i.length; t += 3) if (cerca.has(d.i[t]) || cerca.has(d.i[t + 1]) || cerca.has(d.i[t + 2])) I.push(d.i[t], d.i[t + 1], d.i[t + 2]);
+    if (I.length) R[k.slice(0, -1)] = { ...d, i: Uint32Array.from(I) };
+  }
+  return R;
+}

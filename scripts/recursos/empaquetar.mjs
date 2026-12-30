@@ -7,6 +7,11 @@ export function reducir(d, objetivo, error) {
   const [idx] = S.simplifyWithAttributes(d.i, d.p, 3, d.n, 3, [.35, .35, .35], null, Math.floor(objetivo) * 3, error, ['Prune']);
   void nv; return compactar(d, idx);
 }
+/** Como `reducir`, pero solo por error y mirando también la sombra propia, que si no se estira de una pieza a otra */
+export function afinar(d, error) {
+  const n = d.o.length, A = new Float32Array(n * 4); for (let i = 0; i < n; i++) { for (let q = 0; q < 3; q++) A[i * 4 + q] = d.n[i * 3 + q]; A[i * 4 + 3] = d.o[i]; }
+  return compactar(d, S.simplifyWithAttributes(Uint32Array.from(d.i), Float32Array.from(d.p), 3, A, 4, [.35, .35, .35, .10], null, 12, error, ['Prune'])[0]);
+}
 export function compactar(d, idx) { const m = new Map(), p = [], n = [], o = [], i = []; for (const k of idx) { let v = m.get(k); if (v === undefined) { v = m.size; m.set(k, v); p.push(d.p[k * 3], d.p[k * 3 + 1], d.p[k * 3 + 2]); n.push(d.n[k * 3], d.n[k * 3 + 1], d.n[k * 3 + 2]); o.push(d.o[k]); } i.push(v); } return { p, n, o, i }; }
 export const sumar = (a, b) => { if (!b?.i.length) return a; const k = a.p.length / 3; return { p: [...a.p, ...b.p], n: [...a.n, ...b.n], o: [...a.o, ...b.o], i: [...a.i, ...b.i.map(v => v + k)] }; };
 

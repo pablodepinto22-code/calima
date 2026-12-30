@@ -22,6 +22,13 @@ test('las piezas de cada coche se abren enteras y con sus medidas', async () => 
     assert.ok(Math.abs(lim[0] - I.zMin) < .03 && Math.abs(lim[1] - I.zMax) < .03, `${id}: ${lim} frente a ${I.zMin}, ${I.zMax}`);
   }
 });
+test('los modelos de la cámara de juego conservan toda la zaga con menos triángulos', async () => {
+  for (const id of Object.keys(COCHES)) {
+    const B = await cargarCoche(id), P = B.info.partes, suma = l => Object.entries(P).reduce((s, [k, d]) => s + (k.endsWith(l) ? d.ni / 3 : 0), 0), caja = k => { const q = pieza(B, P[k], 4), c = [0, 0, 9]; for (let i = 0; i < q.p.length; i += 3) { c[0] = Math.max(c[0], Math.abs(q.p[i])); c[1] = Math.max(c[1], q.p[i + 1]); c[2] = Math.min(c[2], q.p[i + 2]); } return c; };
+    assert.ok(suma('3') < suma('1') * 1.1 && suma('4') < suma('1') * .7, `${id}: ${suma('1')}, ${suma('3')}, ${suma('4')}`);
+    for (const [l, tope] of [['3', .012], ['4', .03]]) for (const k of ['pintura', 'negro', 'piloto', 'cromo']) { assert.ok(P[k + l]?.ni, `${id}: falta ${k + l}`); if (k === 'pintura') caja(k + '0').forEach((v, i) => assert.ok(Math.abs(v - caja(k + l)[i]) < tope, `${id} ${k + l}: lado ${i}`)); }
+  }
+});
 test('el descompresor de JavaScript puro da lo mismo que el de WebAssembly', async () => {
   await W.ready; const { b, base, info } = await cargarCoche('guirre');
   for (const [k, d] of Object.entries(info.partes)) for (const [t, n, paso, f] of [[d.p, d.nv, 8, 'decodeVertexBuffer'], [d.n, d.nv, 8, 'decodeVertexBuffer'], [d.i, d.ni, 2, 'decodeIndexBuffer']]) {

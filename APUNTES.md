@@ -21,6 +21,7 @@ En la rama `claude/determined-knuth-o045th`, sobre la 0.56. El modelo a seguir e
 - **Exposición** (`clave` en `js/ambientes.js`, `uClave` en `js/posproceso.js`). De día, donde llega menos luz que en un sitio abierto, la pupila se queda algo más abierta. Una calle honda ya no sale casi negra. En el campo no cambia nada, y de noche tampoco.
 - **Color** (`js/posproceso.js`). El tono, el contraste y el tinte van juntos en una tabla de 3D que se rehace al cambiar de ambiente. Sale más barato que calcularlos.
 - **Coches**. `envMapIntensity` no hacía nada con el mapa de reflejos puesto en la escena y la laca se veía mate: ahora cada material lleva su `uEspejo`. Los 17 modelos están regenerados con zaga, paragolpes, escapes, alerón y difusor nuevos. El cristal de los retrovisores es convexo y va en su propia clase (`luneta` en `scripts/recursos/carrocero.mjs`): al simplificarlo con lo demás salía roto o desaparecía.
+- **Un modelo para cada cámara**. En el móvil el coche propio se dibujaba con la malla reducida: escapes de seis lados, sin rótulo y sin recibir la sombra de la calle. Ahora cada `.bin` lleva dos niveles más, el 3 (coche propio) y el 4 (rivales), con solo los triángulos que se ven desde la cámara de juego (`desdeAtras` en `scripts/recursos/oclusion.mjs`). El 3 tiene menos triángulos que el 1 y un error de 3 mm en vez de centímetros. `detalle` en `js/coche-malla.js` los usa cuando la cámara está detrás y, si no, vuelve al entero.
 - **Movimiento**. Desenfoque a media resolución también en el móvil, con el coche propio nítido. Del giro de la cámara solo cuenta algo más de un tercio (`vpMov` en `js/posproceso.js`): entero, en las curvas no se veía por dónde se salía. Cámara a 4,4 m y cuentavueltas redondo entre el coche y los pedales.
 - **Volver de otra app**. Si se pierde la gráfica, al recuperarla se rehacen los reflejos y la tabla de color. Antes la pantalla quedaba negra.
 
@@ -30,7 +31,7 @@ Lo que lo paga:
 - **three.js a medida** (`scripts/three.mjs`). `js/three.min.js` se genera con seis ahorros de procesador, explicados al principio del archivo. No lo regeneres con esbuild a secas: una prueba lo vigila.
 - **Lo que no se ve no se recorre** (`vistas` en `js/tapados.js`), y las mallas del mapa que nunca cambian se suben una vez (`quieta` y `fija` en `js/quieto.js`). Si tocas los puntos de una de ellas, pon antes su `quieta` a 1 o a 0.
 - **El suelo de los coches en una orden** (`js/bajocoche.js`): sombra, neón y charco de los faros de todos los coches salen juntos. Cambiar de material es lo que más procesador gasta.
-- **Lo medido**, con gráfica simulada y las mismas tomas, frente a la 0.56. Gráfica: Media, de un 15 % menos a lo mismo; Baja, de un 17 % a un 1 % menos; Alta, alrededor de un 30 % menos. Procesador en Media: de un 12 % menos a un 1 % más. Las mallas de la isla abierta bajan de 275 a 184 MB. Sin probar en un móvil real.
+- **Lo medido**, con gráfica simulada y las mismas tomas, frente a la 0.56. Gráfica: Media, de un 15 % menos a lo mismo, salvo la salida de Mar de Lava, un 2 % más porque ahora hay un pueblo; Baja, de un 17 % a un 1 % menos; Alta, alrededor de un 30 % menos. Procesador en Media: de un 12 % menos a un 1 % más. Las mallas de la isla abierta bajan de 275 a 184 MB. Sin probar en un móvil real.
 
 ### 0.56: la imagen del móvil, a por los grandes y al mismo coste
 
