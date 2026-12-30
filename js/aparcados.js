@@ -6,6 +6,9 @@ const BLANCO = new Color(1, 1, 1);
 export const MODELOS = ['cernicalo', 'tabaiba', 'mencey'];
 const COLORES = ['#8d9399', '#15171b', '#c9cac6', '#3a1410', '#122236', '#4a4d50', '#6a5a3c', '#0f2a26'].map(c => new Color(c)), MAX = 22;
 
+/** Quita los que caerían encima de un árbol: la orilla de los circuitos se planta después de repartir los coches */
+export const sinArboles = (sitios, arboles) => sitios.filter(a => { const s = Math.sin(a.giro), c = Math.cos(a.giro); return !arboles.some(q => { const x = q.x - a.x, z = q.z - a.z; return Math.abs(x) < 4 && Math.abs(z) < 4 && Math.abs(x * c - z * s) < 1.4 && Math.abs(x * s + z * c) < 2.8; }); });
+
 export function crearAparcados(R, sitios, altura = null) {
   if (!sitios.length) return null;
   const M = materialesAparcado(), g = MODELOS.map(id => {

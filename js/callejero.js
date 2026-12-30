@@ -22,10 +22,13 @@ const cruce = (a, b, c, d) => { const rx = b[0] - a[0], rz = b[1] - a[1], sx = d
 function recortar(P, m) { const Q = P.slice(); while (Q.length > 1) { const a = Q[Q.length - 2], b = Q[Q.length - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > m) { Q[Q.length - 1] = [b[0] + (a[0] - b[0]) * m / l, b[1] + (a[1] - b[1]) * m / l]; break; } m -= l; Q.pop(); } return Q; }
 
 // Contorno de una manzana: cada lado metido hacia dentro medio ancho de su calle, con las esquinas redondas
-function contorno(lados, radio = 10) {
-  const O = lados.map(l => paralela(l.P, l.m)), n = O.length, esquina = [];
+// estira: si dos lados no llegan a cruzarse por unos centímetros, se alargan hasta que lo hacen. Si no, la esquina deja una aguja de acera en medio del cruce
+function contorno(lados, radio = 10, estira = false) {
+  const O = lados.map(l => paralela(l.P, l.m)), n = O.length, esquina = [], sigue = (a, b, m = 14) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [b[0] + (b[0] - a[0]) * m / l, b[1] + (b[1] - a[1]) * m / l]; };
+  const suelta = (A, B) => { const a = A.at(-2), b = A.at(-1), [c, d] = B, ux = b[0] - a[0], uz = b[1] - a[1], vx = d[0] - c[0], vz = d[1] - c[1]; return Math.hypot(b[0] - c[0], b[1] - c[1]) > .6 && Math.abs(ux * vz - uz * vx) > .35 * Math.hypot(ux, uz) * Math.hypot(vx, vz); };
+  const busca = (A, B) => { for (let i = A.length - 1; i > Math.max(0, A.length - 14); i--) for (let j = 0; j < Math.min(B.length - 1, 13); j++) if (cruce(A[i - 1], A[i], B[j], B[j + 1])) return true; return false; };
   for (let k = 0; k < n; k++) {
-    const A = O[k], B = O[(k + 1) % n]; let hecho = null;
+    const A = O[k], B = O[(k + 1) % n]; let hecho = null; if (estira && !busca(A, B) && suelta(A, B)) { const a = sigue(A.at(-2), A.at(-1)), b = sigue(B[1], B[0]); A.push(a); B.unshift(b); if (!busca(A, B)) { A.pop(); B.shift(); } }
     for (let i = A.length - 1; i > Math.max(0, A.length - 14) && !hecho; i--) for (let j = 0; j < Math.min(B.length - 1, 13); j++) { const p = cruce(A[i - 1], A[i], B[j], B[j + 1]); if (p) { hecho = p; A.length = i; A.push(p); B.splice(0, j + 1, p); break; } }
     esquina.push(hecho);
   }
@@ -74,7 +77,7 @@ export function crearCallejero() {
   // --- Manzanas -----------------------------------------------------------------
   const manzanas = [], vistas = new Set(), rev = P => P.slice().reverse();
   const lado = (tipo, i, j, alReves) => { const c = C(tipo, i, j), P = c ? c.P : borde(tipo, i, j); return { P: alReves ? rev(P) : P, m: c ? c.w / 2 : 0 }; };
-  const alta = (lados, datos) => { const P = contorno(lados), pasaje = lados.filter(l => l.pasaje).map(l => l.P); let cx = 0, cz = 0; for (const p of P) { cx += p[0] / P.length; cz += p[1] / P.length; } manzanas.push({ k: manzanas.length, P, x: cx, z: cz, R: Math.max(...P.map(p => Math.hypot(p[0] - cx, p[1] - cz))), pasaje, ...datos }); };
+  const alta = (lados, datos) => { const P = contorno(lados), pasaje = lados.filter(l => l.pasaje).map(l => l.P); let cx = 0, cz = 0; for (const p of P) { cx += p[0] / P.length; cz += p[1] / P.length; } manzanas.push({ k: manzanas.length, P, x: cx, z: cz, R: Math.max(...P.map(p => Math.hypot(p[0] - cx, p[1] - cz))), pasaje, lados, ...datos }); };
   for (const U of CIUDADES) for (let j = 0; j < U.nz; j++) for (let q = 0; q < U.nx; q++) {
     const i = U.i0 + q, cel = clave(i, j), suyo = clave(q, j); if (vistas.has(cel)) continue; const datos = { cel, barrio: U.id, uso: U.abiertas[suyo] || 'casas' };
     if (U.sin.h.includes(clave(q, j + 1))) { vistas.add(clave(i, j + 1)); alta([lado('h', i, j), lado('v', i + 1, j), lado('v', i + 1, j + 1), lado('h', i, j + 2, true), lado('v', i, j + 1, true), lado('v', i, j, true)], datos); continue; }
@@ -218,6 +221,22 @@ export function crearCallejero() {
   }
   // Une esquinas en línea recta por la cuadrícula: [[i, j], ...] cerrada
   function esquinas(E, abierta = false) { const S = []; for (let q = 0; q < E.length - (abierta ? 1 : 0); q++) { const [a, b] = E[q], [c, d] = E[(q + 1) % E.length], di = Math.sign(c - a), dj = Math.sign(d - b); if ((di && dj) || (!di && !dj)) throw new Error(`tramo imposible ${E[q]} a ${c},${d}`); for (let i = a, j = b; i !== c || j !== d; i += di, j += dj) { const ca = di ? C('h', Math.min(i, i + di), j) : C('v', i, Math.min(j, j + dj)); if (!ca) throw new Error(`no hay calle en ${i},${j}`); S.push({ calle: ca, P: di + dj > 0 ? ca.P : rev(ca.P), gira: i === a && j === b }); } } return S; }
+  // Las esquinas que se quedaron en punta se redondean cuando ya está todo puesto: así no se mueve ninguna casa
+  for (const m of manzanas) {
+    const P = contorno(m.lados, 10, true); delete m.lados; if (P.length === m.P.length && P.every((p, i) => Math.hypot(p[0] - m.P[i][0], p[1] - m.P[i][1]) < .05)) continue;
+    const U = CIUDADES.find(q => q.id === m.barrio), solar = paralela(P, m.uso === 'muelle' ? 9 : !m.pasaje.length ? ACERA : p => m.pasaje.some(Q => cercaDe(Q, p[0], p[1]) < 4.5) ? ACERA_PASAJE : ACERA); rellenar(U, m.P, 1); rellenar(U, P, 2); if (m.uso !== 'paseo') rellenar(U, solar.filter(p => dentroDe(P, p[0], p[1])), 3); m.P = P; m.solar = solar;
+  }
+  // Donde una carretera de las afueras se mete en la última fila de casas, la acera se recorta a su borde. Lo que sobra al otro lado vuelve a ser campo
+  { const eje = []; for (const c of A.calles) if (!c.tierra) for (let s = 0; s < c.largo; s++) { const p = puntoCalle(c, s); if (juntoA(p.x, p.z)) eje.push([p.x, p.z, c.w / 2 + .05]); }
+    for (const m of manzanas) if (m.orla) {
+      const L = eje.filter(q => (q[0] - m.x) ** 2 + (q[1] - m.z) ** 2 < (m.R + q[2]) ** 2), mete = (x, z, r = 0) => L.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < (q[2] - r) ** 2), sig = i => m.P[(i + 1) % m.P.length]; if (!m.P.some((p, i) => mete(...p, .9) || mete((p[0] + sig(i)[0]) / 2, (p[1] + sig(i)[1]) / 2, .9))) continue;
+      const E = m.P.flatMap((p, i) => { const q = sig(i), k = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 2)); return Array.from({ length: k }, (_, j) => [p[0] + (q[0] - p[0]) * j / k, p[1] + (q[1] - p[1]) * j / k]); });
+      const P = E.map(([x, z]) => { const l = Math.hypot(x - m.x, z - m.z), en = r => [m.x + (x - m.x) * r / l, m.z + (z - m.z) * r / l]; for (let r = 0; r < l + 1; r++) if (mete(...en(Math.min(r, l)))) { let a = r - 1, b = Math.min(r, l); for (let k = 0; k < 6; k++) { const c = (a + b) / 2; if (mete(...en(c))) b = c; else a = c; } return en(a); } return [x, z]; });
+      const U = CIUDADES.find(q => q.id === m.barrio), { X0, Z0 } = U.limites, solar = paralela(P, ACERA); rellenar(U, m.P, 9); rellenar(U, P, 2); rellenar(U, solar.filter(p => dentroDe(P, p[0], p[1])), 3);
+      for (let b = Math.max(0, Math.floor(m.z - m.R - Z0)); b < Math.min(U.H, m.z + m.R - Z0 + 1); b++) for (let a = Math.max(0, Math.floor(m.x - m.R - X0)); a < Math.min(U.W, m.x + m.R - X0 + 1); a++) if (U.suelo[b * U.W + a] === 9) U.suelo[b * U.W + a] = A.en(X0 + a + .5, Z0 + b + .5) === 1 ? 1 : 0;
+      m.P = P; m.solar = solar;
+    } }
+
   hecho = { calles: [...calles.values()], nodos, manzanas, edificios, macizos, jardin, farolas, aparcados, muebles, puntoCalle, altura, gradiente, en, cerca, altos, ciudades: CIUDADES, juntoA, enDarsena, calleEn, camino, esquinas, enCiudad, vuelta, calleLejos, afueras: A, arboles: B.arboles, campos: B.campos, tendido: B.tendido, marcas: B.marcas, hitos: B.hitos, autodromo: B.autodromo, baranda: B.baranda, enPuente: (x, z) => B.baranda.some(b => Math.hypot(b.x - x, b.z - z) < 2.6), mundo: MUNDO };
   for (const q of patasDeGrua(D)) guardar({ ...caja(q.x, q.z, q.g, 1.4, 1.4), m: -1, fuera: true }); hecho.rocas = rocasDeAfueras(hecho, guardar, caja); hecho.cerca = conTroncos; return hecho;
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ZONAS_ISLA } from '../js/afueras.js';
-import { crearCallejero } from '../js/callejero.js';
+import { crearCallejero, dentroDe } from '../js/callejero.js';
 import { avanzarCoche, crearCoche } from '../js/fisica.js';
 import { crearPaseo, trazadoPaseo } from '../js/paseo.js';
 import { RUTAS } from '../js/rutas.js';
@@ -42,4 +42,13 @@ const enViaducto = (x, z) => Math.abs(x - 700) < 60 && Math.abs(z + 480) < 40;
 test('del viaducto no se cae nadie, ni a mucha velocidad', () => {
   const t = crearTrazado(Object.keys(RUTAS).find(k => { const b = bosquejo(k); return RUTAS[k].isla && b.x.some((x, i) => enViaducto(x, b.z[i])); })); let pasa = 0; for (let i = 0; i < t.n; i += Math.round(9 / t.paso)) if (enViaducto(t.x[i], t.z[i]) && ++pasa) for (const l of [-1, 1]) for (const g of [.4, 1.3]) { const c = crearCoche('malpais', t, i * t.paso, 0); c.rumbo += -l * g; c.vx = Math.sin(c.rumbo) * 45; c.vz = Math.cos(c.rumbo) * 45; for (let T = 0; T < 2.5; T += PASO) avanzarCoche(c, { gas: 1 }, PASO, t); let m = 1e9; for (let k = 0; k < t.n; k += 2) m = Math.min(m, Math.hypot(t.x[k] - c.x, t.z[k] - c.z)); assert.ok(m < 17, `sale a ${m.toFixed(0)} m desde ${t.x[i] | 0},${t.z[i] | 0}`); }
   assert.ok(pasa > 3, 'ninguna ruta pasa por el viaducto');
+});
+
+test('ninguna acera tapa una carretera ni deja una aguja en medio de un cruce', () => {
+  const C = plano; let malos = 0, agujas = 0;
+  for (const c of C.calles) if (c.fuera && !c.tierra) for (let s = 0; s <= c.largo; s += 4) for (const f of [-.8, 0, .8]) { const p = C.puntoCalle(c, s, f * c.w / 2); if (C.manzanas.some(m => Math.hypot(p.x - m.x, p.z - m.z) < m.R && dentroDe(m.P, p.x, p.z))) malos++; }
+  // Desde cada vértice, el borde a tres metros a un lado y al otro
+  const a3 = (P, i, s) => { let d = 3, a = P[i], k = i; for (;;) { k = (k + s + P.length) % P.length; const b = P[k], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l >= d) return [a[0] + (b[0] - a[0]) * d / l, a[1] + (b[1] - a[1]) * d / l]; d -= l; a = b; } };
+  for (const { P } of C.manzanas) if (P.some((p, i) => { const a = a3(P, i, -1), b = a3(P, i, 1); return Math.hypot(a[0] - b[0], a[1] - b[1]) < 2; })) agujas++; // menos de cuarenta grados
+  assert.equal(malos, 0); assert.equal(agujas, 0);
 });
