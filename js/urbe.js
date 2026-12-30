@@ -79,7 +79,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     }
   });
   for (const N of plano.nodos.values()) {
-    const v = N.vecinos.find(q => !q.calle.callejon) || N.vecinos[0]; if (!v || N.id.startsWith('a-')) continue; const w = Math.max(...N.vecinos.map(q => q.calle.w)), R = w / 2 + 12.5, m = 10, a = Math.atan2(v.P[1][0] - v.P[0][0], v.P[1][1] - v.P[0][1]), tx = Math.sin(a), tz = Math.cos(a), V = trozo(N.x, N.z).via, ids = [];
+    const C = plano.cuadroDe(N); if (!C) continue; const { R, tx, tz } = C, m = 10, V = trozo(N.x, N.z).via, ids = [];
     for (let i = 0; i <= m; i++) for (let k = 0; k <= m; k++) { const e = (i / m * 2 - 1) * R, d = (k / m * 2 - 1) * R, x = N.x + tx * e - tz * d, z = N.z + tz * e + tx * d; ids.push(vert(V, ...Y(x, z, -.035), [d + 90, 500 + e, 1000, 99], [tx, tz, 0])); }
     for (let i = 0; i < m; i++) for (let k = 0; k < m; k++) { const q = i * (m + 1) + k; V.k.push(ids[q], ids[q + 1], ids[q + m + 2], ids[q], ids[q + m + 2], ids[q + m + 1]); }
   }

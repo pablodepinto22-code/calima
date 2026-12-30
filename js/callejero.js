@@ -221,6 +221,12 @@ export function crearCallejero() {
   }
   // Une esquinas en línea recta por la cuadrícula: [[i, j], ...] cerrada
   function esquinas(E, abierta = false) { const S = []; for (let q = 0; q < E.length - (abierta ? 1 : 0); q++) { const [a, b] = E[q], [c, d] = E[(q + 1) % E.length], di = Math.sign(c - a), dj = Math.sign(d - b); if ((di && dj) || (!di && !dj)) throw new Error(`tramo imposible ${E[q]} a ${c},${d}`); for (let i = a, j = b; i !== c || j !== d; i += di, j += dj) { const ca = di ? C('h', Math.min(i, i + di), j) : C('v', i, Math.min(j, j + dj)); if (!ca) throw new Error(`no hay calle en ${i},${j}`); S.push({ calle: ca, P: di + dj > 0 ? ca.P : rev(ca.P), gira: i === a && j === b }); } } return S; }
+  // El asfalto de cada cruce: un cuadro que sigue a su primera calle. Lo dibuja urbe.js, y lo que en el borde de la ciudad quedaba como campo cuenta como calzada
+  const cuadroDe = N => { const v = N.vecinos.find(q => !q.calle.callejon) || N.vecinos[0]; if (!v || N.id.startsWith('a-')) return null; const a = Math.atan2(v.P[1][0] - v.P[0][0], v.P[1][1] - v.P[0][1]); return { x: N.x, z: N.z, tx: Math.sin(a), tz: Math.cos(a), R: Math.max(...N.vecinos.map(q => q.calle.w)) / 2 + 12.5 }; };
+  for (const N of nodos.values()) {
+    const q = cuadroDe(N), U = q && juntoA(q.x, q.z); if (!U) continue; const { X0, Z0 } = U.limites, D = q.R * 1.42;
+    for (let b = Math.max(0, Math.floor(q.z - D - Z0)); b < Math.min(U.H, q.z + D - Z0 + 1); b++) for (let a = Math.max(0, Math.floor(q.x - D - X0)); a < Math.min(U.W, q.x + D - X0 + 1); a++) { if (U.suelo[b * U.W + a]) continue; const dx = X0 + a + .5 - q.x, dz = Z0 + b + .5 - q.z; if (Math.abs(dx * q.tx + dz * q.tz) < q.R - .3 && Math.abs(dz * q.tx - dx * q.tz) < q.R - .3 && !enDarsena(q.x + dx, q.z + dz)) U.suelo[b * U.W + a] = 1; }
+  }
   // Las esquinas que se quedaron en punta se redondean cuando ya está todo puesto: así no se mueve ninguna casa
   for (const m of manzanas) {
     const P = contorno(m.lados, 10, true); delete m.lados; if (P.length === m.P.length && P.every((p, i) => Math.hypot(p[0] - m.P[i][0], p[1] - m.P[i][1]) < .05)) continue;
@@ -237,6 +243,6 @@ export function crearCallejero() {
       m.P = P; m.solar = solar;
     } }
 
-  hecho = { calles: [...calles.values()], nodos, manzanas, edificios, macizos, jardin, farolas, aparcados, muebles, puntoCalle, altura, gradiente, en, cerca, altos, ciudades: CIUDADES, juntoA, enDarsena, calleEn, camino, esquinas, enCiudad, vuelta, calleLejos, afueras: A, arboles: B.arboles, campos: B.campos, tendido: B.tendido, marcas: B.marcas, hitos: B.hitos, autodromo: B.autodromo, baranda: B.baranda, enPuente: (x, z) => B.baranda.some(b => Math.hypot(b.x - x, b.z - z) < 2.6), mundo: MUNDO };
+  hecho = { calles: [...calles.values()], nodos, cuadroDe, manzanas, edificios, macizos, jardin, farolas, aparcados, muebles, puntoCalle, altura, gradiente, en, cerca, altos, ciudades: CIUDADES, juntoA, enDarsena, calleEn, camino, esquinas, enCiudad, vuelta, calleLejos, afueras: A, arboles: B.arboles, campos: B.campos, tendido: B.tendido, marcas: B.marcas, hitos: B.hitos, autodromo: B.autodromo, baranda: B.baranda, enPuente: (x, z) => B.baranda.some(b => Math.hypot(b.x - x, b.z - z) < 2.6), mundo: MUNDO };
   for (const q of patasDeGrua(D)) guardar({ ...caja(q.x, q.z, q.g, 1.4, 1.4), m: -1, fuera: true }); hecho.rocas = rocasDeAfueras(hecho, guardar, caja); hecho.cerca = conTroncos; return hecho;
 }
