@@ -1,5 +1,5 @@
 // Manta de copas. De lejos un monte cerrado es una masa de puntas, no árboles sueltos sobre la tierra: una malla de conos a la altura de las copas, sin fotos y opaca.
-// Se dibuja antes que el suelo, que así no se pinta debajo, y se deshace al acercarse para dejar paso a los árboles de verdad.
+// Se dibuja antes que el suelo, que así no se pinta debajo, y al acercarse se hunde en él para dejar paso a los árboles de verdad. No se deshace a trozos: contra el cielo quedaban rayas flotando.
 import { BufferAttribute, BufferGeometry, Mesh, Sphere, Vector3 } from './three.min.js';
 import { colada, MUNDO } from './afueras.js';
 import { apurado, respiro } from './ceder.js';
@@ -33,23 +33,22 @@ export function crearManto(plano) {
   return { loma, copa };
 }
 
-// Dos materiales: el de lejos es opaco del todo; el de cerca, con huecos entre ramas que se abren al acercarse hasta que no queda nada
-const hacer = cerca => material({ color: 0xffffff, ...(cerca ? { alphaTest: .5, alphaToCoverage: true } : {}) }, { tipo: 'lam', sol: false, faros: false, trasluz: .22, clave: cerca ? 'copasC' : 'copas', parches: {
+const hacer = () => material({ color: 0xffffff }, { tipo: 'lam', sol: false, faros: false, trasluz: .22, clave: 'copas', parches: {
   vPars: 'attribute vec4 aCopa; attribute vec2 aLadera; uniform vec3 uSol; varying vec4 vCopa; varying mediump float vLadera;',
   // La ladera a la espalda del sol está en sombra entera, por mucho que alguna copa le dé la cara
-  vFin: 'vCopa = vec4(aCopa.rgb * aCopa.rgb, aCopa.a * 9.); vLadera = smoothstep(-.03, .16, dot(normalize(vec3(aLadera.x * 2., 1., aLadera.y * 2.)), uSol));',
+  vFin: `transformed.y -= (1. - smoothstep(${FUERA}., ${ENTERA}., distance(position.xz, cameraPosition.xz))) * (aCopa.a * 18. + 2.5); vCopa = vec4(aCopa.rgb * aCopa.rgb, aCopa.a * 9.); vLadera = smoothstep(-.03, .16, dot(normalize(vec3(aLadera.x * 2., 1., aLadera.y * 2.)), uSol));`,
   fPars: 'uniform sampler2D uRuido; varying vec4 vCopa; varying mediump float vLadera; vec2 hc;',
   // Ramas en pisos de dos metros: la punta de cada uno al sol y lo de debajo del siguiente, a oscuras
-  albedo: `vec3 pc = cameraPosition + vCalima; float dc = length(vCalima); hc = texture2D(uRuido, vec2(pc.x + pc.z, pc.x - pc.z + pc.y * 1.6) * .13).bg;
-    float piso = fract(vCopa.a + hc.x * 2.2); ${cerca ? `diffuseColor.a = clamp(.5 + (mix(-.15, .84, smoothstep(${FUERA}., ${ENTERA}., dc)) - piso) * 3., 0., 1.);` : ''} diffuseColor.rgb = vCopa.rgb * mix(1.42, .36, mix(piso, .45, smoothstep(300., 560., dc))) * (.7 + .6 * hc.y);`,
+  albedo: `vec3 pc = cameraPosition + vCalima; float dc = length(vCalima); hc = texture2D(uRuido, vec2(pc.x + pc.z, pc.x - pc.z + vCopa.a * 3.2) * .13).bg;
+    float piso = fract(vCopa.a + hc.x * 2.2); diffuseColor.rgb = vCopa.rgb * mix(1.42, .36, mix(piso, .45, smoothstep(300., 560., dc))) * (.7 + .6 * hc.y);`,
   // En un triángulo de canto las dos derivadas pueden salir iguales: sin el mínimo, un punto sin número que el desenfoque convierte en un cuadro blanco
   normal: 'vec3 nc = cross(dFdx(vCalima), dFdy(vCalima)); nc *= inversesqrt(max(dot(nc, nc), 1e-12)); if (dot(nc, vCalima) > 0.) nc = -nc; normal = normalize((viewMatrix * vec4(nc + vec3((hc.x - .5) * 1.6, .55, (hc.y - .5) * 1.6), 0.)).xyz);',
   emision: 'gSol *= vLadera;',
 } });
 
-/** Las mallas de la manta, por cuadros de 432 m. `ver(malla, d)`: la que toca a `d` metros de su borde. `dentro(x, z)`: si un árbol queda metido en ella */
+/** Las mallas de la manta, por cuadros de 432 m. `dentro(x, z)`: si un árbol queda metido en ella */
 export async function crearCopas(plano, { loma, copa }) {
-  const lejos = hacer(false), cerca = hacer(true), mallas = [], cuadros = new Map(), G = {}, nq = Math.ceil((MUNDO.X1 - MUNDO.X0) / PASO), nr = Math.ceil((MUNDO.Z1 - MUNDO.Z0) / PASO), W = nq + 3, H = new Float32Array(W * (nr + 3)).fill(-1);
+  const mat = hacer(), mallas = [], cuadros = new Map(), G = {}, nq = Math.ceil((MUNDO.X1 - MUNDO.X0) / PASO), nr = Math.ceil((MUNDO.Z1 - MUNDO.Z0) / PASO), W = nq + 3, H = new Float32Array(W * (nr + 3)).fill(-1);
   const tono = (v, s) => Math.round(255 * Math.sqrt(Math.min(1, v * s))), cuesta = v => Math.round(127 * Math.max(-1, Math.min(1, -v / 2)));
   // Puntos a tresbolillo: uno es la punta de una copa y los cuatro de al lado, el hueco que la rodea
   const baile = (i, j) => (i + j) % 2 ? 3.6 : 5.8, xDe = (i, j) => MUNDO.X0 + i * PASO + (azarDe(i, j, 1) - .5) * baile(i, j), zDe = (i, j) => MUNDO.Z0 + j * PASO + (azarDe(i, j, 2) - .5) * baile(i, j), hay = (i, j) => { const k = j * W + i; if (H[k] < 0) { const c = copa(xDe(i, j), zDe(i, j)); H[k] = c > .02 ? c : 0; } return H[k]; };
@@ -71,9 +70,8 @@ export async function crearCopas(plano, { loma, copa }) {
   for (const Q of cuadros.values()) {
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(Q.p), 3)); g.setAttribute('aCopa', new BufferAttribute(new Uint8Array(Q.c), 4, true)); g.setAttribute('aLadera', new BufferAttribute(new Int8Array(Q.l), 2, true)); g.setIndex(Q.k);
     const a = new Vector3(1e9, 1e9, 1e9), b = new Vector3(-1e9, -1e9, -1e9); for (let k = 0; k < Q.p.length; k += 3) { a.x = Math.min(a.x, Q.p[k]); a.y = Math.min(a.y, Q.p[k + 1]); a.z = Math.min(a.z, Q.p[k + 2]); b.x = Math.max(b.x, Q.p[k]); b.y = Math.max(b.y, Q.p[k + 1]); b.z = Math.max(b.z, Q.p[k + 2]); } g.boundingSphere = new Sphere(a.clone().add(b).multiplyScalar(.5), a.distanceTo(b) / 2 + 1);
-    const m = new Mesh(g, lejos); m.matrixAutoUpdate = false; m.renderOrder = 1.9; /* tapa el suelo */ mallas.push(m);
+    const m = new Mesh(g, mat); m.matrixAutoUpdate = false; m.renderOrder = 1.9; /* tapa el suelo */ mallas.push(m);
   }
   const dentro = (x, z) => { const i = Math.floor((x - MUNDO.X0) / PASO), j = Math.floor((z - MUNDO.Z0) / PASO); if (i < 0 || j < 0 || i >= nq || j >= nr) return false; const k = j * W + i; return H[k] > .45 && H[k + 1] > .45 && H[k + W] > .45 && H[k + W + 1] > .45; };
-  const muestra = new Mesh(mallas[0]?.geometry || new BufferGeometry(), cerca); muestra.visible = muestra.matrixAutoUpdate = false; // no se ve nunca: está para que el material de cerca se prepare al cargar y no en marcha
-  return { mallas, muestra, dentro, ver(m, d) { const M = d < ENTERA + 30 ? cerca : lejos; if (m.material !== M) m.material = M; } };
+  return { mallas, dentro };
 }

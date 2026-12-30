@@ -98,7 +98,7 @@ export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo
     await respiro();
   }
 
-  const copas = await crearCopas(plano, manto); mallas.push(copas.muestra); for (const m of copas.mallas) { const { center: c, radius: r } = m.geometry.boundingSphere; partes.push({ m, x: c.x, z: c.z, r, copas: true }); mallas.push(m); }
+  const copas = await crearCopas(plano, manto); for (const m of copas.mallas) { const { center: c, radius: r } = m.geometry.boundingSphere; partes.push({ m, x: c.x, z: c.z, r, copas: true }); mallas.push(m); }
   // --- Arcenes: tierra a la altura justa entre el asfalto y el monte ----------------------------
   const cunetas = new Map(), deTrozo = (x, z) => { const k = Math.floor(x / 260) + ',' + Math.floor(z / 260); if (!cunetas.has(k)) cunetas.set(k, nueva()); return cunetas.get(k); };
   const fila = (V, x, z, nx, nz, sale = 1) => CUNETA.map((e, k) => { const X = x + nx * e, Z = z + nz * e; let y = dibujada(X, Z) - (k ? .02 : .05); const pisa = plano.en(X, Z), otra = A.borde(X, Z); if (k > 1 && (pisa === 1 || otra < e - 1.4)) y -= .5; if (k > CUNETA.length - 3) { const m = monteEn(plano, X, Z, e); y = (m > -99 ? m : y) - (k === CUNETA.length - 1 ? 3 : .05); } /* acaba en el monte, y un faldón tapa el hueco cuando de lejos se dibuja el grueso */ if (k > 0 && plano.enCiudad(X, Z)) y -= .5; V.p.push(X, y, Z); V.n.push(...normal(X, Z)); vestir(V, X, y, Z, hip(G.x, G.z), e); void sale; return V.p.length / 3 - 1; });
@@ -171,7 +171,7 @@ export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo
   return {
     mallas, partes, lejanas, mats, copas, dibujada, ajustar(Q2) { for (const k of ['suelo', 'tierra', 'losa']) { const v = mats[k], n = k === 'suelo' ? materialSuelo(T, Q2, { ficha: FICHA_MONTE }) : materialAtajo(T, Q2, { ficha: FICHA_MONTE }, k === 'losa' ? 'cemento' : k); for (const m of mallas) if (m.material === v) m.material = n; mats[k] = n; v.dispose(); } },
     // Losetas finas alrededor de la cámara y gruesas más allá
-    ver(x, z, lejos) { for (const p of partes) { if (p.copas) { const d = hip(p.x - x, p.z - z); p.m.visible = d - p.r < 1700 * lejos && d + p.r > FUERA; copas.ver(p.m, d - p.r); continue; } const d = p.losa ? Math.max(Math.abs(p.x - x), Math.abs(p.z - z)) - LADO / 2 : hip(p.x - x, p.z - z) - p.r; if (!p.losa) p.m.visible = d < p.lejos * (p.lejos > 2000 ? 1 : lejos); else { const cerca = d < 330 * Math.max(.7, lejos); p.m.visible = p.fina ? cerca : !cerca; } } },
+    ver(x, z, lejos) { for (const p of partes) { if (p.copas) { const d = hip(p.x - x, p.z - z); p.m.visible = d - p.r < 1700 * lejos && d + p.r > FUERA; continue; } const d = p.losa ? Math.max(Math.abs(p.x - x), Math.abs(p.z - z)) - LADO / 2 : hip(p.x - x, p.z - z) - p.r; if (!p.losa) p.m.visible = d < p.lejos * (p.lejos > 2000 ? 1 : lejos); else { const cerca = d < 330 * Math.max(.7, lejos); p.m.visible = p.fina ? cerca : !cerca; } } },
     mover(tiempo) { for (const o of giros) if (o.visible) o.rotation.z = tiempo * .9 + o.position.x; for (const o of giros) if (o.visible) o.updateMatrix(); },
   };
 }

@@ -132,7 +132,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   lienzo.addEventListener('webglcontextrestored', () => { pos.rehacer(); if (reflejos) { reflejos = null; reflejar(); } });
   async function rematar(avance) {
     reflejar();
-    pos.u.uTono.value.set(...A.tono); pos.u.uContraste.value = A.contraste; pos.u.uCine.value = A.cine || 0; pos.u.uExp.value = A.expo; pos.u.uClave.value.set(A.clave || 0, A.clave ? .55 : 0); efectos.limpiar(); pos.olvidar(); uniformes.uTunel.value = 0;
+    pos.u.uTono.value.set(...A.tono); pos.u.uContraste.value = A.contraste; pos.u.uCine.value = A.cine || 0; pos.u.uExp.value = A.expo; pos.u.uClave.value.set(A.clave || 0, A.clave ? A.abre ?? .55 : 0); efectos.limpiar(); pos.olvidar(); uniformes.uTunel.value = 0;
     avance(.96, 'Calentando motores'); await respiro();
     // Prepara los materiales antes de correr para que no haya tirones al descubrir zonas
     renderer.setRenderTarget(pos.objetivo); await Promise.race([renderer.compileAsync(escena, camara).catch(() => {}), new Promise(r => setTimeout(r, 9000))]); renderer.setRenderTarget(null); await calentar([escena], avance); { const era = ahorro; for (const v of [era ? 0 : 1, era]) { ahorro = v; tamano(); pos.preparar(); } } /* con ahorro y sin él: así, contenerse a mitad de carrera no obliga a compilar nada */ avance(1, '');
@@ -154,7 +154,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   // La ciudad abierta: se levanta una vez y sirve para todas sus carreras y para pasear
   function ambientar() {
     A = AMBIENTES[t.ficha.ambiente]; const dia = A.noche < 1; ponerAmbiente(A, cielos.get(A.cielo) || paisaje.T.cielo); escena.fog.density = A.dens; luzSol.color.setRGB(...A.color); luzSol.intensity = A.fuerza; luzSol.castShadow = dia && A.disco > 0; uniformes.uFaros.value = A.faros; uniformes.uUrbe.value = A.noche; uniformes.uLamparas.value = Math.min(1, A.farolas * 1.2); urbe?.solear(dia, A); uniformes.uTunel.value = 0; base = A; campo = -1;
-    pos.u.uTono.value.set(...A.tono); pos.u.uContraste.value = A.contraste; pos.u.uCine.value = A.cine || 0; pos.u.uExp.value = A.expo; pos.u.uClave.value.set(A.clave || 0, A.clave ? .55 : 0);
+    pos.u.uTono.value.set(...A.tono); pos.u.uContraste.value = A.contraste; pos.u.uCine.value = A.cine || 0; pos.u.uExp.value = A.expo; pos.u.uClave.value.set(A.clave || 0, A.clave ? A.abre ?? .55 : 0);
   }
   // Al salir de la ciudad el aire se limpia, el asfalto se seca y manda la luna
   let base = null, campo = -1; const mezcla = {};

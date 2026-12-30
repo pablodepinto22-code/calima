@@ -1,7 +1,8 @@
 // Hora y tiempo de cada circuito. Colores lineales.
 // sol: elevación y azimut (este, sur). u: dónde está el sol en la fotografía del cielo. lejos/cerca: color del horizonte de espaldas y de cara al sol.
 // relleno: cuánto se sube la luz del cielo en lo mate (sin tocar los reflejos), para que la sombra tenga detalle.
-// clave: la luz que llega a la cámara en un sitio abierto (logaritmo). Donde llega menos, como en una calle honda, se abre algo la pupila.
+// clave: la luz que llega a la cámara en un sitio abierto (logaritmo). Donde llega menos, como en una calle honda, se abre algo la pupila; abre: cuánto.
+// Con el sol bajo, `az` apunta a lo largo de las avenidas de Las Torres y La Dársena: con treinta grados de diferencia no entraba en ninguna calle.
 // suelo/cielo: luz que rebota y luz que cae. foto: multiplicador del cielo. espejo: cuánto de esa luz, por colores, llega a los reflejos (toda, si no se dice). sat: saturación. dens: niebla. expo: exposición. faros, mojado, farolas y noche (ventanas encendidas) y neon (luz bajo los coches): de 0 a 1. cine: color apagado y sombra azul, como en un día cubierto.
 export const AMBIENTES = {
   tarde: {
@@ -9,13 +10,13 @@ export const AMBIENTES = {
     suelo: [.30, .27, .205], cenit: [.50, .56, .67], foto: [1.10, 1.06, 1.0], sat: .84, dens: .00019, expo: 1.35, disco: 1, faros: 0, mojado: 0, farolas: 0, noche: 0, tono: [1.02, 1, .97], contraste: 1,
   },
   ocaso: {
-    cielo: 'cielo_ocaso', elev: 13, az: [-.86, .51], u: .606, color: [1, .62, .32], fuerza: 5.6, lejos: [.44, .36, .46], cerca: [2.3, 1.22, .55],
+    cielo: 'cielo_ocaso', elev: 13, az: [-1, .012], u: .606, color: [1, .62, .32], fuerza: 5.6, lejos: [.44, .36, .46], cerca: [2.3, 1.22, .55],
     suelo: [.26, .17, .13], cenit: [.36, .37, .56], foto: [.82, .72, .74], sat: 1.12, dens: .00026, expo: 1.40, disco: .4, faros: .55, mojado: 0, farolas: .55, noche: .35, neon: .28, tono: [1.05, .99, .93], contraste: 1.05,
   },
   // Nubes rotas y sol bajo: la carretera brilla a contraluz y las sombras la cruzan de lado a lado
   claros: {
-    cielo: 'cielo_claros', elev: 13.5, az: [-.86, .51], u: .7010, color: [1, .80, .56], fuerza: 9.4, lejos: [.55, .54, .565], cerca: [1.24, 1.07, .95],
-    suelo: [.158, .138, .118], cenit: [.315, .32, .365], foto: [1.39, 1.27, 1.39], espejo: [.62, .51, .41], sat: 1.4, dens: .00035, expo: .95, cine: 1, disco: .55, faros: .25, mojado: 0, frio: .78, farolas: .15, noche: .10, neon: 0, tono: [1.0, 1, 1.01], contraste: 1.17, relleno: 1.0, nubes: .92, clave: -1.5,
+    cielo: 'cielo_claros', elev: 13.5, az: [-1, .012], u: .7010, color: [1, .80, .56], fuerza: 9.4, lejos: [.55, .54, .565], cerca: [1.24, 1.07, .95],
+    suelo: [.158, .138, .118], cenit: [.315, .32, .365], foto: [1.39, 1.27, 1.39], espejo: [.62, .51, .41], sat: 1.4, dens: .00035, expo: .95, cine: 1, disco: .55, faros: .25, mojado: 0, frio: .78, farolas: .15, noche: .10, neon: 0, tono: [1.0, 1, 1.01], contraste: 1.17, relleno: 1.0, nubes: .92, clave: -1.35, abre: .75,
   },
   bruma: {
     cielo: 'cielo_bruma', elev: 52, az: [-.5, .866], u: .6193, color: [.93, .97, 1], fuerza: 1.15, lejos: [.56, .62, .65], cerca: [.74, .78, .78],
