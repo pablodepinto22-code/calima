@@ -39,6 +39,11 @@ export const GLSL_PLIEGUE = /* glsl */`
   vec3 pliega(vec3 c){ c = clamp(c, 0., 9e3); return c / (1. + uPliega * max(c.r, max(c.g, c.b))); }
   vec4 suma(vec3 c){ c = max(c, 0.); float m = uPliega * max(c.r, max(c.g, c.b)); return vec4(c, m) / (1. + m); } // lo que tapa es justo lo que hace falta para que, al estirar, salgan sumadas
   vec3 estira(vec3 c){ return c / max(1. - uPliega * max(c.r, max(c.g, c.b)), .016); }`;
+/** Vértices de flores y hierba: cuánto se mira a contraluz desde `p`, de 0 a 1. El sol atraviesa pétalos y briznas: se encienden y ganan color */
+export const GLSL_CONTRALUZ = /* glsl */`
+  uniform vec3 uSol; uniform float uDisco;
+  float contraluz(vec3 p, float noche){ float a = max(dot(normalize(p - cameraPosition), uSol), 0.); return a * a * a * (1. - noche) * smoothstep(0., .4, uDisco); }
+  vec3 enciende(vec3 c, float k){ return max(mix(vec3(dot(c, vec3(.3, .5, .2))), c, 1. + .32 * k), 0.) * (1. + k); }`;
 export const SUMA = { transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };
 ShaderChunk.dithering_pars_fragment = GLSL_PLIEGUE; ShaderChunk.dithering_fragment = 'gl_FragColor.rgb = pliega(gl_FragColor.rgb);';
 Object.getPrototypeOf(MeshLambertMaterial).prototype.onBeforeCompile = s => { s.uniforms.uPliega = uniformes.uPliega; }; // también a los que no pasan por `material`

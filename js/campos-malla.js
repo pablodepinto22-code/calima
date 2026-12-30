@@ -2,7 +2,7 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, InstancedMesh, Matrix4, Mesh, ShaderMaterial } from './three.min.js';
 import { ALTO_BANCAL } from './campos.js';
 import { Malla } from './malla.js';
-import { GLSL_PLIEGUE, material, uniformes } from './materiales.js';
+import { GLSL_CONTRALUZ, GLSL_PLIEGUE, material, uniformes } from './materiales.js';
 import { pisoDibujado, pisoVisto } from './monte.js';
 import { gemelo } from './quieto.js';
 import { azar } from './ruido.js';
@@ -27,7 +27,7 @@ export function mallaDeCampo(P, campo) {
 const materialBancal = () => material({ color: 0xffffff }, {
   tipo: 'lam', sol: false, trasluz: .30, clave: 'bancal',
   parches: {
-    vPars: 'attribute vec4 aTono, aO; attribute vec2 aF; varying vec4 vTono; varying vec2 vF, vO;', vFin: 'vTono = aTono; vF = aF; vO = aO.xy;', fPars: 'varying vec4 vTono; varying vec2 vF, vO; uniform sampler2D uRuido; float gFila = 0.;',
+    vPars: `attribute vec4 aTono, aO; attribute vec2 aF; varying vec4 vTono; varying vec2 vF, vO; uniform float uNoche; ${GLSL_CONTRALUZ}`, vFin: 'vTono = vec4(enciende(aTono.rgb, 1.15 * contraluz(position, uNoche)), aTono.a); vF = aF; vO = aO.xy;', fPars: 'varying vec4 vTono; varying vec2 vF, vO; uniform sampler2D uRuido; float gFila = 0.;',
     // Manchas de flor y hoja con el ruido: de lejos sus versiones pequeñas dan la media sin chispear
     // Van en hileras de casi un metro, abombadas, con su surco en sombra: mirando a lo largo se ven los surcos; de través, una hilera tapa el de la siguiente
     albedo: `float lj = length(vCalima); vec4 m1 = texture2D(uRuido, vF * .34 + vTono.a * .12) /* en los costados, que también cambie hacia abajo */, m2 = texture2D(uRuido, vF * vec2(.05, .013)), m3 = texture2D(uRuido, vF * .93 + .4 + vTono.a * .3);
