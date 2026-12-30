@@ -1,6 +1,6 @@
 // Los personajes: quién es quién, sus posturas y sus gestos, y los actores que se mueven por la calle y salen en las tarjetas.
 // Cada uno es una sola malla con huesos (la hace persona-malla.js), así que cuesta una llamada de dibujo.
-import { BufferAttribute, BufferGeometry, Color, DepthTexture, Euler, Group, DataTexture, Matrix4, Mesh, MeshBasicMaterial, NearestFilter, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderTarget } from './three.min.js';
+import { BufferAttribute, BufferGeometry, CanvasTexture, Color, DataTexture, DepthTexture, Euler, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, NearestFilter, NoColorSpace, PerspectiveCamera, PlaneGeometry, Quaternion, RepeatWrapping, Scene, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderTarget } from './three.min.js';
 import { material, uniformes as COMUNES } from './materiales.js';
 import { GLSL_PBR, PBR } from './pbr.js';
 import { CINTURA, CODO, CY, H, hacerMalla, HOMBRO, HUESOS as NOMBRES, lin, NUCA, pieza } from './persona-malla.js';
@@ -33,14 +33,14 @@ const panuelo = o => { const A = lin('#ead2a2'), B = lin('#c79f63'); con(o, H.PE
 // --- Posturas: hombro (alza, abre, vira), codo, y lo que hacen tronco y cabeza ------------------------
 // i: brazo izquierdo, d: el derecho. dedo: señala. t: tronco (inclina, gira). c: cabeza (inclina, gira, ladea)
 export const POSES = {
-  firme: { i: [.05, .09, 0, -.24], d: [.02, .09, 0, -.32], t: [0, 0], c: [.02, 0, 0] },
-  cruza: { i: [-.62, .10, -1.25, -1.72], d: [-.78, .10, -1.25, -1.66], t: [-.05, 0], c: [.10, 0, 0] },
-  caderas: { i: [.35, .72, -1.30, -1.62], d: [.35, .72, -1.30, -1.62], t: [-.03, 0], c: [-.04, .10, .06] },
-  senala: { i: [.35, .72, -1.30, -1.62], d: [-1.42, .06, -.15, -.14], t: [.16, .26], c: [.12, -.18, .06], dedo: 1 },
-  puno: { i: [.10, .34, 0, -.6], d: [-.50, .42, -.20, -1.28], t: [.10, .16], c: [.10, -.10, -.05] },
+  firme: { i: [.04, .12, .04, -.20], d: [.02, .12, .04, -.26], t: [0, 0], c: [.02, 0, 0] },
+  cruza: { i: [-.66, .16, -1.20, -1.56], d: [-.80, .16, -1.20, -1.52], t: [-.04, 0], c: [.08, 0, 0] },
+  caderas: { i: [.32, .76, -1.16, -1.46], d: [.32, .76, -1.16, -1.46], t: [-.03, 0], c: [-.03, .10, .05] },
+  senala: { i: [.32, .76, -1.16, -1.46], d: [-1.42, .08, -.14, -.14], t: [.16, .26], c: [.12, -.18, .06], dedo: 1 },
+  puno: { i: [.10, .34, 0, -.58], d: [-.52, .48, -.16, -1.22], t: [.10, .16], c: [.09, -.10, -.05] },
   abre: { i: [-.55, .62, .55, -.95], d: [-.55, .62, .55, -.95], t: [-.06, 0], c: [-.10, 0, .10] },
   encara: { i: [.25, .34, 0, -.55], d: [.25, .34, 0, -.55], t: [.26, 0], c: [-.10, 0, 0] },
-  pena: { i: [.02, .10, 0, -.12], d: [.02, .10, 0, -.12], t: [.12, 0], c: [.36, .12, .05] },
+  pena: { i: [.02, .11, 0, -.12], d: [.02, .11, 0, -.12], t: [.12, 0], c: [.34, .12, .05] },
   volante: { i: [-1.05, .02, -.30, -.55], d: [-1.05, .02, -.30, -.55], t: [.02, 0], c: [0, 0, 0] },
 };
 // Cara de cada gesto: cejas (giro, subida), boca (ancho, curva, abierta), ojos (abiertos). El ceño es lo normal aquí
@@ -49,7 +49,7 @@ export const GESTOS3 = {
   furia: { ce: .56, al: -.018, bo: [1.16, -2.4, .70], oj: .82 }, burla: { ce: .30, al: -.004, bo: [1.12, 2.2, .22], oj: .64 }, sorpresa: { ce: -.10, al: .020, bo: [.62, 0, .85], oj: 1.22 },
 };
 // Los mismos gestos en una cara de verdad: abre, sonrie, triste, cierra, abiertos, ceno, sube, pena, dientes, redonda
-const REALES = { normal: [0, .06, 0, .06, 0, .22], risa: [.24, .95, 0, .22, 0, .05, .25], serio: [0, 0, .30, .14, 0, .75], pena: [0, 0, .70, .20, 0, 0, 0, 1], furia: [.46, 0, .30, 0, .30, 1.1, 0, 0, .16], burla: [.04, .60, 0, .26, 0, .45, 0, 0, .12], sorpresa: [.55, 0, 0, 0, .9, 0, 1] };
+const REALES = { normal: [0, .09, 0, .05, 0, .15], risa: [.14, .92, 0, .20, 0, .04, .24, 0, .16], serio: [0, 0, .26, .14, 0, .70], pena: [0, 0, .66, .18, 0, 0, 0, .95], furia: [.44, 0, .28, 0, .28, 1.05, 0, 0, .16], burla: [.04, .62, 0, .22, 0, .40, 0, 0, .12], sorpresa: [.52, 0, 0, 0, .85, 0, .95] };
 const POSTURA = { risa: 'abre', serio: 'cruza', furia: 'senala', burla: 'caderas', pena: 'pena', sorpresa: 'firme' };
 
 // --- Moldes: la malla de cada cual se hace una vez -------------------------------------------------
@@ -66,8 +66,28 @@ const telar = new Map();
 /** Pide a alguien. Devuelve true si ya está hecho */
 function encargar(quien) { quien = vestir(quien); if (moldes.has(quien) || !hayGente() || !GENTE3[quien].real) return true; if (!telar.has(quien)) telar.set(quien, tejerGente(GENTE3[quien])); return false; }
 function tejer(ms) { if (!telar.size) return; const [id, g] = telar.entries().next().value, fin = performance.now() + ms; let q; do q = g.next(); while (!q.done && performance.now() < fin); if (q.done) { telar.delete(id); moldes.set(id, q.value); } }
+const MICRO_PIEL = { value: new DataTexture(new Uint8Array([128, 128, 140, 255]), 1, 1) };
+const MICRO_TELA = { value: new DataTexture(new Uint8Array([128, 128, 140, 255]), 1, 1) };
+MICRO_PIEL.value.needsUpdate = MICRO_TELA.value.needsUpdate = true;
+async function cargarMicro(bajar, archivo, slot) {
+  try {
+    const bm = await createImageBitmap(await (await bajar('gente/' + archivo)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height;
+    c.getContext('2d').drawImage(bm, 0, 0); bm.close?.();
+    const t = new CanvasTexture(c); t.wrapS = t.wrapT = RepeatWrapping; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.colorSpace = NoColorSpace; t.anisotropy = 4; t.needsUpdate = true;
+    slot.value = t;
+  } catch { /* sin micro-mapa: mantiene el neutro 1x1 */ }
+}
 /** Trae los cuerpos de verdad. Hasta entonces valen los de siempre. crudo: el archivo ya leído, para las pruebas */
-export async function traerGente(bajar, grande = false, crudo = null) { if (hayGente()) return; prepararGente(bajar, grande); await leerGente(crudo || await (await bajar('gente/gente.bin')).arrayBuffer()); for (const m of moldes.values()) m.g.dispose(); moldes.clear(); telar.clear(); for (const k of Object.keys(fotos)) delete fotos[k]; version++; }
+export async function traerGente(bajar, grande = false, crudo = null) {
+  if (hayGente()) return;
+  prepararGente(bajar, grande);
+  const micros = bajar && typeof createImageBitmap === 'function' && typeof document !== 'undefined'
+    ? [cargarMicro(bajar, 'micro_piel.webp', MICRO_PIEL), cargarMicro(bajar, 'micro_tela.webp', MICRO_TELA)] : [];
+  const [buf] = await Promise.all([crudo ? Promise.resolve(crudo) : bajar('gente/gente.bin').then(r => r.arrayBuffer()), ...micros]);
+  await leerGente(buf);
+  for (const m of moldes.values()) m.g.dispose(); moldes.clear(); telar.clear(); for (const k of Object.keys(fotos)) delete fotos[k]; version++;
+}
 export const PERSONAS = Object.keys(GENTE3), triangulos = (quien, ligera = false) => molde(quien, ligera).g.index.count / 3;
 /** Cambia el aspecto de quien juega. Las tarjetas y las fotos lo notan solas */
 export function vestirYo(aspecto) { GENTE3.tu = fichaDe(aspecto); for (const k of ['tu', 'tu.']) { moldes.get(k)?.g.dispose(); moldes.delete(k); telar.delete(k); } for (const k of Object.keys(fotos)) if (k.startsWith('tu')) delete fotos[k]; version++; }
@@ -75,40 +95,224 @@ let version = 0; const fotos = {}, NOCHE = new Color('#1b1a22'); // las tarjetas
 
 const GLHUESO = `uniform highp sampler2D tGes; uniform float uGe[10]; uniform float uFilas, uReal; attribute float aG; varying vec2 vLa; vec3 conGesto(vec3 p){ if (uReal < .5 || aG < -.5) return p; int i = int(aG + .5); for (int j = 0; j < 10; j++) if (uGe[j] != 0.) p += uGe[j] * texelFetch(tGes, ivec2(i % 1024, j * int(uFilas + .5) + i / 1024), 0).xyz; return p; }
   uniform mat4 uH[${HUESOS}]; uniform vec4 uCurva; attribute vec3 aH; attribute vec2 aQ; varying vec2 vQ; varying vec3 vP; mat4 miH(){ return uH[int(aH.x + .5)] * (1. - aH.z) + uH[int(aH.y + .5)] * aH.z; } vec3 torcer(vec3 p){ float h = aH.x; if (h > ${H.BOCA - .5} && h < ${H.LABIO_I + .5}) p.y += uCurva.w * p.x + p.x * p.x * (h < ${H.BOCA + .5} ? uCurva.x : h < ${H.LABIO_S + .5} ? uCurva.y : uCurva.z); return p; }`;
-// Luz propia: una llave fija a la izquierda de la cámara y un filo de color detrás, para que se les vea en plena noche
-const LUZ = `${GLSL_PBR} uniform sampler2D tLam; uniform float uReal; varying vec2 vLa, vQ; float gLum = 0., gA = 1.;
-  // El color de la lámina en este punto. En el pelo, el rojo es la claridad del mechón y el verde dónde lo hay
-  vec3 laminado(float q){ if (uReal < .5 || (q > 3.5 && q < 4.5)) return vec3(1.); vec3 t = texture2D(tLam, vLa).rgb; if (q > 1.5 && q < 2.5) { float h = pow(t.g, .4545); bool ceja = vQ.y > .02 && vQ.y < .08; /* cuánto tapa: las cejas y las pestañas, pelo a pelo; el resto, un borde fino */ gA = ceja ? smoothstep(.10, .85, h) * .92 : vQ.y < .015 ? smoothstep(.30, .95, h) * .85 : clamp((h - .40) / max(fwidth(h), .04) + .5, 0., 1.); if (gA < .04) discard; float l = pow(t.r, .4545); gLum = l; return vec3(clamp(ceja ? 1.25 + (l - .5) * 1.6 : .82 + (l - .5) * 2.7, .12, 1.9)); } gLum = pow(dot(t, vec3(.3, .6, .1)), .5); if (q > 2.5 && q < 3.5) t = mix(t, vec3(gLum * gLum), .35); /* ojos de color natural */ return t; }
+// Iluminación PBR de personajes: piel con poros y SSS RGB, ojos húmedos con sombra de párpado, pelo Marschner dual-lobe, tela con sarga y brillo textil, metal, laca/visera y cuero
+const LUZ = `${GLSL_PBR} uniform sampler2D tLam, tMicroPiel, tMicroTela; uniform float uReal; varying vec2 vLa, vQ; float gLum = 0., gA = 1., gShift = .5;
+  // Color de la lámina: en pelo R=claridad de hebra, G=cobertura alfa, B=desplazamiento tangente y profundidad
+  vec3 laminado(float q){
+    if (uReal < .5 || (q > 3.5 && q < 4.5) || (q > 5.5 && q < 8.5)) return vec3(1.);
+    vec3 t = texture2D(tLam, vLa).rgb;
+    if (q > 1.5 && q < 2.5) {
+      float h = pow(t.g, .4545);
+      bool ceja = vQ.y > .02 && vQ.y < .08;
+      gA = ceja ? smoothstep(.08, .82, h) * .94 : vQ.y < .015 ? smoothstep(.24, .92, h) * .92 : clamp((h - .38) / max(fwidth(h), .035) + .5, 0., 1.);
+      if (gA < .04) discard;
+      float l = pow(t.r, .4545); gLum = l; gShift = pow(t.b, .4545);
+      return vec3(clamp(ceja ? 1.18 + (l - .5) * 1.45 : .78 + (l - .5) * 2.10 + (gShift - .5) * .26, .14, 1.85));
+    }
+    gLum = pow(dot(t, vec3(.3, .6, .1)), .5);
+    if (q > 2.5 && q < 3.5) t = mix(t, vec3(gLum * gLum), .08); // preservar riqueza real del iris
+    return t;
+  }
   varying vec3 vP; uniform vec3 uFilo; uniform float uLlave;
   float granoP(vec3 p){ vec3 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); vec4 a = vec4(0., 1., 57., 58.) + i.x + i.y * 57. + i.z * 113.; vec4 b = fract(sin(a) * 43758.5453), c = fract(sin(a + 113.) * 43758.5453); return mix(mix(mix(b.x, b.y, f.x), mix(b.z, b.w, f.x), f.y), mix(mix(c.x, c.y, f.x), mix(c.z, c.w, f.x), f.y), f.z); }
-  // Retrato: llave suave a la izquierda, relleno frío, penumbra rojiza en la piel, brillo según el tejido y contraluz de color
+  float dGGX(float nh, float r){ float a = max(.035, r * r), a2 = a * a, d = nh * nh * (a2 - 1.) + 1.; return a2 / (3.14159 * d * d + 1e-5); }
+  vec3 fSchlick(float u, vec3 f0){ return f0 + (1. - f0) * pow(clamp(1. - u, 0., 1.), 5.); }
+  // Sonda analítica de estudio/calle para reflejos nítidos en ojos, viseras, gafas, laca de casco y metal
+  vec3 envRefl(vec3 r, float ro){
+    float up = smoothstep(-.15, .38, r.y);
+    vec3 sky = mix(vec3(.09, .085, .105), mix(vec3(.28, .34, .46), vec3(.58, .66, .80), smoothstep(.08, .85, r.y)), up);
+    float s1 = smoothstep(.70 - ro * .42, .96, dot(r, normalize(vec3(-.52, .56, .64))));
+    float s2 = smoothstep(.75 - ro * .40, .97, dot(r, normalize(vec3(.80, .24, .54))));
+    return sky + vec3(1.55, 1.46, 1.32) * s1 + vec3(.42, .58, .86) * s2;
+  }
+  // Retrato PBR: llave cálida izquierda, relleno frío, hemisferio suave, contraluz y respuesta física por material
   vec3 retrato(vec3 n, vec3 v, vec3 c, vec3 PV){
-    float g = vQ.y, pelo = step(.7, g), l = dot(c, vec3(.3, .6, .1)), piel = smoothstep(1.10, 1.35, c.r / max(c.g, .001)) * smoothstep(2.9, 2.2, c.r / max(c.g, .001)) * step(c.b, c.g) * smoothstep(.10, .20, c.r); float gr = granoP(vP * 210.) * .6 + granoP(vP * 90.) * .4;
-    if (uReal > .5) { float q = floor(vQ.x + .5); pelo = q == 2. ? 1. : 0.; if (q == 6.) { /* lana de punto: canalé vertical y pasadas */ float a = atan(vP.x, vP.z) * 46., s = sin(a), r = sin(vP.y * 1300. + abs(s) * 2.2); vec3 t = normalize(cross(vec3(0., 1., 0.), n) + 1e-4); n = normalize(n + t * cos(a) * .55 + vec3(0., 1., 0.) * r * .16); float cv = dot(n, v); if (cv < .25) n = normalize(n + v * (.25 - cv)); c *= .62 + .30 * s * s + .10 * r; } piel = q == 0. ? 1. : 0.; if (q == 3. || q == 5.) gr = .5; if (dot(n, v) < 0.) n = -n;
-      if (q < 2.5) { /* arrugas, costuras y mechones: el relieve sale de la propia foto, leída un punto más allá en cada sentido */
-        vec2 px = vec2(1. / 1536.); vec3 W = q > 1.5 ? vec3(1., 0., 0.) : vec3(.3, .6, .1); float e = q > 1.5 ? .4545 : .5, a = pow(dot(texture2D(tLam, vLa + vec2(px.x, 0.)).rgb, W), e) - gLum, b = pow(dot(texture2D(tLam, vLa + vec2(0., px.y)).rgb, W), e) - gLum; vec2 r = -vec2(a, b) * (q < .5 ? 3.2 : q < 1.5 ? 4.4 : 4.2);
-        float cerca = 1. - smoothstep(.0012, .0045, length(fwidth(vLa))); // de lejos, ni poros ni trama
-        if (q < .5) { vec4 po = pbN(vLa * 9., ${PBR.cuero}); r += (po.xy * 2. - 1.) * 1.5 * cerca; gr = mix(gr, .1 + 1.2 * (1. - po.b), .8 * cerca); c *= 1. - .10 * cerca * clamp(length(po.xy * 2. - 1.) * 2., 0., 1.); }
-        else if (q < 1.5) { if (vLa.x > .75 && vLa.y > .625) { vec4 po = pbN(vLa * 16., ${PBR.cuero}); r += (po.xy * 2. - 1.) * .8 * cerca; gr = mix(gr, 1.4 - po.b, .6); } else { /* sarga: hilos en diagonal */ vec2 h = vLa * 2048. * 1.9; float d = h.x + h.y, s = 1. - smoothstep(1., 2.8, fwidth(d)); r += vec2(sin(d), sin(d + 1.57)) * (.7 + .3 * sin((h.x - h.y) * .37)) * .22 * s; c *= 1. + .12 * s * sin(d + .7); } }
-        n = pbNormal(n, -PV, vLa, clamp(r, -1.2, 1.2)); if (dot(n, v) < .06) n = normalize(n + v * (.06 - dot(n, v))); } }
-    c = mix(vec3(l), c, uReal > .5 ? 1. : piel > .5 ? .90 : .74) * (.86 + .28 * gr); vec3 L = normalize(vec3(-.52, .46, .72)), L2 = normalize(vec3(.85, .10, .52)), R = normalize(vec3(.72, .34, -.60));
-    float hebra = 0.; if (pelo > .5 && uReal > .5) { /* cada mechón brilla a lo largo, como un hilo, y no como una bola */ vec3 T = normalize(vec3(0., -1., .12) - n * dot(vec3(0., -1., .12), n)); T = normalize(T + n * (gLum - .5) * .55); vec3 h1 = normalize(L + v), h2 = normalize(L2 + v); float a = dot(T, h1), b = dot(T, h2); hebra = pow(max(0., 1. - a * a), 46.) * .55 * smoothstep(-.1, .5, dot(n, L)) + pow(max(0., 1. - b * b), 30.) * .10; gr = .5; g = .10; }
-    else if (pelo > .5) { n = normalize(n + (vec3(granoP(vP * vec3(520., 60., 520.)), granoP(vP * vec3(90., 420., 90.) + 7.), granoP(vP * vec3(480., 90., 480.) + 19.)) - .5) * .9); g = .34; }
-    float k = dot(n, L), w = .10 + .22 * piel, d = max(0., (k + w) / (1. + w)); d *= d; float f = .5 + .5 * n.y, e = pow(1. - max(dot(n, v), 0.), 4.);
-    vec3 s = c * (vec3(1., .95, .87) * d * .95 + vec3(.34, .42, .60) * (max(dot(n, L2), 0.) * .20 + f * .10) + .030); s += c * vec3(.55, .13, .06) * piel * smoothstep(-.25, .10, k) * smoothstep(.50, .08, k) * (uReal > .5 ? .16 : .35);
-    float po = uReal > .5 && piel > .5 ? 26. : mix(9., 160., min(1., g * 1.2)), hs = pow(max(dot(n, normalize(L + v)), 0.), po), h2 = pow(max(dot(n, normalize(L2 + v)), 0.), po); s += (hs + h2 * .3) * (.02 + .05 * piel + .55 * g * (1. - .68 * piel * uReal)) * (.6 + .8 * gr) * mix(vec3(1.), c * 2.4 + .12, pelo); s += e * vec3(.10, .13, .19) * (.4 + g); s += hebra * (c * 1.5 + .025);
-    if (uReal > .5) { /* como en una película: ni quemado ni de plástico */ s *= vec3(.98, .97, 1.) * (1. - .30 * piel); s = s * (1.15 + s * .35) / (1. + s * 1.05); if (vQ.x > 3.5 && vQ.x < 4.5 && vQ.y < .3) s *= .82 + .36 * granoP(vP * 900.); }
-    return s * uLlave + uFilo * pow(max(dot(n, R), 0.), 1.6) * (.10 + c * .75) * (.4 + e);
+    float g = vQ.y, q = uReal > .5 ? floor(vQ.x + .5) : -1.;
+    vec3 L1 = normalize(vec3(-.54, .50, .68)), L2 = normalize(vec3(.82, .16, .55)), R = normalize(vec3(.68, .36, -.63));
+    vec3 C1 = vec3(1.06, .98, .89), C2 = vec3(.36, .46, .64);
+    if (dot(n, v) < 0.) n = -n;
+    vec3 nGeo = n;
+    // Rama ligera para mallas procedurales de respaldo (antes de cargar gente.bin)
+    if (uReal < .5) {
+      float pelo = step(.7, g), l = dot(c, vec3(.3, .6, .1));
+      float piel = smoothstep(1.10, 1.35, c.r / max(c.g, .001)) * smoothstep(2.9, 2.2, c.r / max(c.g, .001)) * step(c.b, c.g) * smoothstep(.10, .20, c.r);
+      float gr = granoP(vP * 210.) * .6 + granoP(vP * 90.) * .4;
+      c = mix(vec3(l), c, piel > .5 ? .90 : .74) * (.86 + .28 * gr);
+      if (pelo > .5) { n = normalize(n + (vec3(granoP(vP * vec3(520., 60., 520.)), granoP(vP * vec3(90., 420., 90.) + 7.), granoP(vP * vec3(480., 90., 480.) + 19.)) - .5) * .9); g = .34; }
+      float k = dot(n, L1), w = .10 + .22 * piel, d = max(0., (k + w) / (1. + w)); d *= d; float f = .5 + .5 * n.y, e = pow(1. - max(dot(n, v), 0.), 4.);
+      vec3 s = c * (C1 * d * .92 + C2 * (max(dot(n, L2), 0.) * .24 + f * .12) + .035);
+      s += c * vec3(.55, .13, .06) * piel * smoothstep(-.25, .10, k) * smoothstep(.50, .08, k) * .35;
+      float po = mix(9., 160., min(1., g * 1.2));
+      s += (pow(max(dot(n, normalize(L1 + v)), 0.), po) + pow(max(dot(n, normalize(L2 + v)), 0.), po) * .3) * (.02 + .05 * piel + .55 * g) * (.6 + .8 * gr) * mix(vec3(1.), c * 2.4 + .12, pelo);
+      return (s + e * vec3(.10, .13, .19) * (.4 + g)) * uLlave + uFilo * pow(max(dot(n, R), 0.), 1.6) * (.10 + c * .75) * (.4 + e);
+    }
+
+    // --- Micro-relieve físico por tipo de material (cuerpos reales) ---
+    bool sinUv = dot(fwidth(vLa), vec2(1.)) < 1e-5;
+    float cerca = 1. - smoothstep(.0010, .0048, length(fwidth(vLa)));
+    float cercaP = 1. - smoothstep(.0009, .0042, length(fwidth(vP)));
+    float poreCav = .55, leatherRough = .44;
+    if (q < 2.5 && !sinUv) {
+      // Relieve macro de arrugas, costuras y mechones derivado de la propia textura de alta definición
+      vec2 px = vec2(1. / 1536.);
+      vec3 W = q > 1.5 ? vec3(1., 0., 0.) : vec3(.3, .6, .1);
+      float e = q > 1.5 ? .4545 : .5;
+      float da = pow(dot(texture2D(tLam, vLa + vec2(px.x, 0.)).rgb, W), e) - gLum;
+      float db = pow(dot(texture2D(tLam, vLa + vec2(0., px.y)).rgb, W), e) - gLum;
+      vec2 rn = -vec2(da, db) * (q < .5 ? 2.3 : q < 1.5 ? 3.5 : 3.2);
+      if (q < .5) {
+        // Poros reales y microsurcos de piel humana (micro_piel.webp, adiós mapa de cuero en la cara)
+        vec3 mp = texture2D(tMicroPiel, vLa * 14.).rgb;
+        rn += (mp.xy * 2. - 1.) * .75 * cerca;
+        poreCav = mix(.55, mp.b, cerca);
+        c *= mix(1., .93 + .14 * mp.b, .75 * cerca);
+      } else if (q < 1.5) {
+        // Sarga 2/2 tejida real (micro_tela.webp, adiós rayas diagonales de cebra)
+        vec3 mt = texture2D(tMicroTela, vLa * 26.).rgb;
+        rn += (mt.xy * 2. - 1.) * .62 * cerca;
+        c *= mix(1., .90 + .20 * mt.b, .70 * cerca);
+      }
+      n = pbNormal(n, -PV, vLa, clamp(rn, -1.1, 1.1));
+    } else if (q == 1. && sinUv) {
+      // Tela procedural (capucha, pañuelo, gorras, bolsillos): proyección triplanar de micro_tela.webp
+      vec3 nObj = normalize(cross(dFdx(vP), dFdy(vP)) + 1e-6);
+      vec2 uP = pbCara(vP, nObj) * 10.;
+      vec3 mt = texture2D(tMicroTela, uP).rgb;
+      n = pbNormal(n, -PV, uP, (mt.xy * 2. - 1.) * .60 * cercaP);
+      c *= mix(1., .91 + .18 * mt.b, .65 * cercaP);
+    } else if (q == 6.) {
+      // Punto de lana fino y cálido (gorro marinero, beanie, espuma)
+      float a = atan(vP.x, vP.z) * 52., s = sin(a), r = sin(vP.y * 1350. + abs(s) * 2.0);
+      vec3 t = normalize(cross(vec3(0., 1., 0.), n) + 1e-4);
+      n = normalize(n + t * cos(a) * .34 + vec3(0., 1., 0.) * r * .11);
+      c *= .74 + .22 * s * s + .06 * r;
+    } else if (q == 9.) {
+      // Cuero real (botas, guantes, cinturones, almohadillas) usando PBR.cuero donde sí corresponde
+      vec2 uL = sinUv ? pbCara(vP, normalize(cross(dFdx(vP), dFdy(vP)) + 1e-6)) * 8. : vLa * 15.;
+      float fc = sinUv ? cercaP : cerca;
+      vec4 po = pbN(uL, ${PBR.cuero});
+      vec2 rn = (po.xy * 2. - 1.) * .85 * fc;
+      if (!sinUv) {
+        vec2 px = vec2(1. / 1536.);
+        float da = pow(dot(texture2D(tLam, vLa + vec2(px.x, 0.)).rgb, vec3(.3, .6, .1)), .5) - gLum;
+        float db = pow(dot(texture2D(tLam, vLa + vec2(0., px.y)).rgb, vec3(.3, .6, .1)), .5) - gLum;
+        rn -= vec2(da, db) * 2.8;
+      }
+      n = pbNormal(n, -PV, uL, clamp(rn, -1.1, 1.1));
+      leatherRough = mix(.34, .56, po.b);
+      c *= mix(1., .90 + .16 * (1. - po.b), .65 * fc);
+    }
+    float nv0 = dot(n, v); if (nv0 < .06) n = normalize(n + v * (.06 - nv0));
+
+    float nv = max(dot(n, v), .001), k1 = dot(n, L1), k2 = dot(n, L2);
+    vec3 H1 = normalize(L1 + v), H2 = normalize(L2 + v);
+    float nh1 = max(dot(n, H1), 0.), nh2 = max(dot(n, H2), 0.), vh1 = max(dot(v, H1), 0.), vh2 = max(dot(v, H2), 0.);
+    vec3 hemi = mix(vec3(.065, .058, .062), vec3(.145, .165, .215), n.y * .5 + .5);
+    float fres4 = pow(1. - nv, 4.);
+    vec3 s = vec3(0.);
+
+    if (q == 0.) {
+      // --- PIEL HUMANA: dispersión subdérmica RGB (SSS) + doble lóbulo especular GGX aterciopelado + pelusilla ---
+      vec3 nd1 = clamp((vec3(k1) + vec3(.30, .17, .09)) / vec3(1.30, 1.17, 1.09), 0., 1.);
+      nd1 = nd1 * (nd1 * .55 + .45);
+      float nd2 = clamp((k2 + .24) / 1.24, 0., 1.);
+      vec3 sss = c * vec3(.62, .15, .06) * smoothstep(-.36, .12, k1) * smoothstep(.46, .02, k1) * .22;
+      vec3 diff = c * (C1 * nd1 * .96 + C2 * nd2 * .26 + hemi * 1.05) + sss;
+      // Lóbulo graso sutil + lóbulo suave epidérmico (aspecto cine mate-satinado, nunca aceitoso)
+      float rBroad = mix(.60, .46, poreCav), rSharp = mix(.36, .26, poreCav);
+      vec3 F1 = fSchlick(vh1, vec3(.024)), F2 = fSchlick(vh2, vec3(.024));
+      float sp1 = (dGGX(nh1, rBroad) * .76 + dGGX(nh1, rSharp) * .24) * max(k1, 0.) * .135;
+      float sp2 = dGGX(nh2, rBroad) * max(k2, 0.) * .09;
+      vec3 spec = (F1 * sp1 * C1 + F2 * sp2 * C2) * (.75 + .45 * poreCav);
+      vec3 fuzz = pow(1. - nv, 4.2) * (c * .42 + vec3(.08, .07, .07)) * .26;
+      s = diff + spec + fuzz;
+    } else if (q == 3.) {
+      // --- OJOS REALES: sombra de párpado superior natural, profundidad del iris y doble destello húmedo corneal ---
+      float lidSh = mix(.38, 1., smoothstep(.46, -.04, nGeo.y));
+      float esIris = smoothstep(.44, .16, dot(c, vec3(.3, .6, .1)));
+      float irisGlow = mix(max(k1, 0.) * .82 + .12, max(dot(-nGeo, L1) * .34 + .50, .28), esIris);
+      vec3 diff = c * (C1 * irisGlow * .88 + C2 * max(k2, 0.) * .24 + hemi * .95) * lidSh;
+      // Córnea húmeda sobre la normal esférica limpia (destellos nítidos)
+      float cnh1 = max(dot(nGeo, H1), 0.), cnh2 = max(dot(nGeo, H2), 0.), cnv = max(dot(nGeo, v), .001);
+      vec3 corn1 = fSchlick(vh1, vec3(.042)) * dGGX(cnh1, .052) * C1 * .22 * smoothstep(-.1, .2, dot(nGeo, L1));
+      vec3 corn2 = fSchlick(vh2, vec3(.042)) * dGGX(cnh2, .088) * C2 * .18;
+      vec3 refl = fSchlick(cnv, vec3(.028)) * envRefl(reflect(-v, nGeo), .07) * .28 * lidSh;
+      s = diff + corn1 + corn2 + refl;
+    } else if (q == 2.) {
+      // --- PELO, BARBA Y CEJAS: doble lóbulo anisotrópico Marschner realista (Fresnel medido, nunca plateado en pelo negro) ---
+      bool esCeja = g < .08;
+      float nd1 = clamp((k1 + .24) / 1.24, 0., 1.), nd2 = clamp((k2 + .20) / 1.20, 0., 1.);
+      vec3 diff = c * (C1 * nd1 * .92 + C2 * nd2 * .26 + hemi * 1.02);
+      vec3 T0 = normalize(vec3(0., -1., .10) - n * dot(vec3(0., -1., .10), n) + 1e-4);
+      vec3 T1 = normalize(T0 + n * ((gShift - .5) * .38 - .08));
+      vec3 T2 = normalize(T0 + n * ((gShift - .5) * .46 + .14));
+      float sin1 = sqrt(max(0., 1. - pow(dot(T1, H1), 2.)));
+      float sin2 = sqrt(max(0., 1. - pow(dot(T2, H1), 2.)));
+      float sinFill = sqrt(max(0., 1. - pow(dot(T1, H2), 2.)));
+      float vis = smoothstep(-.10, .48, k1) * smoothstep(.05, .35, dot(nGeo, L1) + .25);
+      float specScale = esCeja ? .08 : (.35 + .65 * clamp(g * 2.2, 0., 1.));
+      // Lóbulo primario R (cutícula, ~4-6% energía): banda sedosa fina, suavemente teñida por el color del pelo
+      vec3 lobeR = mix(vec3(.96, .93, .88), c * 2.8 + vec3(.14), .50) * pow(sin1, 108.) * .085 * vis;
+      // Lóbulo secundario TRT (dispersión interna, color puro del cabello)
+      vec3 lobeTRT = (c * 1.45 + vec3(.012)) * pow(sin2, 28.) * .26 * vis;
+      vec3 fillLobe = (c * .95 + vec3(.010)) * pow(sinFill, 32.) * .07 * C2;
+      vec3 rimScatter = pow(1. - nv, 3.6) * (c * .85 + vec3(.012)) * .16;
+      s = diff + (lobeR + lobeTRT + fillLobe) * specScale + rimScatter;
+    } else if (q == 7.) {
+      // --- METAL CEPILLADO/PULIDO (joyería, monturas, biseles, cremallera, hebillas, herramientas) ---
+      float ro = mix(.36, .16, clamp(g, 0., 1.));
+      vec3 F0 = mix(vec3(.04), clamp(c * 1.45 + .14, 0., 1.), .90);
+      vec3 diff = c * (C1 * max(k1, 0.) + hemi) * .14;
+      vec3 spec = fSchlick(vh1, F0) * dGGX(nh1, ro) * max(k1, 0.) * C1 * .32 + fSchlick(vh2, F0) * dGGX(nh2, ro) * max(k2, 0.) * C2 * .22;
+      vec3 env = fSchlick(nv, F0) * envRefl(reflect(-v, n), ro) * .85;
+      s = diff + spec + env;
+    } else if (q == 8.) {
+      // --- LACA AUTOMOTRIZ / CRISTAL / VISERA AHUMADA (casco de Polvo, gafas de sol, lentes, orejeras) ---
+      float ro = mix(.14, .045, clamp(g, 0., 1.));
+      vec3 diff = c * (C1 * max(k1, 0.) * .88 + C2 * max(k2, 0.) * .22 + hemi * .85);
+      vec3 F0 = vec3(.055);
+      vec3 spec = fSchlick(vh1, F0) * dGGX(nh1, ro) * max(k1, 0.) * C1 * .36 + fSchlick(vh2, F0) * dGGX(nh2, ro * 1.2) * max(k2, 0.) * C2 * .24;
+      vec3 env = fSchlick(nv, F0) * envRefl(reflect(-v, n), ro) * .92;
+      s = diff + spec + env;
+    } else if (q == 9.) {
+      // --- CUERO CURTIDO (botas, guantes, cinturones, almohadillas) ---
+      float ro = mix(leatherRough, leatherRough * .72, clamp(g, 0., 1.));
+      float nd1 = clamp((k1 + .08) / 1.08, 0., 1.), nd2 = max(k2, 0.);
+      vec3 diff = c * (C1 * nd1 * .92 + C2 * nd2 * .24 + hemi * .95);
+      vec3 spec = fSchlick(vh1, vec3(.042)) * dGGX(nh1, ro) * max(k1, 0.) * C1 * .26 + fSchlick(vh2, vec3(.042)) * dGGX(nh2, ro * 1.2) * nd2 * C2 * .18;
+      vec3 env = fSchlick(nv, vec3(.035)) * envRefl(reflect(-v, n), ro) * .20;
+      s = diff + spec + env;
+    } else if (q == 5.) {
+      // --- DIENTES (esmalte húmedo natural) ---
+      vec3 diff = c * (C1 * max(k1, 0.) * .82 + C2 * max(k2, 0.) * .20 + hemi * .72);
+      vec3 spec = fSchlick(vh1, vec3(.045)) * dGGX(nh1, .22) * max(k1, 0.) * C1 * .18;
+      s = diff + spec;
+    } else {
+      // --- TELA (q=1), PUNTO (q=6) Y ACCESORIOS LISOS (q=4): suavidad textil + brillo rasante Charlie/terciopelo ---
+      bool esTela = q == 1. || q == 6.;
+      float nd1 = clamp((k1 + (esTela ? .15 : .08)) / (esTela ? 1.15 : 1.08), 0., 1.);
+      float nd2 = clamp((k2 + .12) / 1.12, 0., 1.);
+      float ro = esTela ? mix(.84, .54, clamp(g * 3.5, 0., 1.)) : mix(.65, .20, clamp(g, 0., 1.));
+      vec3 diff = c * (C1 * nd1 * .95 + C2 * nd2 * .26 + hemi * 1.02);
+      vec3 spec = fSchlick(vh1, vec3(.032)) * dGGX(nh1, ro) * max(k1, 0.) * C1 * (esTela ? .15 : .26);
+      vec3 sheen = esTela ? pow(1. - nv, 3.0) * (c * .60 + vec3(.075)) * (q == 6. ? .42 : .30) : fres4 * vec3(.10, .12, .16) * (.4 + g);
+      s = diff + spec + sheen;
+      if (q == 4. && g < .3) s *= .88 + .24 * granoP(vP * 900.);
+    }
+    // Contraluz cinematográfico que separa la silueta del fondo sin quemar los tonos claros
+    vec3 rim = uFilo * pow(max(dot(n, R), 0.), 2.0) * (.09 + c * .68) * (.35 + fres4 * 1.2);
+    vec3 outCol = s * uLlave + rim;
+    return outCol / (1. + max(max(outCol.r, outCol.g), outCol.b) * .10);
   }`;
 const UNO1 = new DataTexture(new Uint8Array([150, 150, 150, 255]), 1, 1), CERO1 = new DataTexture(new Uint8Array(4), 1, 1); UNO1.needsUpdate = CERO1.needsUpdate = true;
-const uniformes = filo => ({ uPbrC: COMUNES.uPbrC, uPbrN: COMUNES.uPbrN, tLam: { value: UNO1 }, tGes: { value: CERO1 }, uGe: { value: new Float32Array(10) }, uFilas: { value: 1 }, uReal: { value: 0 }, uH: { value: Array.from({ length: HUESOS }, () => new Matrix4()) }, uCurva: { value: new Vector4() }, uFilo: { value: new Color(...filo) }, uLlave: { value: 1 } });
+const uniformes = filo => ({ uPbrC: COMUNES.uPbrC, uPbrN: COMUNES.uPbrN, tLam: { value: UNO1 }, tMicroPiel: MICRO_PIEL, tMicroTela: MICRO_TELA, tGes: { value: CERO1 }, uGe: { value: new Float32Array(10) }, uFilas: { value: 1 }, uReal: { value: 0 }, uH: { value: Array.from({ length: HUESOS }, () => new Matrix4()) }, uCurva: { value: new Vector4() }, uFilo: { value: new Color(...filo) }, uLlave: { value: 1 } });
 function tejido(filo) {
   const u = uniformes(filo), m = material({ vertexColors: true }, { sol: false, faros: false, clave: 'persona', uniforms: u, parches: { vPars: GLHUESO, vFin: 'vQ = aQ; vP = position; vLa = uv; transformed = (miH() * vec4(torcer(conGesto(transformed)), 1.)).xyz;', fPars: LUZ, albedo: 'diffuseColor.rgb *= laminado(vQ.x); if (gA < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * .9 + .05) discard;', emision: 'totalEmissiveRadiance += retrato(normalize(normal), normalize(vViewPosition), diffuseColor.rgb, -vViewPosition) * .85;' } }), antes = m.onBeforeCompile;
   m.onBeforeCompile = (s, r) => { antes(s, r); s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(mat3(miH()) * objectNormal);'); }; m.u = u; return m;
 }
 // Para las tarjetas: se pinta aparte, sin pasar por la cadena final
 const VS = `${GLHUESO} varying vec3 vN, vC; varying vec3 vV; void main(){ mat4 h = miH(); vC = color; vLa = uv; vQ = aQ; vP = position; vN = normalize(normalMatrix * mat3(h) * normal); vec4 q = modelViewMatrix * h * vec4(torcer(conGesto(position)), 1.); vV = -q.xyz; gl_Position = projectionMatrix * q; }`;
-const FS = `uniform float uDetalle; varying vec3 vN, vC; varying vec3 vV; ${LUZ} void main(){ vec3 c = retrato(normalize(vN), normalize(vV), vC * laminado(vQ.x), -vV) * 1.5; c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14); gl_FragColor = vec4(mix(c * 12.92, 1.055 * pow(max(c, 1e-5), vec3(1. / 2.4)) - .055, step(.0031308, c)), gA); }`; // en el alfa, cuánto tapa el pelo
+const FS = `uniform float uDetalle; varying vec3 vN, vC; varying vec3 vV; ${LUZ} void main(){ vec3 c = retrato(normalize(vN), normalize(vV), vC * laminado(vQ.x), -vV) * 1.24; c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14); gl_FragColor = vec4(mix(c * 12.92, 1.055 * pow(max(c, 1e-5), vec3(1. / 2.4)) - .055, step(.0031308, c)), gA); }`; // en el alfa, cuánto tapa el pelo
 
 const E = new Euler(), Q = new Quaternion(), UNO = new Vector3(1, 1, 1), V = new Vector3(), W = new Vector3(), A = new Matrix4(), B = new Matrix4(), acotar = (v, a, b) => Math.min(b, Math.max(a, v));
 const poner = (m, x, y, z, a = 0, b = 0, c = 0, orden = 'XYZ', s = UNO) => m.compose(V.set(x, y, z), Q.setFromEuler(E.set(a, b, c, orden)), s);
