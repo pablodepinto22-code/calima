@@ -1,5 +1,5 @@
 // Conducción arcade con derrape. Determinista y sin gráficos: metros, segundos y radianes.
-import { crearDano, danar, estrellarse, merma, VUELO } from './danos.js';
+import { aplastar, crearDano, danar, estrellarse, merma, VUELO } from './danos.js';
 import { gastar, prende } from './turbo.js';
 import { leerCalle, leerFirme } from './firme.js';
 import { suave } from './ruido.js';
@@ -7,6 +7,7 @@ import { alturaEn, indiceDe, localizar, valor } from './trazado.js';
 import { rampaEn } from './cierre.js';
 import { crearRuedas, pasarRuedas, sacudir } from './ruedas.js';
 import { hipo } from './hipo.js';
+import { rodar, volcar, voltear } from './vuelco.js';
 
 // `giro`: cuánto más que el agarre puede girar el coche en manos del jugador. Los rivales no lo usan.
 // kg, metros y fracción del par en el eje delantero. Batallas y anchos según las mallas.
@@ -64,7 +65,7 @@ export function crearCoche(idModelo, t, s, d) {
   return {
     modelo: m, ...sal, vx: 0, vy: 0, vz: 0, giroVel: 0, vF: 0, vL: 0, vel: 0, angulo: 0,
     derrapando: false, enSuelo: true, nitro: .5, usandoNitro: false, nitroEspera: 0, nitroSeco: false, nitroSuelto: false, dano: crearDano(), marcha: 1, rpm: 1000, corte: 0,
-    aLong: 0, aLat: 0, volante: 0, gas: 0, freno: 0, pisaba: true, reversa: false, mano: false, rebufo: 0, golpe: 0, golpeLado: 0, roce: 0, aterriza: 0, tAire: 0, alza: 0, vuela: 0,
+    aLong: 0, aLat: 0, volante: 0, gas: 0, freno: 0, pisaba: true, reversa: false, mano: false, rebufo: 0, golpe: 0, golpeLado: 0, roce: 0, aterriza: 0, tAire: 0, alza: 0, vuela: 0, volteo: null /* mientras da vueltas (vuelco.js) */, trompo: 0 /* segundos girando sin mando tras un golpe en una esquina */, florX: 1e9, florZ: 0, flor: null, canto: null, ra: sal.rumbo,
     agua: 0, adherencia: 1, patina: 0, cargaDel: .5, apoyo: 1,
     mezcla: 0, directo: false, tFreno: 0, tClavado: 0, tSale: 0, nSale: 0, balanceo: 0, cabeceo: 0, hunde: 0, vb: 0, vc: 0, vh: 0, ruedas: crearRuedas(),
     tabla: null, /* tablero de atajo por el que rueda */ via: null, sv: 0, dv: 0, iv: 0, // atajo por el que va, y su posición dentro de él
@@ -120,8 +121,15 @@ const cuestaEn = (t, x, z, g, c) => { const q = c?.tabla && t.plano.altos.en(x, 
 const NADA = [];
 // Lo que cuesta un golpe y cuánto gira el morro en ese instante. Sin tope, la imagen daba un latigazo
 const pierde = vn => Math.max(.6, 1 - Math.max(0, vn - 2) * .02), endereza = (dif, vn, tope = .035) => acotar(dif * (.06 + vn * .03), -tope, tope);
+// Lo que hace un golpe serio contra algo que no se mueve: si da con una esquina del morro, la cola se va; de frente y deprisa, la cola se levanta; de lado, vuelca
+function embestir(c, vn, nx, nz, x, z, bajo = false) {
+  const m = c.modelo, s = Math.sin(c.rumbo), q = Math.cos(c.rumbo), frente = Math.abs(nx * s + nz * q); if (c.volteo) { if (vn > 5) volcar(c, nz * -vn * .12, (x * nz - z * nx) * -vn * .10, nx * vn * .12, vn * .05); return; }
+  const palanca = x * nz - z * nx, k2 = (m.largo ** 2 + 4 * m.semi ** 2) / 12, w = palanca * vn / (k2 + palanca * palanca); // giro que da el golpe por no ir centrado
+  if (Math.abs(w) > 1.2 && vn > 9) { c.giroVel = acotar(c.giroVel - w * .8, -4.2, 4.2); c.trompo = Math.max(c.trompo, Math.min(.7, (vn - 8) * .05)); }
+  if (frente < .5 && vn > 14.5) rodar(c, -nx, -nz, Math.min(6, (vn - 8) * .42), Math.min(2.6, .6 + vn * .08)); else if (frente > .72 && vn > (bajo ? 14 : 19)) rodar(c, -nx, -nz, bajo ? Math.min(6.5, vn * .20) : Math.min(2.3, (vn - 11) * .13), bajo ? 1.5 + vn * .10 : .7);
+}
 function muros(c, P, t) {
-  const m = c.modelo, a = m.largo / 2 - m.semi, alto = c.tabla && Math.abs(c.y - P.altura(c.x, c.z)) > 2.2;
+  const m = c.modelo, a = c.volteo ? .5 : m.largo / 2 - m.semi, alto = c.tabla && Math.abs(c.y - P.altura(c.x, c.z)) > 2.2;
   for (const k of [1, -1, 0]) {
     const sn = Math.sin(c.rumbo), co = Math.cos(c.rumbo), px = c.x + sn * a * k, pz = c.z + co * a * k, unas = P.cerca(px, pz) || NADA, otras = t.cerca && t.cerca(px, pz) || NADA, n = unas.length + otras.length;
     for (let q = 0; q < n; q++) {
@@ -135,6 +143,7 @@ function muros(c, P, t) {
       if ((b.coche ? vn > 2.6 : b.arbol && vn > 9) && P.empujados) { b.suelto = true; P.empujados.push({ b, c, nx, nz, v: vn, x: px - nx * m.semi, z: pz - nz * m.semi }); c.vx += nx * vn * .42; c.vz += nz * vn * .42; c.golpe = Math.max(c.golpe, vn * .6); danar(c, vn * .55, px - nx * m.semi, pz - nz * m.semi, nx, nz); break; } // un aparcado no es un muro, y un árbol tampoco si se va deprisa: se lo lleva por delante
       if (vn > 6 && P.paredes && q < unas.length && !b.arbol && b.top === undefined) P.paredes.push({ c, x: px - nx * m.semi, z: pz - nz * m.semi, nx, nz, v: vn, casa: !!b.frente });
       const rebote = 1 + .22 / (1 + vn * .06), roza = pierde(vn); c.vx += nx * vn * rebote; c.vz += nz * vn * rebote; if (vn > 1.2) { c.vx *= roza; c.vz *= roza; c.golpe = Math.max(c.golpe, vn); danar(c, vn, px - nx * m.semi, pz - nz * m.semi, nx, nz, 1, Math.max(b.hx, b.hz) < .7 ? 'poste' : 'muro'); sacudir(c, nx * vn * .7, nz * vn * .7); }
+      if (vn > 7) embestir(c, vn, nx, nz, px - nx * m.semi - c.x, pz - nz * m.semi - c.z, !!b.roca);
       // El morro resbala por la pared hacia el lado que ya llevaba, para que nadie se quede clavado
       const ta = sn * nz - co * nx >= 0 ? 1 : -1, dif = envolver(Math.atan2(nz * ta, -nx * ta) - c.rumbo); if (Math.abs(dif) < 1.5) c.rumbo += endereza(dif, vn);
       if (vn > 5) { c.derrapando = false; c.giroVel *= .5; } c.vb += lado * Math.min(.95, vn * .045); break;
@@ -190,8 +199,49 @@ function neumaticos(c, demanda, vel, firme) {
   return { avance: Math.sign(demanda) * (fd + ft), lateral: (m.agarre + aero) * apoyo * libre * (firme ? c.ruedas.agarre : Math.max(1, c.ruedas.agarre)) }; // a quien juega, el reparto de peso nunca le quita giro
 }
 
+// Muros, y por dónde va: lo mismo rodando que dando vueltas. Devuelve la vía en la que ha quedado, con su sitio en `loc`
+function toparse(c, dt, t, firme) {
+  const plano = t.plano, m = c.modelo;
+  c.golpe = 0; c.roce = Math.max(0, c.roce - dt * 6); const T = plano ? t : ubicar(c, t), lim = plano ? Infinity : limite(c, T, loc.i);
+  if (plano) { muros(c, plano, t); if (!t.paseo) seguirRuta(c, t); }
+  else if (Math.abs(loc.d) > lim) {
+    const lado = Math.sign(loc.d), nx = -T.tz[loc.i] * lado, nz = T.tx[loc.i] * lado, exceso = Math.abs(loc.d) - lim;
+    c.x -= nx * exceso; c.z -= nz * exceso; loc.d = lado * lim;
+    const vn = c.vx * nx + c.vz * nz;
+    if (vn > 0) {
+      const rebote = 1 + .26 / (1 + vn * .055);
+      c.vx -= nx * vn * rebote; c.vz -= nz * vn * rebote;
+      const roza = pierde(vn);
+      if (vn > 1.2) { c.vx *= roza; c.vz *= roza; c.golpe = vn; c.golpeLado = lado; if (vn > 7) embestir(c, vn, -nx, -nz, Math.sin(c.rumbo) * (m.largo / 2 - m.semi) * (Math.sin(c.rumbo) * nx + Math.cos(c.rumbo) * nz > 0 ? 1 : -1) + nx * m.semi, Math.cos(c.rumbo) * (m.largo / 2 - m.semi) * (Math.sin(c.rumbo) * nx + Math.cos(c.rumbo) * nz > 0 ? 1 : -1) + nz * m.semi); const p = (m.largo / 2 - m.semi) * (Math.sin(c.rumbo) * nx + Math.cos(c.rumbo) * nz > 0 ? 1 : -1); danar(c, vn, c.x + Math.sin(c.rumbo) * p + nx * m.semi, c.z + Math.cos(c.rumbo) * p + nz * m.semi, -nx, -nz, 1, 'muro'); sacudir(c, -nx * vn * .7, -nz * vn * .7); }
+      c.roce = 1; c.golpeLado = lado;
+      // Endereza el morro hacia la marcha para que el muro nunca atrape al coche.
+      const recto = Math.atan2(T.tx[loc.i], T.tz[loc.i]), dif = envolver(recto - c.rumbo);
+      if (Math.abs(dif) < 1.5) c.rumbo += endereza(dif, vn + 1.4, firme ? 1 : .035);
+      if (vn > 5) { c.derrapando = false; c.giroVel *= .5; }
+      c.vb += lado * Math.min(.95, vn * .045);
+    }
+  }
+  if (plano) { /* ya está puesto */ } else if (T === t) { c.i = loc.i; c.s = loc.s; c.d = loc.d; } else { // en el atajo, `s` es el metro equivalente del circuito y `d` queda fuera de la pista
+    c.iv = loc.i; c.sv = loc.s; c.dv = loc.d; const s = valor(T, 'sm', loc.s); c.s = ((s % t.largo) + t.largo) % t.largo; c.i = Math.floor(c.s / t.paso) % t.n; c.d = T.lado * 60 + loc.d;
+  }
+  return T;
+}
+
+// Mientras da vueltas nadie lo conduce: solo pesa, golpea y resbala (vuelco.js)
+function revolcar(c, dt, t) {
+  const m = c.modelo, plano = t.plano; c.gas = c.freno = c.volante = 0; c.cabeceo = c.balanceo = 0; c.mano = c.reversa = c.usandoNitro = c.derrapando = false; c.mezcla = c.trompo = c.tClavado = c.tSale = 0; c.flor = null;
+  if (plano) { c.tabla = tablero(t, c.x, c.z, c.y)?.A || null; cuestaEn(t, c.x, c.z, cuesta, c); c.gx = cuesta.x; c.gz = cuesta.z; } const T = toparse(c, dt, t, false);
+  if (!plano) { if (T === t) { c.i = loc.i; c.s = loc.s; c.d = loc.d; } else { c.iv = loc.i; c.sv = loc.s; c.dv = loc.d; const s = valor(T, 'sm', loc.s); c.s = ((s % t.largo) + t.largo) % t.largo; c.i = Math.floor(c.s / t.paso) % t.n; c.d = T.lado * 60 + loc.d; } const pe = valor(T, 'pend', loc.s), ba = Math.tan(valor(T, 'peralte', loc.s)), tx = valor(T, 'tx', loc.s), tz = valor(T, 'tz', loc.s); c.gx = pe * tx + ba * tz; c.gz = pe * tz - ba * tx; }
+  else { const q = c.tabla ? 1 : plano.en(c.x, c.z); c.caido = !q; c.campo += ((q === 4 ? 1 : 0) - c.campo) * Math.min(1, dt * 8); c.alto = q === 2 || q === 3 ? 1 : 0; }
+  const suelo = plano ? pisoEn(t, c.x, c.z, c) + c.alto * .15 : alturaEn(T, loc.s, loc.d); c.aterriza = 0; c.enSuelo = false; if (c.vuela > 0) c.vuela -= dt;
+  voltear(c, dt, suelo, c.gx, c.gz, (v, lx, ly, lz) => { if (v < 3 || c.volteo.t - c.volteo.golpe < .14) return; c.volteo.golpe = c.volteo.t; if (c.golpe < v) { c.golpe = v; c.golpeLado = lx > 0 ? -1 : 1; } c.aterriza = Math.max(c.aterriza, v); aplastar(c, v, lx, ly, lz); });
+  c.roce = c.volteo?.toca ? 1 : c.roce; const R = c.ruedas; for (let i = 0; i < 4; i++) { R.sube[i] += (-.07 - R.sube[i]) * Math.min(1, dt * 9); R.carga[i] = 0; } c.hunde *= Math.exp(-6 * dt);
+  c.vF = c.vx * Math.sin(c.rumbo) + c.vz * Math.cos(c.rumbo); c.vL = -c.vx * Math.cos(c.rumbo) + c.vz * Math.sin(c.rumbo); c.vel = hipo(c.vx, c.vz); c.angulo = 0; c.aLong *= .97; c.aLat *= .97; c.rpm += (1200 - c.rpm) * Math.min(1, 3 * dt); c.marcha = Math.max(1, Math.min(c.marcha, 3)); c.golpeLado ||= 1;
+}
+
 // mandos: gas 0..1, freno 0..1, giro -1..1 (derecha positivo), mano, nitro
 export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
+  if (c.volteo) { revolcar(c, dt, t); return; } const loco = c.trompo > 0 ? Math.min(1, c.trompo * 4) : 0; if (loco) c.trompo -= dt;
   const m = c.modelo, via = c.via || t, sVia = c.via ? c.sv : c.s, iVia = c.via ? c.iv : c.i, tierra = c.via && c.via.tierra ? 1 : 0;
   const roto = c.dano.roto > 0, gas = bloqueado || roto ? 0 : acotar(mandos.gas || 0, 0, 1), freno = bloqueado ? 1 : roto ? .45 : acotar(mandos.freno || 0, 0, 1); // roto: sin motor, se para solo
   const mano = !bloqueado && !!mandos.mano;
@@ -282,7 +332,8 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   c.mezcla = acotar(c.mezcla + (c.derrapando ? dt * (mano || mandos.firme ? 6 : 3) : -dt * (mandos.firme ? 20 : 3)), 0, 1); const mz = c.mezcla * c.mezcla * (3 - 2 * c.mezcla);
   // Agarre lateral: el neumático trabaja con algo de deslizamiento, que crece con la fuerza, hasta su límite.
   const total = fuerzas.lateral * viveza * (viveza > 1 ? 1 + .24 * freno : 1); // y frenando se gira casi igual: es cuando más falta hace
-  const agarre = total * 1.12 * (1 - mz) + mz * total / Math.sqrt(viveza) * (.74 + .52 * Math.min(Math.abs(ang), .8)) * m.derrape * (mano ? .82 : 1);
+  let agarre = total * 1.12 * (1 - mz) + mz * total / Math.sqrt(viveza) * (.74 + .52 * Math.min(Math.abs(ang), .8)) * m.derrape * (mano ? .82 : 1);
+  if (loco) agarre *= 1 - .62 * loco; // recién golpeado en una esquina, gira sobre sí mismo y las gomas solo resbalan
   // Cada fotograma el giro del morro convierte parte del avance en velocidad lateral; esto la corrige.
   const quita = acotar(mandos.firme ? -vL : -vL * (1 - Math.exp(-dt * (36 + 50 * c.mezcla))), -agarre * dt, agarre * dt);
   vL += quita;
@@ -313,7 +364,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
       const dif = Ca ? envolver(Math.atan2(Ca.tx * sg, Ca.tz * sg) - c.rumbo) : envolver(Math.atan2(via.tx[iVia], via.tz[iVia]) - c.rumbo), suelto = 1 - Math.min(1, curva * 1.6);
       if (enCalle && Math.abs(dif) < (libre ? .5 : .9)) objetivo += mandos.ayuda * (acotar((libre ? 0 : via.curva[iVia]) * vF, -limite, limite) * (.25 + .5 * suelto) - dif * 1.5 * suelto);
     }
-    objetivo += (cruza - objetivo) * mz; c.giroVel += (objetivo - c.giroVel) * Math.min(1, (mandos.firme ? 10 : 33 - 3 * rapido) * dt * 2.64 / m.batalla);
+    objetivo += (cruza - objetivo) * mz; c.giroVel += (objetivo - c.giroVel) * Math.min(1, (mandos.firme ? 10 : 33 - 3 * rapido) * dt * 2.64 / m.batalla * (1 - .985 * loco)); if (loco) c.giroVel *= Math.exp(-.9 * dt);
   }
   c.rumbo -= c.giroVel * dt;
   // Clavado de frente contra algo con el pie a fondo: recula un poco y se endereza solo, sin tener que buscar la marcha atrás. Si vuelve a clavarse enseguida, recula más
@@ -328,31 +379,11 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
 
   // Traslación y suelo
   c.x += c.vx * dt; c.z += c.vz * dt;
-  c.golpe = 0; c.roce = Math.max(0, c.roce - dt * 6); const T = plano ? t : ubicar(c, t), lim = plano ? Infinity : limite(c, T, loc.i);
-  if (plano) { muros(c, plano, t); if (!t.paseo) seguirRuta(c, t); }
-  else if (Math.abs(loc.d) > lim) {
-    const lado = Math.sign(loc.d), nx = -T.tz[loc.i] * lado, nz = T.tx[loc.i] * lado, exceso = Math.abs(loc.d) - lim;
-    c.x -= nx * exceso; c.z -= nz * exceso; loc.d = lado * lim;
-    const vn = c.vx * nx + c.vz * nz;
-    if (vn > 0) {
-      const rebote = 1 + .26 / (1 + vn * .055);
-      c.vx -= nx * vn * rebote; c.vz -= nz * vn * rebote;
-      const roza = pierde(vn);
-      if (vn > 1.2) { c.vx *= roza; c.vz *= roza; c.golpe = vn; c.golpeLado = lado; const p = (m.largo / 2 - m.semi) * (Math.sin(c.rumbo) * nx + Math.cos(c.rumbo) * nz > 0 ? 1 : -1); danar(c, vn, c.x + Math.sin(c.rumbo) * p + nx * m.semi, c.z + Math.cos(c.rumbo) * p + nz * m.semi, -nx, -nz, 1, 'muro'); sacudir(c, -nx * vn * .7, -nz * vn * .7); }
-      c.roce = 1; c.golpeLado = lado;
-      // Endereza el morro hacia la marcha para que el muro nunca atrape al coche.
-      const recto = Math.atan2(T.tx[loc.i], T.tz[loc.i]), dif = envolver(recto - c.rumbo);
-      if (Math.abs(dif) < 1.5) c.rumbo += endereza(dif, vn + 1.4, mandos.firme ? 1 : .035);
-      if (vn > 5) { c.derrapando = false; c.giroVel *= .5; }
-      c.vb += lado * Math.min(.95, vn * .045);
-    }
-  }
-  if (plano) { /* ya está puesto */ } else if (T === t) { c.i = loc.i; c.s = loc.s; c.d = loc.d; } else { // en el atajo, `s` es el metro equivalente del circuito y `d` queda fuera de la pista
-    c.iv = loc.i; c.sv = loc.s; c.dv = loc.d; const s = valor(T, 'sm', loc.s); c.s = ((s % t.largo) + t.largo) % t.largo; c.i = Math.floor(c.s / t.paso) % t.n; c.d = T.lado * 60 + loc.d;
-  }
+  const T = toparse(c, dt, t, !!mandos.firme);
 
   if (plano) { // el bordillo se sube con un bote
     c.tabla = tablero(t, c.x, c.z, c.y)?.A || null; const sn = Math.sin(c.rumbo) * 1.3, co = Math.cos(c.rumbo) * 1.3, q0 = c.tabla ? 1 : plano.en(c.x + sn, c.z + co), q1 = c.tabla ? 1 : plano.en(c.x - sn, c.z - co), alza = q => q === 2 || q === 3 ? .5 : 0, sube = alza(q0) + alza(q1), blando = (q0 === 4 ? .5 : q0 === 5 ? .2 : 0) + (q1 === 4 ? .5 : q1 === 5 ? .2 : 0); c.campo += (blando - c.campo) * Math.min(1, dt * 8); c.caido = !q0 && !q1;
+    if (c.enSuelo && Math.abs(vL) > 13 && (Math.abs(sube - c.alto) > .45 || c.campo > .7 && Math.abs(vL) > 17)) { const l = Math.sign(vL); rodar(c, -Math.cos(c.rumbo) * l, Math.sin(c.rumbo) * l, 2.4 + Math.abs(vL) * .12, 1.6 + Math.abs(vL) * .06); c.vx *= .86; c.vz *= .86; } // de lado contra un bordillo, o por el campo: se traba y vuelca
     if (Math.abs(sube - c.alto) > .45 && vel1 > 5 && c.enSuelo) c.vh += .15 * Math.sign(sube - c.alto); c.alto += acotar(sube - c.alto, -dt * 9, dt * 9);
   }
   const suelo = plano ? pisoEn(t, c.x, c.z, c) + c.alto * .15 : alturaEn(T, loc.s, loc.d), dh = (suelo - c.y) / dt;
@@ -381,11 +412,20 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   c.rpm += (Math.min(RPM_MAX, rpm) - c.rpm) * Math.min(1, 13 * dt);
 }
 
+// Lo que le hace a un coche un golpe serio de otro: lo cambia de velocidad en `dv` hacia (nx, nz). En una esquina gira como una peonza; de lado vuelca; de frente se le levanta la cola
+function sufrir(c, nx, nz, dv, w, vn, traia) {
+  const s = Math.sin(c.rumbo), q = Math.cos(c.rumbo), lado = Math.abs(-nx * q + nz * s), largo = nx * s + nz * q;
+  if (c.volteo) { volcar(c, nz * dv * .3, 0, -nx * dv * .3, dv * .1); return; }
+  if (Math.abs(w) > 1.6) c.trompo = Math.max(c.trompo, Math.min(.95, .10 * Math.abs(w) + (vn - 6) * .035));
+  if (dv * lado > 9.4) rodar(c, nx, nz, Math.min(6.5, (dv * lado - 5.2) * .55), Math.min(3.4, .8 + dv * .15)); // las ruedas se traban y el techo sigue
+  else if (dv > 15 && largo < -.7 && traia > 9) rodar(c, -nx, -nz, Math.min(2.6, (dv - 9) * .14), Math.min(2.4, dv * .07));
+}
+
 // Cápsulas orientadas. El contacto más cercano entre los dos segmentos da un
 // único impulso incluso cuando los coches se rozan de lado por ambos ejes.
 export function chocar(a, b) {
   const dx = b.x - a.x, dz = b.z - a.z, A = a.modelo, B = b.modelo;
-  if (dx * dx + dz * dz > 25 || a.y + A.alto < b.y || b.y + B.alto < a.y) return 0;
+  if (dx * dx + dz * dz > 25 || a.fuera && b.fuera || a.y + A.alto < b.y || b.y + B.alto < a.y) return 0;
   const ax = Math.sin(a.rumbo), az = Math.cos(a.rumbo), bx = Math.sin(b.rumbo), bz = Math.cos(b.rumbo);
   const la = A.largo / 2 - A.semi, lb = B.largo / 2 - B.semi;
   const u = ax * dx + az * dz, v = bx * dx + bz * dz, cos = ax * bx + az * bz;
@@ -418,14 +458,14 @@ export function chocar(a, b) {
   const ta = x * nx + z * nz, tb = y * nx + w * nz;
   const j = vn * (1 + .18 / (1 + Math.max(0, vn - 10) * .12)) / // cuanto más fuerte, más se queda en la chapa y menos rebota
     (inv + ra * ra * iiA + rb * rb * iiB);
-  const rozamiento = .24 - .08 * Math.max(a.agua, b.agua);
+  const vaA = a.vx * nx + a.vz * nz, vaB = -(b.vx * nx + b.vz * nz), rozamiento = .24 - .08 * Math.max(a.agua, b.agua);
   const jt = acotar((vz * nx - vx * nz - j * (ra * ta * iiA + rb * tb * iiB)) /
     (inv + ta * ta * iiA + tb * tb * iiB), -j * rozamiento, j * rozamiento);
   const jx = j * nx - jt * nz, jz = j * nz + jt * nx;
   const masa = 2 * B.masa / (A.masa + B.masa), X = a.x + x, Z = a.z + z; danar(a, vn * masa, X, Z, -nx, -nz, .8); danar(b, vn * (2 - masa), X, Z, nx, nz, .8);
   a.vx -= jx * ia; a.vz -= jz * ia; b.vx += jx * ib; b.vz += jz * ib;
   if (vn > 2) { sacudir(a, -jx * ia, -jz * ia); sacudir(b, jx * ib, jz * ib); }
-  a.giroVel = acotar(a.giroVel - (ra * j + ta * jt) * iiA, -2.6, 2.6);
-  b.giroVel = acotar(b.giroVel + (rb * j + tb * jt) * iiB, -2.6, 2.6);
+  const tope = vn > 7 ? 5 : 2.6, wa = (ra * j + ta * jt) * iiA, wb = (rb * j + tb * jt) * iiB; if (!a.volteo) a.giroVel = acotar(a.giroVel - wa, -tope, tope); if (!b.volteo) b.giroVel = acotar(b.giroVel + wb, -tope, tope);
+  if (vn > 6) { sufrir(a, -nx, -nz, j * ia, wa, vn, vaA); sufrir(b, nx, nz, j * ib, wb, vn, vaB); }
   return vn;
 }

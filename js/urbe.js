@@ -21,7 +21,7 @@ import { materialCalzada } from './carretera.js';
 import { crearVegetacion } from './vegetacion.js';
 import { crearMonte, pisoDibujado, sitioDeHierba, solMonte } from './monte.js';
 import { crearPradera } from './pradera.js';
-import { arcosDeLuz, farolillos, GRUAS, hiloDeAfueras, portico } from './obras.js';
+import { arcosDeLuz, farolillos, GRUAS, hiloDeAfueras, noraysDe, portico } from './obras.js';
 import { colgar } from './sueltas.js';
 import { crearRocas } from './rocas.js';
 import { caja, dentroDe, BORDILLO } from './callejero.js';
@@ -146,7 +146,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
     const LONA = [[.52, .13, .07], [.06, .24, .34], [.55, .33, .06], [.10, .30, .22], [.44, .43, .40], [.30, .10, .18]].map(c => [...c, .25]), ROJO = [.52, .08, .04, .3], AZUL = [.10, .28, .38, .3], BL = [.60, .59, .56, .2];
     const cont = (S, x, y, z, g, c) => { S.caja(x, y, z, 2.44, 2.55, 12, g, c, { base: true }); const dx = Math.sin(g), dz = Math.cos(g); for (const q of [-5.95, -2, 2, 5.95]) S.caja(x + dx * q, y + .02, z + dz * q, 2.56, 2.58, .16, g, por(c, .55)); };
     // Sitio del muelle: u columna del plano, sale metros desde el eje de la calle hacia el mar
-    const D = CIUDAD.darsena, NZ = D.nz, NX = D.nx, muelle = u => { const a = D.base(u - .02, NZ), b = D.base(u + .02, NZ), l = hipo(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l, p = D.base(u, NZ); return { g: Math.atan2(tx, tz), en: (d, v, h) => [p[0] - tz * d + tx * v, h, p[1] + tx * d + tz * v] }; };
+    const D = CIUDAD.darsena, NZ = D.nz, muelle = u => { const a = D.base(u - .02, NZ), b = D.base(u + .02, NZ), l = hipo(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l, p = D.base(u, NZ); return { g: Math.atan2(tx, tz), en: (d, v, h) => [p[0] - tz * d + tx * v, h, p[1] + tx * d + tz * v] }; };
     for (const [n, u] of GRUAS.entries()) {
       const { g, en } = muelle(u), c = n % 2 ? ROJO : AZUL, B = 5.4, H = 36, S = trozo(en(18, 0)[0], en(18, 0)[2]).gen, k = (d, v, h) => en(d, v, B + h);
       for (const d of [19, 27]) for (const v of [-8, 8]) { S.tubo(k(d, v, -12), k(d, v * .8, H), .75, .6, 6, c); S.tubo(k(d, v, 9), k(d, -v * .9, 20), .22, .22, 5, c); } for (const d of [19, 27]) for (const h of [9, 20, H]) S.tubo(k(d, -7.6, h), k(d, 7.6, h), .5, .5, 6, c); for (const v of [-6.6, 6.6]) for (const h of [20, H]) S.tubo(k(19, v, h), k(27, v, h), .45, .45, 6, c);
@@ -163,7 +163,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
       const p = en(0, -L / 2 + 20, 0), b = caja(p[0], p[2], g, M * 1.75, 12); obra.E = ESTILOS.darsena; edificio(S, b, 10.7, 6, F.bandas, { cerca: 0, bajo: 0 }); S.gen.caja(p[0], 32.6, p[2], M * 2.3, 2.8, 5, g, BL, { base: true }); S.gen.caja(p[0], 33.4, p[2], M * 2.32, 1.2, 5.1, g, [0, 0, 0], { emi: [1.6, 2.2, 2.2] });
       for (let v = -L / 2 + 30; v < L / 2 - 16; v += 17) { const q = en(-M + .3, v, 13.4); S.gen.caja(...q, .3, .3, .3, g, [0, 0, 0], { emi: [15, 12, 7], base: true }); halo(...q, 3.4, [1, .80, .50], .75); } luzDe(...en(-M - 8, 0, 16), [1, .78, .5], 1500, 60);
     }
-    for (let u = -.4; u < NX + .4; u += .062) { const { g, en } = muelle(u), p = en(26, 0, 0); if (plano.en(p[0], p[2]) < 2) continue; const y = plano.altura(p[0], p[2]) + BORDILLO, S = trozo(p[0], p[2]).gen; S.tubo([p[0], y, p[2]], [p[0], y + .5, p[2]], .17, .13, 7, NEGRO); S.tubo([p[0], y + .5, p[2]], [p[0], y + .62, p[2]], .22, .2, 7, NEGRO); void g; }
+    for (const [x, z] of noraysDe(D, plano.en)) { const p = [x, 0, z], y = plano.altura(x, z) + BORDILLO, S = trozo(x, z).gen; S.tubo([p[0], y, p[2]], [p[0], y + .5, p[2]], .17, .13, 7, NEGRO); S.tubo([p[0], y + .5, p[2]], [p[0], y + .62, p[2]], .22, .2, 7, NEGRO); }
   }
 
   // --- El monumento de cada plaza, los atajos en alto y los arcos de luz sobre las avenidas -------------

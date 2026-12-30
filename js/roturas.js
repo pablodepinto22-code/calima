@@ -4,8 +4,11 @@ const M = (x, y, z, clase, aire = 0) => ({ cil: false, r: 0, medio: 0, hx: x / 2
 export const RESTOS = {
   astilla: M(.52, .05, .10, 'madera'), casco: M(.22, .13, .17, 'piedra'), vidrio: M(.20, .02, .15, 'cristal'), chapa: M(.52, .05, .30, 'metal'), pulpa: M(.17, .11, .13, 'fruta'),
   papel: M(.24, .012, .17, 'tela', 2.6), hoja: M(.30, .03, .22, 'paja', 2.2), tapacubos: { cil: true, r: .21, medio: .03, hx: .21, hy: .03, hz: .21, masa: 0, clase: 'metal', aire: 0, mota: true, rueda: true, poste: false },
+  // Piezas de carrocería: su dibujo es el del coche que las pierde (desguace.js)
+  capo: M(1.25, .10, 1.15, 'metal'), paragolpes: M(1.75, .42, .45, 'metal'), puerta: M(.14, .62, 1.15, 'metal'),
 };
-export const RESERVA = { astilla: 64, casco: 44, vidrio: 48, chapa: 18, pulpa: 24, papel: 40, hoja: 36, tapacubos: 6 };
+export const RESERVA = { astilla: 64, casco: 44, vidrio: 48, chapa: 18, pulpa: 24, papel: 40, hoja: 36, tapacubos: 6, capo: 4, paragolpes: 6, puerta: 4 };
+export const DE_CARROCERIA = ['capo', 'paragolpes', 'paragolpes', 'puerta', 'puerta', 'capo']; // en el orden de PARTES (danos.js)
 // Color de cada resto: puesto en su lista de tintes (destrozos-malla.js). -1: el de la pieza que se rompe
 export const TONO = { pino: 0, vieja: 1, teja: 0, gris: 1, azul: 2, yeso: 3, lava: 4, verde: 0, oscura: 1, paja: 2, flor: 3, mata: 4, negra: 0, plata: 1, naranja: 2 };
 // v: velocidad (m/s) a la que se parte. en: [resto, cuántos, color]

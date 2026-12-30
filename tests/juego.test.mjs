@@ -69,13 +69,13 @@ test('el freno de mano inicia un derrape controlable y al soltar el volante se r
 });
 
 test('el muro no atrapa ni deja escapar al coche', () => {
-  const c = crearCoche('malpais', t, 900, 0);
+  const c = crearCoche('malpais', t, 900, 0); let ultima = 0; // la última velocidad alta: un golpe fuerte puede dejarlo casi parado un momento
   for (let T = 0; T < 25; T += PASO) {
     avanzarCoche(c, { gas: 1, giro: Math.sin(T) }, PASO, t);
     const v = c.via || t; assert.ok(Math.abs(c.via ? c.dv : c.d) <= v.ancho[c.via ? c.iv : c.i] / 2);
-    assert.ok([c.x, c.y, c.z, c.rumbo, c.vel, c.rpm].every(Number.isFinite));
+    assert.ok([c.x, c.y, c.z, c.rumbo, c.vel, c.rpm].every(Number.isFinite)); if (c.vel > 5) ultima = T;
   }
-  assert.ok(c.vel > 5);
+  assert.ok(ultima > 22);
 });
 
 test('dos coches solapados se separan', () => {

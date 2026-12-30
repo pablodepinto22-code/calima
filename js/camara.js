@@ -15,8 +15,9 @@ export function crearCamara(cam, { calma = false } = {}) {
     seguir(p, c, t, dt) {
       e.t += dt;
       const k = ac(c.vel / 75, 0, 1.2), der = c.vel > 6 ? env(Math.atan2(c.vx, c.vz) - p.rumbo) : 0;
-      const quiere = p.rumbo + der * .42 + (e.atras ? Math.PI : 0);
-      if (e.atras) { e.rumbo = quiere; e.vr = 0; } else muelle(e, 'rumbo', 'vr', quiere, 15 + k * 4, dt, env(quiere - e.rumbo));
+      const loco = !!c.volteo || c.trompo > .05; e.firme = loco ? 0 : Math.min(1, (e.firme ?? 1) + dt * 1.1); // con el coche dando vueltas, la cámara no las da con él; después vuelve detrás poco a poco
+      const quiere = loco && !e.atras ? e.rumbo : p.rumbo + der * .42 + (e.atras ? Math.PI : 0);
+      if (e.atras) { e.rumbo = quiere; e.vr = 0; } else muelle(e, 'rumbo', 'vr', quiere, (15 + k * 4) * (.22 + .78 * e.firme), dt, env(quiere - e.rumbo));
       // Mira un poco hacia donde va la carretera, antes de llegar a la curva
       let gira = 0; if (t?.curva && !t.paseo && !c.perdido && !e.atras) { const V = c.via || t, i = c.via ? c.iv : c.i, n = Math.round((10 + c.vel * .75) / V.paso), cierra = !c.via; for (let q = 2; q <= n; q += 2) { const j = cierra ? (i + q) % V.n : Math.min(V.n - 1, i + q); gira += (V.curva?.[j] || 0) * V.paso * 2; } }
       muelle(e, 'asoma', 'va', ac(gira * .16, -.13, .13) * ac(c.vel / 20, 0, 1), 3.4, dt);
@@ -27,14 +28,14 @@ export function crearCamara(cam, { calma = false } = {}) {
       e.sacudida = Math.max(0, e.sacudida - dt * 2.4);
       const viv = calma ? 0 : 1, am = viv * (e.sacudida ** 2 * .34 + k * k * .0035 + nitro * .009), tz = e.t * 31;
       const sx = (Math.sin(tz * 1.1) + Math.sin(tz * 2.3)) * am * .5, sy = (Math.sin(tz * 1.7 + 1) + Math.sin(tz * 2.9)) * am * .5;
-      let fov;
-      if (VISTAS[e.vista] === 'capo') {
+      let fov; const vista = c.volteo ? 'cerca' : VISTAS[e.vista];
+      if (vista === 'capo') { e.y = null;
         const f = e.atras ? -1.9 : .35, h = e.atras ? 1.5 : 1.16;
         cam.position.set(p.x + Math.sin(p.rumbo) * f, p.y + h + sy * .5, p.z + Math.cos(p.rumbo) * f);
         cam.lookAt(p.x + s * 20, p.y + h - .35 + p.pend * 20 * (e.atras ? -1 : 1), p.z + q * 20);
         fov = 66 + k * 16 + nitro * 5;
       } else {
-        const lejos = VISTAS[e.vista] === 'lejos', D = (lejos ? 7.4 : cam.aspect < 1 ? 6.3 : 4.4) + e.dist + k * .30, h = lejos ? 2.35 : 1.50, baja = lejos ? 0 : .56; // de cerca el coche llena un tercio de la pantalla y se mira algo hacia abajo: el horizonte queda alto y se ve más carretera
+        const lejos = vista === 'lejos', D = (lejos ? 7.4 : cam.aspect < 1 ? 6.3 : 4.4) + e.dist + k * .30, h = lejos ? 2.35 : 1.50, baja = lejos ? 0 : .56; // de cerca el coche llena un tercio de la pantalla y se mira algo hacia abajo: el horizonte queda alto y se ve más carretera
         const x = p.x - s * D - q * (e.lado + sx), z = p.z - q * D + s * (e.lado + sx);
         // El muelle de la altura llega tarde: subiendo deprisa la cámara se quedaba baja y el coche tapaba la carretera. Se le suma lo que se retrasa y, cuesta arriba, sube un poco más
         const pend = p.pend * (e.atras ? -1 : 1), sube = e.py === null || !(dt > 0) ? 0 : ac((p.y - e.py) / dt, -18, 18); if (dt > 0 || e.py === null) e.py = p.y;

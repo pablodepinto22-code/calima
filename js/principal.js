@@ -502,7 +502,7 @@ function cerrarGps() { $('#gps').hidden = true; alVolante(); }
 $('#gpsCerrar').onclick = cerrarGps; $('#botonGps').onclick = () => { if (estado === 'juego' && enCalle()) { charla.callar(); abrirGps(); } }; $('#botonPausa').onclick = () => { if (estado === 'juego') pausar(); };
 
 // --- Fin de una carrera -------------------------------------------------------------
-let ultimoRoce = 0, resuelta = null; // resuelta: lo que ha movido esta prueba en la conquista. Se cuenta una sola vez
+let ultimoRoce = 0, ultimaFlor = 0, resuelta = null; // resuelta: lo que ha movido esta prueba en la conquista. Se cuenta una sola vez
 const roto = () => { const { cuenta: n, caidas: d, racha: { mejor: m } } = carrera.destrozos; return `Destrozos: ${n}${d ? `, y ${d === 1 ? 'una estructura' : d + ' estructuras'} al suelo` : ''}.${m >= 4 ? ` Mejor racha: ${m} seguidos.` : ''}`; };
 function resolverPrueba() {
   const c = carrera.jugador, M = carrera.modo; if (!P || resuelta) return;
@@ -573,6 +573,7 @@ function atender(x) {
   if (x.tipo === 'cae') { const d = hipo(x.x - carrera.jugador.x, x.z - carrera.jugador.z); if (d < 80) sonido.derrumbe(.45 / (1 + d * .03)); }
   if (x.tipo === 'explota') { const c = carrera.jugador, dx = x.x - c.x, dz = x.z - c.z, d = hipo(dx, dz); if (d < 220) { const v = 1 / (1 + d * .025), lado = (-dx * Math.cos(c.rumbo) + dz * Math.sin(c.rumbo)) / (d + 4) * .6; sonido.derrumbe(v); sonido.suena('petardo', 1.3 * v, { r: .42, lado }); sonido.suena('choque', .9 * v, { r: .7, lado, tarda: .02 }); if (d < 30) vibrar([90, 30, 60]); } }
   if (x.tipo === 'pared' && x.coche.esJugador) sonido.romper(x.casa ? 'cristal' : 'piedra', Math.min(1, x.fuerza / 26));
+  if (x.tipo === 'flores' && x.coche.esJugador && carrera.tiempo - ultimaFlor > .16) { ultimaFlor = carrera.tiempo; sonido.suena('paja', .10 + Math.min(.3, x.fuerza / 90), { r: 1.25 - Math.min(.35, x.fuerza / 90) }); }
   if (x.tipo === 'chorro') { const c = carrera.jugador, d = hipo(x.x - c.x, x.z - c.z); if (d < 70) sonido.suena('chapuzon', .55 / (1 + d * .05), { r: 1.25 }); }
   if (x.tipo === 'racha') { marcador.avisar(`Destrozo x${x.n}`, 'bien', 1300); sonido.pitido(560 + Math.min(12, x.n) * 40, .16, .18); }
   if (x.tipo === 'roza' && carrera.tiempo - ultimoRoce > .12) { ultimoRoce = carrera.tiempo; sonido.romper(x.clase, Math.min(.7, x.fuerza / 40)); }

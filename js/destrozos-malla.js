@@ -94,7 +94,7 @@ const FORMA = {
   tapacubos(m) { const c = [.72, .74, .76, .4]; aro(m, -.03, .03, .21, .20, c, N, 14); tapa(m, .03, .20, c, N, 14); tapa(m, -.03, .21, [.4, .41, .42], N, 14, false); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; cj(m, Math.cos(a) * .12, .032, Math.sin(a) * .12, .055, .006, .055, NEGRO); } },
   lona(m) { const a = [[-2.1, -.75, 0], [2.1, -.75, 0], [2.1, .75, 0], [-2.1, .75, 0]]; m.cara(...a, [1, 1, 1], { uv: [0, 0, 1, 1] }); m.cara(a[1], a[0], a[3], a[2], [1, 1, 1], { uv: [0, 0, 1, 1] }); },
 };
-const APARTE = new Set(['farola', 'coche', 'arbol']); // los dibujan postes.js, aparcados.js y vegetacion.js
+const APARTE = new Set(['farola', 'coche', 'arbol', 'capo', 'paragolpes', 'puerta']); // los dibujan postes.js, aparcados.js y vegetacion.js
 const TINTES = {
   papelera: ['#2f6f5e', '#33475c', '#7a3b22'], buzon: ['#d0a02c', '#a5451f', '#2c6a78'], macetero: ['#b0573a', '#8d8a80', '#4a6a72'], senal: ['#c8402a', '#2a6ab0', '#d49a1e'],
   bombona: ['#e8741c'], hidrante: ['#d23a26', '#d23a26', '#e0a81e'], bolardo: ['#e0a81e', '#d9d4c6'], moto: ['#e2574a', '#3aa0a0', '#f0c23a', '#e9e2cf', '#7a5bb0'], cubo: ['#2f7f4f', '#2f6fa8', '#e0a81e'], cartel: ['#e8741c', '#3aa0a0', '#e0567a'], techo: ['#1f7f86', '#c8502f', '#3c4a78'], tejadillo: ['#c8402a', '#2c7a5c', '#2f5f98'], panel: ['#7a4a2c', '#2c5a60', '#8a3a3a'], valla: ['#000000', '#808080', '#ffffff'],
