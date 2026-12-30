@@ -8,8 +8,15 @@ def web = tasks.register('copiarJuego', Sync) {
 
 android {
     namespace 'juego.calima.app'
-    compileSdk 35
-    defaultConfig { applicationId 'juego.calima.realista'; minSdk 26; targetSdk 35; versionCode 62; versionName '0.61' }
+    compileSdk 36
+    defaultConfig { applicationId 'com.rebufo.myapp'; minSdk 26; targetSdk 36; versionCode 62; versionName '0.61' }
+    // La clave de publicación no está en el repositorio. REBUFO_CLAVES apunta a un archivo con «archivo», «alias» y «clave»; sin él, el paquete sale sin firmar
+    def claves = System.getenv('REBUFO_CLAVES')
+    if (claves) {
+        def p = new Properties(); file(claves).withInputStream { p.load(it) }
+        signingConfigs { subida { storeFile file(p.archivo); storePassword p.clave; keyAlias p.alias; keyPassword p.clave } }
+        buildTypes { release { signingConfig signingConfigs.subida } }
+    }
     sourceSets.main.assets.srcDirs = [layout.buildDirectory.dir('juego')]
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     lint { abortOnError true; disable 'OldTargetApi', 'GradleDependency', 'AndroidGradlePluginVersion' }

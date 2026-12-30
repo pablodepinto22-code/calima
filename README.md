@@ -10,6 +10,16 @@ npm run portatil   # genera REBUFO.html con todo lo necesario para jugar sin red
 
 La historia del proyecto, versión a versión, está en [`APUNTES.md`](./APUNTES.md).
 
+## Google Play
+
+La rama `google-play` genera el paquete para la tienda (`com.rebufo.myapp`, API 36). La clave de subida no está en el repositorio: `REBUFO_CLAVES` apunta a un archivo con `archivo`, `alias` y `clave`.
+
+```
+cd android && REBUFO_CLAVES=/ruta/claves.properties gradle clean bundleRelease
+```
+
+La política de privacidad está en [`PRIVACIDAD.md`](./PRIVACIDAD.md).
+
 ## Idiomas
 
 El juego se escribe en español y se puede jugar también en inglés. El idioma sale del móvil y se cambia en la pausa. Al añadir o cambiar un texto, pon su traducción en `js/ingles.js`; `node scripts/textos.mjs` dice cuáles faltan.
