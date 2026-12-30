@@ -3,6 +3,7 @@
 // La escena se dibuja en una región de un lienzo fijo: cambiar la resolución sobre la marcha no crea ni borra texturas.
 import { uniformes } from './materiales.js';
 import {
+  Quaternion,
   DepthTexture, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NearestFilter, NoBlending, OrthographicCamera, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, UnsignedIntType, Vector2, Vector3, Vector4, WebGL3DRenderTarget, WebGLRenderTarget, AdditiveBlending,
 } from './three.min.js';
 
@@ -244,6 +245,7 @@ export function crearPosproceso(renderer) {
   const mCopia = mat(`varying vec2 vU; uniform sampler2D tEsc; uniform vec2 uRegC; ${PROF} void main(){ gl_FragColor = vec4(min(texture2D(tEsc, vU * uRegC).rgb, vec3(60.)), lineal(hondo(vU))); }`, { tEsc: { value: null }, uRegC: mFinal.uniforms.uRegC, ...comun });
 
   const UNO = new Vector2(1, 1), regPrev = new Vector2(1, 1), pinta = (m, destino) => { quad.material = m; renderer.setRenderTarget(destino); renderer.render(esc, cam); };
+  const camA = new Matrix4(), proyA = new Matrix4(), vpMov = new Matrix4(), giroA = new Quaternion(), giroB = new Quaternion(), sitioA = new Vector3(), escalaA = new Vector3();
   const vp = new Matrix4(), vpPrev = new Matrix4(), inv = new Matrix4(), frente = new Vector3(), solP = new Vector3(), luzV = new Vector3(); let hayPrev = false, cuadro = 0, W = 0, H = 0, rw = 0, rh = 0, kc = 2, ka = 2;
   function liberar() { rt?.depthTexture?.dispose(); for (const q of [rt, copia, tAO, tRayos, tBorra, ...niveles, ...historia]) q?.dispose(); rt = copia = tAO = tRayos = tBorra = null; niveles = []; historia = []; uniformes.uPrevI.value.z = 0; uniformes.uPrevC.value = null; }
   function lienzo(w, h) {
@@ -288,8 +290,11 @@ export function crearPosproceso(renderer) {
       U.uGrano.value = tem ? 1 : 0; U.uFase.value = tem ? 5.588238 * (cuadro % 64) : 0; cuadro++;
       E[8] -= jx * 2 / rw; E[9] -= jy * 2 / rh; renderer.setRenderTarget(rt); renderer.render(escena, camara); E[8] += jx * 2 / rw; E[9] += jy * 2 / rh;
       comun.uCerca.value.set(camara.near, camara.far); comun.uTan.value.set(1 / E[0], 1 / E[5]);
-      vp.multiplyMatrices(camara.projectionMatrix, camara.matrixWorldInverse); inv.copy(vp).invert(); movil.uReproy.value.multiplyMatrices(vpPrev, inv);
-      let n = 0, hondas = 0; for (const k of moviles) { if (n < CAJAS && k.antes && hayPrev && (!nivel.ligero || k.raiz.position.distanceToSquared(camara.position) < 48 * 48)) { /* en el móvil, a un coche lejano le basta el movimiento del suelo */ movil.uCajaI.value[n].multiplyMatrices(camara.matrixWorldInverse, k.raiz.matrixWorld).invert(); movil.uCajaP.value[n].multiplyMatrices(vpPrev, k.antes); movil.uCajaM.value[n].copy(k.medio); { const m = k.medio; solP.set(0, m.y + .07, 0).applyMatrix4(k.raiz.matrixWorld).applyMatrix4(camara.matrixWorldInverse); movil.uCajaC.value[n].set(solP.x, solP.y, solP.z, (m.x * m.x + m.y * m.y + m.z * m.z) * 1.02 + .02); hondas = Math.min(hondas, solP.z - 3.5); } n++; } } movil.uCajas.value = n; movil.uCajaZ.value = hondas; movil.uYoC.value = n && moviles[0].yo ? 1 : 0;
+      vp.multiplyMatrices(camara.projectionMatrix, camara.matrixWorldInverse); inv.copy(vp).invert();
+      // En el móvil esto solo sirve para el desenfoque. Al girar corre de lado todo el fondo a la vez y no se veía la salida de la curva: del giro de la cámara cuenta una parte, y lo que pasa cerca se borra igual
+      vpMov.copy(vpPrev); if (!tem && hayPrev) { camara.matrixWorld.decompose(sitioA, giroB, escalaA); camA.decompose(sitioA, giroA, escalaA); giroA.slerp(giroB, .62); vpMov.compose(sitioA, giroA, escalaA).invert().premultiply(proyA); } camA.copy(camara.matrixWorld); proyA.copy(camara.projectionMatrix);
+      movil.uReproy.value.multiplyMatrices(vpMov, inv);
+      let n = 0, hondas = 0; for (const k of moviles) { if (n < CAJAS && k.antes && hayPrev && (!nivel.ligero || k.raiz.position.distanceToSquared(camara.position) < 48 * 48)) { /* en el móvil, a un coche lejano le basta el movimiento del suelo */ movil.uCajaI.value[n].multiplyMatrices(camara.matrixWorldInverse, k.raiz.matrixWorld).invert(); movil.uCajaP.value[n].multiplyMatrices(vpMov, k.antes); movil.uCajaM.value[n].copy(k.medio); { const m = k.medio; solP.set(0, m.y + .07, 0).applyMatrix4(k.raiz.matrixWorld).applyMatrix4(camara.matrixWorldInverse); movil.uCajaC.value[n].set(solP.x, solP.y, solP.z, (m.x * m.x + m.y * m.y + m.z * m.z) * 1.02 + .02); hondas = Math.min(hondas, solP.z - 3.5); } n++; } } movil.uCajas.value = n; movil.uCajaZ.value = hondas; movil.uYoC.value = n && moviles[0].yo ? 1 : 0;
       if (tAO) { const a = mAO.uniforms, l = U.uLamp.value[0], sol = U.uNoche.value < 1; a.px.value.set(1 / rw, 1 / rh); a.uEsc.value = E[5] * .5;
         // De día la luz que manda es el sol; de noche, la farola más cercana
         if (sol) { luzV.copy(U.uSol.value).transformDirection(camara.matrixWorldInverse); a.uLuzV.value.set(luzV.x, luzV.y, luzV.z, 0); a.uContacto.value = (.18 + .37 * U.uDisco.value) * (1 - U.uTunel.value); } else { luzV.set(l.x, l.y, l.z).applyMatrix4(camara.matrixWorldInverse); a.uLuzV.value.set(luzV.x, luzV.y, luzV.z, 1); a.uContacto.value = Math.min(.42, l.w * .5); }
