@@ -1,6 +1,6 @@
 // Lo que crece y rueda por el monte: tabaibas y cardones en la costa, aulagas y piedra negra en la lava, retamas arriba y helechos bajo los pinos.
 // Se decide al acercarse la cámara y se olvida al alejarse (kit.js). No es macizo: son matas bajas y piedras que no llegan a la rodilla.
-import { mezclaDeSuelo } from './monte.js';
+import { mezclaDeSuelo, pisoDibujado } from './monte.js';
 import { azar, ruido } from './ruido.js';
 
 const W = [0, 0, 0, 0], C = [0, 0, 0], G = {}, PASO = 16, LEJOS = 78;
@@ -17,7 +17,7 @@ export const matorral = plano => (i, j, lado) => {
       for (let k = 0; k < n; k++) {
         const x = cx + (r() - .5) * PASO, z = cz + (r() - .5) * PASO, q = r(), t = r(), g = r() * 6.283; if (plano.en(x, z) !== 4 || plano.campos.ocupa(x, z, .8)) continue; const e = A.borde(x, z); if (e < 1.7) continue; const y = plano.altura(x, z); if (y < 2.4) continue; plano.gradiente(x, z, G); const pe = Math.hypot(G.x, G.z); if (pe > 1.1) continue;
         const lava = mezclaDeSuelo(x, y, z, pe, e, W, C), que = elige(lava > .45 ? LAVA : W[1] > .5 && y > 60 ? BOSQUE : y < 30 ? COSTA : y > 200 ? ALTO : MEDIAS, q), piedra = que === 'piedras', s = piedra ? .55 + t * t * 1.0 : (e < 3.4 ? .55 : .75) + t * .55, v = .62 + .38 * r();
-        pon(que, x, y - (piedra ? .06 : .08) * s - pe * .12, z, g, s, s * (.85 + r() * .3), s, piedra ? lava > .45 ? [.085, .078, .078] : y < 30 ? [.46, .38, .29] : [.36, .33, .29] : [v, v * (.94 + r() * .06), v * .9], r());
+        pon(que, x, pisoDibujado(plano, x, z, e) - (piedra ? .06 : .08) * s - pe * .12, z, g, s, s * (.85 + r() * .3), s, piedra ? lava > .45 ? [.085, .078, .078] : y < 30 ? [.46, .38, .29] : [.36, .33, .29] : [v, v * (.94 + r() * .06), v * .9], r());
       }
     }]);
   }

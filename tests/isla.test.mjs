@@ -3,6 +3,7 @@ import test from 'node:test';
 import { ZONAS_ISLA } from '../js/afueras.js';
 import { crearCallejero, dentroDe } from '../js/callejero.js';
 import { avanzarCoche, crearCoche } from '../js/fisica.js';
+import { monteEn, pisoDibujado } from '../js/monte.js';
 import { crearPaseo, trazadoPaseo } from '../js/paseo.js';
 import { RUTAS } from '../js/rutas.js';
 import { bosquejo, crearTrazado } from '../js/trazado.js';
@@ -44,6 +45,13 @@ test('del viaducto no se cae nadie, ni a mucha velocidad', () => {
   assert.ok(pasa > 3, 'ninguna ruta pasa por el viaducto');
 });
 
+test('el suelo que se dibuja junto a la carretera es el que se pisa, y el monte no asoma en el asfalto', () => {
+  const D = []; for (const c of vias) for (let s = c.corte[0] + 3; s < c.largo - c.corte[1] - 3; s += 9) {
+    for (const f of [-.96, 0, .96]) { const p = plano.puntoCalle(c, s, f * c.w / 2); if (A.enPuente(c, [p.x, p.z])) continue; const m = monteEn(plano, p.x, p.z, 0); assert.ok(!(m > plano.altura(p.x, p.z) - .2), `${c.id}: monte en la calzada a ${s | 0} m`); }
+    for (const l of [-1, 1]) for (const e of [9.5, 11, 12.5]) { const p = plano.puntoCalle(c, s, l * (c.w / 2 + e)), o = A.orilla(p.x, p.z); if (plano.en(p.x, p.z) === 4 && Math.abs(o - e) < 1.5) D.push(plano.altura(p.x, p.z) - pisoDibujado(plano, p.x, p.z, o)); }
+  }
+  D.sort((a, b) => a - b); const q = f => D[Math.floor(D.length * f)]; assert.ok(D.length > 5000, `${D.length} puntos`); assert.ok(Math.abs(q(.5)) < .05, `mediana ${q(.5)}`); assert.ok(q(.05) > -.4 && q(.95) < .3, `del 5 al 95 %: ${q(.05)} a ${q(.95)}`); // con la zanja de antes, la mitad pasaba de medio metro
+});
 test('ninguna acera tapa una carretera ni deja una aguja en medio de un cruce', () => {
   const C = plano; let malos = 0, agujas = 0;
   for (const c of C.calles) if (c.fuera && !c.tierra) for (let s = 0; s <= c.largo; s += 4) for (const f of [-.8, 0, .8]) { const p = C.puntoCalle(c, s, f * c.w / 2); if (C.manzanas.some(m => Math.hypot(p.x - m.x, p.z - m.z) < m.R && dentroDe(m.P, p.x, p.z))) malos++; }

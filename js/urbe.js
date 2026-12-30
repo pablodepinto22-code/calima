@@ -18,7 +18,7 @@ import { crearCables, mallasDeCampos } from './campos-malla.js';
 import { crearMar, materialesEntorno, materialSalida } from './entorno.js';
 import { materialCalzada } from './carretera.js';
 import { crearVegetacion } from './vegetacion.js';
-import { crearMonte, sitioDeHierba, solMonte } from './monte.js';
+import { crearMonte, pisoDibujado, sitioDeHierba, solMonte } from './monte.js';
 import { crearPradera } from './pradera.js';
 import { arcosDeLuz, farolillos, GRUAS, hiloDeAfueras, portico } from './obras.js';
 import { colgar } from './sueltas.js';
@@ -181,7 +181,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
 
   // --- Árboles de plazas, parques y avenidas ----------------------------------------
   const arboles = plano.macizos.filter(m => m.arbol && !m.fuera).map(m => { const parque = plano.manzanas[m.m]?.uso === 'parque', sp = parque ? Math.floor(r() * 3) : 1; return { sp, x: m.x, y: plano.altura(m.x, m.z) + .1, z: m.z, s: (parque ? .8 + r() * .4 : .62 + r() * .14), rot: r() * 6.283, tinte: .82 + r() * .36, sec: 0 }; });
-  const zonasA = new Map(), sector = a => { const k = Math.floor(a.x / 300) + ',' + Math.floor(a.z / 300); if (!zonasA.has(k)) zonasA.set(k, zonasA.size); return zonasA.get(k); }; for (const a of arboles) a.sec = sector(a); for (const a of plano.arboles) arboles.push({ ...a, sec: sector(a) });
+  const zonasA = new Map(), sector = a => { const k = Math.floor(a.x / 300) + ',' + Math.floor(a.z / 300); if (!zonasA.has(k)) zonasA.set(k, zonasA.size); return zonasA.get(k); }; for (const a of arboles) a.sec = sector(a); for (const a of plano.arboles) { const d = pisoDibujado(plano, a.x, a.z) - plano.altura(a.x, a.z); arboles.push({ ...a, y: a.y + (a.sp === 4 ? d : Math.min(0, d)), sec: sector(a) }); } // con el suelo que se dibuja
   rebote.levantar(macizos); avance(.45); await respiro();
 
   // --- Mallas -------------------------------------------------------------------------
@@ -204,7 +204,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   const mar = { altura: (x, z) => plano.enDarsena(x, z) ? -14 : campoA.dibujada(x, z), caja: { X0: plano.mundo.X0 + 70, X1: plano.mundo.X1 - 70, Z0: plano.mundo.Z0 + 70, Z1: plano.mundo.Z1 - 70 } }; grupo.add(crearMar(mar));
   const hilo = hiloDeAfueras(plano), suelo = { altura: plano.altura, caja: mar.caja };
   const veg = crearVegetacion(hilo, suelo, solNoche, P, arboles, { luces, NS: zonasA.size, matas: false, alcance: 1500 }), pradera = crearPradera({ sitio: sitioDeHierba(plano), luces }); grupo.add(...veg.mallas); pradera.calidad(Q.hierba, grupo); await respiro();
-  for (const m of crearRocas(hilo, suelo, solNoche, luces, P, null, Q.ligero, 110, plano.rocas)) { m.castShadow = false; grupo.add(m); const e = m.geometry.boundingSphere; partes.push({ m, x: e.center.x, z: e.center.z, r: e.radius, capa: 'roca', lejos: 420 }); }
+  for (const m of crearRocas(hilo, suelo, solNoche, luces, P, null, Q.ligero, 110, plano.rocas.map(q => ({ ...q, y: q.y + Math.min(0, pisoDibujado(plano, q.x, q.z) - q.y) })))) { m.castShadow = false; grupo.add(m); const e = m.geometry.boundingSphere; partes.push({ m, x: e.center.x, z: e.center.z, r: e.radius, capa: 'roca', lejos: 420 }); }
 
   grupo.add(kit.grupo);
   // --- Postes de farola: se dibujan por zonas; los tumbados se mueven con su pieza ------------

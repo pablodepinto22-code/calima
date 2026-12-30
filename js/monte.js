@@ -6,7 +6,7 @@ import { colada, espesura, MUNDO, PUENTE, VOLCAN } from './afueras.js';
 import { FICHA_MONTE, hitosDe } from './obras.js';
 import { azar, ruido, suave } from './ruido.js';
 
-const LADO = 320, FINO = 8, MEDIO = 16, GRUESO = 53.3333, CUNETA = [0, .5, 1.5, 3.2, 5.6, 8.6, 12.4];
+const LADO = 320, FINO = 8, MEDIO = 16, GRUESO = 53.3333, CUNETA = [0, .5, 1.5, 3.4, 6.4, 10.6, 15, 15.4];
 const HORMIGON = [.36, .35, .33], ACERO = [.42, .43, .45, .7], BLANCO = [.66, .65, .62], NEGRO = [.035, .036, .04, .4], ROJO = [.55, .07, .04];
 import { apurado, respiro } from './ceder.js';
 const hip = Math.hypot;
@@ -30,6 +30,22 @@ export function mezclaDeSuelo(x, y, z, pe, e, w4, c3) {
   }
   return lava;
 }
+// Junto a la carretera el monte se hunde para no asomar en el asfalto: ahí manda el arcén, que sigue exacto hasta los 10,6 m y acaba apoyado en el monte.
+// Cuando los dos se hundían a la vez quedaba una zanja a diez metros de la carretera, con las matas y los coches en el aire
+const hundido = e => 1.6 * suave(9, 4, e), alturaDe = (plano, x, z) => { const y = plano.altura(x, z); return Math.abs(x - PUENTE.x) < 165 && Math.abs(z + 960) < 165 ? Math.min(y, plano.afueras.vista(x, z)) : y; };
+const TRAMAS = new WeakMap(), trama = (plano, x, z) => { // metros entre puntos en la loseta de ese sitio: van finas las que tocan una carretera
+  let M = TRAMAS.get(plano); if (!M) TRAMAS.set(plano, M = new Map()); const i = Math.floor((x - MUNDO.X0) / LADO), j = Math.floor((z - MUNDO.Z0) / LADO), k = i * 256 + j; let p = M.get(k);
+  if (!p) { p = MEDIO; for (let a = 0; a <= LADO && p !== FINO; a += 20) for (let b = 0; b <= LADO; b += 20) if (plano.afueras.borde(MUNDO.X0 + i * LADO + a, MUNDO.Z0 + j * LADO + b) < 40) { p = FINO; break; } M.set(k, p); } return p;
+};
+// La malla del monte en un punto, con los mismos triángulos que dibuja `loseta`. NaN donde toca la ciudad
+export const monteEn = (plano, x, z, e) => {
+  const p = trama(plano, x, z), i = MUNDO.X0 + Math.floor((x - MUNDO.X0) / p) * p, j = MUNDO.Z0 + Math.floor((z - MUNDO.Z0) / p) * p, u = (x - i) / p, v = (z - j) / p;
+  const h = (a, b) => { const X = i + a * p, Z = j + b * p; return plano.enCiudad(X, Z) > 0 ? NaN : alturaDe(plano, X, Z) - (e < 12 + p * 1.42 ? hundido(plano.afueras.orilla(X, Z)) : 0); }, o = h(0, 0), d = h(1, 1), m = v > u ? h(0, 1) : h(1, 0); return v > u ? o + (m - o) * v + (d - m) * u : o + (m - o) * u + (d - m) * v;
+};
+/** Altura del suelo tal como se dibuja, para apoyar lo que crece en él. En las lomas la malla queda por debajo de la altura de verdad */
+export const pisoDibujado = (plano, x, z, e = plano.afueras.borde(x, z)) => {
+  const y = alturaDe(plano, x, z); if (e < 2.5) return y; const m = monteEn(plano, x, z, e); if (!(m > -99)) return y; return e < 10.6 ? Math.max(y, m) : e < 15 ? Math.max(m, y + (m - y) * (e - 10.6) / 4.4) : m;
+};
 /** Altura de lo que se ve: el monte se dibuja de ocho en ocho metros y en las lomas queda algo por encima o por debajo */
 export const pisoVisto = (plano, x, z) => { const i = Math.floor(x / 8) * 8, j = Math.floor(z / 8) * 8, u = (x - i) / 8, v = (z - j) / 8, h = (a, b) => plano.altura(i + a * 8, j + b * 8); return Math.max(plano.altura(x, z), (h(0, 0) * (1 - u) + h(1, 0) * u) * (1 - v) + (h(0, 1) * (1 - u) + h(1, 1) * u) * v); };
 // Dónde crece la hierba del campo y de qué color es el suelo que la rodea: la media de sus fotos, con su tinte
@@ -37,7 +53,7 @@ const W4 = [0, 0, 0, 0], C3 = [0, 0, 0], GR = {}, HIERBA = [.210, .191, .094], M
 export const sitioDeHierba = plano => (x, z, o, flor = false) => {
   if (flor || plano.campos.ocupa(x, z, .3)) { const b = flor && plano.campos.bancal(x, z); if (!b) return false; o.y = pisoVisto(plano, x, z); o.hierba = 1; o.bosque = 0; for (let k = 0; k < 3; k++) o.c[k] = b.tono[k]; return true; }
   if (plano.en(x, z) !== 4) return false; const e = plano.afueras.orilla(x, z); if (e < 1.15) return false; /* una mata abre casi un metro: más cerca, sus briznas nacían en el asfalto */ const y = plano.altura(x, z); if (y < 2.2) return false; plano.gradiente(x, z, GR); const pe = hip(GR.x, GR.z); if (pe > .85) return false;
-  const lava = mezclaDeSuelo(x, y, z, pe, e, W4, C3), t = W4[0] + W4[1] || 1; o.y = y; o.hierba = Math.min(1, W4[0]) * (1 - .96 * lava); o.bosque = Math.min(1, W4[1]) * (1 - .96 * lava); if (o.hierba + o.bosque < .06) return false;
+  const lava = mezclaDeSuelo(x, y, z, pe, e, W4, C3), t = W4[0] + W4[1] || 1; o.y = pisoDibujado(plano, x, z, e); o.hierba = Math.min(1, W4[0]) * (1 - .96 * lava); o.bosque = Math.min(1, W4[1]) * (1 - .96 * lava); if (o.hierba + o.bosque < .06) return false;
   for (let k = 0; k < 3; k++) o.c[k] = (HIERBA[k] * W4[0] + MONTE[k] * W4[1]) / t * C3[k]; return true;
 };
 
@@ -45,7 +61,7 @@ export const sitioDeHierba = plano => (x, z, o, flor = false) => {
 export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo, lamparas, M }) {
   const A = plano.afueras, T = P.T, partes = [], mats = {}, G = {}, w4 = [0, 0, 0, 0], c3 = [0, 0, 0], r = azar(606);
   const normal = (x, z) => { plano.gradiente(x, z, G); const l = hip(G.x, 1, G.z); return [-G.x / l, 1 / l, -G.z / l]; };
-  const dibujada = (x, z) => { const y = plano.altura(x, z); return Math.abs(x - PUENTE.x) < 165 && Math.abs(z + 960) < 165 ? Math.min(y, A.vista(x, z)) : y; };
+  const dibujada = (x, z) => alturaDe(plano, x, z);
   // Tierra: posición, mezcla de suelos y tinte de cada punto
   const vestir = (V, x, y, z, pe, e) => { const lava = mezclaDeSuelo(x, y, z, pe, e, w4, c3); V.peso.push(...w4); V.color.push(...c3, suave(.15, .75, lava)); }; // el cuarto dato del color es cuánta lava hay
   // Lo que se reconoce de lejos va en mallas propias que no se apagan
@@ -63,7 +79,7 @@ export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo
   const loseta = (x0, z0, paso, falda) => {
     const n = Math.round(LADO / paso), V = nueva(), Y = new Float32Array((n + 1) ** 2), D = new Uint8Array((n + 1) ** 2); let alguna = false;
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
-      const x = x0 + i * paso, z = z0 + j * paso, k = j * (n + 1) + i, dentro = plano.enCiudad(x, z) > 0, e = A.borde(x, z); let y = dibujada(x, z); if (dentro) { y -= 3.2; D[k] = 1; } else y -= paso > 20 ? .8 + 3 * suave(60, 20, e) : 2.4 * suave(12.5, 7, e); if (!dentro && plano.enDarsena(x, z)) y = -14; Y[k] = y; if (y > -2.5) alguna = true;
+      const x = x0 + i * paso, z = z0 + j * paso, k = j * (n + 1) + i, dentro = plano.enCiudad(x, z) > 0, e = A.borde(x, z); let y = dibujada(x, z); if (dentro) { y -= 3.2; D[k] = 1; } else y -= paso > 20 ? .8 + 3 * suave(60, 20, e) : hundido(A.orilla(x, z)); if (!dentro && plano.enDarsena(x, z)) y = -14; Y[k] = y; if (y > -2.5) alguna = true;
       const no = normal(x, z), pe = hip(G.x, G.z); V.p.push(x, y, z); V.n.push(...no); vestir(V, x, y, z, pe, Math.max(0, e));
     }
     if (!alguna) return null;
@@ -74,15 +90,14 @@ export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo
   };
   const mallas = []; for (let z = MUNDO.Z0; z < MUNDO.Z1 - 20; z += LADO) {
     for (let x = MUNDO.X0; x < MUNDO.X1 - 20; x += LADO) {
-      if (apurado()) await respiro(); let via = false; for (let a = 0; a <= LADO && !via; a += 20) for (let b = 0; b <= LADO; b += 20) if (A.borde(x + a, z + b) < 40) { via = true; break; }
-      const f = loseta(x, z, via ? FINO : MEDIO, 7); if (!f) continue; const g = loseta(x, z, GRUESO, 14), cx = x + LADO / 2, cz = z + LADO / 2; const a = poner(cuajar(f), mats.suelo, { losa: true }); mallas.push(a); if (g) { const b = poner(cuajar(g), mats.suelo, { losa: true }); mallas.push(b); partes.at(-1).lejana = partes.at(-2); partes.at(-2).fina = true; for (const p of partes.slice(-2)) { p.x = cx; p.z = cz; } }
+      if (apurado()) await respiro();       const f = loseta(x, z, trama(plano, x + 1, z + 1), 7); if (!f) continue; const g = loseta(x, z, GRUESO, 14), cx = x + LADO / 2, cz = z + LADO / 2; const a = poner(cuajar(f), mats.suelo, { losa: true }); mallas.push(a); if (g) { const b = poner(cuajar(g), mats.suelo, { losa: true }); mallas.push(b); partes.at(-1).lejana = partes.at(-2); partes.at(-2).fina = true; for (const p of partes.slice(-2)) { p.x = cx; p.z = cz; } }
     }
     await respiro();
   }
 
   // --- Arcenes: tierra a la altura justa entre el asfalto y el monte ----------------------------
   const cunetas = new Map(), deTrozo = (x, z) => { const k = Math.floor(x / 260) + ',' + Math.floor(z / 260); if (!cunetas.has(k)) cunetas.set(k, nueva()); return cunetas.get(k); };
-  const fila = (V, x, z, nx, nz, sale = 1) => CUNETA.map((e, k) => { const X = x + nx * e, Z = z + nz * e; let y = dibujada(X, Z) - (k ? .02 : .05); const pisa = plano.en(X, Z), otra = A.borde(X, Z); if (k > 1 && (pisa === 1 || otra < e - 1.4)) y -= .5; if (k === CUNETA.length - 1) y -= 1.9; if (k > 0 && plano.enCiudad(X, Z)) y -= .5; V.p.push(X, y, Z); V.n.push(...normal(X, Z)); vestir(V, X, y, Z, hip(G.x, G.z), e); void sale; return V.p.length / 3 - 1; });
+  const fila = (V, x, z, nx, nz, sale = 1) => CUNETA.map((e, k) => { const X = x + nx * e, Z = z + nz * e; let y = dibujada(X, Z) - (k ? .02 : .05); const pisa = plano.en(X, Z), otra = A.borde(X, Z); if (k > 1 && (pisa === 1 || otra < e - 1.4)) y -= .5; if (k > CUNETA.length - 3) { const m = monteEn(plano, X, Z, e); y = (m > -99 ? m : y) - (k === CUNETA.length - 1 ? 3 : .05); } /* acaba en el monte, y un faldón tapa el hueco cuando de lejos se dibuja el grueso */ if (k > 0 && plano.enCiudad(X, Z)) y -= .5; V.p.push(X, y, Z); V.n.push(...normal(X, Z)); vestir(V, X, y, Z, hip(G.x, G.z), e); void sale; return V.p.length / 3 - 1; });
   // Un triángulo siempre mirando arriba. En las esquinas de los cruces la tira da la vuelta, y del revés no se pinta: se veía lo de debajo del mapa
   const mete = (V, a, b, c) => { const p = V.p, ny = (p[b * 3 + 2] - p[a * 3 + 2]) * (p[c * 3] - p[a * 3]) - (p[b * 3] - p[a * 3]) * (p[c * 3 + 2] - p[a * 3 + 2]); if (ny < 0) V.k.push(a, c, b); else V.k.push(a, b, c); };
   // Tira de tierra a lo largo de un borde: lista de [x, z, nx, nz] con la normal hacia fuera
