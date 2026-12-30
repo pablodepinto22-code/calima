@@ -5,6 +5,8 @@ export const GLSL_VINILO = /* glsl */`
   uniform float uVin, uAncho; uniform vec3 uV1, uV2;
   float bordeV(float d){ float w = max(fwidth(d) * .75, 1e-4); return smoothstep(w, -w, d); }
   vec2 azarV(vec2 p){ return fract(sin(vec2(dot(p, vec2(127.1,311.7)), dot(p, vec2(269.5,183.3)))) * 43758.5453); }
+  // Astillas: el triángulo s de la casilla n. Se decide en su centro, para que salga entero
+  vec2 astilla(vec2 n, float s){ vec2 h = azarV(n + s * 17.), q = (n + mix(vec2(.667, .333), vec2(.333, .667), s)) / vec2(3.4, 4.2); float p = step(h.x, smoothstep(1.3, -1.9, q.x + (q.y - .6) * .5) * .85); return vec2(p, p * step(.72, h.y)); }
   // Devuelve cuánto hay de cada color
   vec2 vinilo(vec3 P){
     float z = P.z, ax = abs(P.x), c = P.y + max(0., uAncho - ax); vec2 m = vec2(0.);
@@ -20,7 +22,7 @@ export const GLSL_VINILO = /* glsl */`
     } else if (uVin < 4.5) { // franjas desplazadas a un lado
       float arriba = smoothstep(uAncho * .86, uAncho * .80, ax); m.x = bordeV(abs(P.x - .22) - .115) * arriba; m.y = bordeV(abs(P.x - .385) - .022) * arriba; float ba = abs(c - (.33 + z * .015)); m.x = max(m.x, bordeV(ba - .055) * (1. - arriba) * step(P.y, .5)); m.y = max(m.y, bordeV(abs(c - (.415 + z * .015)) - .012) * (1. - arriba) * step(P.y, .6));
     } else if (uVin < 5.5) { // pintadera: cenefas de triángulos entre dos filetes
-      float s = mix(.20, .11, smoothstep(-1.6, 1.4, z)), c0 = .60 - .05 * z; for (int i = 0; i < 2; i++) { float b = c0 + float(i) * s * 1.12, v = (c - b) / s, u = abs(fract(z / s + .5 * float(i)) - .5); m.x = max(m.x, bordeV((u - (1. - v) * .46) * s) * step(0., v) * step(v, 1.)); } m.x *= smoothstep(1.75, 1.70, z);
+      float s = mix(.20, .11, smoothstep(-1.6, 1.4, z)), c0 = .60 - .05 * z; for (int i = 0; i < 2; i++) { float b = c0 + float(i) * s * 1.12, v = (c - b) / s, u = abs(fract(z / s + .5 * float(i)) - .5); m.x = max(m.x, bordeV((u - (1. - v) * .46) * s) * bordeV(max(-v, v - 1.) * s)); } m.x *= smoothstep(1.75, 1.70, z);
       m.y = max(bordeV(abs(c - c0 + .045) - .014), bordeV(abs(c - c0 - s * 2.24 - .035) - .010));
     } else if (uVin < 6.5) { // estratos: capas de terreno
       float o = c + .055 * sin(z * 1.9) + .035 * sin(z * 4.3 + 1.); m.x = max(bordeV(o - .80), bordeV(abs(o - .945) - .022)); m.y = bordeV(abs(o - .865) - .030);
@@ -37,11 +39,11 @@ export const GLSL_VINILO = /* glsl */`
     } else if (uVin < 12.5) { // isobaras: curvas de nivel del parte del tiempo
       float h = sin(z * 1.35 + 1.1) * .55 + sin(c * 3.1 - z * .8) * .45 + sin(z * 2.7 + c * 2.2) * .22, g = h * 4.6, w = fwidth(g) * .75 + 1e-4, k = floor(g + .5), d = abs(g - k); m.x = smoothstep(.13 + w, .13 - w, d); m.y = m.x * step(abs(mod(k, 3.)), .1);
     } else if (uVin > 20.5) { // astillas: triángulos sueltos que se apelotonan detrás
-      vec2 q = vec2(z, c) * vec2(3.4, 4.2), n = floor(q), f = fract(q); float s = step(f.x, f.y); vec2 h = azarV(n + s * 17.); float den = smoothstep(1.3, -1.9, z + (c - .6) * .5); m.x = step(h.x, den * .85); m.y = m.x * step(.72, h.y);
+      vec2 q = vec2(z, c) * vec2(3.4, 4.2), w = fwidth(q), n = floor(q), f = q - n; float s = step(f.x, f.y), k = s * 2. - 1.; vec3 d = vec3(s > .5 ? f.x : 1. - f.x, s > .5 ? 1. - f.y : f.y, (f.y - f.x) * k * .707); vec2 al = d.z < min(d.x, d.y) ? vec2(0.) : d.x < d.y ? vec2(-k, 0.) : vec2(0., k); /* el vecino del borde más cercano: allí se funden los dos */ m = mix(astilla(n + al, 1. - s), astilla(n, s), clamp(.5 + min(min(d.x, d.y), d.z) / max(max(w.x, w.y), 1e-4), .5, 1.));
     } else if (uVin > 19.5) { // doble: dos franjas anchas de punta a punta con filete
       float arriba = smoothstep(uAncho * .86, uAncho * .80, ax); m.x = bordeV(abs(ax - .17) - .095) * arriba; m.y = bordeV(abs(ax - .295) - .012) * arriba;
     } else if (uVin > 18.5) { // brochazo: una pasada de brocha ancha, con las cerdas marcadas
-      float o = c - .62 - .10 * z - .05 * sin(z * 2.1), pel = azarV(vec2(floor(o * 46.), 3.)).x, fin = -1.7 + pel * .9, ini = 1.55 - pel * .5; m.x = bordeV(abs(o) - .24 + .03 * sin(z * 9. + pel * 6.)) * step(fin, z) * step(z, ini); m.y = m.x * step(.80, azarV(vec2(floor(o * 34.), 9.)).y);
+      float o = c - .62 - .10 * z - .05 * sin(z * 2.1), pel = azarV(vec2(floor(o * 46.), 3.)).x, fin = -1.7 + pel * .9, ini = 1.55 - pel * .5; m.x = bordeV(abs(o) - .24 + .03 * sin(z * 9. + pel * 6.)) * bordeV(fin - z) * bordeV(z - ini); float g = o * 34., k = floor(g), r = g - k; m.y = m.x * mix(step(.80, azarV(vec2(k + (r > .5 ? 1. : -1.), 9.)).y), step(.80, azarV(vec2(k, 9.)).y), clamp(.5 + min(r, 1. - r) / (fwidth(g) + 1e-4), .5, 1.));
     } else if (uVin > 17.5) { // mitades: un color delante y otro detrás, con el corte al sesgo
       float o = z + (c - .6) * .55 - .15; m.x = bordeV(o); m.y = bordeV(abs(o + .07) - .035);
     } else if (uVin > 16.5) { // rayo: quiebros a lo largo del costado
@@ -54,7 +56,7 @@ export const GLSL_VINILO = /* glsl */`
       vec2 q = vec2(z, c) * 5.4, r = vec2(1., 1.7320508), a = mod(q, r) - r * .5, b = mod(q - r * .5, r) - r * .5, g = dot(a, a) < dot(b, b) ? a : b, id = q - g; vec2 e = abs(g); float d = max(dot(e, vec2(.5, .8660254)), e.x), h = azarV(floor(id * 7.)).x, den = smoothstep(1.25, -1.6, z); m.x = max(bordeV((d - .43) / 5.4) * step(h, den * .62), bordeV((abs(d - .46) - .025) / 5.4) * step(h, den * 1.2)); m.y = bordeV((d - .24) / 5.4) * step(h, den * .22);
     } else { // óxido: chapa vieja, comida por los bajos y los bordes, con una puerta de otro color
       vec2 q = vec2(z, c); float n = 0., a = .5; for (int i = 0; i < 5; i++) { vec2 g = q * 2.6 * pow(2.1, float(i)) + 3.1 + sign(P.x) * 5., k = floor(g), f = fract(g); f *= f * (3. - 2. * f); n += a * mix(mix(azarV(k).x, azarV(k + vec2(1.,0.)).x, f.x), mix(azarV(k + vec2(0.,1.)).x, azarV(k + 1.).x, f.x), f.y); a *= .5; }
-      float bajo = smoothstep(.72, .22, P.y), t = .67 - .26 * bajo - .07 * smoothstep(1.2, 1.9, abs(z)); m.x = smoothstep(t, t + .045, n) * .92; float puerta = step(-.42, z) * step(z, .48) * step(P.y, .80) * step(0., P.x) * step(uAncho * .80, ax); m.y = max(puerta * .80 * (1. - m.x), smoothstep(t + .10, t + .15, n) * .6);
+      float bajo = smoothstep(.72, .22, P.y), t = .67 - .26 * bajo - .07 * smoothstep(1.2, 1.9, abs(z)); m.x = smoothstep(t, t + .045, n) * .92; float puerta = bordeV(max(max(-.42 - z, z - .48), P.y - .80)) * step(0., P.x) * step(uAncho * .80, ax); m.y = max(puerta * .80 * (1. - m.x), smoothstep(t + .10, t + .15, n) * .6);
     }
     return m;
   }`;

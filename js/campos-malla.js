@@ -11,29 +11,31 @@ const hip = Math.hypot;
 
 // --- Bancales: una loma baja por color, con su costado de tallos y el surco en medio. Las flores sueltas de cerca son de pradera.js ---
 const PERFIL = [[0, -.35, 0], [.16, 1, 1], [-.16, 1, 1], [0, -.35, 0]]; // [cuánto entra desde el borde, altura, flor o tallo]
-function mallaDeCampo(P, campo) {
-  const p = [], n = [], t = [], f = [], k = [], C = campo.columnas, l = campo.lado, G = {};
+export function mallaDeCampo(P, campo) {
+  const p = [], n = [], t = [], f = [], u = [], k = [], C = campo.columnas, l = campo.lado, G = {};
   for (const b of campo.bandas) {
     let ant = null; for (const o of C) {
       if (b.b > o.fondo) { if (ant) tapar(ant); ant = null; continue; } const fila = [];
       PERFIL.forEach(([e, h, flor], q) => { const d = (q < 2 ? b.a : b.b) + e, D = (campo.w + d) * l, x = o.x - o.tz * D, z = o.z + o.tx * D, y = pisoVisto(P, x, z); P.gradiente(x, z, G); const s = (q < 2 ? -1 : 1) * l * (flor ? .38 : .95), nx = -G.x - o.tz * s, nz = -G.z + o.tx * s, m = hip(nx, 1, nz);
-        fila.push(p.length / 3); p.push(x, y + (h > 0 ? ALTO_BANCAL : h), z); n.push(nx / m * 127, 127 / m, nz / m * 127, 0); t.push(...b.tono.map(v => v * 255), flor * 255); f.push(d, o.s); });
-      if (ant) for (let q = 0; q < 3; q++) { const [a, c, d, e] = [ant[q], fila[q], fila[q + 1], ant[q + 1]]; if (l > 0) k.push(a, c, d, a, d, e); else k.push(a, d, c, a, e, d); } else tapar(fila); ant = fila;
+        fila.push(p.length / 3); p.push(x, y + (h > 0 ? ALTO_BANCAL : h), z); n.push(nx / m * 127, 127 / m, nz / m * 127, 0); t.push(...b.tono.map(v => v * 255), flor * 255); f.push(d, o.s); u.push(-o.tz * l * 127, o.tx * l * 127, 0, 0); });
+      if (ant) for (let q = 0; q < 3; q++) { const [a, c, d, e] = [ant[q], fila[q], fila[q + 1], ant[q + 1]]; if (l < 0) k.push(a, c, d, a, d, e); else k.push(a, d, c, a, e, d); /* hacia arriba y hacia fuera: del revés no se dibujan */ } else tapar(fila); ant = fila;
     } if (ant) tapar(ant);
   }
   function tapar(q) { k.push(q[0], q[1], q[2], q[0], q[2], q[3], q[0], q[2], q[1], q[0], q[3], q[2]); }
-  if (!k.length) return null; const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setAttribute('normal', new BufferAttribute(new Int8Array(n), 4, true)); g.setAttribute('aTono', new BufferAttribute(new Uint8Array(t), 4, true)); g.setAttribute('aF', new BufferAttribute(new Float32Array(f), 2)); g.setIndex(k); g.computeBoundingSphere(); return g;
+  if (!k.length) return null; const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setAttribute('normal', new BufferAttribute(new Int8Array(n), 4, true)); g.setAttribute('aTono', new BufferAttribute(new Uint8Array(t), 4, true)); g.setAttribute('aF', new BufferAttribute(new Float32Array(f), 2)); g.setAttribute('aO', new BufferAttribute(new Int8Array(u), 4, true)); g.setIndex(k); g.computeBoundingSphere(); return g;
 }
 const materialBancal = () => material({ color: 0xffffff }, {
   tipo: 'lam', sol: false, trasluz: .30, clave: 'bancal',
   parches: {
-    vPars: 'attribute vec4 aTono; attribute vec2 aF; varying vec4 vTono; varying vec2 vF;', vFin: 'vTono = aTono; vF = aF;', fPars: 'varying vec4 vTono; varying vec2 vF; uniform sampler2D uRuido;',
+    vPars: 'attribute vec4 aTono, aO; attribute vec2 aF; varying vec4 vTono; varying vec2 vF, vO;', vFin: 'vTono = aTono; vF = aF; vO = aO.xy;', fPars: 'varying vec4 vTono; varying vec2 vF, vO; uniform sampler2D uRuido; float gFila = 0.;',
     // Manchas de flor y hoja con el ruido: de lejos sus versiones pequeñas dan la media sin chispear
-    albedo: `float lj = length(vCalima); vec4 m1 = texture2D(uRuido, vF * .34), m2 = texture2D(uRuido, vF * vec2(.05, .013)), m3 = texture2D(uRuido, vF * .93 + .4);
-      float grano = (m1.g - .5) * 1.1 + (m3.b - .5) * .9 * smoothstep(60., 12., lj), cubre = mix(.80, smoothstep(-.20, .10, grano + (m2.r - .42) * .5), smoothstep(190., 30., lj)) * smoothstep(.45, .92, vTono.a);
-      vec3 hoja = vec3(.052, .092, .024) * (.55 + .9 * m1.r), flor = vTono.rgb * (.70 + .62 * m2.g) * (.86 + .9 * max(grano, -.4));
-      diffuseColor.rgb = mix(hoja, flor, cubre); gAO *= mix(.30, .74 + .5 * smoothstep(-.3, .25, grano), vTono.a);`,
-    normal: 'normal = normalize(normal + mat3(viewMatrix) * vec3(m1.r - .5, 0., m1.b - .5) * .9 * smoothstep(70., 10., length(vCalima)));',
+    // Van en hileras de casi un metro, abombadas, con su surco en sombra: mirando a lo largo se ven los surcos; de través, una hilera tapa el de la siguiente
+    albedo: `float lj = length(vCalima); vec4 m1 = texture2D(uRuido, vF * .34 + vTono.a * .12) /* en los costados, que también cambie hacia abajo */, m2 = texture2D(uRuido, vF * vec2(.05, .013)), m3 = texture2D(uRuido, vF * .93 + .4 + vTono.a * .3);
+      float grano = (m1.g - .5) * 1.1 + (m3.b - .5) * .9 * smoothstep(60., 12., lj), cubre = mix(.70, smoothstep(-.26, .16, grano + (m2.r - .42) * .6), smoothstep(190., 30., lj)) * smoothstep(.45, .92, vTono.a);
+      float fi = vF.x * 1.08, fino = smoothstep(1., .3, fwidth(fi)), cae = clamp(abs(vCalima.y) * 1.3 / (abs(dot(vCalima.xz, vO)) + .05), .10, 1.), surco = mix(.30, smoothstep(.46, .92, abs(fract(fi) - .5) * 2. + (m3.g - .5) * .7), fino) * cae; gFila = (fract(fi) - .5) * fino;
+      vec3 hoja = vec3(.046, .080, .020) * (.55 + .9 * m1.r), flor = vTono.rgb * (.42 + .44 * m2.g) * (.86 + .9 * max(grano, -.4)); flor = mix(flor, dot(flor, vec3(.12, .50, .38)) * vec3(.62, .70, .95), .62 * uNoche * smoothstep(14., 50., lj)); /* a oscuras el ojo pierde el color, y antes el rojo que el azul */
+      diffuseColor.rgb = mix(mix(hoja, flor, cubre), hoja * vec3(.52, .50, .60), surco); gAO *= mix(.30, .74 + .5 * smoothstep(-.3, .25, grano), vTono.a) * (1. - .45 * surco);`,
+    normal: 'normal = normalize(normal + mat3(viewMatrix) * (vec3(m1.r - .5, 0., m1.b - .5) * .9 * smoothstep(70., 10., lj) + vec3(vO.x, 0., vO.y) * gFila * 1.5));',
   },
 });
 
