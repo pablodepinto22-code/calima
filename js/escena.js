@@ -38,7 +38,7 @@ import { alturaEn, crearTrazada, valor, ZONAS } from './trazado.js';
 
 // px: tope de densidad de pantalla; mp: millones de píxeles que se dibujan como mucho. cerca: metros con árboles completos. hierba: parte de las matas y hasta dónde.
 export const CALIDADES = {
-  baja: { ligero: true, piezas: .52, lejos: .55, temporal: .56, px: 1.7, mp: 1.1, muestras: 0, movimiento: 0, bloom: 4, reflejo: 0, oclusion: 0, nitidez: .8, rayos: false, sombra: 1024, zona: 34, cerca: 0, hierba: { hierba: .24, lejos: 38 }, detalle: false, coche: 0, trastos: 95 },
+  baja: { ligero: true, piezas: .40, lejos: .55, temporal: .56, px: 1.7, mp: 1.1, muestras: 0, movimiento: 0, bloom: 4, reflejo: 0, oclusion: 0, nitidez: .8, rayos: false, sombra: 1024, zona: 34, cerca: 0, hierba: { hierba: .24, lejos: 38 }, detalle: false, coche: 0, trastos: 95 },
   media: { ligero: true, piezas: .68, lejos: .75, temporal: .62, px: 3, mp: 1.9, muestras: 0, movimiento: 0, bloom: 5, reflejo: 8, oclusion: 4, nitidez: .95, rayos: false, sombra: 1536, zona: 44, cerca: 22, hierba: { hierba: .6, lejos: 55 }, detalle: false, coche: 1, trastos: 120 },
   alta: { ligero: false, lejos: 1, temporal: .66, px: 3, mp: 2.9, muestras: 0, movimiento: 6, bloom: 6, reflejo: 16, oclusion: 8, nitidez: .45, rayos: true, sombra: 2048, zona: 56, cerca: 40, hierba: { hierba: 1, lejos: 80 }, detalle: true, coche: 2, trastos: 150 },
   maxima: { ligero: false, lejos: 1, temporal: .9, nombre: 'Máxima', px: 3, mp: 3.7, muestras: 0, movimiento: 9, bloom: 6, reflejo: 26, oclusion: 16, nitidez: .5, rayos: true, sombra: 4096, zona: 80, cerca: 70, hierba: { hierba: 1, lejos: 120 }, detalle: true, coche: 2, trastos: 210 },
