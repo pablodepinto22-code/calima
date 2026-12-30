@@ -4,7 +4,7 @@ import { alturaEn, bosquejo, crearTrazada, crearTrazado, localizar } from './tra
 import { COCHES, crearCoche, recolocar } from './fisica.js';
 import { crearCarrera, cochesDe, MODOS } from './carrera.js';
 import { crearRodaje, cobrarRodaje, HITOS } from './rodaje.js';
-import { crearPaseo, TRAFICO, trazadoPaseo } from './paseo.js';
+import { cambiarTrafico, crearPaseo, TRAFICO, trazadoPaseo } from './paseo.js';
 import { ganar, iguales, INICIAL, mejorar, NIVELES, nota, nuevaBolsa, premio, respetar, soloPagado } from './economia.js';
 import { CIRCUITOS as MONTE } from './circuitos.js';
 import { RUTAS, ruta } from './rutas.js';
@@ -265,7 +265,7 @@ async function enPie(ids) {
 }
 
 // --- La calle ---------------------------------------------------------------------
-let hueste = null; const idos = []; // hueste: quien espera en el sitio más cercano, con su coche. idos: quienes se marchan
+cambiarTrafico(Math.floor(Math.random() * 4)); let hueste = null; const idos = []; // hueste: quien espera en el sitio más cercano, con su coche. idos: quienes se marchan
 const PARADO = { gas: 0, freno: 0, giro: 0, mano: true, nitro: false }, frenando = () => carrera.jugador.vel > .8 ? { gas: 0, freno: .9, giro: 0, mano: false, nitro: false } : PARADO;
 /** sitio: dónde aparezco. Sin él, a la puerta del taller */
 async function pasear(sitio = posado, destino = null, [titulo, sub, leer = 0] = ['Calima', TITULOS[horaCalle] || '']) {

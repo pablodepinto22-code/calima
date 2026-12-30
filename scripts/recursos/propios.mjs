@@ -1,6 +1,7 @@
 // Construye los coches de diseño propio: node propios.mjs <carpeta_salida> [modelos...]
 import { construir } from './carrocero.mjs';
 import { PROPIOS } from './modelos.mjs';
+import { NUEVOS } from './modelos2.mjs';
 import { afinar, empaquetar, reducir, sumar } from './empaquetar.mjs';
 import { desdeAtras, hornear } from './oclusion.mjs';
 
@@ -9,7 +10,7 @@ const PARTE = { 1: [.20, .006], 2: [.04, .03] }, TOPE = { 1: { pintura: 7000, ne
 // Los que se ven aparcados llevan además el nivel 5: el que queda junto al coche en la acera. Sin cabina, que las lunas van opacas
 const ACERA = { modelos: ['cernicalo', 'tabaiba', 'mencey'], error: .009, tope: { pintura: 3600, negro: 1500, cristal: 460, carbono: 460, cromo: 300, resto: 160 } };
 const listo = d => ({ p: Float32Array.from(d.p), n: Float32Array.from(d.n), o: d.o, i: Uint32Array.from(d.i) });
-for (const [id, F] of Object.entries(PROPIOS)) {
+for (const [id, F] of Object.entries({ ...PROPIOS, ...NUEVOS })) {
   if (SOLO.length && !SOLO.includes(id)) continue;
   let E; const { clases, via } = construir({ ...F, detalles: e => { E = e; F.detalles(e); } }), partes = {};
   for (const l of ACERA.modelos.includes(id) ? [0, 1, 2, 5] : [0, 1, 2]) for (const [k, d] of Object.entries(clases)) {

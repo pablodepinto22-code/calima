@@ -4,7 +4,13 @@ import { COCHES } from './fisica.js';
 import { ALAS, BAJOS, CAPOS, ESCAPES, FAROS, GASTADO, LLANTAS, NEONES, SERIE, TALLAS, TECHOS, VINILOS } from './garaje.js';
 
 export const INICIAL = 'cernicalo', SALDO = 600;
-export const PRECIOS = { cernicalo: 2500, jameo: 7000, pardela: 10500, tabaiba: 14500, malpais: 19500, perenquen: 24000, sabina: 29000, guirre: 35000, siroco: 38500, cardon: 42000, mencey: 50000, hubara: 60000, drago: 65000, alisio: 76000, nacar: 87000, garoe: 98000, timanfaya: 160000 };
+export const PRECIOS = {
+  cernicalo: 2500, lapa: 4000, burgao: 5500, jameo: 7000, majorero: 8500, chinijo: 9500, pardela: 10500, orchilla: 12500,
+  tabaiba: 14500, falua: 16000, verode: 17500, malpais: 19500, tarajal: 21500, perenquen: 24000, bimbache: 26000, sabina: 29000,
+  tenique: 32000, guirre: 35000, guayota: 36500, siroco: 38500, cardon: 42000, chacara: 44000, faycan: 47500, mencey: 50000,
+  echeyde: 54000, magec: 57500, hubara: 60000, drago: 65000, atlante: 69000, achaman: 72500, alisio: 76000, tindaya: 82000,
+  nacar: 87000, garoe: 98000, sirinoque: 112000, tajogaite: 130000, timanfaya: 160000,
+};
 // Los que no se venden: hay que ganárselos
 export const NO_SE_VENDE = ['drago', 'timanfaya'];
 // Mejoras mecánicas: cinco niveles por coche. El precio sube con el nivel y con el valor del coche

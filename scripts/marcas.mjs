@@ -8,7 +8,7 @@ import { iguales } from '../js/economia.js';
 import { COCHE, corre } from './persona.mjs';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
 
-const ORO = .985, PLATA = 1.015, BRONCE = 1.07; // Se gana con oro o plata: hay que igualar casi del todo al mejor
+const ORO = .975, PLATA = 1.006, BRONCE = 1.045; // Se gana con oro o plata: hay que igualar casi del todo al mejor
 function medir(id) {
   const q = PRUEBAS[id], t = crearTrazado(q.circuito), [modelo, n] = COCHE[ZONAS_MAPA[q.zona].banda], t2 = { ...t, ficha: { ...t.ficha, ambiente: q.hora } }, linea = crearTrazada(t);
   const v = Math.min(...[{}, { pulso: 1.08 }, { experto: 1 }, { experto: .9 }].map(quien => corre(crearCarrera(t2, { linea, modo: 'crono', modelo, mejoras: iguales(n) }), quien))); return [ORO, PLATA, BRONCE].map(k => Math.round(v * k));

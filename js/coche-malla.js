@@ -57,6 +57,11 @@ function geometrias(R, id) {
     g.sombra = [1, 2].map(l => unir([...['pintura', 'negro', 'carbono', 'ala'].map(k => ({ q: saca(k + l) })).filter(x => x.q), ...W])); return g;
   });
 }
+/** Suelta las mallas de un modelo que ya no está en la escena. Si vuelve, se abren otra vez */
+export function soltarModelo(R, id) {
+  const g = cache.get(id); cache.delete(id); delete R.B[id]; if (!g) return;
+  for (const n of g.niveles) if (n) for (const x of Object.values(n)) x?.dispose(); g.placa?.dispose(); for (const x of g.sombra) x?.dispose();
+}
 const ruedaDe = (R, dis, talla, l) => hoja(`rueda ${dis} ${talla} ${l}`, () => { const q = k => pieza(R.B.rueda, R.B.rueda.info.partes[k + l], 4); return rueda(q('goma'), planas(llanta(dis, l === 1)), q('disco'), TALLAS[talla].k); });
 const pinzaDe = R => hoja('pinza', () => aGeometria(pieza(R.B.rueda, R.B.rueda.info.partes.pinza0, 4)));
 const matriculas = new Map();

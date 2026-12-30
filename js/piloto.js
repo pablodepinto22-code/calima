@@ -28,11 +28,21 @@ export function aprender(p, m, linea, t) {
 }
 
 // Lo mismo para un atajo: los recodos de entrada son de ocho metros de radio, y ahí manda lo que gira el coche, no lo que pone en la señal
-const DENTRO = .75, RADIO = 3;
-function pasaje(p, A) {
+const DENTRO = .70, RADIO = 3, CAE = 9.81;
+function pasaje(p, A, t) {
   let v = p.pasajes?.get(A); if (v) return v; const n = A.n, lat = (p.lat || 15) * DENTRO, fr = p.fren || 11; v = new Float64Array(n);
   for (let i = 0; i < n; i++) { let k = 0; for (let j = -RADIO; j <= RADIO; j++) k += Math.abs(A.curva[acotar(i + j, 1, n - 2)]) / (2 * RADIO + 1); v[i] = Math.min(A.tierra ? 52 : 62, Math.sqrt(lat / Math.max(k, 1e-4))); }
-  for (let i = n - 2; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * fr * .8 * A.paso)); p.pasajes?.set(A, v); return v;
+  // Girando se frena menos, igual que en la pista: hay que llegar ya frenado. Y en el aire no se frena nada: antes de una rampa, como mucho lo que pide el sitio donde se cae
+  const freno = () => { for (let i = n - 2; i >= 0; i--) { const s = v[i + 1], u = Math.min(1, s * s * Math.abs(A.curva[i]) / lat); v[i] = Math.min(v[i], Math.sqrt(s * s + 2 * fr * .7 * Math.max(.3, 1 - .7 * u) * A.paso)); } }; if (p.v && t) for (let i = A.sale; i < n; i++) v[i] = Math.min(v[i], p.v[indiceDe(t, A.sm[i])]); /* al salir manda la calle a la que se sale */ freno();
+  if (A.alto) for (let w = 0; w < 3; w++) { for (let i = 1; i < n - 2; i++) { const cae = V => { const m = (A.y[i] - A.y[i - 1]) / A.paso; let j = i + 1; for (; j < n - 1; j++) { const x = (j - i) * A.paso; if (A.y[i] + m * x - CAE * x * x / (2 * V * V) <= A.y[j] + .05) break; } return j; }; let j = cae(v[i]); while ((j - i) * A.paso > 7 && v[i] > v[j] + .5 && v[i] > 8) { v[i] *= .96; j = cae(v[i]); } } freno(); }
+  p.pasajes?.set(A, v); return v;
+}
+
+// ¿Se gana algo yendo por ahí? Hace la cuenta de los dos caminos con su coche, desde antes de la boca hasta después de la salida: hay atajos más cortos que salen más lentos
+function rinde(p, A, t, m) {
+  if (!p.v) return true; let q = p.rinden?.get(A); if (q !== undefined) return q; const tarda = L => { let v = 1e9, T = 0; for (let k = L.length - 1; k > 0; k--) L[k - 1][0] = Math.min(L[k - 1][0], Math.sqrt(L[k][0] ** 2 + 2 * p.fren * .6 * L[k - 1][1])); for (const [tope, d] of L) { v = Math.min(v, tope, m.punta * .92); T += d / v; const da = Math.min(m.traccion, m.potencia / Math.max(v, 5)) * (1 - (v / m.punta) ** 3); v = Math.sqrt(v * v + 2 * Math.max(0, da) * d); } return T; };
+  const pista = (de, a) => { const L = []; for (let s = de; s < a; s += t.paso) L.push([p.v[indiceDe(t, s)], t.paso]); return L; }, sale = A.sm[A.n - 1] < A.de ? A.sm[A.n - 1] + t.largo : A.sm[A.n - 1], VA = pasaje(p, A, t);
+  q = tarda([...pista(A.de - 140, A.de), ...Array.from(VA, v => [v * .97, A.paso]), ...pista(sale, sale + 140)]) < tarda(pista(A.de - 140, sale + 140)) - .15; (p.rinden ||= new Map()).set(A, q); return q;
 }
 
 // La manera de correr de cada jefe. Todos siguen la misma física: lo que cambia es qué hacen con ella.
@@ -49,13 +59,13 @@ const PROBAR = {};
 function elegirAtajo(p, c, t, ventaja) {
   if (p.atajo && !c.via) { const r = lejos(t, c.s, p.atajo.sm[p.atajo.n - 1]); if (r > -4) { p.salida = { d: p.atajo.d1, desde: c.recorrido - 35 }; p.atajo = null; } else if (t.plano && lejos(t, c.s, p.atajo.de) > p.atajo.entra * p.atajo.paso + 16) p.atajo = null; } // se le ha pasado la entrada
   // Si llega pasado de velocidad o ya se ha dado contra la esquina, renuncia y sigue por la pista: insistir era embestir la pared una y otra vez
-  if (p.atajo && !c.via) { const A = p.atajo, f = -lejos(t, c.s, A.de); if (f < 14 && f > 0 && c.vel > Math.sqrt((A.v[0] * 1.3) ** 2 + 24 * f) || f < 6 && (c.golpe > 2.5 || c.roce > .8)) p.atajo = null; }
+  if (p.atajo && !c.via) { const A = p.atajo, f = -lejos(t, c.s, A.de); if (f < 14 && f > 0 && c.vel > Math.sqrt((pasaje(p, A, t)[0] * 1.2) ** 2 + 24 * f) || f < 6 && (c.golpe > 2.5 || c.roce > .8)) p.atajo = null; }
   if (c.via) { p.atajo = c.via; return; } // mientras está dentro de uno, ese es el que sigue: el siguiente ya lo pensará al salir
   for (const a of t.atajos) {
     const falta = -lejos(t, c.s, a.de); if (falta < 70 || falta > 190) continue;
     const clave = a.indice + ':' + Math.floor((c.recorrido + falta) / t.largo); if (p.visto === clave) continue;
     p.visto = clave; const az = Math.sin((p.destreza * 7919 + a.indice * 31.7 + Math.floor(c.recorrido / t.largo) * 17.3) * 12.9898) * 43758.5453;
-    p.atajo = p.noble && !p.siempre && ventaja > -6 ? null /* a solas, el atajo se guarda para cuando va perdiendo */ : (p.siempre ?? (p.firma?.atajos || p.noble && p.firma ? true : undefined) /* un jefe que va perdiendo no se deja ninguno */ ?? az - Math.floor(az) < .22 + p.arrojo * .55) ? a : null;
+    p.atajo = p.noble && !p.siempre && ventaja > -6 ? null /* a solas, el atajo se guarda para cuando va perdiendo */ : (p.siempre ?? (p.firma?.atajos || p.noble && p.firma ? true : undefined) /* un jefe que va perdiendo no se deja ninguno */ ?? az - Math.floor(az) < .22 + p.arrojo * .55) && rinde(p, a, t, c.modelo) ? a : null;
   }
 }
 const lejos = (t, s, s0) => { let q = (s - s0) % t.largo; if (q < -t.largo / 2) q += t.largo; else if (q > t.largo / 2) q -= t.largo; return q; }; // metros pasados desde s0
@@ -144,10 +154,10 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
   let x = t.x[j] - t.tz[j] * d, z = t.z[j] + t.tx[j] * d, vAtajo = Infinity;
   if (A) { // en un atajo persigue su eje; antes de entrar se arrima a la boca
     if (!c.via && falta <= 0) { localizar(A, c.x, c.z, p.ia, PROBAR); p.ia = PROBAR.i; } else p.ia = c.via ? c.iv : -1;
-    const VA = pasaje(p, A), u = c.via ? c.sv : falta > 0 ? -falta : PROBAR.s, q = u + mira;
+    const VA = pasaje(p, A, t), u = c.via ? c.sv : falta > 0 ? -falta : PROBAR.s, q = u + mira;
     if (q >= 0) { const k = indiceDe(A, q), l = acotar(p.desvio * .4, -A.ancho[k] / 2 + 1.7, A.ancho[k] / 2 - 1.7); x = A.x[k] - A.tz[k] * l; z = A.z[k] + A.tx[k] * l; if (q > A.largo) { x += A.tx[k] * (q - A.largo); z += A.tz[k] * (q - A.largo); } }
     else { const g = acotar(1 + q / 110, 0, 1), dd = d + (A.d0 - d) * g * g * (3 - 2 * g); x = t.x[j] - t.tz[j] * dd; z = t.z[j] + t.tx[j] * dd; }
-    vAtajo = u >= 0 ? VA[Math.min(A.n - 1, Math.round((u + vel * .16) / A.paso))] : Math.sqrt(VA[0] ** 2 + 2 * 9 * -u);
+    vAtajo = u >= 0 ? VA[Math.min(A.n - 1, Math.round((u + vel * .24) / A.paso))] : Math.sqrt((VA[0] * .94) ** 2 + 2 * 8 * -u);
   }
   const error = -envolver(Math.atan2(x - c.x, z - c.z) - c.rumbo);
   const giro = acotar(error * (2.25 + vel * .035) / Math.max(.74, c.adherencia), -1, 1);
@@ -157,7 +167,7 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
   // En mojado anticipa la frenada y deja un margen para girar sin bloquear ruedas.
   const precaucion = 1 - .11 * mojado, subida = t.pend?.[i] > .025, falla = p.fallo > 0 ? 1 + .045 * suelto : 1;
   let ritmo;
-  if (p.v) { const q = p.empeno || 0; ritmo = Math.min(1.05, goma * (1 + q * (q > 0 ? p.dura?.empuja ?? .03 : p.dura?.relaja ?? .06)) * (p.extra ?? 1)) * falla * precaucion; }
+  if (p.v) { const q = p.empeno || 0; ritmo = Math.min(1.05, goma * (1 + q * (q > 0 ? (p.dura?.empuja ?? .03) * /* en una esquina entre paredes, pasarse es dársela */ (V[(i + Math.round(vel * .5 / t.paso)) % n] < 24 ? .35 : 1) : p.dura?.relaja ?? .06)) * (p.extra ?? 1)) * falla * precaucion; }
   else { // sin aprender su coche, como los pilotos de prueba: la trazada tal cual y su destreza
     const enlazada = !t.plano && Math.max(Math.abs(t.curva[i]), Math.abs(t.curva[(i + Math.round(vel * .5 / t.paso)) % n])) > .0045; // curva rápida: parece recta por la velocidad, pero ya va al límite
     const techo = t.plano || abierta && !enlazada || p.firma ? Infinity : (enlazada ? 1.004 : .998) * precaucion;
@@ -188,14 +198,17 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
 
   // Nitro solo en zonas rápidas y con el coche recto
   const recta = !A && V[(i + Math.round(vel * 2.2 / t.paso)) % n] > vel * 1.05;
-  const pica = t.plano && ventaja < -4 && ventaja > -60 || subida && F.cuesta; // si te tiene a tiro, no se guarda nada
+  const pica = t.plano && ventaja < -4 && ventaja > -160 || subida && F.cuesta; // si te tiene a tiro, no se guarda nada
   // Mismo depósito y mismo gasto que el tuyo: lo que cambia con la destreza es que no se lo guarda
-  if (p.v && !p.nitro) { let s = Infinity; const W = A ? pasaje(p, A) : V, b = A ? c.sv / A.paso : i, pa = A ? A.paso : t.paso; for (let x = .3; x < NT; x += .3) { const q = Math.round(b + vel * x / pa); s = Math.min(s, A ? W[Math.min(A.n - 1, q)] : W[q % n]); }
+  if (p.v && !p.nitro) { let s = Infinity; const W = A ? pasaje(p, A, t) : V, b = A ? c.sv / A.paso : i, pa = A ? A.paso : t.paso; for (let x = .3; x < NT; x += .3) { const q = Math.round(b + vel * x / pa); s = Math.min(s, A ? W[Math.min(A.n - 1, q)] : W[q % n]); }
     if (s > vel * NV && vel > 9 && Math.abs(giro) < .3 && (!A || c.via) && c.nitro > (pica ? .15 : .6 - .42 * Math.min(1, p.habil))) p.nitro = true; }
   if (!p.nitro && c.nitro > (pica ? .22 : .75 - p.arrojo * .4) && (recta || subida && F.cuesta && !A) && vel > (subida ? 14 : 25) && Math.abs(giro) < .25) { p.nitro = true; if (F.cuesta && subida) p.hace = 'turbo'; }
   if (p.nitro && (c.nitro < .06 || p.v && vMeta < vel + 1.5 || !p.v && !recta && !(subida && F.cuesta))) p.nitro = false;
   if (p.arranca && (p.corre = (p.corre || 0) + dt) < 4 && Math.abs(giro) < .35 && c.nitro > .1 && c.vel > 3) m.nitro = true; else m.nitro = p.nitro; // te han visto salir con turbo: hacen lo mismo
 
+  // Donde se ha dado contra la pared, la próxima vez levanta antes
+  if (p.v && !A && !c.via && c.golpe > 4 && vel > 6 && c.recorrido > (p.escarmienta ?? -1)) { p.escarmienta = c.recorrido + 60; const N = Math.round(46 / t.paso); for (let k = -N; k <= 4; k++) { const q = (i + k + n) % n; p.v[q] = Math.max(9, p.v[q] * (1 - .10 * (k > 0 ? 1 : 1 + k / N * .6))); } }
+  if (p.v && c.via && c.golpe > 4 && c.recorrido > (p.escarmienta ?? -1)) { p.escarmienta = c.recorrido + 60; const W = pasaje(p, c.via, t); for (let k = Math.max(0, c.iv - 26); k <= Math.min(c.via.n - 1, c.iv + 2); k++) W[k] = Math.max(8, W[k] * .86); }
   // Atascado: parado, o moviéndose sin avanzar
   if (Math.abs(c.recorrido - (p.marca ?? -99)) > 9) { p.marca = c.recorrido; p.quieto = 0; } else p.quieto += dt;
   p.atasco = c.vel < 3 ? p.atasco + dt : 0; if (p.quieto > 4) { p.quieto = 0; p.atasco = 9; }

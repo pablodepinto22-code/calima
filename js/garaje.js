@@ -55,6 +55,26 @@ export const SERIE = {
   pardela: S('atardecer', 'brochazo', 'picon', 'arena', 'campo', 'grafito', 'miel', 'sol'), sabina: S('laurel', 'tuneras', 'arena', 'cobre', 'helice', 'plata', 'verde', 'lima'),
   cardon: S('jable', 'damero', 'picon', 'salitre', 'malla', 'negro', 'rojo', 'ascua'), hubara: S('tunera', 'doble', 'salitre', 'picon', 'erizo', 'grafito', 'blanco', 'rosa'),
   garoe: S('charco', 'isobaras', 'salitre', 'noche', 'timple', 'plata', 'azul', 'indigo'), timanfaya: S('picon', 'llamarada', 'brasa', 'retama', 'cruceta', 'negro', 'rojo', 'fuego'),
+  lapa: S('salitre', 'doble', 'brasa', 'picon', 'timple', 'blanco', 'rojo', 'no'),
+  burgao: S('brasa', 'liso', 'salitre', 'picon', 'campo', 'grafito', 'negro', 'no'),
+  majorero: S('cobre', 'estratos', 'arena', 'picon', 'cruceta', 'plata', 'negro', 'ambar'),
+  chinijo: S('limon', 'astillas', 'picon', 'salitre', 'helice', 'blanco', 'rojo', 'lima'),
+  orchilla: S('lava', 'franjas', 'salitre', 'noche', 'malla', 'blanco', 'amarillo', 'no'),
+  falua: S('plata', 'liso', 'picon', 'brasa', 'rosa', 'plata', 'negro', 'no'),
+  verode: S('verode', 'ondas', 'salitre', 'picon', 'estrella', 'bronce', 'amarillo', 'lima'),
+  tarajal: S('electrico', 'rayo', 'salitre', 'limon', 'gemela', 'negro', 'rojo', 'cielo'),
+  bimbache: S('uva', 'doble', 'salitre', 'picon', 'cuenco', 'grafito', 'naranja', 'violeta'),
+  tenique: S('laurel', 'rofe', 'arena', 'cobre', 'trebol', 'grafito', 'miel', 'no'),
+  guayota: S('platano', 'brochazo', 'picon', 'uva', 'hondo', 'dorado', 'rojo', 'violeta'),
+  chacara: S('salitre', 'franjas', 'brasa', 'noche', 'abanico', 'dorado', 'rojo', 'no'),
+  faycan: S('basalto', 'liso', 'cobre', 'brasa', 'erizo', 'bronce', 'rojo', 'ascua'),
+  echeyde: S('oceano', 'mitades', 'limon', 'salitre', 'campo', 'dorado', 'rojo', 'sol'),
+  magec: S('turquesa', 'bruma', 'salitre', 'electrico', 'disco', 'blanco', 'azul', 'agua'),
+  atlante: S('tajinaste', 'liso', 'picon', 'oro', 'timple', 'plata', 'amarillo', 'no'),
+  achaman: S('lava', 'liso', 'picon', 'salitre', 'estrella', 'plata', 'negro', 'rosa'),
+  tindaya: S('aloe', 'damero', 'picon', 'limon', 'hondo', 'negro', 'amarillo', 'menta'),
+  sirinoque: S('noche', 'viento', 'lava', 'salitre', 'disco', 'rojo', 'blanco', 'fuego'),
+  tajogaite: S('coral', 'llamarada', 'picon', 'retama', 'cruceta', 'dorado', 'negro', 'ascua'),
 };
 // Cómo está el primer coche hasta que lo restauras: no se elige, es lo que hay
 export const GASTADO = { color: 'arena', acabado: 'gastado', vinilo: 'oxido', va: 'cobre', vb: 'basalto', llanta: 'campo', tinte: 'negro', talla: 'serie', pinza: 'negro', neon: 'no', lunas: 'claras', capo: 'serie', ala: 'serie', bajos: 'serie', altura: 'alta', caida: 'recta' };
@@ -63,8 +83,8 @@ export const conOxido = E => ({ ...E, ...Object.fromEntries(['color', 'acabado',
 /** Tal y como sale de la lona, y lo que queda al quitarle el óxido */
 export const deLona = id => ({ ...revisarEstilo(id, null), ...Object.fromEntries(['llanta', 'tinte', 'pinza', 'neon', 'lunas', 'altura', 'caida'].map(k => [k, GASTADO[k]])) });
 export const sinOxido = (id, E) => ({ ...E, ...Object.fromEntries(['llanta', 'tinte', 'pinza', 'neon', 'lunas', 'altura', 'caida'].filter(k => E[k] === GASTADO[k]).map(k => [k, SERIE[id][k]])) });
-export const CON_ALA = ['nacar', 'guirre', 'perenquen', 'alisio', 'cernicalo', 'drago', 'pardela', 'cardon', 'hubara', 'garoe', 'timanfaya']; // los que ya salen de fábrica con alerón
-export const SIN_TECHO = ['jameo']; // es descapotable: no hay dónde poner nada
+export const CON_ALA = ['nacar', 'guirre', 'perenquen', 'alisio', 'cernicalo', 'drago', 'pardela', 'cardon', 'hubara', 'garoe', 'timanfaya', 'chinijo', 'orchilla', 'tarajal', 'guayota', 'echeyde', 'achaman', 'tindaya', 'sirinoque', 'tajogaite']; // los que ya salen de fábrica con alerón
+export const SIN_TECHO = ['jameo', 'verode']; // son descapotables: no hay dónde poner nada
 const VALE = { color: COLORES, acabado: ACABADOS, vinilo: VINILOS, va: COLORES, vb: COLORES, llanta: LLANTAS, tinte: TINTES, talla: TALLAS, pinza: PINZAS, neon: NEONES, lunas: LUNAS, capo: CAPOS, ala: ALAS, bajos: BAJOS, altura: ALTURAS, caida: CAIDAS, techo: TECHOS, escape: ESCAPES, faros: FAROS };
 
 // Puesta a punto: cada mando da por un lado lo que quita por el otro

@@ -508,3 +508,6 @@ PROPIOS.nacar = {
     alaPro(E,{ y:1.028,z:-1.84,w:.905,c:.205,cab:.09,pie:.48,base:[.888,-1.72],deriva:[.08,.065] });
   },
 };
+
+// Con esto se dibujan los demás coches, en modelos2.mjs
+export { aleron, arriba, caja2, detras, escape, flanco, frente, gota, lunas, manilla, matricula, puerta };

@@ -8,7 +8,7 @@ import {
 } from './three.min.js';
 import { afinarTexturas, GLSL_CIELO, GLSL_FOTO, ponerAmbiente, SOL, uniformes } from './materiales.js';
 import { AMBIENTES, mezclar } from './ambientes.js';
-import { cargarCoche, cargarComunes, cargarDetalle, cargarCielo, cargarPaisaje, usarComprimidas } from './recursos.js';
+import { cargarCoche, olvidarCoche, cargarComunes, cargarDetalle, cargarCielo, cargarPaisaje, usarComprimidas } from './recursos.js';
 import { ponerFiltro } from './filtro.js';
 import { texturaRuido } from './texturas.js';
 import { crearRelieve } from './terreno.js';
@@ -18,7 +18,7 @@ import { crearVegetacion, plantar } from './vegetacion.js';
 import { crearRocas } from './rocas.js';
 import { crearSol } from './sol.js';
 import { Luces } from './luces.js';
-import { CAPA_SOMBRA, crearCocheMalla } from './coche-malla.js';
+import { CAPA_SOMBRA, crearCocheMalla, soltarModelo } from './coche-malla.js';
 import { crearGuia } from './guia.js';
 import { crearEfectos, crearEstela, crearLlama } from './efectos.js';
 import { crearPosproceso } from './posproceso.js';
@@ -201,10 +201,16 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   }
 
   // Descarga las mallas que falten; las que ya están no se repiten
-  const traerCoches = ids => Promise.all([...new Set(ids)].map(async id => { R.B[id] ||= await cargarCoche(id); }));
+  const MODELOS_A_MANO = 14, turno = new Map(); let nTurno = 0; // cuándo se pidió cada modelo por última vez
+  const traerCoches = ids => { nTurno++; return Promise.all([...new Set(ids)].map(async id => { turno.set(id, nTurno); R.B[id] ||= await cargarCoche(id); })); };
+  // Con 37 modelos no pueden quedarse todos en memoria: al empezar algo se sueltan los que hace más que no se ven
+  function aliviarModelos() {
+    const fijos = new Set([...APARCADOS, ...coches.map(k => k.m.spec.id)]), L = [...turno].filter(([id, n]) => R.B[id] && !fijos.has(id) && n < nTurno).sort((a, b) => a[1] - b[1]); let sobran = [...turno.keys()].filter(id => R.B[id]).length - MODELOS_A_MANO;
+    for (const [id] of L) { if (sobran-- <= 0) break; soltarModelo(R, id); olvidarCoche(id); turno.delete(id); }
+  }
   function ponerCoches(carrera, estilos) {
     arcos.poner(carrera); for (const k of coches) soltarCoche(k); coches = carrera.coches.map((c, i) => vestirse(c, estilos[i]));
-    calentar(coches.map(k => k.m.raiz)); efectos.limpiar(); hogueras.length = 0; pos.olvidar();
+    calentar(coches.map(k => k.m.raiz)); efectos.limpiar(); hogueras.length = 0; pos.olvidar(); aliviarModelos();
   }
   // Primero la chapa de todos los coches y luego lo demás: la gráfica cambia de programa dos veces y no dos por coche
   const porTurnos = raiz => raiz.traverse(o => { if (o.isMesh && !o.renderOrder) { const k = o.material.customProgramCacheKey?.() || ''; o.renderOrder = k.includes('pintura') ? -2.2 : k.includes('conjunto') ? -2.1 : -2; } });

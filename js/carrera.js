@@ -13,7 +13,7 @@ import { ponerPuertas, ponerRadares, salidaEn, sitioEn } from './formatos.js';
 
 export const PASO = 1 / 120;
 export const CUENTA = 3.6;
-const HOLGURA = 1.17;
+const HOLGURA = 1.15;
 export const META = 60; // la línea de meta, en metros desde el origen del trazado
 
 export const MODOS = {
@@ -32,11 +32,11 @@ export const MODOS = {
 // No hay niveles que elegir: los rivales son así de duros para todo el mundo.
 // Su coche es el de la ficha y no cambia en toda la carrera: en recta anda lo que pone, igual que el tuyo. Lo que cambia es cómo lo llevan.
 // nervios: cuánto fallan cuando les aprietas. puerta: cuánto cierran. empuja y relaja: lo que ganan en curva si van peor de lo que quieren, y lo que pierden si van sobrados
-export const DUREZA = { nervios: .2, puerta: 1.4, empuja: .03, relaja: .04 };
+export const DUREZA = { nervios: .13, puerta: 1.6, empuja: .045, relaja: .026 };
 // Metros que cada rival quiere sacarte en la salida y en la meta, del mejor al peor. Quien va peor de lo que quiere, aprieta
-export const QUIERE = [[16, 50], [4, 28], [-8, 4], [-18, -14], [-28, -30]];
+export const QUIERE = [[24, 70], [10, 44], [-4, 14], [-14, -6], [-26, -24]];
 // Contra un jefe, los dos solos: no se escapa. Corre pegado a ti y se decide en las últimas curvas
-const A_SOLAS = [16, 12], AL_HILO = [4, 0];
+const A_SOLAS = [20, 18], AL_HILO = [6, 3];
 export const RIVALES = [
   { nombre: 'Nira', coche: 'alisio', otro: 'malpais', destreza: .99, arrojo: .9 },
   { nombre: 'Doramas', coche: 'perenquen', otro: 'jameo', destreza: .975, arrojo: .6 },

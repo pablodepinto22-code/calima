@@ -231,7 +231,7 @@ test('en carrera los rivales usan algún atajo, terminan y no tiran las estructu
   assert.equal(e.estado, 'fin'); assert.ok(atajos >= 1, 'nadie toma atajos'); assert.ok(caidas <= 1, `${caidas} estructuras al suelo sin el jugador`);
 });
 
-test('cada coche tiene su vinilo', () => { for (const id of Object.keys(COCHES)) assert.ok(TIPOS.includes(SERIE[id]?.vinilo), id); assert.equal(new Set(Object.values(SERIE).map(v => v.vinilo)).size, Object.keys(COCHES).length); });
+test('no hay dos coches que salgan de fábrica iguales', () => { for (const id of Object.keys(COCHES)) assert.ok(TIPOS.includes(SERIE[id]?.vinilo), id); assert.equal(new Set(Object.values(SERIE).map(v => [v.vinilo, v.color].join())).size, Object.keys(COCHES).length); assert.ok(new Set(Object.values(SERIE).map(v => v.vinilo)).size > 18); });
 
 test('los recursos que carga el juego están en el repositorio y tienen créditos', async () => {
   const raiz = new URL('../', import.meta.url), codigo = await readFile(new URL('js/recursos.js', raiz), 'utf8'), creditos = await readFile(new URL('CREDITOS.md', raiz), 'utf8');

@@ -20,7 +20,9 @@ import { perseguir } from './perseguir.js';
 import { hipo } from './hipo.js';
 
 const acotar = (v, a, b) => Math.min(b, Math.max(a, v)), envolver = a => Math.atan2(Math.sin(a), Math.cos(a));
-export const TRAFICO = ['jameo', 'mencey', 'perenquen', 'guirre', 'cernicalo'];
+// Los cinco modelos que se cruzan contigo. Cada vez que se abre el juego toca una tanda: así se ven todos sin tenerlos a la vez en memoria
+export const TANDAS = [['jameo', 'mencey', 'perenquen', 'guirre', 'cernicalo'], ['burgao', 'tenique', 'falua', 'tarajal', 'majorero'], ['lapa', 'faycan', 'verode', 'chacara', 'orchilla'], ['chinijo', 'bimbache', 'guayota', 'magec', 'burgao']];
+export const TRAFICO = [...TANDAS[0]], cambiarTrafico = k => { TRAFICO.splice(0, 5, ...TANDAS[k % TANDAS.length]); };
 let base = null;
 /** Trazado que sirve de soporte al paseo: el plano es el que manda */
 export function trazadoPaseo(ambiente = 'noche') { base ||= crearTrazado('flores'); return { ...base, paseo: true, cerca: null, cierre: null, rampas: null, atajos: [], /* sin carrera, las calles están abiertas */ ficha: { ...base.ficha, nombre: 'Calima', ambiente } }; }

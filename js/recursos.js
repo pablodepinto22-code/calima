@@ -93,6 +93,8 @@ export function cargarCoche(id) {
   return coches.get(id);
 }
 
+export const olvidarCoche = id => coches.delete(id);
+
 // Capas comunes de alta frecuencia. Solo se piden si el dispositivo las va a usar.
 export async function cargarDetalle(reducidas, avance = () => {}) {
   const rutas = {
