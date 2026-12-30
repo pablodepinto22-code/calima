@@ -1,4 +1,4 @@
-// Página del horno: modela matas, palmas y fachadas en 3D y las convierte en texturas y mallas ligeras.
+// Página del horno: modela matas y palmas en 3D y las convierte en texturas y mallas ligeras.
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 

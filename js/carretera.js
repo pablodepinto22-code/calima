@@ -283,7 +283,7 @@ export function materialAtajo(T, { detalle = true } = {}, t, firme) {
 }
 
 export function crearCalzada(t, sol, luces, mat, pista = null) {
-  const mallas = [], TROZO = 98, COLS = 9, aux = {};
+  const mallas = [], TROZO = 196, COLS = 9, aux = {}; // trozos largos: en el móvil pesan más las órdenes de dibujo que los vértices que se salen de la imagen
   for (let a = 0; a < t.n - (pista ? 1 : 0); a += TROZO) {
     const filas = Math.min(TROZO, t.n - a - (pista ? 1 : 0)) + 1, borde = pista && new Float32Array(filas * COLS), nv = filas * COLS;
     const p = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), ruta = new Float32Array(nv * 4), dir = new Float32Array(nv * 3), idx = [];
@@ -365,7 +365,7 @@ export function prepararSuelo(t, relieve) {
     return u > v ? H[k] + (H[k + 1] - H[k]) * u + (H[k + nx + 2] - H[k + 1]) * v : H[k] + (H[k + nx + 1] - H[k]) * v + (H[k + nx + 2] - H[k + nx + 1]) * u;
   }
   function construir(sol, luces, mat) {
-    const mallas = [], TROZO = 49;
+    const mallas = [], TROZO = 98;
     const malla = (p, wv, cv, idx, arboles) => {
       const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(cv), 3)); g.setAttribute('aPeso', new BufferAttribute(new Float32Array(wv), 4)); g.setIndex(orientar(idx, p)); g.computeVertexNormals(); g.computeBoundingSphere();
       const n = g.attributes.normal.array; g.setAttribute('aSol', new BufferAttribute(sol.hornear(p, n, { arboles }), 4, true)); g.setAttribute('aLuz', new BufferAttribute(luces.hornear(p, n), 3, true));
@@ -379,7 +379,7 @@ export function prepararSuelo(t, relieve) {
       }
       if (idx.length) malla(p, wv, cv, idx, true);
     }
-    const TX = 31, TZ = 29;
+    const TX = 50, TZ = 46;
     for (let bj = 0; bj < nz; bj += TZ) for (let bi = 0; bi < nx; bi += TX) {
       const p = [], wv = [], cv = [], idx = [], an = Math.min(TX, nx - bi) + 1, alto = Math.min(TZ, nz - bj) + 1;
       for (let j = 0; j < alto; j++) for (let i = 0; i < an; i++) {

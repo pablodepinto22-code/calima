@@ -7,7 +7,7 @@ import { crearKit } from './kit.js';
 import { localizar } from './trazado.js';
 import { columnas, MODULO, semillaDe, vestir } from './vestido.js';
 import { azar, ruido } from './ruido.js';
-import { extruir, libreDe, punto } from './carretera.js';
+import { extruir, libreDe, punto, zonaEn } from './carretera.js';
 
 const lin = c => { const q = new Color(c); return [q.r, q.g, q.b]; }, por = (c, k) => [c[0] * k, c[1] * k, c[2] * k, c[3] || 0];
 const ACERO = [.30, .31, .33, .8], PIEDRA = [.20, .19, .19], NEGRO = [.035, .036, .04, .4];
@@ -45,7 +45,9 @@ export const ESTILOS = {
     tonos: [[.62, .52, .40], [.70, .60, .46], [.46, .30, .22], [.58, .56, .52], [.40, .44, .42], [.66, .42, .30]], linea: '#ff4f93', denso: .85,
   },
 };
-const elige = (l, r) => { let s = 0; for (const [, p] of l) s += p; let q = r * s; for (const [k, p] of l) if ((q -= p) <= 0) return k; return l[0][0]; };
+// De la calzada a la fachada
+const ACERA = 8.4;
+export const elige = (l, r) => { let s = 0; for (const [, p] of l) s += p; let q = r * s; for (const [k, p] of l) if ((q -= p) <= 0) return k; return l[0][0]; };
 
 // Herramientas para levantar edificios y colgarles letreros. `obra.E` es el estilo del barrio y se puede cambiar sobre la marcha
 export function crearObra(obra) {
@@ -137,12 +139,9 @@ export function crearObra(obra) {
   return { edificio, rotular, panel };
 }
 
-export function crearCiudad({ t, suelo, luces, sol, sec, rumbo, zonaEn, noche, ligero = false, piezas = 1 }) {
-  const F = t.ficha, E = ESTILOS[F.estilo], r = azar(F.semilla || 41), halos = [], aparcados = [], ACERA = 8.4, CEL = 48, reja = new Map(), lejanos = Array.from({ length: 12 }, () => new Malla());
-  const luzDe = (x, y, z, c, f, alcance = 26) => { if (noche) luces.poner(x, y, z, c[0] * f, c[1] * f, c[2] * f, { alcance }); };
-  const halo = (x, y, z, rad, c, f, cae = 0) => { if (noche) halos.push([x, y, z, rad, c[0] * f, c[1] * f, c[2] * f, cae]); };
-
-  // --- Sitio libre: cajas orientadas que no pisan la calzada ni a otras -------
+/** Sitio para edificar: cajas orientadas que no pisan la calzada ni se pisan entre ellas */
+export function crearSolar(t, suelo) {
+  const CEL = 48, reja = new Map();
   const vecinas = (b, R) => { const s = new Set(); for (let i = Math.floor((b.x - R) / CEL); i <= Math.floor((b.x + R) / CEL); i++) for (let j = Math.floor((b.z - R) / CEL); j <= Math.floor((b.z + R) / CEL); j++) for (const o of reja.get(i + ',' + j) || []) s.add(o); return s; };
   const apuntar = b => { const R = Math.hypot(b.hx, b.hz); for (let i = Math.floor((b.x - R) / CEL); i <= Math.floor((b.x + R) / CEL); i++) for (let j = Math.floor((b.z - R) / CEL); j <= Math.floor((b.z + R) / CEL); j++) { const k = i + ',' + j; if (!reja.has(k)) reja.set(k, []); reja.get(k).push(b); } };
   const pisa = (a, b, m) => { // ejes separadores
@@ -157,31 +156,52 @@ export function crearCiudad({ t, suelo, luces, sol, sec, rumbo, zonaEn, noche, l
   const hacer = (x, z, giro, w, d) => ({ x, z, giro, c: Math.cos(giro), s: Math.sin(giro), hx: w / 2, hz: d / 2 });
   // Cota de apoyo: la más baja y la más alta de las esquinas
   const apoyo = b => { let lo = Infinity, hi = -Infinity; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]]) { const y = suelo.altura(b.x + u * b.hx * b.c + v * b.hz * b.s, b.z - u * b.hx * b.s + v * b.hz * b.c); lo = Math.min(lo, y); hi = Math.max(hi, y); } return [lo, hi]; };
+  const ocupado = (x, z, menos) => (reja.get(Math.floor(x / CEL) + ',' + Math.floor(z / CEL)) || []).some(o => o !== menos && Math.abs((x - o.x) * o.c - (z - o.z) * o.s) < o.hx && Math.abs((x - o.x) * o.s + (z - o.z) * o.c) < o.hz);
+  return { hacer, libre, apuntar, apoyo, ocupado };
+}
 
-  // Balcones, marcos, cornisas y escaparates: las mismas piezas que la ciudad abierta, alrededor de la cámara
-  const kit = crearKit({ ligero, piezas, luces: noche ? luces : null, cielo: (x, y, z) => .62 }), lz = {}, ocupado = (x, z, menos) => (reja.get(Math.floor(x / CEL) + ',' + Math.floor(z / CEL)) || []).some(o => o !== menos && Math.abs((x - o.x) * o.c - (z - o.z) * o.s) < o.hx && Math.abs((x - o.x) * o.s + (z - o.z) * o.c) < o.hz);
-  const anota = D => { const { b } = D; D.barrio = F.estilo; if (D.primera) D.suelo = (x, z) => { localizar(t, x, z, b.i ?? -1, lz); return punto(t, lz.i, lz.d)[1] + .16; }; kit.sumar(b.x, b.z, Math.hypot(b.hx, b.hz), pon => vestir(pon, D, n => { const l = n === 1 ? 1 : -1, u = l * (b.hx + 2.6); return [.7, -.2].every(k => !ocupado(b.x + u * b.c + k * b.hz * b.s, b.z - u * b.s + k * b.hz * b.c, b)); })); };
-  const { edificio, rotular } = crearObra({ E, r, sol, luzDe, halo, noche, anota });
+/** Balcones, marcos, cornisas y escaparates: las mismas piezas que la ciudad abierta, alrededor de la cámara */
+export function anotador(t, kit, solar, barrio) {
+  const lz = {}, { ocupado } = solar;
+  return D => { const { b } = D; D.barrio = barrio; if (D.primera) D.suelo = (x, z) => { localizar(t, x, z, b.i ?? -1, lz); return punto(t, lz.i, lz.d)[1] + .16; }; kit.sumar(b.x, b.z, Math.hypot(b.hx, b.hz), pon => vestir(pon, D, n => { const l = n === 1 ? 1 : -1, u = l * (b.hx + 2.6); return [.7, -.2].every(k => !ocupado(b.x + u * b.c + k * b.hz * b.s, b.z - u * b.s + k * b.hz * b.c, b)); })); };
+}
 
-  // --- Primera línea, a los dos lados de la calle -------------------------------
-  const urbana = i => { const z = zonaEn(t, i); return z === 'ciudad' || z === 'puerto'; };
+/** Primera línea: solares pegados a la acera, uno tras otro, a los dos lados de la calle. vale(i, lado): si ahí se edifica. levantar(b, y0, lo, i): lo que va en cada uno */
+export function alinear({ t, E, r, solar, rumbo, vale, levantar, entre = 1.4 }) {
+  const { hacer, libre, apoyo } = solar;
   for (const lado of [-1, 1]) for (let s = 6; s < t.largo - 8;) {
-    const i0 = Math.round(s / t.paso); if (!urbana(i0)) { s += 6; continue; }
+    const i0 = Math.round(s / t.paso); if (!vale(i0, lado)) { s += 6; continue; }
     if (r() < E.hueco) { s += 7 + r() * 7; continue; }
     let puesto = false; const w0 = E.ancho[0] + r() * (E.ancho[1] - E.ancho[0]), d0 = E.fondoM[0] + r() * (E.fondoM[1] - E.fondoM[0]);
     for (const f of [1, .72, .5]) {
-      const w = Math.max(6.4, w0 * f), d = Math.max(7, d0 * (.6 + .4 * f)), i = Math.round((s + w / 2) / t.paso), k = libreDe(t, i), sep = t.ancho[k] / 2 + ACERA + d / 2 + r() * .8; if (!urbana(i)) break;
+      const w = Math.max(6.4, w0 * f), d = Math.max(7, d0 * (.6 + .4 * f)), i = Math.round((s + w / 2) / t.paso), k = libreDe(t, i), sep = t.ancho[k] / 2 + ACERA + d / 2 + r() * .8; if (!vale(i, lado)) break;
       let hecho = false; for (const ex of [0, 1.6, 3.6]) {
         const C = punto(t, i, lado * (sep + ex)), giro = rumbo(i) + (lado > 0 ? Math.PI / 2 : -Math.PI / 2), b = hacer(C[0], C[2], giro, w, d); if (!libre(b, ACERA - .9)) continue;
         const [lo, hi] = apoyo(b); if (lo < 1 || hi - t.y[k] > 15) continue; // mar o monte
-        const tipo = elige(E.frente, r()), n = E.plantas[0] + Math.floor(r() ** 1.4 * (E.plantas[1] - E.plantas[0] + 1)), pl = tipo === T.nave ? 1 + (r() < .3) : n, tienda = r() < E.tienda && tipo !== T.nave && tipo !== T.garaje, y0 = Math.max(t.y[k] + .15, Math.min(hi, t.y[k] + 2)), S = sec(i);
-        apuntar(b); b.i = i; const D = edificio(S, b, y0, pl, tipo, { tienda, bajo: Math.max(4, y0 - lo + 3) }); D.y0 = y0; rotular(S, b, D, pl, tipo);
-        s += w + .3 + r() * (F.estilo === 'riscos' ? .3 : 1.4); hecho = puesto = true; break;
+        b.i = i; solar.apuntar(b); levantar(b, Math.max(t.y[k] + .15, Math.min(hi, t.y[k] + 2)), lo, i);
+        s += w + .3 + r() * entre; hecho = puesto = true; break;
       }
       if (hecho) break;
     }
     if (!puesto) s += 5;
   }
+}
+
+export function crearCiudad({ t, suelo, luces, sol, sec, rumbo, noche, ligero = false, piezas = 1 }) {
+  const F = t.ficha, E = ESTILOS[F.estilo], r = azar(F.semilla || 41), halos = [], aparcados = [], lejanos = Array.from({ length: 12 }, () => new Malla());
+  const luzDe = (x, y, z, c, f, alcance = 26) => { if (noche) luces.poner(x, y, z, c[0] * f, c[1] * f, c[2] * f, { alcance }); };
+  const halo = (x, y, z, rad, c, f, cae = 0) => { if (noche) halos.push([x, y, z, rad, c[0] * f, c[1] * f, c[2] * f, cae]); };
+
+  const solar = crearSolar(t, suelo), { hacer, libre, apuntar, apoyo } = solar;
+  const kit = crearKit({ ligero, piezas, luces: noche ? luces : null, cielo: () => .62 }), anota = anotador(t, kit, solar, F.estilo);
+  const { edificio, rotular } = crearObra({ E, r, sol, luzDe, halo, noche, anota });
+
+  // --- Primera línea, a los dos lados de la calle -------------------------------
+  const urbana = i => { const z = zonaEn(t, i); return z === 'ciudad' || z === 'puerto'; };
+  alinear({ t, E, r, solar, rumbo, vale: urbana, entre: F.estilo === 'riscos' ? .3 : 1.4, levantar(b, y0, lo, i) {
+    const tipo = elige(E.frente, r()), n = E.plantas[0] + Math.floor(r() ** 1.4 * (E.plantas[1] - E.plantas[0] + 1)), pl = tipo === T.nave ? 1 + (r() < .3) : n, tienda = r() < E.tienda && tipo !== T.nave && tipo !== T.garaje, S = sec(i);
+    const D = edificio(S, b, y0, pl, tipo, { tienda, bajo: Math.max(4, y0 - lo + 3) }); D.y0 = y0; rotular(S, b, D, pl, tipo);
+  } });
 
   // --- Interior de las manzanas: rejilla de torres cada vez más sencillas --------
   const J = suelo.caja, paso = F.estilo === 'riscos' ? 17 : 33, cx = F.nucleo?.[0] ?? 0, cz = F.nucleo?.[1] ?? 0; let nl = 0;

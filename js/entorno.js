@@ -6,15 +6,16 @@ import { GLSL_PBR, PBR } from './pbr.js';
 import { Malla } from './malla.js';
 import { localizar } from './trazado.js';
 import { crearCiudad, crearTranvia, ESTILOS } from './ciudad.js';
+import { crearPueblo } from './pueblo.js';
 import { materialFachada, materialLetreros } from './fachadas.js';
 import { azar, cresta, fbm, suave } from './ruido.js';
 import { postesDe } from './destruccion.js';
 import { REFLEJO_SUELO, extruir, libreDe, punto, zonaEn } from './carretera.js';
-import { ROTULOS, texturaMeta, texturaRotulos, texturaVallas, VALLAS } from './texturas.js';
+import { texturaMeta, texturaRotulos, texturaVallas, VALLAS } from './texturas.js';
 
 const por = (c, k) => [c[0] * k, c[1] * k, c[2] * k, c[3] || 0];
 const HORMIGON = [.40, .385, .355], ACERO = [.50, .51, .52, .85], OSCURO = [.055, .057, .06, .3], BLANCO = [.72, .70, .66], CORAL = [.62, .115, .05], VERDE = [.02, .26, .25];
-const CAPAS = ['gen', 'fac', 'tej', 'ace', 'rot', 'val', 'hoja', 'tro', 'edi', 'neo'];
+const CAPAS = ['gen', 'tej', 'ace', 'rot', 'val', 'hoja', 'tro', 'edi', 'neo'];
 
 // Semáforo de salida: cada foco lleva su número en el color
 export const materialSalida = () => material({ vertexColors: true }, {
@@ -28,7 +29,7 @@ export const materialSalida = () => material({ vertexColors: true }, {
 });
 
 // Materiales de lo construido: los comparten los circuitos y la ciudad abierta
-export function materialesEntorno(T, urbe, ligero = false) {
+export function materialesEntorno(T, ligero = false) {
   const mundo = { vPars: 'varying vec3 vMundo; varying vec3 vNorM;', vFin: 'vMundo = position; vNorM = normal;' };
   const M = {
     // Hormigón, pintura y metal: el mismo material con desgaste en proyección triple
@@ -45,36 +46,6 @@ export function materialesEntorno(T, urbe, ligero = false) {
         float humedo = uMojado * (1. - gMet) * vSol.z; diffuseColor.rgb *= 1. - .25 * humedo; gDes = mix(gDes, .92, roto) - humedo * .27;`,
       rugosidad: 'roughnessFactor = clamp(mix(gDes + .05, .14 + .62 * gDes, smoothstep(.05, .3, gMet)), .16, .97);', metal: 'metalnessFactor = gMet;',
       normal: 'normal = normalize(normal + mat3(viewMatrix) * gHorm);',
-    } }),
-    // Fachadas: el alfa separa pared y carpintería; donde la textura es cristal se ve una habitación y el cielo reflejado
-    fac: material({ vertexColors: true, roughness: .8, map: T.fachadas_c }, { clave: 'fac', luz: true, uniforms: { tN: { value: T.fachadas_n }, } , parches: {
-      ...mundo, fPars: `varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D tN, uRuido; ${GLSL_PBR} vec3 gNf; float gVid = 0.; ${GLSL_FOTO}`,
-      albedo: `vec4 cf = texture2D(map, vMapUv); vec2 uw = vec2(abs(vNorM.x) > .7 ? vMundo.z : vMundo.x, vMundo.y); vec4 rv4 = pbC(uw / 2.4, ${PBR.revoco}), rn4 = pbNcerca(uw / 2.4, ${PBR.revoco}, length(vCalima)); vec3 rv = rv4.rgb; gAO *= mix(1., rv4.a, cf.a); vec4 ma = texture2D(uRuido, uw * .031);
-        float mugre = smoothstep(.45,.75, texture2D(uRuido, uw * vec2(.11,.012)).g); gNf = texture2D(tN, vMapUv).rgb; gNf.xy += (rn4.xy - .5) * 1.3 * cf.a; float luzV = fract(vSol.w * 7.31), azV = fract(vSol.w * 3.77);
-        diffuseColor.rgb = mix(cf.rgb, vColor.rgb * mix(rv, vec3(1.), .15) * (.88 + .20 * ma.r) * (1. - .16 * mugre) * (1. - .08 * smoothstep(.55,.7, ma.g)), cf.a);
-        vec3 Ng = normalize(vNorM), Tg = normalize(cross(vec3(0.,1.,0.), Ng)), Vg = normalize(vCalima); float jamba = 0.;
-        // Fondo de verdad: el cristal va 17 cm metido, así que de lado se ve el canto del muro; y postigos, repisas y balcones dan su sombra en la pared
-        { vec2 gx = dFdx(vMapUv), gy = dFdy(vMapUv), K = vec2(.03788, .07813); float nm = max(0., .5 * log2(max(dot(gx, gx), dot(gy, gy)) + 1e-12) + 10.6); vec2 cel = floor(vMapUv * vec2(8.,4.)); float dl = length(vCalima);
-          if (dl < 95.) {
-            if (cf.a < .5 && gNf.z < .11 && dot(cf.rgb, vec3(.333)) < .11) { vec2 u2 = vMapUv + vec2(dot(Vg, Tg), Vg.y) / max(-dot(Vg, Ng), .16) * .17 * K; if (floor(u2 * vec2(8.,4.)) == cel) jamba = textureLod(map, u2, nm).a * smoothstep(95., 70., dl); }
-            float cs = dot(uSol, Ng); if (cf.a > .5 && cs > .06 && uNoche < .9) { vec2 q = vec2(dot(uSol, Tg), uSol.y) / cs; q *= min(1., 2.6 / length(q)) * .15; vec2 u2 = vMapUv + q * K; if (floor(u2 * vec2(8.,4.)) == cel) { vec4 s2 = textureLod(map, u2, nm); gSol *= 1. - .85 * (1. - s2.a) * step(.14, textureLod(tN, u2, nm).z) * smoothstep(95., 70., dl); } }
-          }
-          if (jamba > .01) { diffuseColor.rgb = mix(diffuseColor.rgb, vColor.rgb * .62, jamba); gSol *= 1. - .6 * jamba; gNf = mix(gNf, vec3(.5,.5,.85), jamba); }
-        }
-        float vid = (1. - cf.a) * (1. - smoothstep(.075,.12, gNf.z)) * step(dot(cf.rgb, vec3(.333)), .11) * (1. - jamba), cor = (1. - cf.a) * (1. - smoothstep(.12,.16, gNf.z)) * (1. - step(dot(cf.rgb, vec3(.333)), .11));
-        float enc = step(1. - .52 * uNoche, luzV); vec3 calor = mix(vec3(1.,.62,.28), vec3(.85,.90,1.), step(.8, azV));
-        if (vid > .01) {
-          vec2 c0 = fract(vMapUv * vec2(8.,4.)); vec3 rd = vec3(dot(Vg, Tg) / 3.3, Vg.y / 3.2, max(-dot(Vg, Ng), .04) / 3.6), inv = 1. / (abs(rd) + 1e-4);
-          vec3 q3 = vec3((rd.x > 0. ? 1. - c0.x : c0.x), (rd.y > 0. ? 1. - c0.y : c0.y), 1.) * inv; float tm = min(q3.x, min(q3.y, q3.z)); vec3 h = vec3(c0, 0.) + rd * tm;
-          vec3 par = mix(vec3(.42,.36,.29), vec3(.30,.34,.36), azV), cuarto = tm == q3.y ? (rd.y > 0. ? vec3(.50) : vec3(.20,.12,.07)) : par * (tm == q3.x ? .75 : 1.);
-          if (tm == q3.z) cuarto = mix(cuarto, vec3(.12,.09,.07), step(h.y, .32 + .25 * fract(azV * 9.)) * step(abs(h.x - .3 - .4 * luzV), .24));
-          cuarto *= mix(.16 * exp(-h.z * 1.6), 1., 0.);
-          float rf = .045 + .955 * pow(1. - max(-dot(Vg, Ng), 0.), 5.); vec3 Rg = reflect(Vg, Ng + (Tg * (ma.b - .5) + vec3(0.,ma.a - .5,0.)) * .012);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.004), vid); vec3 amb = cieloDifuso(Ng) * 1.6;
-          totalEmissiveRadiance += vid * (cuarto * amb * (1. - enc) + cuarto * 6. * calor * enc * 1.35 + min(cieloFoto(normalize(vec3(Rg.x, abs(Rg.y) + .03, Rg.z)), 3.), vec3(3.)) * (rf + .07) * vSol.y); gVid = vid;
-        }
-        totalEmissiveRadiance += cor * enc * calor * cf.rgb * .9 * uNoche;`,
-      rugosidad: 'roughnessFactor = mix(clamp(gNf.z, .06, 1.), .9, gVid);', normal: '{ vec3 N = normalize(vNorM), Tt = normalize(cross(vec3(0.,1.,0.), N)); vec2 d = gNf.xy * 2. - 1.; normal = normalize((viewMatrix * vec4(Tt * d.x + vec3(0.,1.,0.) * d.y + N * max(.2, 1. - dot(d,d) * .5), 0.)).xyz); }',
     } }),
     tej: material({ map: T.tejas.c, vertexColors: true, roughness: .85 }, { clave: 'tej', luz: true, uniforms: { tTeja: { value: T.tejas.n } }, parches: { ...mundo, fPars: 'varying vec3 vMundo; varying vec3 vNorM; uniform sampler2D uRuido, tTeja;', normal: 'vec3 nTeja = texture2D(tTeja, vMapUv).rgb; normal = normalize(normal + mat3(viewMatrix) * vec3(nTeja.x - .5, 0., nTeja.y - .5));', rugosidad: 'roughnessFactor = texture2D(tTeja, vMapUv).b * (1. - .42 * uMojado);', albedo: 'diffuseColor.rgb *= vec3(1.05,.92,.84) * (.75 + .5 * texture2D(uRuido, vMundo.xz * .04).g);' } }),
     // Acera. uv: a lo largo y desde el bordillo (menos de 100), en anillos de plaza (500 y pico) o en metros del mundo (más de 1000)
@@ -95,13 +66,13 @@ export function materialesEntorno(T, urbe, ligero = false) {
       normal: 'vec2 da = texture2D(tAn, vU2 / 2.6).xy - .5; normal = normalize(normal + mat3(viewMatrix) * vec3(da.x,0.,da.y) * (1. - .92 * gAgua) * (1. - .8 * gPiedra));' } }),
     rot: material({ map: texturaRotulos(), roughness: .6 }, { clave: 'rot', luz: true }), val: material({ map: texturaVallas(), roughness: .55 }, { clave: 'val', emi: true, parches: { emision: 'totalEmissiveRadiance *= diffuseColor.rgb;' } }),
     hoja: material({ map: T.hoja, alphaTest: .23, alphaToCoverage: true, side: DoubleSide, vertexColors: true }, { tipo: 'lam', trasluz: .24, clave: 'palma', luz: true, faros: false, parches: { vFin: 'transformed.xz += sin(uTiempo * 1.7 + position.x * .4 + position.z * .3) * .10 * uv.x;', albedo: 'diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), diffuseColor.rgb, .66) * .88;', normal: 'normal = normalize(vNormal);' } }),
-    tro: material({ map: T.palma }, { tipo: 'lam', clave: 'tro', luz: true, faros: false, parches: { fPars: GLSL_PBR, albedo: `vec4 cz = pbN(vMapUv, ${PBR.palmera});`, normal: 'normal = pbNormal(normal, -vViewPosition, vMapUv, (cz.xy * 2. - 1.) * 1.2);' } }), ...(urbe ? { edi: materialFachada(T, ligero), neo: materialLetreros() } : {}),
+    tro: material({ map: T.palma }, { tipo: 'lam', clave: 'tro', luz: true, faros: false, parches: { fPars: GLSL_PBR, albedo: `vec4 cz = pbN(vMapUv, ${PBR.palmera});`, normal: 'normal = pbNormal(normal, -vViewPosition, vMapUv, (cz.xy * 2. - 1.) * 1.2);' } }), edi: materialFachada(T, ligero), neo: materialLetreros(),
   };
   return M;
 }
 
 export function crearEntorno(t, suelo, relieve, luces, sol, ligero = false, piezas = 1) {
-  const NS = 22, r = azar(77), mallas = [], F = t.ficha, noche = uniformes.uFarolas.value, blanco = F.paisaje === 'malpais', lamparas = [], urbe = ESTILOS[F.estilo]; let ciudad = null, tranvia = null, apagaHalo = null, matPoste = null;
+  const NS = 14, r = azar(77), mallas = [], F = t.ficha, noche = uniformes.uFarolas.value, blanco = F.paisaje === 'malpais', lamparas = [], urbe = ESTILOS[F.estilo]; let tranvia = null, apagaHalo = null, matPoste = null;
   const sectores = Array.from({ length: NS }, () => Object.fromEntries(CAPAS.map(k => [k, new Malla()])));
   const sec = i => sectores[Math.floor((((i % t.n) + t.n) % t.n) / t.n * NS)];
   const cada = (metros, fn) => { const p = Math.round(metros / t.paso); for (let i = 0, k = 0; i < t.n - p * .5; i += p, k++) fn(i, k); };
@@ -146,9 +117,9 @@ export function crearEntorno(t, suelo, relieve, luces, sol, ligero = false, piez
   for (const [a, b, z] of tramos) for (const lado of [-1, 1]) for (let q0 = a; q0 < b; q0 += 60) for (const [q, f] of cerrados(t, lado, q0, Math.min(b, q0 + 60), z === 'puerto' || z === 'ciudad' ? 'acera' : 'barrera')) {
     const S = sec(q0), m = S.gen;
     if (z === 'puerto' || z === 'ciudad') {
-      extruir(S.ace, t, q, f, lado, [[.5, .13], [z === 'puerto' && lado > 0 ? 12.6 : urbe ? 9.4 : 7.6, .16]], [1, 1, 1]);
+      extruir(S.ace, t, q, f, lado, [[.5, .13], [z === 'puerto' && lado > 0 ? 12.6 : 9.4, .16]], [1, 1, 1]);
       if (z === 'puerto' && lado > 0) { extruir(m, t, q, f, lado, [[12.6, .16], [12.6, .34], [13.5, .34], [13.5, -5]], por(HORMIGON, 1.1)); extruir(m, t, q, f, -lado, [[-t.ancho[q] - 13.5, .34], [-t.ancho[q] - 13.5, -5]], por(HORMIGON, .8)); }
-      else if (!urbe) extruir(m, t, q, f, lado, [[7.6, .16], [7.6, -.5]], HORMIGON);
+      else if (!urbe) extruir(m, t, q, f, lado, [[9.4, .16], [9.4, -.5]], HORMIGON);
     } else if (z === 'puente') {
       extruir(m, t, q, f, lado, [[.02, 0], [.04, .7], [.36, .7], [.4, -1.3]], HORMIGON);
       for (const h of [.98, 1.26]) extruir(m, t, q, f, lado, [[.14, h], [.12, h + .05], [.2, h + .09], [.26, h + .02], [.14, h]], ACERO);
@@ -193,76 +164,8 @@ export function crearEntorno(t, suelo, relieve, luces, sol, ligero = false, piez
     senasDeAtajo(secDe(A, A.entra).gen, A, punto);
   }
 
-  // --- Pueblo y puerto ---------------------------------------------------
-  const PINTURA = blanco ? [[.80, .79, .76], [.84, .82, .78], [.78, .76, .71], [.82, .78, .70]] : [[.80, .74, .62], [.74, .42, .24], [.80, .60, .27], [.42, .56, .60], [.74, .46, .38], [.82, .80, .75], [.55, .62, .48], [.68, .28, .18], [.85, .78, .66]];
-  for (const c of PINTURA) { const l = c[0] * .3 + c[1] * .6 + c[2] * .1; for (let k = 0; k < 3; k++) c[k] = c[k] * .70 + l * .30; } // al sol, la cal y la pintura pierden color
-  const VANO = 3.3, PLANTA = 3.2, MODULOS = [[0, 1, 2, 3, 4, 5, 6, 7], [0, 1, 2, 3, 4, 5, 7], [0, 1, 2, 3, 4, 5, 6, 7], [1, 2, 3, 4, 5, 6, 7]];
-  function edificio(i, x, z, giro, nx, nz, plantas, est, { tienda = false, base: b0 = null } = {}) {
-    const S = sec(i), sx = nx * VANO, sz = nz * VANO, col = est === 2 ? [.62, .63, .62] : PINTURA[Math.floor(r() * PINTURA.length)], y = (b0 ?? suelo.altura(x, z)) - .1, co = Math.cos(giro), se = Math.sin(giro);
-    const P = (a, h, c) => [x + a * co + c * se, h, z - a * se + c * co];
-    S.gen.caja(x, y - 7, z, sx + .12, 7.35, sz + .12, giro, por(HORMIGON, .7));
-    const pal = Array.from({ length: est === 2 ? 1 : 3 }, () => MODULOS[est][Math.floor(r() * MODULOS[est].length)]);
-    let ax = sx, az = sz, yb = y, alto = y;
-    const cuerpo = (n0, n1) => {
-      const cx = Math.round(ax / VANO), cz = Math.round(az / VANO), hx = ax / 2, hz = az / 2;
-      [[-hx, hz, 1, 0, cx], [hx, hz, 0, -1, cz], [hx, -hz, -1, 0, cx], [-hx, -hz, 0, 1, cz]].forEach(([u, v, du, dv, n], cara) => {
-        for (let c = 0; c < n; c++) {
-          const mod = pal[(c * 7 + cara * 3) % pal.length];
-          for (let p = n0; p < n1; p++) {
-            const h0 = yb + (p - n0) * PLANTA, baj = p === 0 && tienda && (cara === 0 || cara === 1), fila = baj ? 3 : est, k = baj ? MODULOS[3][(c * 5 + i + cara) % 7] : mod, e = .004;
-            S.fac.cara(P(u + du * c * VANO, h0, v + dv * c * VANO), P(u + du * (c + 1) * VANO, h0, v + dv * (c + 1) * VANO), P(u + du * (c + 1) * VANO, h0 + PLANTA, v + dv * (c + 1) * VANO), P(u + du * c * VANO, h0 + PLANTA, v + dv * c * VANO), [col[0], col[1], col[2], r()], { uv: [k / 8 + e, 1 - (fila + 1) / 4 + e, (k + 1) / 8 - e, 1 - fila / 4 - e], pie: p === 0 ? .6 : 1, cima: p === n1 - 1 ? .62 : 1 });
-          }
-        }
-      });
-      alto = yb + (n1 - n0) * PLANTA;
-    };
-    if (est < 2 && plantas > 2) for (const [cx, cz, w, d] of [[0, az / 2, ax + .14, .14], [0, -az / 2, ax + .14, .14], [ax / 2, 0, .14, az], [-ax / 2, 0, .14, az]]) { const q = P(cx, 0, cz); S.gen.caja(q[0], y + PLANTA - .12, q[2], w, .20, d, giro, por(col, 1.06), { base: true }); } // imposta: separa el bajo de las viviendas
-    const parte = plantas > 7 ? Math.ceil(plantas * .65) : plantas; cuerpo(0, parte);
-    const cornisa = () => { for (const [cx, cz, w, d] of [[0, az / 2, ax + .5, .28], [0, -az / 2, ax + .5, .28], [ax / 2, 0, .28, az + .5], [-ax / 2, 0, .28, az + .5]]) { const q = P(cx, 0, cz); S.gen.caja(q[0], alto - .18, q[2], w, .95, d, giro, por(col, .9), { base: true }); } S.gen.cara(P(-ax / 2, alto, az / 2), P(ax / 2, alto, az / 2), P(ax / 2, alto, -az / 2), P(-ax / 2, alto, -az / 2), [.42, .30, .23]); };
-    if (est === 0 && plantas < 4 && r() < .75) { // tejado a cuatro aguas
-      const v = .55, hx = ax / 2 + v, hz = az / 2 + v, sub = Math.min(hx, hz) * .46, cr = Math.max(0, Math.max(hx, hz) - Math.min(hx, hz)), h0 = alto + .02, R = hx > hz ? [[-cr, 0], [cr, 0]] : [[0, cr], [0, -cr]], T = S.tej, L = Math.hypot(Math.min(hx, hz), sub);
-      const agua = (A, B, C, D) => { const an = Math.hypot(B[0] - A[0], B[2] - A[2]); T.cara(A, B, C, D, [1, 1, 1], { uv: [0, 0, an / 2.6, L / 2.6] }); };
-      const e = [P(-hx, h0, hz), P(hx, h0, hz), P(hx, h0, -hz), P(-hx, h0, -hz)], c0 = P(R[0][0], h0 + sub, R[0][1]), c1 = P(R[1][0], h0 + sub, R[1][1]);
-      if (hx > hz) { agua(e[0], e[1], c1, c0); agua(e[1], e[2], c1, c1); agua(e[2], e[3], c0, c1); agua(e[3], e[0], c0, c0); } else { agua(e[0], e[1], c0, c0); agua(e[1], e[2], c1, c0); agua(e[2], e[3], c1, c1); agua(e[3], e[0], c0, c1); }
-      S.gen.caja(x, h0 - .16, z, hx * 2, .17, hz * 2, giro, por(BLANCO, .8), { base: true }); alto += sub * .6;
-    } else {
-      cornisa();
-      if (parte < plantas) { yb = alto; ax = Math.max(VANO * 2, ax - VANO * 2); az = Math.max(VANO * 2, az - VANO * 2); cuerpo(parte, plantas); cornisa(); }
-      for (let k = 0; k < 2; k++) { const q = P((r() - .5) * ax * .5, 0, (r() - .5) * az * .5); if (r() < .5) S.gen.caja(q[0], alto, q[2], 2.4, 1.5 + r(), 2, giro, por(col, .85)); else S.gen.tubo([q[0], alto, q[2]], [q[0], alto + 1.5, q[2]], .7, .7, 10, [.6, .6, .58]); }
-      if (plantas > 5) { const q = P(ax * .3, 0, 0); S.gen.tubo([q[0], alto, q[2]], [q[0], alto + 4.5, q[2]], .035, .02, 4, ACERO); }
-    }
-    sol.edificio(x, z, giro, sx, sz, y + parte * PLANTA + .5); if (parte < plantas) sol.edificio(x, z, giro, ax, az, alto);
-    huella.push([x, z, Math.hypot(sx, sz) / 2]);
-  }
-  const enFila = (i, lado, sep, plantas, est) => {
-    const P = punto(t, i, lado * (t.ancho[i] / 2 + sep)), nx = 3 + Math.floor(r() * 4), nz = 3 + Math.floor(r() * 2); if (!cabe(P[0], P[2], Math.max(nx, nz) * VANO * .52)) return false;
-    const giro = rumbo(i) + (lado > 0 ? -Math.PI / 2 : Math.PI / 2), cerca = sep < 24, base = cerca ? t.y[i] + .16 : null; edificio(i, P[0], P[2], giro, nx, nz, plantas, est, { tienda: cerca, base });
-    if (cerca && r() < .7) { // rótulo y toldo sobre el bajo, de cara a la carretera
-      const q = Math.floor(r() * ROTULOS.length), Q = punto(t, i, lado * (t.ancho[i] / 2 + sep - nz * VANO / 2 - .16), 0), y = base + PLANTA - .12, an = Math.min(nx * VANO * .8, 7.2), al = an / 8, c = Math.sin(rumbo(i)) * an / 2, s = Math.cos(rumbo(i)) * an / 2, A = [Q[0] + c * lado, y, Q[2] + s * lado], B = [Q[0] - c * lado, y, Q[2] - s * lado];
-      sec(i).rot.cara(A, B, [B[0], y + al, B[2]], [A[0], y + al, A[2]], [1, 1, 1], { uv: [0, 1 - (q + 1) / ROTULOS.length, 1, 1 - q / ROTULOS.length] });
-      const F = punto(t, i, lado * (t.ancho[i] / 2 + sep - nz * VANO / 2 - 1.35), 0), dx = F[0] - Q[0], dz = F[2] - Q[2], tc = [CORAL, VERDE, BLANCO, [.70, .45, .10]][Math.floor(r() * 4)], y2 = y - .75, G = sec(i).gen, a = [A[0] + dx, y2, A[2] + dz], b = [B[0] + dx, y2, B[2] + dz], al2 = [A[0], y - .05, A[2]], bl = [B[0], y - .05, B[2]];
-      G.cara(a, b, bl, al2, tc); G.cara(b, a, al2, bl, por(tc, .5)); G.cara([a[0], y2 - .22, a[2]], [b[0], y2 - .22, b[2]], b, a, tc);
-    }
-    return true;
-  };
-  if (!urbe) cada(17, i => {
-    const z = zonaEn(t, i); if (z !== 'puerto' && z !== 'ciudad') return;
-    const s = i * t.paso, centro = F.centro ? s >= F.centro[0] && s < F.centro[1] : z === 'puerto' && s < 700, bajos = () => blanco ? 0 : [0, 0, 1][Math.floor(r() * 3)];
-    if (blanco) { for (const l of [-1, 1]) { if (r() < .7) enFila(i, l, 14 + r() * 3, 1 + Math.floor(r() * 2), 0); if (r() < .4) enFila(i, l, 38 + r() * 20, 1 + Math.floor(r() * 2), 0); } return; }
-    enFila(i, -1, 14 + r() * 2.5, 2 + Math.floor(r() * (centro ? 4 : 3)), bajos()); enFila(i, -1, 40 + r() * 10, 3 + Math.floor(r() * (centro ? 6 : 4)), Math.floor(r() * 2));
-    if (r() < .75) enFila(i, -1, 76 + r() * 26, 4 + Math.floor(r() * (centro ? 9 : 5)), r() < .35 ? 2 : 1);
-    if (z === 'ciudad') { enFila(i, 1, 14 + r() * 2.5, 2 + Math.floor(r() * 3), bajos()); if (r() < .7) enFila(i, 1, 42 + r() * 14, 2 + Math.floor(r() * 4), Math.floor(r() * 2)); }
-  });
-  if (urbe) ciudad = crearCiudad({ t, suelo, luces, sol, sec, rumbo, zonaEn, noche, ligero, piezas });
-  for (const A of t.atajos) if (!A.tierra && !urbe) for (let i = A.entra; i < A.sale; i += Math.round(15 / A.paso)) for (const lado of [-1, 1]) {
-    const nx = 3 + Math.floor(r() * 2), nz = 3, P = punto(A, i, lado * (A.ancho[i] / 2 + 1.2 + nz * VANO / 2 + r() * 1.5)); if (!cabe(P[0], P[2], nz * VANO * .5 - 1.2, 1)) continue;
-    edificio(Math.round(A.sm[i] / t.paso) % t.n, P[0], P[2], rumbo(i, A) + (lado > 0 ? -Math.PI / 2 : Math.PI / 2), nx, nz, 2 + Math.floor(r() * 3), Math.floor(r() * 2), { base: A.y[i] + .1 });
-  }
-  for (let k = 0; k < (F.caserio ?? 170); k++) { // caserío disperso en las laderas
-    const i = Math.floor(r() * t.n), z = zonaEn(t, i); if (z === 'puerto' || z === 'ciudad') continue;
-    const P = punto(t, i, -(50 + r() * 250)), h = suelo.altura(P[0], P[2]); if (h < 3 || !cabe(P[0], P[2], 9)) continue;
-    edificio(i, P[0], P[2], r() * 6, 2 + Math.floor(r() * 2), 2 + Math.floor(r() * 2), 1 + Math.floor(r() * 2), 0, { base: h + .2 });
-  }
+  // --- Edificios -----------------------------------------------------------
+  const ciudad = (urbe ? crearCiudad : crearPueblo)({ t, suelo, luces, sol, sec, rumbo, noche, ligero, piezas, cabe, ocupar: (x, z, rad) => huella.push([x, z, rad]) });
   if (!urbe) for (const [s, lado] of F.vallas) { // vallas
     const i = Math.round(s / t.paso), P = punto(t, i, lado * (t.ancho[i] / 2 + 8)), y = Math.max(suelo.altura(P[0], P[2]), t.y[i] - 1), g = rumbo(i) + Math.PI + lado * .28, q = (s / 10 | 0) % VALLAS, S = sec(i), c = Math.cos(g), e = Math.sin(g), en = (u, v, w) => [P[0] + c * u + e * w, y + v, P[2] - e * u + c * w];
     for (const u of [-3.4, 0, 3.4]) S.gen.tubo([...en(u, -3, -.2)], en(u, 5.6, -.2), .12, .12, 6, ACERO); S.gen.caja(P[0], y + 2.6, P[2], 10.3, 2.75, .16, g, por(ACERO, .6), { base: true });
@@ -319,7 +222,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol, ligero = false, piez
   }
   cada(13, i => {
     const z = zonaEn(t, i);
-    if (z === 'puerto') palmera(i, 1, 4 + r() * 3); if (z === 'puerto' && r() < .4) palmera(i, -1, 4.5); if (z === 'costa' && r() < (blanco ? .22 : .5)) palmera(i, r() < .5 ? 1 : -1, 5 + r() * 12); if (z === 'ciudad' && r() < (urbe ? .5 : .35)) palmera(i, r() < .5 ? 1 : -1, urbe ? 5.4 : 4.6);
+    if (z === 'puerto') palmera(i, 1, 4 + r() * 3); if (z === 'puerto' && r() < .4) palmera(i, -1, 4.5); if (z === 'costa' && r() < (blanco ? .22 : .5)) palmera(i, r() < .5 ? 1 : -1, 5 + r() * 12); if (z === 'ciudad' && r() < (urbe ? .5 : .2)) palmera(i, r() < .5 ? 1 : -1, urbe ? 5.4 : 4.6);
   });
 
   // Salinas en la costa
@@ -398,9 +301,9 @@ export function crearEntorno(t, suelo, relieve, luces, sol, ligero = false, piez
   }
 
   return {
-    cabe, lamparas, get matPoste() { return matPoste; }, halo: (k, si) => apagaHalo?.(k, si), get ciudad() { return ciudad; }, actualizar(tiempo) { tranvia?.actualizar(tiempo); },
+    cabe, lamparas, get matPoste() { return matPoste; }, halo: (k, si) => apagaHalo?.(k, si), ciudad, actualizar(tiempo) { tranvia?.actualizar(tiempo); },
     construir(R) {
-      const T = R.T, M = materialesEntorno(T, !!urbe, ligero); matPoste = M.gen;
+      const T = R.T, M = materialesEntorno(T, ligero); matPoste = M.gen;
       const agregar = (malla, mat, sombra, op) => { if (malla.vacia) return; const m = new Mesh(malla.geometria(sol, op), mat); m.matrixAutoUpdate = false; m.receiveShadow = true; m.castShadow = sombra; if (mat === M.edi) m.renderOrder = -1; mallas.push(m); };
       for (const s of sectores) for (const k of CAPAS) agregar(s[k], M[k], k !== 'ace' && k !== 'rot' && k !== 'neo', { luces: k === 'val' || k === 'neo' ? null : luces, emi: k === 'gen' || k === 'val', arboles: k !== 'hoja' && k !== 'tro' });
       agregar(lona, material({ map: texturaMeta(F.nombre), roughness: .68 }, {
@@ -408,12 +311,10 @@ export function crearEntorno(t, suelo, relieve, luces, sol, ligero = false, piez
       }), false, {});
       agregar(semaforos, materialSalida(), false, {});
       agregar(agua, materialAgua({ rosa: true }), false, {});
-      if (ciudad) {
-        ciudad.kit.solear(!noche); ciudad.kit.preparar(t.x[0], t.z[0]); mallas.push(ciudad.kit.grupo);
-        for (const m of ciudad.lejanos) agregar(m, M.edi, false, { luces });
-        const sod = [1, .62, .30], h = ciudad.crearHalos(noche ? lamparas.flatMap(([x, y, z]) => [[x, y, z, 2.6, ...sod.map(v => v * 1.5 * noche), 0], [x, y, z, 4.6, ...sod.map(v => v * .30 * noche), 8.4]]) : []); if (h) { mallas.push(h); if (noche) apagaHalo = (k, si) => { const n = h.geometry.instanceCount - lamparas.length * 2 + k * 2; h.poner(n, si); h.poner(n + 1, si); }; }
-        if (ciudad.tren) { tranvia = crearTranvia(t, ciudad.tren, M.gen, sol, luces, ciudad.linea); mallas.push(tranvia.grupo); }
-      }
+      ciudad.kit.solear(!noche); ciudad.kit.preparar(t.x[0], t.z[0]); mallas.push(ciudad.kit.grupo);
+      for (const m of ciudad.lejanos) agregar(m, M.edi, false, { luces });
+      const sod = [1, .62, .30], h = ciudad.crearHalos(noche ? lamparas.flatMap(([x, y, z]) => [[x, y, z, 2.6, ...sod.map(v => v * 1.5 * noche), 0], [x, y, z, 4.6, ...sod.map(v => v * .30 * noche), 8.4]]) : []); if (h) { mallas.push(h); if (noche) apagaHalo = (k, si) => { const n = h.geometry.instanceCount - lamparas.length * 2 + k * 2; h.poner(n, si); h.poner(n + 1, si); }; }
+      if (ciudad.tren) { tranvia = crearTranvia(t, ciudad.tren, M.gen, sol, luces, ciudad.linea); mallas.push(tranvia.grupo); }
       return mallas;
     },
   };

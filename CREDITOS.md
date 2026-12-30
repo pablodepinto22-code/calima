@@ -22,7 +22,7 @@ Rebufo es un juego original: islas, circuitos, coches, nombres, rótulos, marcad
 
 Las nueve carrocerías, las llantas y los vinilos son diseños propios (`scripts/recursos/modelos.mjs`, `scripts/recursos/piezas.mjs`, `js/llantas.js`, `js/vinilos.js`), igual que los objetos que se rompen. Los barrios de noche, sus fachadas, letreros y anuncios, el mapa de la isla y las bandas también son propios (`js/ciudad.js`, `js/fachadas.js`, `js/conquista.js`, `js/mapa-isla.js`).
 
-Las fachadas se dibujan con `scripts/recursos/horno-fachadas.js` sobre los materiales de Poly Haven. La fronda de las palmeras es un dibujo propio.
+La fronda de las palmeras es un dibujo propio.
 
 Las capas de detalle de árido, poro, fisuras y laca de `recursos/detalle/` son originales. Se generan con `scripts/recursos/detalle.mjs` a partir de ruido periódico y geometría procedural.
 
