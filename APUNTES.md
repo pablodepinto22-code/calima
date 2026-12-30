@@ -8,6 +8,16 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.61: veinte coches, todo se puede tirar y rivales más duros
+
+- **Veinte coches nuevos** (`scripts/recursos/modelos2.mjs`): del Lapa 5 (4.000) al Tajogaite (130.000), en medio de los diecisiete de antes. Hay utilitario, camioneta, descapotable, clásico, músculo, berlina, dos de tramo, uno de carreras y un prototipo. Todos son diseño propio, con nombres de aquí. Suman unos 18 MB. Los rivales los llevan y cada vez que se abre el juego circula una tanda distinta (`TANDAS` en `js/paseo.js`).
+- **Memoria**: antes un modelo cargado no se soltaba nunca. Con 37 no cabía: quedan catorce a mano (`aliviarModelos`). Tras 24 carreras seguidas con coches distintos, el número de mallas se queda quieto.
+- **Física para lo añadido** (`js/enseres.js`): bancos, macetones, veladores, armarios, cubos, setos, jardineras, matas y piedras se rompen, frenan al coche según su peso y suenan. También hay choque con las casas y los postes de los pueblos y con las viñas.
+- **Estallar** (`VUELO` y `estrellarse` en `js/danos.js`): más de 0,9 s o de 1,2 m en el aire y un golpe de frente a 40 km/h o más. Bola de fuego, trozos y chapa quemada. Vale igual para los rivales. Con «solo chapa» no pasa.
+- **Dificultad**, con el mismo conductor simulado en las dos versiones, 67 pruebas, tres manos y dos coches: antes ganaba 128 de 402 y ahora 82, o sea, 1,56 veces los intentos por victoria. Conducen algo mejor (`MANO`), quieren sacarte más (`QUIERE`), fallan y se relajan menos (`DUREZA`), y tenientes y jefes vienen dos puntos por encima de tu coche. La primera carrera sigue siendo fácil. Oro, plata y puertas van más justos.
+- **Los rivales se estrellaban en los atajos**: entraban pasados, no contaban con que en el aire no se frena y a veces iban por uno más lento que la calle. Ahora hacen la cuenta (`rinde`, `pasaje`) y escarmientan donde se han dado. De perder 5,3 s por carrera al tomarlos a ganar 2,2.
+- Hallazgo: subir `empuja` sin más hace que los rivales se peguen contra las esquinas y el juego sale **más fácil**. En curvas cerradas se aplica solo un tercio.
+
 ### 0.60: la historia nueva, el suelo de las entradas y menos basura
 
 - **Historia** escrita a partir de los guiones de la rama `apuntes/historia-rebufo` (`apuntes/historia/`). Todas las escenas son nuevas salvo las de los territorios y las que explican cómo se juega. Capítulos en `js/capitulos.js`, bandas en `js/llaves.js`, tenientes en `js/tenientes.js`, recuerdos en `js/recuerdos.js`. Lo que se ve sin que hable nadie lleva `'acto'` en vez de quien habla, y la cuarta parte de una línea dice en qué partida toca (`lineasDe`).

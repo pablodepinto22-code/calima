@@ -225,7 +225,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   const env2 = a => Math.atan2(Math.sin(a), Math.cos(a)), HUMO = [.80, .79, .77], TERRON = [.40, .29, .18], POLVO = [.70, .54, .36], AGUA = [.70, .86, .98], HOJAS = [.36, .56, .28];
   // Cambia el aspecto del coche del jugador sin tocar lo demás
   function vestir(estilo, id = null) {
-    const k = coches.find(o => o.c.esJugador); if (!k) return; const m = crearCocheMalla(R, id || k.c.modelo.id, estilo, { calidad: Q.coche, yo: true }); porTurnos(m.raiz);
+    const k = coches.find(o => o.c.esJugador); if (!k) return; const m = crearCocheMalla(R, id || k.c.modelo.id, estilo, { calidad: Q.coche, yo: true }); porTurnos(m.raiz); if (id) queueMicrotask(aliviarModelos); /* en la tienda se pasan de uno en uno los 37 */
     m.raiz.position.copy(k.m.raiz.position); m.raiz.rotation.copy(k.m.raiz.rotation); k.llamas.forEach((l, i) => { const q = m.escapes[i % m.escapes.length]; if (q) l.position.set(...q); m.chasis.add(l); }); escena.remove(k.m.raiz); k.m.liberar(); k.m = m; k.dano = null; k.caja.raiz = m.raiz; escena.add(m.raiz);
   }
   let reloj = 0; function moverCoche(k, alfa, dt, movimiento) {
