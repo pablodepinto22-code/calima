@@ -77,6 +77,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/terreno.js`, `js/carretera.js`, `js/entorno.js`, `js/vegetacion.js`, `js/rocas.js`: relieve, calzada, puerto, túnel, puente, mar, cielo, volcán, árboles y peñascos. Se colocan por código con semilla fija. `js/siluetas.js`: el contorno de cada árbol lejano.
   - `js/urbe.js`: levanta la ciudad abierta por trozos y pone encima las señales de cada ruta.
   - `js/monte.js`: dibuja las afueras por losetas, con viaducto, faro, molinos, observatorio, aeródromo y volcán.
+  - `js/copas.js`: el pinar de los montes visto de lejos, como una sola masa de copas.
   - `js/ciudad.js`, `js/fachadas.js`: los tres barrios de noche (`ESTILOS`): fachadas con interiores, letreros, pantallas, puerto y tranvía. Todo se genera por código. `js/pueblo.js`: los pueblos de los circuitos clásicos, con la misma obra.
   - `js/kit.js`, `js/vestido.js`: las piezas en relieve (marcos, balcones, cornisas, toldos, mobiliario) que visten los edificios alrededor de la cámara, y qué lleva cada uno. `js/pbr.js`: los materiales por capas que usan.
   - `js/rebote.js`: la luz entre las casas: sombra lejana, cielo que se ve desde cada punto y luz que devuelven el suelo y las fachadas.

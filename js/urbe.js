@@ -204,7 +204,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   for (const q of mallasDeCampos(plano, solMonte, M.gen)) { grupo.add(q.m); partes.push({ ...q, capa: q.m.castShadow ? 'gen' : 'campo' }); }
   const mar = { altura: (x, z) => plano.enDarsena(x, z) ? -14 : campoA.dibujada(x, z), caja: { X0: plano.mundo.X0 + 70, X1: plano.mundo.X1 - 70, Z0: plano.mundo.Z0 + 70, Z1: plano.mundo.Z1 - 70 } }; grupo.add(crearMar(mar));
   const hilo = hiloDeAfueras(plano), suelo = { altura: plano.altura, caja: mar.caja };
-  const veg = crearVegetacion(hilo, suelo, solNoche, P, arboles, { luces, NS: zonasA.size, matas: false, alcance: 1500 }), pradera = crearPradera({ sitio: sitioDeHierba(plano), luces }); grupo.add(...veg.mallas); pradera.calidad(Q.hierba, grupo); await respiro();
+  arboles.forEach((a, k) => { a.dentro = k % 6 && campoA.copas.dentro(a.x, a.z) ? 1 : 0; }); /* los que la manta de copas esconde de lejos; uno de cada seis asoma siempre */ const veg = crearVegetacion(hilo, suelo, solNoche, P, arboles, { luces, NS: zonasA.size, matas: false, alcance: 1500 }), pradera = crearPradera({ sitio: sitioDeHierba(plano), luces }); grupo.add(...veg.mallas); pradera.calidad(Q.hierba, grupo); await respiro();
   for (const m of crearRocas(hilo, suelo, solNoche, luces, P, null, Q.ligero, 110, plano.rocas.map(q => ({ ...q, y: q.y + Math.min(0, pisoDibujado(plano, q.x, q.z) - q.y) })))) { m.castShadow = false; grupo.add(m); const e = m.geometry.boundingSphere; partes.push({ m, x: e.center.x, z: e.center.z, r: e.radius, capa: 'roca', lejos: 420 }); }
 
   grupo.add(kit.grupo);

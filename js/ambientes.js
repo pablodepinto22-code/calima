@@ -2,7 +2,7 @@
 // sol: elevación y azimut (este, sur). u: dónde está el sol en la fotografía del cielo. lejos/cerca: color del horizonte de espaldas y de cara al sol.
 // relleno: cuánto se sube la luz del cielo en lo mate (sin tocar los reflejos), para que la sombra tenga detalle.
 // clave: la luz que llega a la cámara en un sitio abierto (logaritmo). Donde llega menos, como en una calle honda, se abre algo la pupila.
-// suelo/cielo: luz que rebota y luz que cae. foto: multiplicador del cielo. sat: saturación. dens: niebla. expo: exposición. faros, mojado, farolas y noche (ventanas encendidas) y neon (luz bajo los coches): de 0 a 1.
+// suelo/cielo: luz que rebota y luz que cae. foto: multiplicador del cielo. espejo: cuánto de esa luz, por colores, llega a los reflejos (toda, si no se dice). sat: saturación. dens: niebla. expo: exposición. faros, mojado, farolas y noche (ventanas encendidas) y neon (luz bajo los coches): de 0 a 1. cine: color apagado y sombra azul, como en un día cubierto.
 export const AMBIENTES = {
   tarde: {
     cielo: 'cielo_tarde', elev: 47.86, az: [-.62, .7846], u: .5951, color: [1, .90, .74], fuerza: 6.4, lejos: [.50, .545, .63], cerca: [1.02, .90, .76],
@@ -14,8 +14,8 @@ export const AMBIENTES = {
   },
   // Nubes rotas y sol bajo: la carretera brilla a contraluz y las sombras la cruzan de lado a lado
   claros: {
-    cielo: 'cielo_claros', elev: 13.5, az: [-.86, .51], u: .5841 /* en el hueco más claro, junto a la nube que tapa el sol de la foto */, color: [1, .80, .56], fuerza: 9.4, lejos: [.30, .34, .46], cerca: [1.30, 1.04, .82],
-    suelo: [.155, .138, .120], cenit: [.285, .315, .420], foto: [.90, .83, .87], sat: 1.02, dens: .00019, expo: 1.06, disco: .55, faros: .25, mojado: 0, frio: .78, farolas: .15, noche: .10, neon: 0, tono: [1.0, 1, 1.01], contraste: 1.13, relleno: 1.0, nubes: .92, clave: -1.5,
+    cielo: 'cielo_claros', elev: 13.5, az: [-.86, .51], u: .7010, color: [1, .80, .56], fuerza: 9.4, lejos: [.52, .51, .62], cerca: [1.24, 1.07, .95],
+    suelo: [.158, .138, .118], cenit: [.315, .32, .365], foto: [1.39, 1.27, 1.39], espejo: [.62, .51, .41], sat: 1.4, dens: .00019, expo: .95, cine: 1, disco: .55, faros: .25, mojado: 0, frio: .78, farolas: .15, noche: .10, neon: 0, tono: [1.0, 1, 1.01], contraste: 1.17, relleno: 1.0, nubes: .92, clave: -1.5,
   },
   bruma: {
     cielo: 'cielo_bruma', elev: 52, az: [-.5, .866], u: .6193, color: [.93, .97, 1], fuerza: 1.15, lejos: [.56, .62, .65], cerca: [.74, .78, .78],

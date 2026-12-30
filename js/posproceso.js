@@ -135,8 +135,8 @@ export function crearPosproceso(renderer) {
   const pupila = [0, 1].map(() => new WebGLRenderTarget(1, 1, { ...op, minFilter: NearestFilter, magFilter: NearestFilter })); let pu = 0;
 
   // El color de cine (curva, tono de cada ambiente y etalonaje) es el mismo para cada valor de entrada: se calcula una vez en una tabla de 32 x 32 x 32 y cada píxel solo la lee
-  const tabla = new WebGL3DRenderTarget(32, 32, 32, { depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false }), puesta = [NaN, 0, 0, 0, 0];
-  const mTabla = mat(`varying vec2 vU; uniform float uZ, uNoche, uContraste; uniform vec3 uTono;
+  const tabla = new WebGL3DRenderTarget(32, 32, 32, { depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false }), puesta = [NaN, 0, 0, 0, 0, 0];
+  const mTabla = mat(`varying vec2 vU; uniform float uZ, uNoche, uContraste, uCine; uniform vec3 uTono;
     // Curva por tramos (pie, recta y hombro largo): los rojos y los neones siguen siendo de su color aunque brillen
     vec3 foto(vec3 x){ const float m = .22, a = 1.06, l = .42, L0 = (1. - m) * l / a, S0 = m + L0, S1 = m + a * L0, C2 = a / (1. - S1);
       vec3 w0 = 1. - smoothstep(0., m, x), w2 = step(m + L0, x), T = m * pow(max(x, 1e-5) / m, vec3(1.28)), H = 1. - (1. - S1) * exp(-C2 * (x - S0)); return T * w0 + (m + a * (x - m)) * (1. - w0 - w2) + H * w2; }
@@ -151,11 +151,14 @@ export function crearPosproceso(renderer) {
       // Etalonaje: sombras frescas, luces de miel y el tono de cada ambiente
       float L = dot(col, vec3(.2126,.7152,.0722)); col = mix(vec3(L), col, 1.13); col *= uTono * mix(vec3(.93, 1.0, 1.07), vec3(1.035, 1.0, .955), smoothstep(.02, .55, L)); col = mix(col, col * col * (3. - 2. * col), clamp((uContraste - 1.) * 2. + .16, 0., 1.));
       col += vec3(.002,.003,.005) * mix(.25, 1., uNoche) * (1. - smoothstep(0.,.30,L)); // de día el negro es negro
+      // Luz de cielo cubierto: lo verde se apaga y se oscurece, los demás colores aflojan algo y la sombra tira a azul. Lo claro no se toca
+      { L = dot(col, vec3(.2126,.7152,.0722)); float m = max(max(col.r, max(col.g, col.b)), 1e-4), v = min(1., 1.6 * clamp((min(col.g, col.r * 1.35) - col.b) / m, 0., 1.) * (1. - smoothstep(1.2, 1.9, col.r / max(col.g, 1e-4))));
+        col = mix(vec3(L), col, mix(1., mix(mix(.80, .55, v), 1., smoothstep(.25, .7, L)), uCine)) * (1. - .16 * v * uCine); col *= mix(vec3(1.), mix(vec3(.85,.97,1.18), vec3(1.), smoothstep(.01, .22, L)), uCine); col = max(col, 0.); }
       col = mix(col * 12.92, 1.055 * pow(max(col, 1e-5), vec3(1. / 2.4)) - .055, step(.0031308, col));
       gl_FragColor = vec4(col, 1.);
-    }`, { uZ: { value: 0 }, uNoche: uniformes.uNoche, uContraste: { value: 1 }, uTono: { value: new Vector3() } });
-  function tintar({ uTono: { value: t }, uContraste: { value: c } }) {
-    const n = uniformes.uNoche.value, v = [n, c, t.x, t.y, t.z]; if (v.every((q, i) => Math.abs(q - puesta[i]) < .002)) return; v.forEach((q, i) => { puesta[i] = q; }); const u = mTabla.uniforms; u.uContraste.value = c; u.uTono.value.copy(t);
+    }`, { uZ: { value: 0 }, uNoche: uniformes.uNoche, uContraste: { value: 1 }, uCine: { value: 0 }, uTono: { value: new Vector3() } });
+  function tintar({ uTono: { value: t }, uContraste: { value: c }, uCine: { value: z } }) {
+    const n = uniformes.uNoche.value, v = [n, c, t.x, t.y, t.z, z]; if (v.every((q, i) => Math.abs(q - puesta[i]) < .002)) return; v.forEach((q, i) => { puesta[i] = q; }); const u = mTabla.uniforms; u.uContraste.value = c; u.uCine.value = z; u.uTono.value.copy(t);
     quad.material = mTabla; for (let k = 0; k < 32; k++) { u.uZ.value = k / 31; renderer.setRenderTarget(tabla, k); renderer.render(esc, cam); }
   }
 
@@ -224,7 +227,7 @@ export function crearPosproceso(renderer) {
       gl_FragColor = vec4(col * uFundido, 1.);
     }`, {
     uNoche: uniformes.uNoche, tEsc: { value: null }, tBlo: { value: null }, uMov: { value: 0 }, uTiempo: { value: 0 }, uRafaga: { value: 0 }, uVel: { value: 0 }, uNitro: { value: 0 }, uExp: { value: 1 }, uClave: { value: new Vector2() } /* de día, la luz de un sitio abierto: donde llega menos (calles hondas, lava), la pupila se queda algo más abierta */, uFundido: { value: 1 },
-    uGolpe: { value: 0 }, uTono: { value: new Vector3(1, 1, 1) }, uContraste: { value: 1 }, tLut: { value: tabla.texture }, uAspecto: { value: 1.6 }, uPx: { value: new Vector2() }, uRayos: { value: new Vector3() }, tRayos: { value: null }, uRegC: { value: new Vector2(1, 1) }, tPupila: { value: null }, tAO: { value: null }, tBorra: { value: null }, uOclu: { value: 0 }, ...comun, ...movil,
+    uGolpe: { value: 0 }, uTono: { value: new Vector3(1, 1, 1) }, uContraste: { value: 1 }, uCine: { value: 0 }, tLut: { value: tabla.texture }, uAspecto: { value: 1.6 }, uPx: { value: new Vector2() }, uRayos: { value: new Vector3() }, tRayos: { value: null }, uRegC: { value: new Vector2(1, 1) }, tPupila: { value: null }, tAO: { value: null }, tBorra: { value: null }, uOclu: { value: 0 }, ...comun, ...movil,
   }, { defines: { MOVIMIENTO: 6 }, vs: 'uniform sampler2D tPupila, tBlo; uniform vec3 uRayos; uniform vec2 uClave; flat varying float vPup, vSolV; varying vec2 vU; void main(){ vU = uv; vec2 pp = texelFetch(tPupila, ivec2(0), 0).rg; vPup = clamp(exp((pp.y - pp.x) * .42 + max(uClave.x - pp.y, 0.) * uClave.y), .74, 1.42 + uClave.y * .35); vSolV = 0.; if (uRayos.z > .003) { vec3 s = vec3(0.); for (int i = 0; i < 5; i++) s += textureLod(tBlo, clamp(uRayos.xy + vec2(float(i % 3) - 1., float(i / 2) - 1.) * .008, .002, .998), 0.).rgb; vec2 f = smoothstep(vec2(.62), vec2(.42), abs(uRayos.xy - .5)); vSolV = smoothstep(1.2, 5., max(s.r, max(s.g, s.b)) * .2) * min(uRayos.z, 1.) * f.x * f.y; } gl_Position = vec4(position.xy, 0., 1.); }' });
   // Desenfoque de movimiento del móvil: se hace a media resolución, que borroso no se nota, y la imagen final solo lee el resultado. En el cuarto canal, cuánto pesa
   const mBorra = mat(`${GLSL_PLIEGUE} varying vec2 vU; uniform sampler2D tEsc, tChica; uniform vec2 uPx, uRegC; uniform float uMov, uTiempo; uniform vec4 uYoR; ${PROF} ${VELOCIDAD}

@@ -12,7 +12,7 @@ export const uniformes = {
   uTiempo: { value: 0 }, uTunel: { value: 0 }, uSol: { value: SOL }, uCielo: { value: null }, uRuido: { value: null }, uDens: { value: .00019 },
   uSombra: { value: new Vector4(0, 0, 0, 60) }, // centro y radio de la zona con sombras dibujadas
   uSesgo: { value: 0 }, uSesgoG: { value: 1 }, uCurvaFaro: { value: 0 }, uFaroPos: v3(), uFaroDir: v3(0, 0, 1), uBosque: { value: 0 }, uYo: v3(),
-  uAz: { value: new Vector2(1, 0) }, uGiro: { value: 0 }, uLejos: v3(), uCerca2: v3(), uSuelo: v3(), uCenit: v3(), uFoto: v3(1, 1, 1), uSat: { value: 1 }, uSolCol: v3(), uDisco: { value: 1 }, uMojado: { value: 0 }, uFarolas: { value: 0 }, uFaros: { value: 0 }, uNoche: { value: 0 }, uUrbe: { value: 0 },
+  uAz: { value: new Vector2(1, 0) }, uGiro: { value: 0 }, uLejos: v3(), uCerca2: v3(), uSuelo: v3(), uCenit: v3(), uFoto: v3(1, 1, 1), uFotoK: v3(1, 1, 1), uSat: { value: 1 }, uSolCol: v3(), uDisco: { value: 1 }, uMojado: { value: 0 }, uFarolas: { value: 0 }, uFaros: { value: 0 }, uNoche: { value: 0 }, uUrbe: { value: 0 },
   uPrevC: { value: null }, uPrevV: { value: new Vector2(1, 1) }, uPrevVP: { value: new Matrix4() }, uPrevI: { value: new Vector4(.25, 9000, 0, 0) }, // imagen anterior para los reflejos (distancia en alfa; uPrevV: parte ocupada): cerca, lejos, pasos (0: sin reflejos)
   uAmb: { value: Array.from({ length: 6 }, () => new Vector3()) }, // luz que llega de cada lado (+x -x +y -y +z -z), sacada del mapa de reflejos al montar el escenario
   uLamparas: { value: 1 }, // cuánto alumbran las farolas
@@ -27,7 +27,7 @@ for (const u of Object.values(uniformes)) if (u.value !== null && !u.value.isTex
 export function ponerAmbiente(a, cielo) {
   const e = a.elev * Math.PI / 180, l = Math.hypot(...a.az), [x, z] = a.az.map(v => v / l), u = uniformes;
   SOL.set(x * Math.cos(e), Math.sin(e), z * Math.cos(e)).normalize(); u.uAz.value.set(x, z); u.uGiro.value = a.u - Math.atan2(z, x) / (Math.PI * 2); u.uCielo.value = cielo;
-  for (const [k, c] of [['uLejos', a.lejos], ['uCerca2', a.cerca], ['uSuelo', a.suelo], ['uCenit', a.cenit], ['uFoto', a.foto], ['uSolCol', a.color.map(v => v * a.fuerza / Math.PI)]]) u[k].value.set(...c);
+  for (const [k, c] of [['uLejos', a.lejos], ['uCerca2', a.cerca], ['uSuelo', a.suelo], ['uCenit', a.cenit], ['uFoto', a.foto], ['uFotoK', a.espejo || [1, 1, 1]], ['uSolCol', a.color.map(v => v * a.fuerza / Math.PI)]]) u[k].value.set(...c);
   u.uLluvia.value = a.lluvia || 0; u.uSat.value = a.sat; u.uDens.value = a.dens; u.uDisco.value = a.disco; u.uMojado.value = a.mojado; u.uFarolas.value = a.farolas; u.uNoche.value = a.noche; u.uNubes.value = a.nubes || 0;
 }
 
@@ -48,7 +48,7 @@ export const GLSL_CIELO = /* glsl */`
   // Irradiancia del cielo y rebote del suelo, ya dividida por pi
   vec3 cieloDifuso(vec3 n){ return mix(uSuelo, uCenit, n.y * .5 + .5); }`;
 export const GLSL_FOTO = /* glsl */`
-  uniform sampler2D uCielo; uniform float uGiro, uSat; uniform vec3 uFoto;
+  uniform sampler2D uCielo; uniform float uGiro, uSat; uniform vec3 uFoto, uFotoK;
   // ue: rumbo (de 0 a 1) y altura en grados. La cúpula los trae ya hechos de sus vértices
   vec3 cieloFotoEn(vec3 d, vec2 ue, float nivel){
     vec3 v = min(textureLod(uCielo, vec2(ue.x + uGiro, 1. - (90. - max(ue.y, -.23)) / 90.7), nivel).rgb, vec3(.982));
@@ -56,7 +56,8 @@ export const GLSL_FOTO = /* glsl */`
     vec3 h = horizonte(normalize(d.xz + 1e-5)); c *= mix(vec3(1.), h / max(dot(h, vec3(.2126,.7152,.0722)), .001), .62 * exp(-max(d.y, 0.) * 4.2)); // lo bajo del cielo se tiñe con la luz del horizonte: oro hacia el sol, azul a la espalda
     return mix(h, c, smoothstep(-.004, .13, d.y));
   }
-  vec3 cieloFoto(vec3 d, float nivel){ return cieloFotoEn(d, vec2(atan(d.z, d.x) * .15915494, asin(clamp(d.y, -.004, 1.)) * 57.29578), nivel); }`;
+  // Lo mismo, visto en un reflejo. uFotoK: con el cielo cubierto se ve más claro de lo que alumbra, como en una foto expuesta para las nubes
+  vec3 cieloFoto(vec3 d, float nivel){ return cieloFotoEn(d, vec2(atan(d.z, d.x) * .15915494, asin(clamp(d.y, -.004, 1.)) * 57.29578), nivel) * uFotoK; }`;
 
 // Sigue el rayo reflejado por la imagen del fotograma anterior. Devuelve color y cuánto fiarse de él.
 export const GLSL_REFLEJO = /* glsl */`
