@@ -14,7 +14,22 @@ Hace un año, al otro lado del mar, perdiste una carrera por auxiliar a alguien 
 
 En Calima te espera una mujer que lleva veinticinco años guardando otra hoja mal escrita.
 
-## Orden de lectura
+## Ampliación · La historia cambia el recorrido
+
+**¿Qué cambia si vuelves a por Nieves después de ganar la calle?** El juego ya paga esa victoria. La propuesta deja además una página escrita por Guaci y Nieves que sirve para preparar la carrera contra Yaiza. Importa a quién escuchaste, incluso si esa persona te intentó sacar de la carretera.
+
+| Si quieres saber… | Empieza aquí |
+| --- | --- |
+| Cuándo se abre cada cosa y cuánto dinero te queda | [05 · Lo que cambia al correr](05-lo-que-cambia-al-correr.md) |
+| Quiénes eran las dos personas que esperaban a Bentor en el puerto | [06 · El primer barco](06-el-primer-barco.md) |
+| Qué aporta cada uno de los 18 barrios y quién recoge el testigo al año siguiente | [07 · Las notas de Guaci](07-las-notas-de-guaci.md) |
+| Qué ocurre al perder territorio, dejar una cita pendiente o cambiar de temporada | [08 · Recorridos de prueba para Claude](08-recorridos-de-prueba.md) |
+
+El camino directo conserva las **73 victorias** que permiten ganar la Vuelta en una partida sin contratiempos. Quien recorra las **91 pruebas** podrá completar el trabajo de Guaci. El encargo del ferri tiene dos posibles estrenos después de la final. Es independiente de cuántas páginas hayas reunido.
+
+Para leer una sola escena nueva, empieza por [el encuentro de Bentor con los hermanos](06-el-primer-barco.md#7--el-puerto-a-las-seis). Para valorar el cambio en la conducción, compara [las cuatro maneras de salir de Flores](05-lo-que-cambia-al-correr.md#lo-que-te-cuesta-la-decisión-de-aday).
+
+## Guion de la campaña
 
 1. **[La carrera que perdimos](01-la-carrera-que-perdimos.md)**. Guion de los nueve capítulos. La apuesta, las dos derrotas posibles del prólogo, la pelea en el taller, la noche de las seis llaves, las dos vueltas finales y el día siguiente.
 2. **[Seis llaves](02-seis-llaves.md)**. El centro de la campaña se intercala con el primer documento. Cada banda tiene su propio conflicto, diálogo de entrada, cara a cara, duelo, derrota, recuerdo, devolución y revancha en Ciudad Circuito.
