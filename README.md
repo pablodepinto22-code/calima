@@ -58,6 +58,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/apuestas.js`: qué te juegas contra un teniente. `js/manias.js`: lo que cada banda aprende de ti.
   - `js/escalera.js`, `js/caras.js`, `js/tenientes.js`: la Escalera: los 72 personajes que hay por debajo de los jefes (oficio, coche y frases), su aspecto y las escenas de los dieciocho tenientes.
   - `js/historia.js`: escenas, personajes, cuándo sale cada diálogo y qué conviene correr después.
+  - `js/capitulos.js`, `js/llaves.js`, `js/tenientes.js`, `js/escenas.js`: los textos de la historia. `js/libreta.js`: las notas de Guaci y el reconocimiento. `js/barco.js`: la carrera del ferri.
   - `js/primeros.js`: la guía del primer territorio: los siete pasos hasta vencer a Yaiza, los consejos y la flecha de la tarjeta.
   - `js/noche.js`: la primera noche, la carrera que no se puede ganar.
   - `js/escuela.js`: lecciones de conducir y cómo se mide que están superadas.

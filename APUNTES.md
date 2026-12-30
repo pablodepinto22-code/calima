@@ -8,6 +8,16 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.60: la historia nueva, el suelo de las entradas y menos basura
+
+- **Historia** escrita a partir de los guiones de la rama `apuntes/historia-rebufo` (`apuntes/historia/`). Todas las escenas son nuevas salvo las de los territorios y las que explican cómo se juega. Capítulos en `js/capitulos.js`, bandas en `js/llaves.js`, tenientes en `js/tenientes.js`, recuerdos en `js/recuerdos.js`. Lo que se ve sin que hable nadie lleva `'acto'` en vez de quien habla, y la cuarta parte de una línea dice en qué partida toca (`lineasDe`).
+- **La libreta de Guaci** (`js/libreta.js`). Con los tres de abajo de un territorio vencidos, alguien del barrio cuenta algo del camino. Con esas notas se puede **reconocer** el circuito antes del cara a cara, del duelo y de las pruebas finales: una vuelta a solas, sin premio.
+- **El primer barco** (`js/barco.js`). Inés y Elio, del ferri, preparan una carrera contigo y con Guaci. Se elige formato en el bar y se corre desde el ferri al ganar la Vuelta. No paga ni cuenta entre las 91 pruebas.
+- Lo largo (más de siete líneas) se cuenta con el coche parado, al volver de una prueba. Lo corto, rodando.
+- **Entradas de las ciudades**: la tierra se dibujaba hasta un metro por debajo de lo que pisa el coche y parecía una plataforma invisible. `js/cruces.js` da un solo contorno a cada cruce para la física y el dibujo. También se van los trozos de carretera encima de otra, las cuñas sin asfalto y las tapias que invadían la calzada.
+- **Fluidez**: conduciendo por Los Riscos en Media se crea un tercio menos de basura por imagen (408 a 269 KB) y las imágenes más lentas de JavaScript pasan de 8,5 a 7,8 ms. `js/hipo.js` sustituye a `Math.hypot`. Medido con gráfica simulada, no en un móvil.
+- Sin hacer: los precios de `apuntes/economia` son otra propuesta y no están en el juego.
+
 ### 0.59: Media de suelo y 60 imágenes de serie
 
 - El usuario prefirió lo más fluido, pero sin bajar de Media, que en Baja se ve mal. `SIGUIENTE` (`js/ritmo.js`) solo deja pasar de Máxima a Alta y a Media. Si no llega, cede la definición, luego los efectos y al final las imágenes (`topeLento`): 40 a 120 Hz, 45 a 90 y 30 a 60.
