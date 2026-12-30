@@ -12,7 +12,7 @@ La historia del proyecto, versión a versión, está en [`APUNTES.md`](./APUNTES
 
 ## Google Play
 
-La rama `google-play` genera el paquete para la tienda (`com.rebufo.myapp`, API 36). La clave de subida no está en el repositorio: `REBUFO_CLAVES` apunta a un archivo con `archivo`, `alias` y `clave`.
+La rama `google-play` genera el paquete para la tienda (`com.Rebufo.myapp`, API 36). La clave de subida no está en el repositorio: `REBUFO_CLAVES` apunta a un archivo con `archivo`, `alias` y `clave`.
 
 ```
 cd android && REBUFO_CLAVES=/ruta/claves.properties gradle clean bundleRelease

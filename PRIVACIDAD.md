@@ -1,6 +1,6 @@
 # Política de privacidad de Rebufo
 
-Aplicación: **Rebufo** (`com.rebufo.myapp`). Última actualización: 30 de diciembre de 2026.
+Aplicación: **Rebufo** (`com.Rebufo.myapp`). Última actualización: 30 de diciembre de 2026.
 
 **Rebufo no recoge, no envía y no vende datos personales.** La aplicación no pide permiso de internet, no lleva publicidad, analítica ni compras, y no necesita cuenta.
 
