@@ -3,7 +3,7 @@ import { azar } from './ruido.js';
 
 const hip = Math.hypot, PASO = 8, FINO = 4, CEL = 24, DESDE = 5.6, HONDO = 92;
 /** Color de cada bancal, en luz lineal */
-export const VERDE = [.105, .165, .045], FLORES = { rosa: [.78, .085, .30], palo: [.84, .46, .56], malva: [.36, .15, .60], violeta: [.150, .066, .52], lila: [.55, .36, .74], sol: [.86, .60, .04], naranja: [.88, .30, .025], grana: [.60, .04, .06], nata: [.82, .79, .70] };
+export const VERDE = [.105, .165, .045], FLORES = { rosa: [.58, .085, .22], palo: [.66, .37, .44], malva: [.28, .13, .44], violeta: [.135, .072, .36], lila: [.43, .29, .56], sol: [.66, .46, .05], naranja: [.68, .27, .035], grana: [.46, .040, .050], nata: [.70, .67, .59] };
 // Qué se cultiva en cada comarca, de la carretera hacia dentro, y cuánto
 const MEZCLAS = { pago: ['violeta', 'rosa', 'naranja', 'nata', 'grana', 'malva'], cumbre: ['rosa', 'violeta', 'nata', 'grana', 'violeta', 'sol'], pinar: ['violeta', 'rosa', 'nata', 'violeta', 'naranja', 'grana'], costa: ['violeta', 'rosa', 'naranja', 'violeta', 'grana', 'nata'], norte: ['rosa', 'naranja', 'violeta', 'nata', 'grana', 'malva'], sur: ['sol', 'violeta', 'naranja', 'grana', 'nata'], aero: ['sol', 'violeta', 'naranja'] }, TOCA = { pago: .94, cumbre: .74, pinar: .66, costa: .86, norte: .90, sur: .82, aero: .4 };
 /** Altura de los bancales sobre el suelo */

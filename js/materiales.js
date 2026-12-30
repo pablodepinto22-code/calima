@@ -35,8 +35,9 @@ export function ponerAmbiente(a, cielo) {
 // Por eso cada material guarda su color plegado y posproceso.js lo estira al leerlo. Quien escriba gl_FragColor por su cuenta en la escena debe pasar por `pliega`, o por `suma` si añade luz (con SUMA)
 export const GLSL_PLIEGUE = /* glsl */`
   uniform float uPliega;
-  vec3 pliega(vec3 c){ c = min(c, vec3(9e3)); return c / (1. + uPliega * max(c.r, max(c.g, c.b))); }
-  vec4 suma(vec3 c){ float m = uPliega * max(c.r, max(c.g, c.b)); return vec4(c, m) / (1. + m); } // lo que tapa es justo lo que hace falta para que, al estirar, salgan sumadas
+  // El cero hace falta: en el canto de un triángulo la gráfica alarga los colores fuera de él, y uno por debajo de cero dejaría la división en nada y un punto blanco en pantalla
+  vec3 pliega(vec3 c){ c = clamp(c, 0., 9e3); return c / (1. + uPliega * max(c.r, max(c.g, c.b))); }
+  vec4 suma(vec3 c){ c = max(c, 0.); float m = uPliega * max(c.r, max(c.g, c.b)); return vec4(c, m) / (1. + m); } // lo que tapa es justo lo que hace falta para que, al estirar, salgan sumadas
   vec3 estira(vec3 c){ return c / max(1. - uPliega * max(c.r, max(c.g, c.b)), .016); }`;
 export const SUMA = { transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };
 ShaderChunk.dithering_pars_fragment = GLSL_PLIEGUE; ShaderChunk.dithering_fragment = 'gl_FragColor.rgb = pliega(gl_FragColor.rgb);';

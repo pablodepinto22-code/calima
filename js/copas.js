@@ -42,7 +42,8 @@ const hacer = cerca => material({ color: 0xffffff, ...(cerca ? { alphaTest: .5, 
   // Ramas en pisos de dos metros: la punta de cada uno al sol y lo de debajo del siguiente, a oscuras
   albedo: `vec3 pc = cameraPosition + vCalima; float dc = length(vCalima); hc = texture2D(uRuido, vec2(pc.x + pc.z, pc.x - pc.z + pc.y * 1.6) * .13).bg;
     float piso = fract(vCopa.a + hc.x * 2.2); ${cerca ? `diffuseColor.a = clamp(.5 + (mix(-.15, .84, smoothstep(${FUERA}., ${ENTERA}., dc)) - piso) * 3., 0., 1.);` : ''} diffuseColor.rgb = vCopa.rgb * mix(1.42, .36, mix(piso, .45, smoothstep(300., 560., dc))) * (.7 + .6 * hc.y);`,
-  normal: 'vec3 nc = normalize(cross(dFdx(vCalima), dFdy(vCalima))); if (dot(nc, vCalima) > 0.) nc = -nc; normal = normalize((viewMatrix * vec4(nc + vec3((hc.x - .5) * 1.6, .55, (hc.y - .5) * 1.6), 0.)).xyz);',
+  // En un triángulo de canto las dos derivadas pueden salir iguales: sin el mínimo, un punto sin número que el desenfoque convierte en un cuadro blanco
+  normal: 'vec3 nc = cross(dFdx(vCalima), dFdy(vCalima)); nc *= inversesqrt(max(dot(nc, nc), 1e-12)); if (dot(nc, vCalima) > 0.) nc = -nc; normal = normalize((viewMatrix * vec4(nc + vec3((hc.x - .5) * 1.6, .55, (hc.y - .5) * 1.6), 0.)).xyz);',
   emision: 'gSol *= vLadera;',
 } });
 
