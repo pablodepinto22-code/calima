@@ -19,6 +19,7 @@ export function crearVallas(t, B, Y) {
     const i = Math.min(b.via.n - 1, s * TRAMO + TRAMO / 2), x = b.via.x[i], z = b.via.z[i], u = x + b.via.tz[i] * -l * 13, w = z + b.via.tx[i] * l * 13; const q = azarDe(s, l * 7 + k.length); c = P.campos?.ocupa(u, w) ? 'cable' : P.altura(u, w) - P.altura(x, z) < -1.3 ? 'acero' : q < .34 ? 'acero' : q < .58 ? 'cable' : 'piedra'; clase.set(k, c); return c;
   };
   const hacia = (g, n, p, q, r, s, c, o) => { const a = q.map((v, k) => v - p[k]), b = s.map((v, k) => v - p[k]), w = (a[1] * b[2] - a[2] * b[1]) * n[0] + (a[2] * b[0] - a[0] * b[2]) * n[1] + (a[0] * b[1] - a[1] * b[0]) * n[2]; if (w > 0) g.cara(p, q, r, s, c, o); else g.cara(q, p, s, r, c, o); };
+  const lado = b => Math.sign(-b.nx * -b.via.tz[b.i] - b.nz * b.via.tx[b.i]) || 1, clave = (b, i) => t.atajos.findIndex(a => a.x === b.via.x) + ',' + lado(b) + ',' + i, hay = new Map(); for (const b of B) hay.set(clave(b, b.i), tipo(b, lado(b)));
   for (const b of B) {
     const l = Math.sign(-b.nx * -b.via.tz[b.i] - b.nz * b.via.tx[b.i]) || 1, g = de(b.x, b.z), m = b.largo / 2 + .1, giro = Math.atan2(b.nx, b.nz), Q = (v, u, h) => Y(b.x + b.s * v + b.nx * u, b.z + b.c * v + b.nz * u, h), n = [b.nx, 0, b.nz];
     const que = tipo(b, l); if (que === 'cable') { // junto a los campos: palos blancos y tres cables, para que se vean las flores
@@ -33,7 +34,7 @@ export function crearVallas(t, B, Y) {
       const y = P.altura(b.x, b.z), k = .75 + .5 * ruido(b.x / 9, b.z / 9), lava = colada(b.x, b.z) > .3, c = lava ? [.088 * k, .079 * k, .075 * k, .028] : y < 34 ? [.40 * k, .345 * k, .275 * k, .04] : [.27 * k, .25 * k, .225 * k, .04];
       const alto = j => .70 + .22 * ruido((b.x + b.s * j * m) / 2.7, (b.z + b.c * j * m) / 2.7), a = alto(-1), e = alto(1);
       hacia(g, [b.nx, .2, b.nz], Q(-m, .34, -.4), Q(m, .34, -.4), Q(m, .22, e), Q(-m, .22, a), c, { pie: .55 }); hacia(g, [-b.nx, .2, -b.nz], Q(-m, -.34, -.4), Q(m, -.34, -.4), Q(m, -.22, e), Q(-m, -.22, a), c, { pie: .55 }); hacia(g, [0, 1, 0], Q(-m, .22, a), Q(m, .22, e), Q(m, -.22, e), Q(-m, -.22, a), c);
-      const q = b.i % TRAMO; if (q < 2 || q > TRAMO - 3) for (const j of [-1, 1]) hacia(g, [b.s * j, 0, b.c * j], Q(j * m, .34, -.4), Q(j * m, -.34, -.4), Q(j * m, -.22, j < 0 ? a : e), Q(j * m, .22, j < 0 ? a : e), c, { pie: .6 });
+      const pega = d => [1, 2].some(k => hay.get(clave(b, b.i + d * k)) === 'piedra'); if (!pega(-1) || !pega(1)) for (const j of [-1, 1]) hacia(g, [b.s * j, 0, b.c * j], Q(j * m, .34, -.4), Q(j * m, -.34, -.4), Q(j * m, -.22, j < 0 ? a : e), Q(j * m, .22, j < 0 ? a : e), c, { pie: .6 });
       sitios.push([b.x, b.z, 3, pon => { const t2 = Math.max(1, Math.round(b.largo / 2)); for (let j = 0; j < t2; j++) { const v = ((j + .5) / t2 - .5) * b.largo, p = Q(v, 0, a + (e - a) * (v / m + 1) / 2 - .05); pon('coronacion', p[0], p[1], p[2], giro + (azarDe(b.x, j) > .5 ? Math.PI : 0), b.largo / t2 / 2, .85 + .4 * azarDe(b.z, j), 1, [c[0] * 1.12, c[1] * 1.12, c[2] * 1.12], azarDe(j, b.x)); } }]);
     }
   }

@@ -38,7 +38,7 @@ export function ponerBoca(m, t, i, dir, boveda, { luces = null, noche = 0, piedr
     dov(P(A[0], A[1] + J, v), P(A1[0], A1[1] + J, v), P(B1[0], B1[1] + K, v), P(B[0], B[1] + K, v), c); // de frente
     dov(P(A1[0], A1[1] + J, v), P(A1[0], A1[1] + J, FUERA), P(B1[0], B1[1] + K, FUERA), P(B1[0], B1[1] + K, v), por(c, .92)); // por fuera
     dov(P(A[0], A[1] + J, -.05), P(A[0], A[1] + J, v), P(B[0], B[1] + K, v), P(B[0], B[1] + K, -.05), por(F, .72), { pie: .7, cima: .7 }); // por dentro
-    const Ai = corta(A), Bi = corta(B); dov(P(Ai[0], Ai[1] + J, -.05), P(A[0], A[1] + J, -.05), P(B[0], B[1] + K, -.05), P(Bi[0], Bi[1] + K, -.05), por(F, .62), { pie: .6, cima: .6 });
+    const Ai = corta(A), Bi = corta(B); dov(P(Ai[0], Ai[1] + J, -.05), P(A[0], A[1] + J, -.05), P(B[0], B[1] + K, -.05), P(Bi[0], Bi[1] + K, -.05), por(F, .62), { pie: .6, cima: .6 }); dov(P(Bi[0], Bi[1] + K, -.05), P(B[0], B[1] + K, -.05), P(A[0], A[1] + J, -.05), P(Ai[0], Ai[1] + J, -.05), por(F, .5), { pie: .45, cima: .45 }); /* y desde dentro, al salir */
     dov(P(A[0], A[1], v + .02), P(A2[0], A2[1], v + .02), P(B2[0], B2[1], v + .02), P(B[0], B[1], v + .02), CORAL);
   }
   caja(0, ALTO - .12, FUERA + SALE + .02, .95, 1.32, .34, por(F, 1.28), { base: true });

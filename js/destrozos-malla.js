@@ -64,7 +64,7 @@ const FORMA = {
   // Escúter: el morro mira a +z
   moto(m) {
     const c = [.95, .95, .95], G = [.05, .05, .06];
-    for (const z of [-.60, .64]) { const n = 12; for (let i = 0; i < n; i++) { const P = (k, r, x) => { const a = k / n * 6.283; return [x, -.29 + Math.cos(a) * r, z + Math.sin(a) * r]; }; m.cara(P(i, .25, .06), P(i + 1, .25, .06), P(i + 1, .25, -.06), P(i, .25, -.06), G); for (const s of [-1, 1]) { const A = P(i, .25, s * .06), B = P(i + 1, .25, s * .06), C = P(i + 1, .13, s * .065), D = P(i, .13, s * .065), O = [s * .065, -.29, z]; m.cara(...(s > 0 ? [B, A, D, C] : [A, B, C, D]), G); m.cara(...(s > 0 ? [C, D, O, O] : [D, C, O, O]), ZINC); } } }
+    for (const z of [-.60, .64]) { const n = 12; for (let i = 0; i < n; i++) { const P = (k, r, x) => { const a = k / n * 6.283; return [x, -.29 + Math.cos(a) * r, z + Math.sin(a) * r]; }; m.cara(P(i + 1, .25, .06), P(i, .25, .06), P(i, .25, -.06), P(i + 1, .25, -.06), G); for (const s of [-1, 1]) { const A = P(i, .25, s * .06), B = P(i + 1, .25, s * .06), C = P(i + 1, .13, s * .065), D = P(i, .13, s * .065), O = [s * .065, -.29, z]; m.cara(...(s > 0 ? [A, B, C, D] : [B, A, D, C]), G); m.cara(...(s > 0 ? [D, C, O, O] : [C, D, O, O]), ZINC); } } }
     // Carrocería de chapa curva: grupa sobre la rueda, plataforma, escudo inclinado y guardabarros
     bulto(m, 0, -.05, -.44, .20, .23, .42, c, T, .72); bulto(m, 0, -.20, .06, .165, .045, .36, c, T, .5); bulto(m, 0, .175, -.42, .155, .075, .40, [.13, .08, .055], N, .7);
     lamina(m, [[-.24, .30, .20], [-.02, .40, .225], [.22, .43, .17], [.34, .40, .11]], .035, c, T); lamina(m, [[-.10, .425, .10], [.08, .458, .11], [.22, .462, .075]], .014, BLANCO, N); bulto(m, 0, -.06, .65, .085, .10, .27, c, T, .8);
