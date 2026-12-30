@@ -1,18 +1,20 @@
 // Lo que se levanta al borde de la calle y se viene abajo si le das: arcos de luz, hitos, el pórtico de salida, los arcos de las pruebas,
 // los farolillos de los atajos y lo que marca cada sitio. Solo medidas y piezas, sin gráficos: el dibujo y la física leen de aquí, así que coinciden.
 import { colada } from './afueras.js';
+import { Pieza } from './pieza.js';
 import { azar, ruido } from './ruido.js';
 import { ZONAS } from './zonas.js';
 import { obraDe } from './sitios-formas.js';
 import { tapado, tapiasDe } from './tapias.js';
+import { hipo } from './hipo.js';
 
 export const C = (r, alto, masa, clase, poste = false) => ({ cil: true, r, medio: alto / 2, hx: r, hy: alto / 2, hz: r, masa, clase, aire: 0, mota: false, rueda: false, poste });
 export const B = (x, y, z, masa, clase) => ({ cil: false, r: 0, medio: 0, hx: x / 2, hy: y / 2, hz: z / 2, masa, clase, aire: 0, mota: false, rueda: false, poste: false }); // todas con los mismos campos, que así el motor va más rápido
 
-const hip = Math.hypot, q0 = g => [0, Math.sin(g / 2), 0, Math.cos(g / 2)];
+const hip = hipo, q0 = g => [0, Math.sin(g / 2), 0, Math.cos(g / 2)];
 export const grupo = (x, y, z, mudo = false) => ({ id: -1, piezas: [], x, y, z, derrumbe: null, hacia: [0, 0], suelta: true, mudo });
 /** Pieza suelta: centro, medidas y giro. Su dibujo lo apunta Malla.parte */
-export const pieza = (G, tipo, T, x, y, z, q) => { const p = { tipo, T, g: G, via: null, i: 0, x0: x, y0: y, z0: z, q0: q, tinte: .5, k: -1, dibujo: null }; G.piezas.push(p); return p; };
+export const pieza = (G, tipo, T, x, y, z, q) => { const p = new Pieza({ tipo, T, g: G, via: null, i: 0, x0: x, y0: y, z0: z, q0: q, tinte: .5, k: -1, dibujo: null }); G.piezas.push(p); return p; };
 
 /** Arco: dos postes y una viga en trozos. `en(d, h)`: punto a d metros del eje de la calle y a h del suelo */
 function arco(en, g, { sep, grueso, alto, viga, canto, fondo, masa = .05 }) {

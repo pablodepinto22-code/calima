@@ -1,9 +1,10 @@
 // Ciudad Circuito: lo que rodea a sus pistas. Gradas, boxes, torre de control, torres de luz, pasarelas y la verja de las seis llaves. Todo inventado.
 // `montarAutodromo` decide los sitios y es puro cálculo; `vestirAutodromo` los dibuja. Las cajas macizas y lo que se ve salen de las mismas fichas.
 import { azar } from './ruido.js';
+import { hipo } from './hipo.js';
 
 export const ESCAPE = 9; // metros entre el borde de la pista y el muro cuando se corre
-const TRAS = ESCAPE + 3, hip = Math.hypot;
+const TRAS = ESCAPE + 3, hip = hipo;
 // Gradas: cerca de dónde van, metros de largo y filas. Se arriman por fuera al tramo de pista más cercano
 const GRADAS = [[3080, -540, 170, 13], [3300, -540, 120, 13], [3480, -545, 80, 9], [3745, -930, 110, 11], [3340, -1100, 100, 9], [2700, -960, 80, 9], [3080, -780, 60, 8], [2690, -620, 70, 8], [2950, -365, 120, 10], [2900, -30, 130, 10], [3225, -190, 70, 9], [3735, -230, 60, 9], [3440, -190, 60, 8], [3770, -20, 90, 10], [3390, 95, 80, 9]];
 // Pasarelas con rótulo: cerca de dónde cruzan

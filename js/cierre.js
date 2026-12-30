@@ -2,6 +2,7 @@
 import { ACERA, caja } from './callejero.js';
 import { NOMBRES_PISTA } from './afueras.js';
 import { ESCAPE } from './autodromo.js';
+import { hipo } from './hipo.js';
 
 const FUERA_PISTA = ACERA - .3, FUERA_PASAJE = 1.35, CEL = 24, HONDO = 2.6; // con la casa más atrás que HONDO, por ahí cabría un coche
 const mod = (a, n) => ((a % n) + n) % n;
@@ -14,10 +15,10 @@ export function fichasDeAtajos(t, plano, lista, aqui) {
     const P = alto ? Array.from(alto.x, (x, i) => [x, alto.z[i]]) : tierra.P.slice();
     let A = aqui(...P[0]), B = aqui(...P.at(-1)); if (Math.max(Math.abs(A.d), Math.abs(B.d)) > 9) throw new Error('el pasaje no sale a la ruta ' + q.por + ' ' + Math.round(A.d) + ' ' + Math.round(B.d));
     if (mod(B.s - A.s, t.largo) > t.largo / 2) { P.reverse(); [A, B] = [B, A]; }
-    const acum = [0]; for (let i = 1; i < P.length; i++) acum.push(acum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    const acum = [0]; for (let i = 1; i < P.length; i++) acum.push(acum[i - 1] + hipo(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
     const L = acum.at(-1), en = s => { let i = 0; while (i < P.length - 2 && acum[i + 1] < s) i++; const f = (s - acum[i]) / (acum[i + 1] - acum[i]); return [P[i][0] + (P[i + 1][0] - P[i][0]) * f, P[i][1] + (P[i + 1][1] - P[i][1]) * f]; };
     // Cuánto se cruza el pasaje con la calle en cada punta: cuanto más de frente, antes hay que empezar a girar y más abierto se entra
-    const punta = (Q, a, b, g) => { const vx = (b[0] - a[0]) * g, vz = (b[1] - a[1]) * g, l = Math.hypot(vx, vz), tx = t.tx[Q.i], tz = t.tz[Q.i]; return { lado: Math.sign(-vx * tz + vz * tx) || 1, recto: Math.abs(vx * tz - vz * tx) / l }; };
+    const punta = (Q, a, b, g) => { const vx = (b[0] - a[0]) * g, vz = (b[1] - a[1]) * g, l = hipo(vx, vz), tx = t.tx[Q.i], tz = t.tz[Q.i]; return { lado: Math.sign(-vx * tz + vz * tx) || 1, recto: Math.abs(vx * tz - vz * tx) / l }; };
     const e = punta(A, P[0], en(14), 1), f = punta(B, P.at(-1), en(L - 14), 1), entra = 28 - 4 * e.recto, sale = 28 - 4 * f.recto, m0 = 20 - 6 * e.recto, m1 = 20 - 6 * f.recto, N = Math.max(2, Math.round((L - m0 - m1) / 16)), puntos = [];
     for (let k = 0; k <= N; k++) puntos.push(en(m0 + (L - m0 - m1) * k / N));
     const { nombre, salto } = alto || NOMBRES_PISTA[q.por]; return { ...q, id: q.por, nombre, salto: !!salto, de: mod(A.s - entra, t.largo), a: mod(B.s + sale, t.largo), lado: e.lado, ladoFin: f.lado, d0: -e.lado * 2.6 * e.recto, d1: -f.lado * 2.6 * f.recto, ancho: 8.6, firme: alto ? 'calle' : 'tierra', alto, puntos, centro: P };
@@ -55,19 +56,19 @@ export function cerrar(t, plano) {
     const E = []; for (let i = 0; i < v.n; i++) { const d = l * (v.medio(i) + (v.boca?.(i) || 0)), x = v.x[i] - v.tz[i] * d, z = v.z[i] + v.tx[i] * d; if (v.alto && plano.altos.en(v.x[i], v.z[i])) { E.push({ x, z, tapa: 0, nx: v.tz[i] * l, nz: -v.tx[i] * l }); continue; } /* el tablero trae sus barandas */ if (dentro(x, z) || plano.enPuente(x, z)) { E.push(null); continue; } const nx = v.tz[i] * l, nz = -v.tx[i] * l; 
       // Entre este punto y el siguiente no puede quedar una rendija por la que quepa un coche
       let tapa = fondo(x, z, -nx, -nz); for (const h of [-.75, .75]) tapa = Math.max(tapa, fondo(x + v.tx[i] * h, z + v.tz[i] * h, -nx, -nz)); E.push({ x, z, tapa, nx, nz }); }
-    const tramo = (ax, az, bx, bz, nx, nz, i) => { const w = Math.hypot(bx - ax, bz - az); if (w > .05) L.push({ ...caja((ax + bx) / 2, (az + bz) / 2, Math.atan2(bx - ax, bz - az), .5, w + .3), nx, nz, largo: w, via: v, i }); };
+    const tramo = (ax, az, bx, bz, nx, nz, i) => { const w = hipo(bx - ax, bz - az); if (w > .05) L.push({ ...caja((ax + bx) / 2, (az + bz) / 2, Math.atan2(bx - ax, bz - az), .5, w + .3), nx, nz, largo: w, via: v, i }); };
     // Un tramo por cada pareja en la que falta casa. Donde acaba, la barrera se dobla hasta la pared para no dejar rendijas
     const m = v.cerrada ? v.n : v.n - 1; for (let i = 0; i < m; i++) { const a = E[i], b = E[(i + 1) % v.n]; if (!a !== !b) cabos.push({ ...(a || b), v, l, i, fin: !!a }); if (!a || !b || a.tapa < 9 && b.tapa < 9) continue; const e = E[(i + 2) % v.n]; if (e && i + 2 < m && Math.min(a.tapa, b.tapa, e.tapa) > 9 && !plano.enCiudad(a.x, a.z) && !plano.enCiudad(e.x, e.z)) { tramo(a.x, a.z, e.x, e.z, b.nx, b.nz, i); i++; continue; } tramo(a.x, a.z, b.x, b.z, a.nx, a.nz, i); for (const q of [a, b]) if (q.tapa < 9) tramo(q.x, q.z, q.x - q.nx * q.tapa, q.z - q.nz * q.tapa, q === a ? v.tx[i] : -v.tx[i], q === a ? v.tz[i] : -v.tz[i], i); }
   }
   // Bocas de los atajos: el borde de la calle y el del pasaje se cortan antes de tocarse. Se unen sus extremos para que por la esquina no quepa nadie
   const libre = (a, b) => { for (let f = .04; f < .97; f += .05) if (dentro(a.x + (b.x - a.x) * f, a.z + (b.z - a.z) * f, 0)) return false; return true; };
-  const une = (a, b, n, v, i) => { const m = Math.hypot(b.x - a.x, b.z - a.z); if (m < .3) return; let nx = -(b.z - a.z) / m, nz = (b.x - a.x) / m; if (nx * n.nx + nz * n.nz < 0) { nx = -nx; nz = -nz; } L.push({ ...caja((a.x + b.x) / 2, (a.z + b.z) / 2, Math.atan2(b.x - a.x, b.z - a.z), .5, m + .5), nx, nz, largo: m, via: v, i }); };
+  const une = (a, b, n, v, i) => { const m = hipo(b.x - a.x, b.z - a.z); if (m < .3) return; let nx = -(b.z - a.z) / m, nz = (b.x - a.x) / m; if (nx * n.nx + nz * n.nz < 0) { nx = -nx; nz = -nz; } L.push({ ...caja((a.x + b.x) / 2, (a.z + b.z) / 2, Math.atan2(b.x - a.x, b.z - a.z), .5, m + .5), nx, nz, largo: m, via: v, i }); };
   cabos.forEach(a => {
-    if (a.unido) return; const C = cabos.filter(q => q !== a && !(q.v === a.v && q.l === a.l && Math.abs(q.i - a.i) < 3 && !(a.fin !== q.fin && (a.fin ? q.i > a.i : a.i > q.i)))).map(q => [Math.hypot(q.x - a.x, q.z - a.z), q]).filter(q => q[0] < 30).sort((x, y) => x[0] - y[0]);
+    if (a.unido) return; const C = cabos.filter(q => q !== a && !(q.v === a.v && q.l === a.l && Math.abs(q.i - a.i) < 3 && !(a.fin !== q.fin && (a.fin ? q.i > a.i : a.i > q.i)))).map(q => [hipo(q.x - a.x, q.z - a.z), q]).filter(q => q[0] < 30).sort((x, y) => x[0] - y[0]);
     // Derecho si se puede; si la calle hace barriga en medio, con un codo hacia fuera
-    for (const [m, b] of C) for (const h of [0, 2.5, 5, 8, 11]) { const n = { nx: a.nx + b.nx, nz: a.nz + b.nz }, l = Math.hypot(n.nx, n.nz) || 1, M = { x: (a.x + b.x) / 2 - n.nx / l * h, z: (a.z + b.z) / 2 - n.nz / l * h }; if (h > m * .8 || !(h ? libre(a, M) && libre(M, b) : libre(a, b))) continue; a.unido = b; b.unido ||= a; if (h) { une(a, M, n, a.v, a.i); une(M, b, n, a.v, a.i); } else une(a, b, n, a.v, a.i); return; }
+    for (const [m, b] of C) for (const h of [0, 2.5, 5, 8, 11]) { const n = { nx: a.nx + b.nx, nz: a.nz + b.nz }, l = hipo(n.nx, n.nz) || 1, M = { x: (a.x + b.x) / 2 - n.nx / l * h, z: (a.z + b.z) / 2 - n.nz / l * h }; if (h > m * .8 || !(h ? libre(a, M) && libre(M, b) : libre(a, b))) continue; a.unido = b; b.unido ||= a; if (h) { une(a, M, n, a.v, a.i); une(M, b, n, a.v, a.i); } else une(a, b, n, a.v, a.i); return; }
   });
   return L;
 }
 /** Junta barreras y costados de rampa en una rejilla para los choques */
-export function rejilla(cajas) { const m = new Map(); for (const b of cajas) { const R = Math.hypot(b.hx, b.hz) + 1.3; for (let i = Math.floor((b.x - R) / CEL); i <= Math.floor((b.x + R) / CEL); i++) for (let j = Math.floor((b.z - R) / CEL); j <= Math.floor((b.z + R) / CEL); j++) { const k = i * 4096 + j; if (!m.has(k)) m.set(k, []); m.get(k).push(b); } } return (x, z) => m.get(Math.floor(x / CEL) * 4096 + Math.floor(z / CEL)); }
+export function rejilla(cajas) { const m = new Map(); for (const b of cajas) { const R = hipo(b.hx, b.hz) + 1.3; for (let i = Math.floor((b.x - R) / CEL); i <= Math.floor((b.x + R) / CEL); i++) for (let j = Math.floor((b.z - R) / CEL); j <= Math.floor((b.z + R) / CEL); j++) { const k = i * 4096 + j; if (!m.has(k)) m.set(k, []); m.get(k).push(b); } } return (x, z) => m.get(Math.floor(x / CEL) * 4096 + Math.floor(z / CEL)); }

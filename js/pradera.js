@@ -3,6 +3,7 @@
 import { BufferAttribute, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Vector2, Vector3, Vector4 } from './three.min.js';
 import { GLSL_CONTRALUZ, material } from './materiales.js';
 import { ruido, suave } from './ruido.js';
+import { hipo } from './hipo.js';
 
 const PISAN = 4, dado = (a, b, k) => { const s = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -14,7 +15,7 @@ function brizna(o, x, z, g, h, w, cae, tramos, q = 0) {
   for (let k = 0; k <= tramos; k++) { const f = k / tramos, d = cae * f * f, p = [x + s * d, h * (f - .28 * (cae / h) * f * f), z + c * d], W = w * (1 - f * .55), n = [-s * .8, .6, -c * .8]; if (k === tramos) { const u = punto(o, p, n, 0, 0, f, q); o.i.push(a, b, u); } else { const u = punto(o, p, n, -c * W, s * W, f, q), v = punto(o, p, n, c * W, -s * W, f, q); if (a >= 0) o.i.push(a, b, v, a, v, u); a = u; b = v; } }
 }
 // Hoja en rombo: cuatro puntos, con la punta hacia (dx, dy, dz)
-function hoja(o, x, y, z, d, l, w, alto, q) { const L = Math.hypot(d[0], d[2]) || 1, sx = -d[2] / L * w, sz = d[0] / L * w, n = [d[0] * .8, .55 + d[1] * .4, d[2] * .8], m = [x + d[0] * l * .5, y + d[1] * l * .5, z + d[2] * l * .5], a = punto(o, [x, y, z], n, 0, 0, alto, q), b = punto(o, m, n, sx, sz, alto, q), c = punto(o, m, n, -sx, -sz, alto, q), e = punto(o, [x + d[0] * l, y + d[1] * l - .02, z + d[2] * l], n, 0, 0, alto, q); o.i.push(a, b, c, b, e, c); }
+function hoja(o, x, y, z, d, l, w, alto, q) { const L = hipo(d[0], d[2]) || 1, sx = -d[2] / L * w, sz = d[0] / L * w, n = [d[0] * .8, .55 + d[1] * .4, d[2] * .8], m = [x + d[0] * l * .5, y + d[1] * l * .5, z + d[2] * l * .5], a = punto(o, [x, y, z], n, 0, 0, alto, q), b = punto(o, m, n, sx, sz, alto, q), c = punto(o, m, n, -sx, -sz, alto, q), e = punto(o, [x + d[0] * l, y + d[1] * l - .02, z + d[2] * l], n, 0, 0, alto, q); o.i.push(a, b, c, b, e, c); }
 const FORMAS = {
   corta(lejos) { const o = forma(), n = lejos ? 17 : 34; for (let k = 0; k < n; k++) { const a = k * 2.39996, R = .10 + .78 * Math.sqrt(k / n); brizna(o, Math.sin(a) * R, Math.cos(a) * R, a * 1.7 + k, .16 + .26 * dado(k, 1, 1) ** 1.5, lejos ? .021 : .013, .07 + .17 * dado(k, 2, 1), lejos ? 1 : 2); } return o; },
   alta(lejos) {
@@ -98,17 +99,18 @@ export function crearPradera({ sitio, luces = null }) {
       else if (C.id === 'mata') s = ruido(x / 26 + 3, z / 26 + 9) > .47 && b < .75 * Math.max(q.hierba, q.bosque) ? .62 + .95 * a * a + .15 * m : 0;
       else s = q.bosque > .45 && m > .40 && v < .62 && b < .85 * q.bosque ? .75 + .6 * a : 0;
       if (!s) continue; const i = (h * por + n++) * 4;
-      P[i] = x; P[i + 1] = q.y - C.hunde * (.6 + s * .4); P[i + 2] = z; P[i + 3] = s; D[i] = a * 255; D[i + 1] = luces ? luces.hornear([x, q.y + .4, z], [0, 1, 0])[0] : 0; D[i + 2] = seco * 255; D[i + 3] = flor * 80; for (let c = 0; c < 3; c++) T[i + c] = Math.min(255, q.c[c] * (C.id === 'flor' ? 255 : 510));
+      P[i] = x; P[i + 1] = q.y - C.hunde * (.6 + s * .4); P[i + 2] = z; P[i + 3] = s; D[i] = a * 255; D[i + 1] = luces ? luces.rojo(x, q.y + .4, z) : 0; D[i + 2] = seco * 255; D[i + 3] = flor * 80; for (let c = 0; c < 3; c++) T[i + c] = Math.min(255, q.c[c] * (C.id === 'flor' ? 255 : 510));
     }
     K.total += n - K.vivas[h]; K.vivas[h] = n; K.sube[h] = 0; // si se ve, hay que volver a subirla
   }
   // ¿Asoma la loseta en pantalla? Con `m` se agranda el encuadre: lo que se sube sobra por los lados y aguanta un giro sin volver a subir nada
-  const asoma = (K, i, j, c, fx, fz, tan, m) => { const l = K.lado, dx = (i + .5) * l - c.x, dz = (j + .5) * l - c.z, r = l * .72 + 1, u = dx * fx + dz * fz, v = Math.abs(dx * fz - dz * fx); return u > -r - m * l && v < Math.max(u, 0) * tan * (1 + m * .35) + r * (1 + tan * .5) + m * l * .5 && Math.hypot((i + .5) * l - K.centro.x, (j + .5) * l - K.centro.y) < K.R + r + m * l * .4; };
+  const asoma = (K, i, j, c, fx, fz, tan, m) => { const l = K.lado, dx = (i + .5) * l - c.x, dz = (j + .5) * l - c.z, r = l * .72 + 1, u = dx * fx + dz * fz, v = Math.abs(dx * fz - dz * fx); return u > -r - m * l && v < Math.max(u, 0) * tan * (1 + m * .35) + r * (1 + tan * .5) + m * l * .5 && hipo((i + .5) * l - K.centro.x, (j + .5) * l - K.centro.y) < K.R + r + m * l * .4; };
+  const copiar = (A, o, B, a, n) => { for (let i = 0; i < n; i++) A[o + i] = B[a + i]; };
   function subir(K, c, fx, fz, tan) {
     const { N, de, vivas, sube, por, P, D, T, vistas } = K, n = [0, 0]; sube.fill(0);
     for (let h = 0; h < N * N; h++) {
       const v = vivas[h], i = de[h * 2], j = de[h * 2 + 1]; if (!v) { sube[h] = 1; continue; } if (!asoma(K, i, j, c, fx, fz, tan, 1)) continue; sube[h] = 1;
-      const cual = Math.hypot((i + .5) * K.lado - c.x, (j + .5) * K.lado - c.z) < K.C.corte ? 0 : 1, { at } = vistas[cual], a = h * por * 4, o = n[cual] * 4; at.P.array.set(P.subarray(a, a + v * 4), o); at.D.array.set(D.subarray(a, a + v * 4), o); at.C.array.set(T.subarray(a, a + v * 4), o); n[cual] += v;
+      const cual = hipo((i + .5) * K.lado - c.x, (j + .5) * K.lado - c.z) < K.C.corte ? 0 : 1, { at } = vistas[cual], a = h * por * 4, o = n[cual] * 4; copiar(at.P.array, o, P, a, v * 4); copiar(at.D.array, o, D, a, v * 4); copiar(at.C.array, o, T, a, v * 4); n[cual] += v;
     }
     vistas.forEach(({ m, g, at }, k) => { g.instanceCount = n[k]; m.visible = n[k] > 0; if (n[k]) for (const b of [at.P, at.D, at.C]) { b.clearUpdateRanges(); b.addUpdateRange(0, n[k] * 4); b.needsUpdate = true; } });
   }
@@ -122,7 +124,7 @@ export function crearPradera({ sitio, luces = null }) {
     },
     /** coches: los que pueden pisar la hierba */
     actualizar(camara, coches = []) {
-      const c = camara.position; camara.getWorldDirection(MIRA); const l = Math.hypot(MIRA.x, MIRA.z) || 1, fx = MIRA.x / l, fz = MIRA.z / l, alto = Math.tan(camara.fov * .00873), abre = l - alto * Math.abs(MIRA.y), tan = abre > .3 ? alto * camara.aspect / abre : 9; let hechas = 0, k = 0;
+      const c = camara.position; camara.getWorldDirection(MIRA); const l = hipo(MIRA.x, MIRA.z) || 1, fx = MIRA.x / l, fz = MIRA.z / l, alto = Math.tan(camara.fov * .00873), abre = l - alto * Math.abs(MIRA.y), tan = abre > .3 ? alto * camara.aspect / abre : 9; let hechas = 0, k = 0;
       for (const o of coches) if (k < PISAN && o.enSuelo !== false && Math.abs(o.x - c.x) + Math.abs(o.z - c.z) < 90) { U.uPisa.value[k].set(o.x, o.z, 1, o.y); U.uPisaD.value[k++].set(Math.sin(o.rumbo), Math.cos(o.rumbo)); } while (k < PISAN) U.uPisa.value[k++].set(0, 0, 0, -1e4);
       // El centro va por delante de la cámara: lo que queda a la espalda no se ve
       for (const K of capas) {

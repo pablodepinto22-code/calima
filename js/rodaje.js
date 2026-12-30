@@ -1,5 +1,6 @@
 // Cada modelo tiene tres hitos. La distancia de una salida vive en el paseo,
 // y únicamente el mejor hito cobrado se guarda en la bolsa.
+import { hipo } from './hipo.js';
 export const HITOS = [500, 1000, 2000];
 const PRIMAS = [150, 300, 600];
 
@@ -9,7 +10,7 @@ export function crearRodaje() {
     get metros() { return Math.floor(metros); },
     get meta() { return HITOS[tramo]; },
     paso(c, dt, sucesos) {
-      const d = Math.hypot(c.x - x, c.z - z);
+      const d = hipo(c.x - x, c.z - z);
       x = c.x; z = c.z;
       const golpe = sucesos.some(s => s.tipo === 'choque' ? s.a === c || s.b === c :
         s.coche === c && ['muro', 'rompe', 'repuesto', 'agua', 'roto'].includes(s.tipo));

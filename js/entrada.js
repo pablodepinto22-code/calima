@@ -1,4 +1,5 @@
 // Teclado, mando y pantalla táctil reunidos en los mismos mandos que usa la física.
+import { hipo } from './hipo.js';
 const TECLAS = {
   gas: ['ArrowUp', 'KeyW'], freno: ['ArrowDown', 'KeyS'], izq: ['ArrowLeft', 'KeyA'], der: ['ArrowRight', 'KeyD'],
   mano: ['Space'], nitro: ['ShiftLeft', 'ShiftRight', 'KeyN'], atras: ['KeyB'], equipo: ['KeyF', 'KeyE'],
@@ -22,14 +23,14 @@ export function crearPalanca(x, y, R, ancho = Infinity) {
   const p = { x0: x, y0: y, dx: 0, dy: 0, giro: 0, mover(px, py) {
     const izq = borde(p.x0), der = borde(ancho - p.x0); let dx = px - p.x0;
     if (dx > der) { p.x0 = px - der; dx = der; } else if (dx < -izq) { p.x0 = px + izq; dx = -izq; }
-    p.giro = Math.max(-1, Math.min(1, dx / (dx > 0 ? der : izq))); const dy = py - p.y0, l = Math.hypot(dx, dy), k = l > R ? R / l : 1; p.dx = dx * k; p.dy = dy * k; return p.giro;
+    p.giro = Math.max(-1, Math.min(1, dx / (dx > 0 ? der : izq))); const dy = py - p.y0, l = hipo(dx, dy), k = l > R ? R / l : 1; p.dx = dx * k; p.dy = dy * k; return p.giro;
   } };
   return p;
 }
 // Botón que corresponde a un toque: el más cercano. El que ya está pulsado se conserva hasta que otro gana con claridad.
 export function botonCercano(x, y, botones, actual = null, alcance = 74) {
   let m = null, d = Infinity;
-  for (const b of botones) { const q = Math.hypot(x - b.x, y - b.y) - b.r - (b.id === actual ? 9 : 0); if (q < d) { d = q; m = b.id; } }
+  for (const b of botones) { const q = hipo(x - b.x, y - b.y) - b.r - (b.id === actual ? 9 : 0); if (q < d) { d = q; m = b.id; } }
   return d <= alcance ? m : actual;
 }
 

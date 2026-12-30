@@ -4,6 +4,7 @@ import { abierta, BANDAS, FINALISIMA, dueloListo, dueno, polvoListo, prueba, ten
 import { alcance } from './primeros.js';
 import { PELDANOS } from './escalera.js';
 import { bosquejo } from './trazado.js';
+import { hipo } from './hipo.js';
 
 const acotar = (v, a, b) => Math.min(b, Math.max(a, v)), kmh = c => c.vel * 3.6;
 // Qué hay que hacer en cada prueba. pide: lo que se le dice a quien conduce. hecho(c, q, m): cuánto avanza por segundo; Infinity, de golpe.
@@ -97,8 +98,8 @@ export function crearTrato() {
     paso(dt, c, sitios, destino, mandos, coche = null, libre = true) {
       let m = Infinity, n = null; for (const o of sitios) { const d = lejos(o, c); if (fuera.has(o.id)) { if (d > 34 ** 2) fuera.delete(o.id); continue; } if (d > 46 ** 2 || !(o === destino || o === s && f > 0 || kmh(c) < 42 || o.gesto === 'surtidor')) continue; const v = o === destino ? d * .3 : d; if (v < m) { m = v; n = o; } }
       if (n !== s) { s = n; f = 0; antes = null; } if (!s) return null;
-      const dx = c.x - s.x, dz = c.z - s.z, sn = Math.sin(s.rumbo), co = Math.cos(s.rumbo); q.a = dx * sn + dz * co; q.l = dx * co - dz * sn; q.r = Math.hypot(dx, dz); q.torcido = Math.abs(Math.sin(c.rumbo - s.rumbo));
-      q.cruza = antes !== null && antes * q.a <= 0 && Math.abs(q.l) < s.ancho * .5 + 2 && Math.abs(antes - q.a) < 6; antes = q.a; q.suyo = coche ? Math.hypot(coche.x - c.x, coche.z - c.z) : q.r;
+      const dx = c.x - s.x, dz = c.z - s.z, sn = Math.sin(s.rumbo), co = Math.cos(s.rumbo); q.a = dx * sn + dz * co; q.l = dx * co - dz * sn; q.r = hipo(dx, dz); q.torcido = Math.abs(Math.sin(c.rumbo - s.rumbo));
+      q.cruza = antes !== null && antes * q.a <= 0 && Math.abs(q.l) < s.ancho * .5 + 2 && Math.abs(antes - q.a) < 6; antes = q.a; q.suyo = coche ? hipo(coche.x - c.x, coche.z - c.z) : q.r;
       if (!libre) { f = 0; return null; } const v = GESTOS[s.gesto].hecho(c, q, { f, quema: !!mandos.quema || mandos.gas > .5 && mandos.freno > .3, gas: mandos.gas || 0, freno: Math.max(mandos.freno || 0, mandos.mano ? 1 : 0) }); f = v === Infinity ? 1 : acotar(f + v * dt, 0, s.gesto === 'semaforo' ? .62 : 1); if (f < 1) return null; f = 0; antes = null; return s;
     },
   };

@@ -1,6 +1,7 @@
 // Las seis ciudades de la isla, una por banda. Cada una tiene su sitio, su trazado y sus calles. Todo es inventado. Solo datos, sin gráficos.
 // Los cruces se nombran columna,fila dentro de su ciudad. Fuera de aquí llevan además el sitio de la ciudad: la columna suma TRAMA por cada una.
 import { suave } from './ruido.js';
+import { hipo } from './hipo.js';
 
 export const TRAMA = 10;
 const T = Math.PI, gira = (x, z, a) => [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
@@ -35,13 +36,13 @@ const FICHAS = {
     nombre: 'El Picón', x: 440, z: -990, nx: 6, nz: 3, calle: 14, avenida: 18, comba: .3, avH: [2], avV: [3], llega: 230,
     sin: { h: [], v: [] }, abiertas: { '0,1': 'nave', '4,2': 'nave' }, salidas: { '3,3': [0, 1], '0,2': [-.6, 0], '6,2': [.6, 0] }, orla: { n: .15, e: .4, s: .5, o: .4 },
     base(u, v) { const a = 1.53 - (u - 3) * .60, R = 122 + v * 92; return [this.x + Math.cos(a) * R, this.z + Math.sin(a) * R]; },
-    alto(x, z) { const r = Math.hypot(x - this.x, z - this.z); return 32 + 13 * suave(140, 440, r) + 52 * Math.max(0, 1 - r / 98) ** 1.25 - 22 * Math.max(0, 1 - r / 24) ** .7; },
+    alto(x, z) { const r = hipo(x - this.x, z - this.z); return 32 + 13 * suave(140, 440, r) + 52 * Math.max(0, 1 - r / 98) ** 1.25 - 22 * Math.max(0, 1 - r / 24) ** .7; },
   },
   // Pueblo de montaña a lo largo de un valle en S, entre pinos y niebla
   brezal: {
     nombre: 'El Brezal', x: -760, z: -1390, nx: 6, nz: 3, calle: 12.6, avenida: 15.2, comba: 1, avH: [1], avV: [], llega: 260,
     sin: { h: [], v: ['3,0'] }, abiertas: { '2,0': 'plaza', '5,2': 'parque' }, salidas: { '0,1': [-1, 0], '6,1': [1, 0], '3,3': [0, 1] }, orla: { n: .5, e: .45, s: .5, o: .45 },
-    base(u, v) { const k = .86, w = u - 3, x = w * 100, z = 42 * Math.sin(w * k), d = 42 * k / 100 * Math.cos(w * k), l = Math.hypot(1, d), n = (v - 1.5) * 88; return [this.x + x - d / l * n, this.z + z + n / l]; },
+    base(u, v) { const k = .86, w = u - 3, x = w * 100, z = 42 * Math.sin(w * k), d = 42 * k / 100 * Math.cos(w * k), l = hipo(1, d), n = (v - 1.5) * 88; return [this.x + x - d / l * n, this.z + z + n / l]; },
     alto(x, z) { return 124 + 7 * Math.sin((x - this.x) / 105 + .5) - (z - this.z) * .035 + 2.2 * Math.sin(z / 41 + x / 120); },
   },
   // Hormigón y hangares: manzanas enormes en diagonal, junto a la pista de aterrizaje

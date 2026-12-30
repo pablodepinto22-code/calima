@@ -35,6 +35,7 @@ import { crearSitios } from './sitios-malla.js';
 import { crearAparcados, MODELOS as APARCADOS, sinArboles } from './aparcados.js';
 import { crearLluvia } from './lluvia.js';
 import { alturaEn, crearTrazada, valor, ZONAS } from './trazado.js';
+import { hipo } from './hipo.js';
 
 // px: tope de densidad de pantalla; mp: millones de píxeles que se dibujan como mucho. cerca: metros con árboles completos. hierba: parte de las matas y hasta dónde.
 export const CALIDADES = {
@@ -159,7 +160,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   // Al salir de la ciudad el aire se limpia, el asfalto se seca y manda la luna
   let base = null, campo = -1; const mezcla = {};
   function airear() {
-    if (base.noche < 1) return; const { x, z } = camara.position; let d = Infinity; for (const { limites: L } of t.plano.ciudades) d = Math.min(d, Math.hypot(Math.max(L.X0 - x, 0, x - L.X1), Math.max(L.Z0 - z, 0, z - L.Z1))); const q = Math.min(1, Math.max(0, (d - 20) / 380)), k = Math.round(q * q * (3 - 2 * q) * 100) / 100; if (k === campo) return; campo = k;
+    if (base.noche < 1) return; const { x, z } = camara.position; let d = Infinity; for (const { limites: L } of t.plano.ciudades) d = Math.min(d, hipo(Math.max(L.X0 - x, 0, x - L.X1), Math.max(L.Z0 - z, 0, z - L.Z1))); const q = Math.min(1, Math.max(0, (d - 20) / 380)), k = Math.round(q * q * (3 - 2 * q) * 100) / 100; if (k === campo) return; campo = k;
     A = k ? mezclar(base, AMBIENTES.sierra, k, mezcla) : base; ponerAmbiente(A, cielos.get(A.cielo) || paisaje.T.cielo); escena.fog.density = A.dens; luzSol.color.setRGB(...A.color); luzSol.intensity = A.fuerza; uniformes.uUrbe.value = 1 - .7 * k; pos.u.uTono.value.set(...A.tono); pos.u.uContraste.value = A.contraste; pos.u.uCine.value = A.cine || 0;
   }
   // Cada hora del día tiene su cielo: se trae la primera vez que hace falta
@@ -249,7 +250,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       for (const lado of [-1, 1]) {
         const z = E.ejes[1], x = lado * m.via[1], wx = p.x + s * z - q * x, wz = p.z + q * z + s * x, clave = k.huellas[lado > 0 ? 1 : 0], azar = v => (Math.random() - .5) * v;
         const pesa = Math.min(1.5, c.ruedas.carga[lado > 0 ? 2 : 3]), raya = pesa < .12 ? 0 : Math.max(f * (.45 + .55 * pesa), pisaFreno * pesa), P = { x: wx, y: p.y + av * z + de * x, z: wz, lx: -q, lz: s, op: Math.min(.62, raya * .8) }, a = clave.ultima; // la rueda que más peso lleva marca más; la que va en el aire, nada
-        if (raya > .05) { if (a && a.op > .02) { if (Math.hypot(a.x - wx, a.z - wz) > .55) { if (Math.hypot(a.x - wx, a.z - wz) < 5) efectos.huella(a, P, [a.op, P.op]); clave.ultima = P; } } else clave.ultima = P; } else if (a) a.op = 0;
+        if (raya > .05) { if (a && a.op > .02) { if (hipo(a.x - wx, a.z - wz) > .55) { if (hipo(a.x - wx, a.z - wz) < 5) efectos.huella(a, P, [a.op, P.op]); clave.ultima = P; } } else clave.ultima = P; } else if (a) a.op = 0;
         // Gotas que saltan de la rueda: pequeñas, bajas y pocas
         if (moja && Math.random() < dt * 13 * moja * menos) efectos.bolita(wx, P.y + .12, wz, c.vx * .55 - q * lado * (1.2 + Math.random() * 2), 1.4 + Math.random() * 1.6, c.vz * .55 + s * lado * (1.2 + Math.random() * 2), .13 + Math.random() * .10, .34, AGUA, { peso: 9, suelo: P.y });
         if (humea && Math.random() < dt * 13 * humea * menos) efectos.bolita(wx - s * .3 + azar(.3), P.y + .2, wz - q * .3 + azar(.3), c.vx * .16 + azar(1.6), .5 + Math.random() * .7, c.vz * .16 + azar(1.6), .42 + humea * .34 + Math.random() * .22, .38 + Math.random() * .24, HUMO, { suelo: P.y });
@@ -293,7 +294,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   // Corona de polvo que se abre a ras de suelo
   function corona(x, y, z, r, n, col = POLVO, tam = .7) { for (let i = 0; i < n; i++) { const a = (i + Math.random() * .6) / n * 6.283; efectos.bolita(x + Math.sin(a) * r * .25, y + .25, z + Math.cos(a) * r * .25, Math.sin(a) * r * 2.1, .5 + Math.random() * .6, Math.cos(a) * r * 2.1, tam * (.7 + Math.random() * .6), .42 + Math.random() * .22, col, { suelo: y }); } }
   // Un árbol que llega al suelo: polvo a lo largo del tronco y hojas en la copa
-  function tumbado(x) { const n = calidad === 'baja' ? 4 : 9; for (let i = 0; i < n; i++) { const f = (i / (n - 1) * 2 - 1) * x.medio, l = i % 2 ? 1 : -1, a = Math.random(); efectos.bolita(x.x + x.ux * f, x.y + .25, x.z + x.uz * f, x.uz * l * (1.6 + a * 2), .5 + a * .7, -x.ux * l * (1.6 + a * 2), .5 + a * .45, .40 + a * .22, i > n * .55 ? HOJAS : POLVO, { suelo: x.y }); } const yo = coches.find(k => k.c.esJugador), d = yo ? Math.hypot(yo.c.x - x.x, yo.c.z - x.z) : 99; if (d < 26) camaraJuego.golpear(.34 * (1 - d / 26)); }
+  function tumbado(x) { const n = calidad === 'baja' ? 4 : 9; for (let i = 0; i < n; i++) { const f = (i / (n - 1) * 2 - 1) * x.medio, l = i % 2 ? 1 : -1, a = Math.random(); efectos.bolita(x.x + x.ux * f, x.y + .25, x.z + x.uz * f, x.uz * l * (1.6 + a * 2), .5 + a * .7, -x.ux * l * (1.6 + a * 2), .5 + a * .45, .40 + a * .22, i > n * .55 ? HOJAS : POLVO, { suelo: x.y }); } const yo = coches.find(k => k.c.esJugador), d = yo ? hipo(yo.c.x - x.x, yo.c.z - x.z) : 99; if (d < 26) camaraJuego.golpear(.34 * (1 - d / 26)); }
   // Bombona: fogonazo, bolas de fuego que duran un suspiro, chispas y un tiznajo en el suelo
   function reventar(x) {
     const a = () => Math.random() - .5, pocos = calidad === 'baja' ? .5 : 1; efectos.marcar(x.x, x.y - .27, x.z, 0, 1, 0, 5, 1);
@@ -301,7 +302,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     for (let n = 4 * pocos; n > 0; n--) efectos.bolita(x.x + a() * 2, x.y + 1.6 + Math.random(), x.z + a() * 2, a() * 5, 3 + Math.random() * 2, a() * 5, .9 + Math.random() * .6, .55 + Math.random() * .3, [.20, .17, .20]);
     corona(x.x, x.y - .27, x.z, 4.5, 14 * pocos); prender(x.x, x.y - .25, x.z, 3.4, 1.7);
     for (let n = 30 * pocos; n > 0; n--) efectos.echarChispa(x.x, x.y + .6, x.z, a() * 26, 4 + Math.random() * 11, a() * 26);
-    const yo = coches.find(k => k.c.esJugador), d = yo ? Math.hypot(yo.c.x - x.x, yo.c.z - x.z) : 99; if (d < 45) { camaraJuego.golpear(Math.min(1, 1.1 - d / 45)); if (d < 14) pos.u.uGolpe.value = Math.min(1, 1.2 - d / 14); }
+    const yo = coches.find(k => k.c.esJugador), d = yo ? hipo(yo.c.x - x.x, yo.c.z - x.z) : 99; if (d < 45) { camaraJuego.golpear(Math.min(1, 1.1 - d / 45)); if (d < 14) pos.u.uGolpe.value = Math.min(1, 1.2 - d / 14); }
   }
   // Bocas de riego rotas: un chorro de gotas gordas
   const CHORRO = [.30, .68, .98]; let gotea = 0, deQuien = null;
@@ -350,9 +351,9 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       const capo = !presentacion && camaraJuego.vista === 2; camara.layers.disable(CAPA_SOMBRA);
       camara.updateMatrixWorld();
       // Nadie se pone entre la cámara y el coche que se enseña, ni con la cámara dentro
-      const quien = presentacion && foco && coches.find(o => o.c === foco) || yo, cx0 = camara.position.x, cz0 = camara.position.z, ex = quien.pos.x - cx0, ez = quien.pos.z - cz0, ee = ex * ex + ez * ez || 1, estorba = (k, q) => { const dx = q.x - cx0, dz = q.z - cz0; if (api.camaraLibre) return Math.hypot(dx, dz) < api.despeja; if (k === quien || k === yo) return false; if (!presentacion) return dx * dx + dz * dz < 2.3 * 2.3; const u = Math.min(.86, Math.max(0, (dx * ex + dz * ez) / ee)); return Math.hypot(dx, dz) < 4.1 || Math.hypot(dx - ex * u, dz - ez * u) < 2.4; };
+      const quien = presentacion && foco && coches.find(o => o.c === foco) || yo, cx0 = camara.position.x, cz0 = camara.position.z, ex = quien.pos.x - cx0, ez = quien.pos.z - cz0, ee = ex * ex + ez * ez || 1, estorba = (k, q) => { const dx = q.x - cx0, dz = q.z - cz0; if (api.camaraLibre) return hipo(dx, dz) < api.despeja; if (k === quien || k === yo) return false; if (!presentacion) return dx * dx + dz * dz < 2.3 * 2.3; const u = Math.min(.86, Math.max(0, (dx * ex + dz * ez) / ee)); return hipo(dx, dz) < 4.1 || hipo(dx - ex * u, dz - ez * u) < 2.4; };
       sitios.enseñar(presentacion && !api.camaraLibre ? quien.pos : null);
-      for (const k of coches) { const q = k.pos; k.m.raiz.visible = !(k.c.fuera && carrera.tiempo - k.c.fuera > 3 && k !== yo) && !estorba(k, q); k.m.detalle(Math.hypot(camara.position.x - q.x, camara.position.y - q.y, camara.position.z - q.z) + (Q.ligero && !(Q.coche && k === yo) && !presentacion && !api.camaraLibre && camaraJuego.vista < 2 ? 24 : 0), !(capo && k === yo) && ve(q.x, q.y + .6, q.z, 3.4), camara.position); }
+      for (const k of coches) { const q = k.pos; k.m.raiz.visible = !(k.c.fuera && carrera.tiempo - k.c.fuera > 3 && k !== yo) && !estorba(k, q); k.m.detalle(hipo(camara.position.x - q.x, camara.position.y - q.y, camara.position.z - q.z) + (Q.ligero && !(Q.coche && k === yo) && !presentacion && !api.camaraLibre && camaraJuego.vista < 2 ? 24 : 0), !(capo && k === yo) && ve(q.x, q.y + .6, q.z, 3.4), camara.position); }
       bajocoche.actualizar(coches); if (urbe && base) airear(); arcos.actualizar(carrera, dt); sitios.actualizar(carrera, camara, dt);
       const s = Math.sin(p.rumbo), q = Math.cos(p.rumbo);
       uniformes.uCuenta.value = presentacion ? -4 : carrera.reloj;

@@ -11,7 +11,8 @@ import { azar, ruido, suave } from './ruido.js';
 const LADO = 320, FINO = 8, MEDIO = 16, CUNETA = [0, .5, 1.5, 3.4, 6.4, 10.6, 15, 15.4];
 const HORMIGON = [.36, .35, .33], ACERO = [.42, .43, .45, .7], BLANCO = [.66, .65, .62], NEGRO = [.035, .036, .04, .4], ROJO = [.55, .07, .04];
 import { apurado, respiro } from './ceder.js';
-const hip = Math.hypot;
+import { hipo } from './hipo.js';
+const hip = hipo;
 
 // La luna da de lleno fuera de la ciudad
 export const solMonte = { edificio() {}, arbol() {}, visible: () => .95, cielo: () => 1, hornear(p, n, { extra = null } = {}) { const nv = p.length / 3, o = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { o[i * 4] = 242; o[i * 4 + 1] = 250 * (extra ? extra(i) : 1); o[i * 4 + 2] = o[i * 4 + 3] = 255; } return o; } };

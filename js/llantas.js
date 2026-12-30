@@ -1,5 +1,6 @@
 // Llantas de diseño propio, generadas al arrancar. Eje x hacia fuera; radio de neumático de referencia: .38 m.
 import { BufferAttribute, BufferGeometry } from './three.min.js';
+import { hipo } from './hipo.js';
 
 const R = .272, FUERA = .118; // radio del asiento del neumático y plano exterior
 // n radios; perfil [r, medio ancho, x de la cara]; giro: adelanto del radio por metro; doble: separación de radios gemelos
@@ -27,7 +28,7 @@ export function llanta(id, lejos = false) {
   const cara = (V, N, oc = 1) => { const b = p.length / 3; for (const [i, v] of V.entries()) { p.push(...v); n.push(...(Array.isArray(N[0]) ? N[i] : N)); o.push(255 * (Array.isArray(oc) ? oc[i] : oc)); } for (let i = 2; i < V.length; i++) I.push(b, b + i - 1, b + i); };
   const pol = (x, r, a) => [x, Math.sin(a) * r, Math.cos(a) * r], uni = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); };
   // Superficie de revolución por un perfil [x, r]: la normal mira a la izquierda del avance
-  const torno = (Q, m, oc = 1) => { for (let q = 1; q < Q.length; q++) { const [x0, r0] = Q[q - 1], [x1, r1] = Q[q], l = Math.hypot(x1 - x0, r1 - r0), nx = -(r1 - r0) / l, nr = (x1 - x0) / l; for (let j = 0; j < m; j++) { const a = j / m * Math.PI * 2, b = (j + 1) / m * Math.PI * 2, na = [nx, Math.sin(a) * nr, Math.cos(a) * nr], nb = [nx, Math.sin(b) * nr, Math.cos(b) * nr]; cara([pol(x0, r0, a), pol(x1, r1, a), pol(x1, r1, b), pol(x0, r0, b)], [na, na, nb, nb], oc); } } };
+  const torno = (Q, m, oc = 1) => { for (let q = 1; q < Q.length; q++) { const [x0, r0] = Q[q - 1], [x1, r1] = Q[q], l = hipo(x1 - x0, r1 - r0), nx = -(r1 - r0) / l, nr = (x1 - x0) / l; for (let j = 0; j < m; j++) { const a = j / m * Math.PI * 2, b = (j + 1) / m * Math.PI * 2, na = [nx, Math.sin(a) * nr, Math.cos(a) * nr], nb = [nx, Math.sin(b) * nr, Math.cos(b) * nr]; cara([pol(x0, r0, a), pol(x1, r1, a), pol(x1, r1, b), pol(x0, r0, b)], [na, na, nb, nb], oc); } } };
   const m = lejos ? 18 : 44, B = D.borde;
   torno([[FUERA + .004, R - .012], [FUERA + .014, R + .002], [FUERA + .004, R + .016], [FUERA - .02, R + .016]], m); // pestaña
   torno([[-.13, R - .006], [.06, R - .012], [FUERA + .004, R - .012]].reverse(), m, B ? .9 : .5); // garganta, vista por dentro

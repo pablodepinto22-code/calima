@@ -1,5 +1,6 @@
 // Lo que tapan los edificios no se dibuja. En cada imagen se levanta el perfil de la ciudad visto desde la cámara, de cerca a lejos,
 // y se salta toda malla que quede entera por debajo. Son cuentas exactas y siempre del lado seguro: ante la duda, se dibuja.
+import { hipo } from './hipo.js';
 const N = 1024, VUELTA = N / (Math.PI * 2), TAU = Math.PI * 2;
 const ANILLOS = [16, 26, 38, 52, 68, 86, 106, 128, 152, 178, 206, 238, 274, 316, 364, 420, 490, 580, 700];
 const LEJOS = 340;       // m: más allá, un edificio tapa tan poco que no compensa contarlo
@@ -25,14 +26,14 @@ export function cuadros(pos, indice, partes = PARTES) {
     let q = C.get(k); if (!q) C.set(k, q = [Infinity, -Infinity, Infinity, -Infinity, -Infinity]);
     for (const v of [a, b, c]) { const x = pos[v], y = pos[v + 1], z = pos[v + 2]; if (x < q[0]) q[0] = x; if (x > q[1]) q[1] = x; if (z < q[2]) q[2] = z; if (z > q[3]) q[3] = z; if (y > q[4]) q[4] = y; }
   }
-  return [...C.values()].map(q => [(q[0] + q[1]) / 2, (q[2] + q[3]) / 2, Math.hypot(q[1] - q[0], q[3] - q[2]) / 2, q[4]]);
+  return [...C.values()].map(q => [(q[0] + q[1]) / 2, (q[2] + q[3]) / 2, hipo(q[1] - q[0], q[3] - q[2]) / 2, q[4]]);
 }
 
 /** cajas: edificios macizos { x, z, c, s, hx, hz, alto }, apoyados en el suelo; `alto` es la cota de arriba */
 export function crearTapados(cajas) {
   const perfil = new Float32Array(N), mallas = [], nb = cajas.length, B = new Float32Array(nb * 4), cerca = new Int32Array(nb), fila = new Int32Array(ANILLOS.length + 1), sigue = new Int32Array(nb);
   let Q = new Float32Array(0), de = new Int32Array(0), prox = new Int32Array(0), ang = new Float32Array(0), medio = new Float32Array(0), pend = new Float32Array(0), nq = 0, lista = [], cubo = new Int32Array(ANILLOS.length), enteras = new Int32Array(ANILLOS.length), tras = new Int32Array(0), sucia = false;
-  cajas.forEach((b, i) => { B[i * 4] = b.x; B[i * 4 + 1] = b.z; B[i * 4 + 2] = Math.hypot(b.hx, b.hz); B[i * 4 + 3] = b.alto; });
+  cajas.forEach((b, i) => { B[i * 4] = b.x; B[i * 4 + 1] = b.z; B[i * 4 + 2] = hipo(b.hx, b.hz); B[i * 4 + 3] = b.alto; });
   const TABLA = Int8Array.from({ length: ANILLOS.at(-1) + 1 }, (_, d) => { let k = -1; while (k + 1 < ANILLOS.length && ANILLOS[k + 1] <= d) k++; return k; }), anillo = d => d < 0 ? -1 : TABLA[d < TABLA.length ? d | 0 : TABLA.length - 1]; // último anillo que queda por delante de una distancia
 
   function montar() {
@@ -63,7 +64,7 @@ export function crearTapados(cajas) {
   }
   const api = {
     /** m: objeto con `pos` e `indice` de su geometría ya en el mundo, `esfera` [x, y, z, r] o `trozos` ya hechos, [x, z, radio, altura]. desdeQue(): metros por debajo de los cuales se dibuja siempre. poner(si): lo enseña o lo esconde. malla: la de three.js, para `ver` */
-    sumar({ pos, indice, esfera, trozos, malla, activa = () => true, desdeQue = () => 0, poner }) { const q = trozos || (esfera ? [[esfera[0], esfera[2], esfera[3], esfera[1] + esfera[3]]] : cuadros(pos, indice)); if (!q.length) return; let x = 0, z = 0, r = 0; for (const c of q) { x += c[0] / q.length; z += c[1] / q.length; } for (const c of q) r = Math.max(r, Math.hypot(c[0] - x, c[1] - z) + c[2]); mallas.push({ q, x, z, r, h: Math.max(...q.map(c => c[3])), a: 0, m: 0, p: 0, malla, activa, desdeQue, poner, activada: false, tapada: false, vista: false, desde: 0, hasta: 0 }); sucia = true; },
+    sumar({ pos, indice, esfera, trozos, malla, activa = () => true, desdeQue = () => 0, poner }) { const q = trozos || (esfera ? [[esfera[0], esfera[2], esfera[3], esfera[1] + esfera[3]]] : cuadros(pos, indice)); if (!q.length) return; let x = 0, z = 0, r = 0; for (const c of q) { x += c[0] / q.length; z += c[1] / q.length; } for (const c of q) r = Math.max(r, hipo(c[0] - x, c[1] - z) + c[2]); mallas.push({ q, x, z, r, h: Math.max(...q.map(c => c[3])), a: 0, m: 0, p: 0, malla, activa, desdeQue, poner, activada: false, tapada: false, vista: false, desde: 0, hasta: 0 }); sucia = true; },
     get mallas() { return mallas; }, tapadas: 0,
     /** Deja en `L`, desde su puesto n, las mallas que la última cuenta da por vistas */
     ver(L, n) { for (const m of lista) if (m.activada && m.vista) L[n++] = m.malla; L.length = n; return L; },

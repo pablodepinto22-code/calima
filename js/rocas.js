@@ -4,14 +4,15 @@ import { material } from './materiales.js';
 import { pieza } from './recursos.js';
 import { azar } from './ruido.js';
 import { sortearRocas } from './obras.js';
+import { hipo } from './hipo.js';
 
 const NS = 28, CORTES = 3; // de cada forma salen tres rocas distintas
 // Una roca partida tiene caras. Las escaneadas, reducidas a cuatrocientos triángulos, quedaban redondas como patatas: se cortan por planos y se devuelven a su tamaño, porque el choque usa el radio
 function partir(f, semilla) {
-  const r = azar(semilla), p = Float32Array.from(f.p), n = Float32Array.from(f.n), mide = () => { let l = 0, h = 0; for (let v = 0; v < p.length; v += 3) { l = Math.max(l, Math.hypot(p[v], p[v + 2])); h = Math.max(h, p[v + 1]); } return [l, h]; }, [l0, h0] = mide(), cy = h0 * .4;
+  const r = azar(semilla), p = Float32Array.from(f.p), n = Float32Array.from(f.n), mide = () => { let l = 0, h = 0; for (let v = 0; v < p.length; v += 3) { l = Math.max(l, hipo(p[v], p[v + 2])); h = Math.max(h, p[v + 1]); } return [l, h]; }, [l0, h0] = mide(), cy = h0 * .4;
   for (let k = 0; k < 6; k++) {
     const a = k * 2.4 + r() * 1.3, y = k ? -.12 + r() * .85 : .9, h = Math.sqrt(1 - y * y), ux = Math.cos(a) * h, uz = Math.sin(a) * h, en = v => p[v] * ux + (p[v + 1] - cy) * y + p[v + 2] * uz; let s = 0; for (let v = 0; v < p.length; v += 3) s = Math.max(s, en(v));
-    const d = s * (.56 + r() * .24); for (let v = 0; v < p.length; v += 3) { const e = (en(v) - d) * .93; if (e <= 0) continue; p[v] -= ux * e; p[v + 1] -= y * e; p[v + 2] -= uz * e; const x = n[v] * .2 + ux, w = n[v + 1] * .2 + y, z = n[v + 2] * .2 + uz, L = Math.hypot(x, w, z) || 1; n[v] = x / L; n[v + 1] = w / L; n[v + 2] = z / L; }
+    const d = s * (.56 + r() * .24); for (let v = 0; v < p.length; v += 3) { const e = (en(v) - d) * .93; if (e <= 0) continue; p[v] -= ux * e; p[v + 1] -= y * e; p[v + 2] -= uz * e; const x = n[v] * .2 + ux, w = n[v + 1] * .2 + y, z = n[v + 2] * .2 + uz, L = hipo(x, w, z) || 1; n[v] = x / L; n[v + 1] = w / L; n[v + 2] = z / L; }
   }
   const [l1, h1] = mide(); for (let v = 0; v < p.length; v += 3) { p[v] *= l0 / l1; p[v + 2] *= l0 / l1; if (p[v + 1] > 0) p[v + 1] *= h0 / h1; } return { ...f, p, n };
 }

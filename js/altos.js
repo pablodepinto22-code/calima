@@ -2,15 +2,16 @@
 // Es otro piso de verdad: quien va por él rueda por el tablero, y quien cruza la calle pasa por debajo o por encima.
 // La altura y la cuesta salen de una curva sin quiebros. Cuando iban por tramos rectos, el coche temblaba en cada junta.
 import { global, PASOS } from './ciudades.js';
+import { hipo } from './hipo.js';
 
 export const MEDIO = 4.7; // medio ancho del tablero
 export const GALIBO = 4.9, TECHO = 1.0; // TECHO: metros entre la calle y el techo de un túnel
 const CEL = 12, PASO = 2, ac = (v, a, b) => Math.min(b, Math.max(a, v));
-const pega = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < .5;
+const pega = (a, b) => hipo(a[0] - b[0], a[1] - b[1]) < .5;
 
 /** Une varias calles seguidas en una sola línea. cruces: metros a los que se pasa de una a otra */
 export function enlazar(C) {
-  let P = C[0].P.slice(); const cruces = []; const largo = L => L.reduce((s, p, i) => i ? s + Math.hypot(p[0] - L[i - 1][0], p[1] - L[i - 1][1]) : 0, 0);
+  let P = C[0].P.slice(); const cruces = []; const largo = L => L.reduce((s, p, i) => i ? s + hipo(p[0] - L[i - 1][0], p[1] - L[i - 1][1]) : 0, 0);
   for (let k = 1; k < C.length; k++) {
     let R = C[k].P.slice(); if (k === 1 && (pega(P[0], R[0]) || pega(P[0], R.at(-1)))) P.reverse(); if (pega(P.at(-1), R.at(-1))) R = R.reverse(); if (!pega(P.at(-1), R[0])) throw new Error('los pasajes no se tocan ' + C.map(c => c.id));
     cruces.push(largo(P)); P = [...P, ...R.slice(1)];
@@ -24,12 +25,12 @@ const hermite = (A, i, u) => { const u2 = u * u, u3 = u2 * u; return (2 * u3 - 3
 export function crearAltos({ calles, altura, guardar, caja }) {
   const lista = [], reja = new Map(), porId = {};
   for (const [id, F] of Object.entries(PASOS)) {
-    const C = F.celdas.map(c => calles.get('c' + global(F.ciudad + ':' + c))), { P, cruces, largo: L } = enlazar(C), mt = [0]; for (let i = 1; i < P.length; i++) mt.push(mt[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    const C = F.celdas.map(c => calles.get('c' + global(F.ciudad + ':' + c))), { P, cruces, largo: L } = enlazar(C), mt = [0]; for (let i = 1; i < P.length; i++) mt.push(mt[i - 1] + hipo(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
     const n = Math.round(L / PASO) + 1, paso = L / (n - 1), x = new Float64Array(n), z = new Float64Array(n), y = new Float64Array(n), suelo = new Float64Array(n), tx = new Float64Array(n), tz = new Float64Array(n);
     for (let k = 0, i = 0; k < n; k++) { const s = Math.min(L, k * paso); while (i < P.length - 2 && mt[i + 1] < s) i++; const f = (s - mt[i]) / (mt[i + 1] - mt[i]); x[k] = P[i][0] + (P[i + 1][0] - P[i][0]) * f; z[k] = P[i][1] + (P[i + 1][1] - P[i][1]) * f; }
     // Donde un pasaje no sigue del todo recto al siguiente, el tablero hace una curva suave
     for (let v = 0; v < 60; v++) for (const c of [x, z]) for (let k = 1; k < n - 1; k++) if (cruces.some(q => Math.abs(k * paso - q) < 34)) c[k] = c[k] * .5 + (c[k - 1] + c[k + 1]) * .25;
-    for (let k = 0; k < n; k++) { const a = Math.max(0, k - 1), b = Math.min(n - 1, k + 1), l = Math.hypot(x[b] - x[a], z[b] - z[a]); tx[k] = (x[b] - x[a]) / l; tz[k] = (z[b] - z[a]) / l; suelo[k] = altura(x[k], z[k]); }
+    for (let k = 0; k < n; k++) { const a = Math.max(0, k - 1), b = Math.min(n - 1, k + 1), l = hipo(x[b] - x[a], z[b] - z[a]); tx[k] = (x[b] - x[a]) / l; tz[k] = (z[b] - z[a]) / l; suelo[k] = altura(x[k], z[k]); }
     const punta = c => (c.w || 13) / 2 + 4.4 + 6, extremo = (c, fin) => calles.get((fin ? c.b : c.a).slice(1)), pega0 = pega(C[0].P[0], P[0]), Cn = C.at(-1), pegaN = pega(Cn.P.at(-1), P.at(-1));
     const s0 = punta(extremo(C[0], !pega0)), s1 = L - punta(extremo(Cn, pegaN)) , en = s => { const q = Math.max(0, Math.min(n - 1, s / paso)), i = Math.min(n - 2, Math.floor(q)); return [i, q - i]; }, lee = (v, s) => { const [i, f] = en(s); return v[i] + (v[i + 1] - v[i]) * f; };
     // Altura del tablero: una curva por los puntos del perfil, medidos desde el suelo de cada sitio, y luego se le quitan las esquinas
@@ -44,7 +45,7 @@ export function crearAltos({ calles, altura, guardar, caja }) {
     const calleDe = cruces.map((_, k) => { const a = C[k], b = C[k + 1]; return calles.get([a.a, a.b].find(q => q === b.a || q === b.b).slice(1)); });
     // Si la calle pasa en diagonal o el cruce se abre, sus bordes llegan más lejos: hasta ahí el tablero también tiene que ir volado, o el muro que lo sostiene se mete en la calzada
     const alcanza = k => { const c = calleDe[k], N = [C[k].a, C[k].b].find(q => q === C[k + 1].a || q === C[k + 1].b), V = [...calles.values()].filter(q => q === c || !q.callejon && (q.a === N || q.b === N)); let m = 0;
-      for (let u = -26; u <= 26; u++) { const s = cruces[k] + u; if (s < s0 || s > s1 || Math.abs(u) <= m) continue; for (const d of [-1, -.5, 0, .5, 1]) { const px = lee(x, s) - lee(tz, s) * d * (MEDIO + 1.5), pz = lee(z, s) + lee(tx, s) * d * (MEDIO + 1.5); if (V.some(q => q.P.some((a, j) => { const b = q.P[j + 1]; if (!b) return false; const ex = b[0] - a[0], ez = b[1] - a[1], f = ac(((px - a[0]) * ex + (pz - a[1]) * ez) / (ex * ex + ez * ez || 1), 0, 1); return Math.hypot(a[0] + ex * f - px, a[1] + ez * f - pz) < q.w / 2 + .5; }))) { m = Math.abs(u); break; } } }
+      for (let u = -26; u <= 26; u++) { const s = cruces[k] + u; if (s < s0 || s > s1 || Math.abs(u) <= m) continue; for (const d of [-1, -.5, 0, .5, 1]) { const px = lee(x, s) - lee(tz, s) * d * (MEDIO + 1.5), pz = lee(z, s) + lee(tx, s) * d * (MEDIO + 1.5); if (V.some(q => q.P.some((a, j) => { const b = q.P[j + 1]; if (!b) return false; const ex = b[0] - a[0], ez = b[1] - a[1], f = ac(((px - a[0]) * ex + (pz - a[1]) * ez) / (ex * ex + ez * ez || 1), 0, 1); return hipo(a[0] + ex * f - px, a[1] + ez * f - pz) < q.w / 2 + .5; }))) { m = Math.abs(u); break; } } }
       return Math.max(c.w, 2 * (m + 1.2 - 5)); };
     const A = { ...F, id, C, n, paso, L, x, y, z, tx, tz, suelo, cuesta, ladea, s0, s1, cruces: cruces.map((s, k) => ({ s, w: alcanza(k) })), lee };
     // hondo: por debajo de la calle. tapado: con la calle o una sala por encima
@@ -54,11 +55,11 @@ export function crearAltos({ calles, altura, guardar, caja }) {
     // Sobre la calle el tablero no llega al suelo
     A.vuela = s => A.cruces.some(c => Math.abs(s - c.s) < c.w / 2 + 5); A.k = lista.length; lista.push(A); porId[id] = A;
     // Tabla para buscar rápido: la línea avanza siempre en la dirección que une sus puntas
-    const dx = x[n - 1] - x[0], dz = z[n - 1] - z[0], l = Math.hypot(dx, dz); A.ux = dx / l; A.uz = dz / l; A.tabla = new Uint16Array(Math.ceil(l) + 2); for (let k = 0, i = 0; k < A.tabla.length; k++) { while (i < n - 2 && (x[i + 1] - x[0]) * A.ux + (z[i + 1] - z[0]) * A.uz < k) i++; A.tabla[k] = i; }
+    const dx = x[n - 1] - x[0], dz = z[n - 1] - z[0], l = hipo(dx, dz); A.ux = dx / l; A.uz = dz / l; A.tabla = new Uint16Array(Math.ceil(l) + 2); for (let k = 0, i = 0; k < A.tabla.length; k++) { while (i < n - 2 && (x[i + 1] - x[0]) * A.ux + (z[i + 1] - z[0]) * A.uz < k) i++; A.tabla[k] = i; }
     for (let k = 0; k < n; k++) for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) { const q = Math.floor((x[k] + u * 6) / CEL) * 4096 + Math.floor((z[k] + v * 6) / CEL); if (!reja.has(q)) reja.set(q, []); if (!reja.get(q).includes(A)) reja.get(q).push(A); }
     // Barandas macizas: de suelo a techo en las rampas y solo a la altura del tablero sobre las calles. En lo hondo, las paredes de la zanja, que bajo la calle no asoman
     const pon = (px, pz, giro, w, d, ya, yb, mas) => guardar(Object.assign(caja(px, pz, giro, w, d), { ya, yb, tab: true }, mas));
-    for (let k = 0; k < n - 1; k += 2) { const j = Math.min(n - 1, k + 2), a = (k + j) / 2, i = Math.floor(a), s = a * paso, h0 = y[k] - suelo[k], h1 = y[j] - suelo[j], bajo = Math.min(h0, h1) < -.2; if (!bajo && Math.max(h0, h1) < .25) continue; for (const l of [-1, 1]) { const d = l * (MEDIO + .7), g = Math.atan2(x[j] - x[k], z[j] - z[k]); pon((x[k] + x[j]) / 2 - tz[i] * d, (z[k] + z[j]) / 2 + tx[i] * d, g, 1.4, Math.hypot(x[j] - x[k], z[j] - z[k]) + .3, bajo ? y[i] - 2 : A.vuela(s) ? y[i] - .6 : suelo[i] - 2, bajo ? suelo[i] + (A.vuela(s) ? -TECHO : 2) : y[i] + 6.5); } }
+    for (let k = 0; k < n - 1; k += 2) { const j = Math.min(n - 1, k + 2), a = (k + j) / 2, i = Math.floor(a), s = a * paso, h0 = y[k] - suelo[k], h1 = y[j] - suelo[j], bajo = Math.min(h0, h1) < -.2; if (!bajo && Math.max(h0, h1) < .25) continue; for (const l of [-1, 1]) { const d = l * (MEDIO + .7), g = Math.atan2(x[j] - x[k], z[j] - z[k]); pon((x[k] + x[j]) / 2 - tz[i] * d, (z[k] + z[j]) / 2 + tx[i] * d, g, 1.4, hipo(x[j] - x[k], z[j] - z[k]) + .3, bajo ? y[i] - 2 : A.vuela(s) ? y[i] - .6 : suelo[i] - 2, bajo ? suelo[i] + (A.vuela(s) ? -TECHO : 2) : y[i] + 6.5); } }
     // Embudo en cada boca, para no engancharse en la punta de la baranda
     for (const [s, g] of [[s0, 1], [s1, -1]]) { const [i] = en(s); for (const l of [-1, 1]) { const px = x[i] + tx[i] * g * .6 - tz[i] * l * (MEDIO + 1.35), pz = z[i] + tz[i] * g * .6 + tx[i] * l * (MEDIO + 1.35); pon(px, pz, Math.atan2(tx[i] * g * .87 - -tz[i] * l * -.5, tz[i] * g * .87 - tx[i] * l * -.5 * -1), .6, 3.4, suelo[i] - 2, suelo[i] + 7, { embudo: true }); pon(x[i] + tx[i] * g * 1.2 - tz[i] * l * (MEDIO + 1.05), z[i] + tz[i] * g * 1.2 + tx[i] * l * (MEDIO + 1.05), Math.atan2(tx[i], tz[i]), .94, .94, suelo[i] - 2, suelo[i] + 2, { boca: true }); } }
     // A cada lado de las calles que cruza: el muro que sostiene el tablero o, si pasa por debajo, el pretil que cierra la zanja

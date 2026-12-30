@@ -7,6 +7,7 @@ import { colgar } from './sueltas.js';
 import { GLSL_PBR } from './pbr.js';
 import { material } from './materiales.js';
 import { lienzo, textura } from './texturas.js';
+import { hipo } from './hipo.js';
 
 // Rótulos: todos los nombres en una hoja. Celdas de 512 x 64
 const ROTULOS = new Map(); let hoja = null, pincel = null;
@@ -34,7 +35,7 @@ export function crearSitios(escena) {
     const s = q.s, tienda = s.clase === 'tienda', { o, a, partes } = obraDe(s), g = q.g;
     letra ||= new MeshBasicMaterial({ color: 0xffffff }); const n = celda(tienda ? s.nombre : s.que, s.color), [W, x, y, z] = sitioDeRotulo(s, a), cuerpo = new Mesh(cerrar(o), pinta), cartel = new Mesh(rotulo(n, W, x, y, z), letra); letra.map = hoja; g.add(cuerpo, cartel); g.updateMatrixWorld(true);
     // El rótulo se cae con lo que lo sujeta: la viga de debajo o su poste
-    const sujeta = partes.filter(p => p.p).sort((p, q) => Math.hypot(p.x - x, p.y + p.h / 2 - y, p.z - z) - Math.hypot(q.x - x, q.y + q.h / 2 - y, q.z - z))[0]; for (const p of partes) if (p.p) { p.p.dibujo = null; colgar(cuerpo, p.tramos.map(([a, b]) => ({ p: p.p, a, b }))); } if (sujeta) colgar(cartel, [{ p: sujeta.p, a: 0, b: cartel.geometry.index.count }]);
+    const sujeta = partes.filter(p => p.p).sort((p, q) => hipo(p.x - x, p.y + p.h / 2 - y, p.z - z) - hipo(q.x - x, q.y + q.h / 2 - y, q.z - z))[0]; for (const p of partes) if (p.p) { p.p.dibujo = null; colgar(cuerpo, p.tramos.map(([a, b]) => ({ p: p.p, a, b }))); } if (sujeta) colgar(cartel, [{ p: sujeta.p, a: 0, b: cartel.geometry.index.count }]);
     if (s.gesto === 'hilo') { const m = obra(); caja(m, 0, -.05, 0, a * 2, .1, .03, brilla(BLANCO, 1.6)); q.movil = new Mesh(cerrar(m), pinta); q.movil.position.y = 1.15; }
     if (s.gesto === 'semaforo') { q.luces = [ROJO, VERDE].map((r, i) => { const m = obra(); caja(m, 0, 4.95 - i * .95, 4.72, .62, .62, .12, brilla(r, 3)); const n = new Mesh(cerrar(m), pinta); n.visible = !i; g.add(n); return n; }); }
     if (q.movil) g.add(q.movil); q.hecho = true;

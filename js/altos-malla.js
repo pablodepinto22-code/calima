@@ -4,6 +4,7 @@ import { azar } from './ruido.js';
 import { MEDIO, TECHO } from './altos.js';
 import { SITIOS } from './altos-sitios.js';
 import { TAPADOS } from './tapias.js';
+import { hipo } from './hipo.js';
 
 export const por = (c, k) => [c[0] * k, c[1] * k, c[2] * k, c[3] || 0], W = MEDIO + .15, FUERA = MEDIO + 1.1;
 export const HORMIGON = [.36, .35, .33], ACERO = [.40, .41, .43, .75], TUBO = [.46, .44, .38, .6], TABLA = [.30, .20, .11], PIEDRA = [.30, .27, .23], NEGRO = [.035, .036, .04, .4], TEJA = [.42, .17, .09], CAL = [.62, .59, .53];
@@ -45,7 +46,7 @@ export function mallasDeAltos(altos, { trozo, luzDe, halo, tono, letrero }) {
     if (T.tabla || T.chapa) tramos.forEach(([a, b], k) => { // tablones de lado a lado con su junta, o planchas en dos filas
       const S = M(a), v = T.tabla ? 3 : 1, pon = (u, e, d0, d1, c) => hacia(S, [0, 1, 0], en(u, d0, Y(u, d0) + .02), en(u, d1, Y(u, d1) + .02), en(e, d1, Y(e, d1) + .02), en(e, d0, Y(e, d0) + .02), c); for (let j = 0; j < v; j++) { const u = a + (b - a) * j / v, e = a + (b - a) * (j + 1) / v; if (T.tabla) { pon(u, e - .05, -W, W, por(suelo, .6 + r() * .55)); pon(e - .05, e, -W, W, por(suelo, .12)); } else for (const l of [-1, 1]) { const q = l * W, x = l * .04; pon(u, e - .05, Math.min(q, x), Math.max(q, x), por(suelo, .62 + r() * .5)); pon(e - .05, e, Math.min(q, x), Math.max(q, x), por(suelo, .2)); } if (T.chapa) { pon(u, e, -.04, .04, por(suelo, .2)); if (k % 2) for (const l of [-1, 1]) pon(u, e, l * 4.35 - .08, l * 4.35 + .08, [.60, .42, .05]); } } });
     else { // de obra: la misma calzada que la calle, con su grano y sus rodadas
-      let ant = null, V = null; const m = tramos.length; for (let i = 0; i <= m; i++) { const s = A.s0 + (A.s1 - A.s0) * i / m, p = en(s, 0, 0), Q = trozo(p[0], p[2]).via, q = Math.min(n - 2, Math.floor(s / D)), f = s / D - q, tx = A.tx[q], tz = A.tz[q], g = A.cuesta[q] + (A.cuesta[q + 1] - A.cuesta[q]) * f, l = Math.hypot(g, 1), fila = H => [-1, -.5, 0, .5, 1].map(u => { const d = u * W, e = en(s, d, Y(s, d) + .02); H.p.push(...e); H.n.push(-g * tx / l, 1 / l, -g * tz / l); H.ruta.push(d, base + s, W * 2, 99); H.dir.push(tx, tz, 0); return H.p.length / 3 - 1; }); const w = fila(V || Q); if (ant) for (let k = 0; k < 4; k++) V.k.push(ant[k], ant[k + 1], w[k + 1], ant[k], w[k + 1], w[k]); ant = w; if (!V || Q !== V && i < m) { if (V) ant = fila(Q); V = Q; } }
+      let ant = null, V = null; const m = tramos.length; for (let i = 0; i <= m; i++) { const s = A.s0 + (A.s1 - A.s0) * i / m, p = en(s, 0, 0), Q = trozo(p[0], p[2]).via, q = Math.min(n - 2, Math.floor(s / D)), f = s / D - q, tx = A.tx[q], tz = A.tz[q], g = A.cuesta[q] + (A.cuesta[q + 1] - A.cuesta[q]) * f, l = hipo(g, 1), fila = H => [-1, -.5, 0, .5, 1].map(u => { const d = u * W, e = en(s, d, Y(s, d) + .02); H.p.push(...e); H.n.push(-g * tx / l, 1 / l, -g * tz / l); H.ruta.push(d, base + s, W * 2, 99); H.dir.push(tx, tz, 0); return H.p.length / 3 - 1; }); const w = fila(V || Q); if (ant) for (let k = 0; k < 4; k++) V.k.push(ant[k], ant[k + 1], w[k + 1], ant[k], w[k + 1], w[k]); ant = w; if (!V || Q !== V && i < m) { if (V) ant = fila(Q); V = Q; } }
     }
 
     // --- Lo que lo sostiene por fuera, o la zanja ---

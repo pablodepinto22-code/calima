@@ -6,6 +6,7 @@ import { ruido, suave } from './ruido.js';
 import { MUNDO } from './afueras.js';
 import { altoTierra, MURO } from './terreno.js';
 import { localizar, ZONAS } from './trazado.js';
+import { hipo } from './hipo.js';
 
 const f1 = v => v.toFixed(1);
 export const libreDe = (v, i) => v.abierta ? Math.max(0, Math.min(v.n - 1, i)) : ((i % v.n) + v.n) % v.n;
@@ -291,7 +292,7 @@ export function crearCalzada(t, sol, luces, mat, pista = null) {
     for (let f = 0; f < filas; f++) for (let c = 0; c < COLS; c++) {
       const i = (a + f) % t.n, k = f * COLS + c, tot = t.ancho[i] / 2 + .7, d = (c / (COLS - 1) * 2 - 1) * tot, P = punto(t, i, d, pista ? .02 : 0);
       p.set(P, k * 3); if (pista) { localizar(pista, P[0], P[2], -1, aux); borde[k] = Math.abs(aux.d) - pista.ancho[aux.i] / 2; }
-      const pe = Math.tan(t.peralte[i]), pd = t.pend[i], nx = -pd * t.tx[i] - pe * t.tz[i], nz = -pd * t.tz[i] + pe * t.tx[i], l = Math.hypot(nx, 1, nz);
+      const pe = Math.tan(t.peralte[i]), pd = t.pend[i], nx = -pd * t.tx[i] - pe * t.tz[i], nz = -pd * t.tz[i] + pe * t.tx[i], l = hipo(nx, 1, nz);
       nor.set([nx / l, 1 / l, nz / l], k * 3); dir.set([t.tx[i], t.tz[i], t.curva[i] * 100], k * 3);
       let ho = 0; for (let j = -20; j <= 20; j += 10) ho += HOJARASCA[t.zona[libreDe(t, i + j)]] / 5;
       ruta.set([d, (a + f) * t.paso, t.ancho[i], ho], k * 4);
@@ -395,7 +396,7 @@ export function prepararSuelo(t, relieve) {
       const p = [], wv = [], cv = [], idx = [], an = Math.min(TX, nx - bi) + 1, alto = Math.min(TZ, nz - bj) + 1;
       for (let j = 0; j < alto; j++) for (let i = 0; i < an; i++) {
         const gi = bi + i, gj = bj + j, k = gj * (nx + 1) + gi, x = X0 + gi * P, z = Z0 + gj * P; p.push(x, H[k], z);
-        const pe = Math.hypot(HV[Math.min(N - 1, k + (gi < nx ? 1 : -1))] - HV[k], HV[k + (gj < nz ? nx + 1 : -nx - 1)] - HV[k]) / P; info.roca = RO[k]; pesos(zonas[k], info, x, z, HV[k], pe, ES[k], w, c); wv.push(...w); cv.push(...c);
+        const pe = hipo(HV[Math.min(N - 1, k + (gi < nx ? 1 : -1))] - HV[k], HV[k + (gj < nz ? nx + 1 : -nx - 1)] - HV[k]) / P; info.roca = RO[k]; pesos(zonas[k], info, x, z, HV[k], pe, ES[k], w, c); wv.push(...w); cv.push(...c);
         if (i && j) {
           const kk = [k - nx - 2, k - 1, k, k - nx - 1], v = j * an + i, vv = [v - an - 1, v - 1, v, v - an];
           for (const [a, b, q] of [[0, 1, 2], [0, 2, 3]]) { const g = [kk[a], kk[b], kk[q]]; if (g.every(u => H[u] < -5)) continue; const hs = g.map(u => hueco[u]); if (hs.includes(2) && hs.includes(1)) continue; idx.push(vv[a], vv[b], vv[q]); }
@@ -412,7 +413,7 @@ export function prepararSuelo(t, relieve) {
 export function extruir(malla, t, a, b, lado, perfil, col, { paso = 3, emi = null, base = 0 } = {}) {
   let dist = 0;
   for (let q = 0; q < perfil.length - 1; q++) {
-    const [e0, h0] = perfil[q], [e1, h1] = perfil[q + 1], de = e1 - e0, dh = h1 - h0, l = Math.hypot(de, dh) || 1, v0 = dist, v1 = dist += l;
+    const [e0, h0] = perfil[q], [e1, h1] = perfil[q + 1], de = e1 - e0, dh = h1 - h0, l = hipo(de, dh) || 1, v0 = dist, v1 = dist += l;
     // normal del perfil: mira hacia la calzada (e decreciente) cuando sube
     const nE = -dh / l, nH = de / l;
     let prev = -1;

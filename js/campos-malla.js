@@ -6,8 +6,9 @@ import { GLSL_CONTRALUZ, GLSL_PLIEGUE, material, uniformes } from './materiales.
 import { pisoDibujado, pisoVisto } from './monte.js';
 import { gemelo } from './quieto.js';
 import { azar } from './ruido.js';
+import { hipo } from './hipo.js';
 
-const hip = Math.hypot;
+const hip = hipo;
 
 // --- Bancales: una loma baja por color, con su costado de tallos y el surco en medio. Las flores sueltas de cerca son de pradera.js ---
 const PERFIL = [[0, -.35, 0], [.16, 1, 1], [-.16, 1, 1], [0, -.35, 0]]; // [cuánto entra desde el borde, altura, flor o tallo]

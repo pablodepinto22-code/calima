@@ -13,6 +13,7 @@ import { ponerBoca } from './bocas.js';
 import { postesDe } from './destruccion.js';
 import { REFLEJO_SUELO, extruir, libreDe, punto, zonaEn } from './carretera.js';
 import { texturaMeta, texturaRotulos, texturaVallas, VALLAS } from './texturas.js';
+import { hipo } from './hipo.js';
 
 const por = (c, k) => [c[0] * k, c[1] * k, c[2] * k, c[3] || 0];
 const HORMIGON = [.40, .385, .355], ACERO = [.50, .51, .52, .85], OSCURO = [.055, .057, .06, .3], BLANCO = [.72, .70, .66], CORAL = [.62, .115, .05], VERDE = [.02, .26, .25];
@@ -84,9 +85,9 @@ export function crearEntorno(t, suelo, relieve, luces, sol, ligero = false, piez
   const cerrados = (v, lado, a, b, que = 'barrera') => { const O = v.abierto[que][lado], sal = []; let ini = -1; for (let i = a; i <= b; i++) { const abre = O[libreDe(v, i)]; if (!abre && ini < 0) ini = i; if ((abre || i === b) && ini >= 0) { const f = abre ? i - 1 : i; if (f > ini) sal.push([ini, f]); ini = -1; } } return sal; };
   const huella = []; // discos ocupados
   const cabe = (x, z, rad, margen = 2.5) => {
-    for (const j of t.cercanos(x, z, rad + 22)) if (Math.hypot(t.x[j] - x, t.z[j] - z) < rad + t.ancho[j] / 2 + margen) return false;
+    for (const j of t.cercanos(x, z, rad + 22)) if (hipo(t.x[j] - x, t.z[j] - z) < rad + t.ancho[j] / 2 + margen) return false;
     if (t.junto(x, z, rad + Math.min(margen, 1.6))) return false;
-    for (const h of huella) if (Math.hypot(h[0] - x, h[1] - z) < rad + h[2]) return false;
+    for (const h of huella) if (hipo(h[0] - x, h[1] - z) < rad + h[2]) return false;
     return true;
   };
 

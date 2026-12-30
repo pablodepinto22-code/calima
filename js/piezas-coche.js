@@ -1,6 +1,7 @@
 // Une las piezas de cada coche en pocas mallas y levanta los accesorios del garaje sobre su propia chapa.
 import { BufferAttribute, BufferGeometry, Matrix4, Vector3 } from './three.min.js';
 import { aGeometria, pieza } from './recursos.js';
+import { hipo } from './hipo.js';
 
 // Orden de los materiales dentro de la malla unida: el sombreador los busca por este número
 export const PZ = ['carbono', 'negro', 'interior', 'cuero', 'piloto', 'ambar', 'faro', 'cromo', 'ala', 'goma', 'llanta', 'disco', 'reflex', 'blanco'];
@@ -156,6 +157,6 @@ export function accesorios(bin, e) {
 }
 // Llanta más grande: el neumático pierde flanco por dentro y conserva el diámetro
 export function rueda(goma, llanta, disco, k) {
-  const g = { ...goma, p: Float32Array.from(goma.p) }, f = (.38 - .272 * k) / (.38 - .272); for (let i = 0; i < g.p.length; i += 3) { const r = Math.hypot(g.p[i + 1], g.p[i + 2]), n = r > .2 ? (.38 - (.38 - r) * f) / r : 1; g.p[i + 1] *= n; g.p[i + 2] *= n; }
+  const g = { ...goma, p: Float32Array.from(goma.p) }, f = (.38 - .272 * k) / (.38 - .272); for (let i = 0; i < g.p.length; i += 3) { const r = hipo(g.p[i + 1], g.p[i + 2]), n = r > .2 ? (.38 - (.38 - r) * f) / r : 1; g.p[i + 1] *= n; g.p[i + 2] *= n; }
   return unir([{ q: g, pz: PZ.indexOf('goma') }, { q: llanta, pz: PZ.indexOf('llanta'), m: new Matrix4().makeScale(1, k, k) }, { q: disco, pz: PZ.indexOf('disco'), m: new Matrix4().makeScale(1, k * .98, k * .98) }]);
 }

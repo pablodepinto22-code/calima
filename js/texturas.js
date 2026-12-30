@@ -2,6 +2,7 @@
 import { CanvasTexture, DataTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RepeatWrapping, RGBAFormat, SRGBColorSpace } from './three.min.js';
 import { filtrar } from './filtro.js';
 import { azar, fbm, ruido } from './ruido.js';
+import { hipo } from './hipo.js';
 
 export const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 
@@ -62,7 +63,7 @@ export function texturaVallas() {
 export function texturaHumo() {
   const N = 128, [c, g] = lienzo(N, N), im = g.createImageData(N, N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const d = Math.hypot(x - 64, y - 64) / 64, n = fbm(x / 22, y / 22, 4), i = (y * N + x) * 4;
+    const d = hipo(x - 64, y - 64) / 64, n = fbm(x / 22, y / 22, 4), i = (y * N + x) * 4;
     im.data[i] = im.data[i + 1] = im.data[i + 2] = 255;
     im.data[i + 3] = Math.max(0, Math.min(1, (1 - d) * 1.5)) ** 1.4 * Math.max(0, n * 1.7 - .35) * 255;
   }

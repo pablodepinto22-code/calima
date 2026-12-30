@@ -1,4 +1,5 @@
 // Daños del coche: cada golpe abolla donde pega y se suma; con demasiados, el coche se rompe. Solo reglas, sin gráficos.
+import { hipo } from './hipo.js';
 const acotar = (v, a, b) => Math.min(b, Math.max(a, v));
 export const ABOLLADURAS = 8, FLOJO = 3.2; // cuántas se recuerdan, y golpe (m/s) por debajo del cual no pasa nada
 export const TOPE_GOLPE = .42;  // un solo golpe nunca rompe un coche sano
@@ -20,7 +21,7 @@ export function danar(c, v, x, z, nx, nz, k = 1, forma = '') {
   D.total = Math.min(1, D.total + f); D.zonas[zona] = Math.min(1, D.zonas[zona] + f * 1.9); D.version++;
   const poste = forma === 'poste', ancho = poste ? .55 : forma === 'muro' ? 1.2 : 1, hunde = Math.min(1, (.16 + f * 2.6) * (poste ? 1.5 : forma === 'muro' ? .9 : 1)), G = { x: lx, y: .42 + (D.version * .37 % 1) * .26, z: lz, r: Math.min(1.5, (frente ? .75 + f * 1.5 : .6 + f * 1.6) * ancho), dx: ax * (Math.abs(ax) > .5 ? HONDO.x : HONDO.z * .5) * hunde, dz: az * HONDO.z * hunde, dy: frente && f > .06 ? HONDO.y * Math.min(1, (f - .06) * 4) : 0, f }; // de frente, el capó se levanta en pliegues
   // Cerca de otra se hunde más la misma; si no caben, cae la más leve
-  const igual = D.golpes.find(q => Math.hypot(q.x - lx, q.z - lz) < .45);
+  const igual = D.golpes.find(q => hipo(q.x - lx, q.z - lz) < .45);
   if (igual) { igual.dx = acotar(igual.dx + G.dx * .6, -HONDO.x, HONDO.x); igual.dz = acotar(igual.dz + G.dz * .6, -HONDO.z, HONDO.z); igual.dy = Math.min(HONDO.y, igual.dy + G.dy * .6); igual.r = Math.min(1.5, Math.max(igual.r, G.r) + .06); igual.f += f; }
   else { if (D.golpes.length >= ABOLLADURAS) { let k = 0; D.golpes.forEach((q, i) => { if (q.f < D.golpes[k].f) k = i; }); D.golpes.splice(k, 1); } D.golpes.push(G); }
   if (D.total >= 1 && !c.soloChapa) { D.roto = PARADO; D.nuevo = true; }

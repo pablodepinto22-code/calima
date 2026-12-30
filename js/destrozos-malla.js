@@ -7,6 +7,7 @@ import { azar } from './ruido.js';
 import { lienzo, textura } from './texturas.js';
 import { crearRestos, PIEZAS, SUELTA } from './destruccion.js';
 import { RESTOS } from './roturas.js';
+import { hipo } from './hipo.js';
 
 // Marca por vértice: [se tiñe con el color de la pieza, lleva veta de madera, eje de la veta (0 x, .5 y, 1 z)]
 const T = [1, 0, 0], N = [0, 0, 0], VX = [0, 1, 0], VY = [0, 1, .5], VZ = [0, 1, 1];
@@ -141,14 +142,14 @@ export function crearDestrozosMalla(t, D, luces) {
   // Cada pieza guarda su color; la luz de las farolas se recalcula si se mueve. `piezas` puede cambiar de partida sin rehacer las mallas
   const tonos = {}; for (const k in TINTES) tonos[k] = TINTES[k].map(v => { col.set(v); return [col.r, col.g, col.b]; });
   const datos = [...D.piezas, ...restos].map(p => { const T = TINTES[p.tipo]; col.set(T ? T[Math.floor(p.tinte * .999 * T.length)] : '#ffffff'); return { c: [col.r, col.g, col.b], x: NaN, lu: 0, hueco: -1, sello: 0, px: NaN, py: 0, pz: 0, q0: 0, q1: 0, q2: 0, q3: 0, vez: 0 }; });
-  const iluminar = (p, d) => { d.x = p.x + p.z; d.lu = luces ? luces.hornear([p.x, p.y + .3, p.z], [0, 1, 0])[0] / 255 * 8 : 0; };
+  const iluminar = (p, d) => { d.x = p.x + p.z; d.lu = luces ? luces.rojo(p.x, p.y + .3, p.z) / 255 * 8 : 0; };
   const dir = new Vector3(), ant = { E: null, x: 0, z: 0, dx: 0, dz: 0, radio: 0, cuenta: -1, movia: false }, subir = (a, L) => { a.addUpdateRange(L.a * a.itemSize, (L.b - L.a + 1) * a.itemSize); a.needsUpdate = true; }, nuevas = [], RONDA = 30; let sello = 0, cercanas = [], cerco = { E: null, x: 0, z: 0, radio: 0 };
   return {
     mallas,
     actualizar(E, camara, radio) {
       camara.getWorldDirection(dir);
       // Con todo quieto, la selección vale mientras la cámara no se mueva un par de metros ni gire: no se rehace ni se sube nada
-      { const mueve = E.activas.size > 0, p = camara.position, cuenta = E.cuenta + E.caidas; if (ant.E === E && !mueve && !ant.movia && ant.radio === radio && ant.cuenta === cuenta && (p.x - ant.x) ** 2 + (p.z - ant.z) ** 2 < 6 && dir.x * ant.dx + dir.z * ant.dz > .996 * Math.hypot(dir.x, dir.z) * Math.hypot(ant.dx, ant.dz)) return; Object.assign(ant, { E, x: p.x, z: p.z, dx: dir.x, dz: dir.z, radio, cuenta, movia: mueve }); }
+      { const mueve = E.activas.size > 0, p = camara.position, cuenta = E.cuenta + E.caidas; if (ant.E === E && !mueve && !ant.movia && ant.radio === radio && ant.cuenta === cuenta && (p.x - ant.x) ** 2 + (p.z - ant.z) ** 2 < 6 && dir.x * ant.dx + dir.z * ant.dz > .996 * hipo(dir.x, dir.z) * hipo(ant.dx, ant.dz)) return; Object.assign(ant, { E, x: p.x, z: p.z, dx: dir.x, dz: dir.z, radio, cuenta, movia: mueve }); }
       // Cada pieza conserva su hueco mientras se vea, y solo se escribe y se sube lo que cambia: con una sola pieza rodando se volvía a subir todo en cada imagen
       sello++; const cx = camara.position.x, cz = camara.position.z, R2 = radio * radio; nuevas.length = 0; for (const k in lotes) { const L = lotes[k]; L.n = 0; L.a = 1e9; L.b = -1; }
       // En la isla hay ocho mil piezas: se apuntan las del contorno, donde están o donde estaban, y solo se repasan todas cada treinta metros

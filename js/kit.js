@@ -4,6 +4,7 @@
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, Vector3 } from './three.min.js';
 import { material } from './materiales.js';
 import { GLSL_PBR, PBR } from './pbr.js';
+import { hipo } from './hipo.js';
 
 // E (estilo de una cara): c color propio, t cuánto lo tiñe el edificio, q capa, m metal, r aspereza añadida, e luz propia de noche, a cielo que ve (si falta, sale de lo que asoma de la pared)
 const E = (c, q = 'revoco', o = {}) => ({ c, q: parseFloat(PBR[q]), t: 0, m: 0, r: 0, e: 0, ...o });
@@ -195,45 +196,58 @@ const materialKit = (piezas, ligero) => material(ligero ? {} : { roughness: .8 }
   emision: 'totalEmissiveRadiance += vLuz * diffuseColor.rgb * uLamparas + vEmi * (.10 + uNoche);',
 } });
 
-const CASILLA = 64, VE = 170, MIRA = new Vector3();
+const CASILLA = 64, VE = 170, MIRA = new Vector3(), TONO = [.6, .58, .54], PORCERCA = (p, q) => p.h - q.h, clave = (i, j) => i * 65536 + j;
+// Papel de sucio para vestir un edificio: crear listas nuevas en cada uno llenaba la memoria de basura, y limpiarla paraba el juego
+let sucias = 0, sM = new Float32Array(16 * 1024), sD = new Uint8Array(4 * 1024), sP = new Float64Array(3 * 1024), sN = new Float64Array(3 * 1024), sK = new Uint16Array(1024), sA = new Uint8Array(1024);
+const crece = () => { const mas = a => { const b = new a.constructor(a.length * 2); b.set(a); return b; }; sM = mas(sM); sD = mas(sD); sP = mas(sP); sN = mas(sN); sK = mas(sK); sA = mas(sA); };
 /** luces: lámparas horneadas. cielo(x, y, z): cuánto cielo se ve ahí, de 0 a 1. piezas: qué parte de su distancia se dibuja cada pieza (menos en las calidades bajas) */
 export function crearKit({ luces = null, cielo = () => .85, ligero = false, piezas = 1 } = {}) {
-  const grupo = new Group(), T = {}, celdas = new Map(), vivos = new Set(), vistas = new Set(); let siembra = null, propios = []; let ult = [1e9, 0, 0, 0], pend = false, mat = materialKit(piezas, ligero); grupo.matrixAutoUpdate = false;
+  const grupo = new Group(), T = {}, celdas = new Map(), vivos = new Set(), vistas = new Set(); let siembra = null, propios = []; const TS = [], NUM = {}, CERCA = [], ult = [1e9, 0, 0, 0]; let pend = false, mat = materialKit(piezas, ligero); grupo.matrixAutoUpdate = false;
   for (const [k, [, lejos, cabe, sombra, campo]] of Object.entries(PIEZAS)) {
     const alcance = lejos * piezas, g = modelar(k).geometria(), I = new InstancedMesh(g, mat, cabe); g.setAttribute('aLejos', new BufferAttribute(new Float32Array(g.attributes.position.count).fill(campo ? -lejos : lejos), 1)); I.instanceMatrix.setUsage(DynamicDrawUsage); const D = new InstancedBufferAttribute(new Uint8Array(cabe * 4), 4, true), L = new InstancedBufferAttribute(new Uint8Array(cabe * 4), 4, true); D.setUsage(DynamicDrawUsage); L.setUsage(DynamicDrawUsage); g.setAttribute('iDato', D); g.setAttribute('iLuz', L);
-    I.count = 0; I.visible = false; I.frustumCulled = false; I.matrixAutoUpdate = false; I.receiveShadow = true; I.renderOrder = -2 /* antes que la pared: lo que tapan ya no se calcula */; I.name = 'kit-' + k; grupo.add(I); T[k] = { I, D, L, alcance, lejos, campo, cabe, n: 0, sombra: !!sombra };
+    I.count = 0; I.visible = false; I.frustumCulled = false; I.matrixAutoUpdate = false; I.receiveShadow = true; I.renderOrder = -2 /* antes que la pared: lo que tapan ya no se calcula */; I.name = 'kit-' + k; grupo.add(I); T[k] = { I, D, L, alcance, lejos, campo, cabe, n: 0, cuantas: 0, l: null, sombra: !!sombra }; NUM[k] = TS.length; TS.push(T[k]);
   }
+  // Apunta una pieza en el papel de sucio
+  const apunta = (k, x, y, z, giro, sx = 1, sy = 1, sz = 1, tono = TONO, az = 0) => {
+    const n = sucias++, m = n * 16, d = n * 4, p = n * 3, co = Math.cos(giro), se = Math.sin(giro), t = NUM[k]; if (n >= sK.length) crece(); sK[n] = t; TS[t].cuantas++;
+    sM[m] = co * sx; sM[m + 1] = 0; sM[m + 2] = -se * sx; sM[m + 3] = 0; sM[m + 4] = 0; sM[m + 5] = sy; sM[m + 6] = 0; sM[m + 7] = 0; sM[m + 8] = se * sz; sM[m + 9] = 0; sM[m + 10] = co * sz; sM[m + 11] = 0; sM[m + 12] = x; sM[m + 13] = y; sM[m + 14] = z; sM[m + 15] = 1;
+    sD[d] = Math.min(255, tono[0] * 255); sD[d + 1] = Math.min(255, tono[1] * 255); sD[d + 2] = Math.min(255, tono[2] * 255); sD[d + 3] = cielo(x + se * 2.5, y + .8 * sy, z + co * 2.5) * 255; sA[n] = az * 255;
+    sP[p] = x + se * .5; sP[p + 1] = y + .5 * sy; sP[p + 2] = z + co * .5; sN[p] = se; sN[p + 1] = 0; sN[p + 2] = co;
+  };
   function hacer(c) {
-    const q = new Map(), pos = [], nor = [], quien = [];
-    c.f((k, x, y, z, giro, sx = 1, sy = 1, sz = 1, tono = [.6, .58, .54], az = 0) => { let l = q.get(k); if (!l) q.set(k, l = { M: [], D: [], L: [], n: 0 }); const co = Math.cos(giro), se = Math.sin(giro); l.M.push(co * sx, 0, -se * sx, 0, 0, sy, 0, 0, se * sz, 0, co * sz, 0, x, y, z, 1); l.D.push(...tono.slice(0, 3).map(v => Math.min(255, v * 255)), cielo(x + se * 2.5, y + .8 * sy, z + co * 2.5) * 255); l.L.push(0, 0, 0, az * 255); pos.push(x + se * .5, y + .5 * sy, z + co * .5); nor.push(se, 0, co); quien.push(l, l.n++); });
-    if (luces) { const h = luces.hornear(pos, nor); for (let i = 0; i < quien.length; i += 2) quien[i].L.splice(quien[i + 1] * 4, 3, h[i / 2 * 3], h[i / 2 * 3 + 1], h[i / 2 * 3 + 2]); }
-    c.l = [...q].map(([k, l]) => ({ k, n: l.n, M: new Float32Array(l.M), D: new Uint8Array(l.D), L: new Uint8Array(l.L) })); vivos.add(c);
+    sucias = 0; c.f(apunta); const n = sucias, h = luces && n ? luces.hornear(sP.subarray(0, n * 3), sN.subarray(0, n * 3)) : null; c.l = [];
+    for (let i = 0; i < n; i++) {
+      const t = TS[sK[i]]; let l = t.l; if (!l) { l = t.l = { t, n: 0, M: new Float32Array(t.cuantas * 16), D: new Uint8Array(t.cuantas * 4), L: new Uint8Array(t.cuantas * 4) }; c.l.push(l); }
+      const q = l.n++, a = q * 16, e = i * 16, d = q * 4, f = i * 4; for (let v = 0; v < 16; v++) l.M[a + v] = sM[e + v]; for (let v = 0; v < 4; v++) l.D[d + v] = sD[f + v]; if (h) for (let v = 0; v < 3; v++) l.L[d + v] = h[i * 3 + v]; l.L[d + 3] = sA[i];
+    }
+    for (const l of c.l) { l.t.l = null; l.t.cuantas = 0; } vivos.add(c);
   }
+  const sube = (q, n) => { q.clearUpdateRanges(); q.addUpdateRange(0, n); q.needsUpdate = true; };
   const api = {
     grupo, tipos: T,
     /** Un sitio con piezas: centro, radio y la función que las coloca */
-    sumar(x, z, r, f) { const k = Math.floor(x / CASILLA) + ',' + Math.floor(z / CASILLA); if (!celdas.has(k)) celdas.set(k, []); celdas.get(k).push({ x, z, r, f, l: null }); },
+    sumar(x, z, r, f) { const k = clave(Math.floor(x / CASILLA), Math.floor(z / CASILLA)); if (!celdas.has(k)) celdas.set(k, []); celdas.get(k).push({ x, z, r, f, l: null, h: .5 }); },
     /** Los sitios de la carrera: sustituyen a los de la anterior */
-    deRuta(L) { for (const [k, q] of propios) { const c = celdas.get(k), i = c.indexOf(q); if (i >= 0) c.splice(i, 1); vivos.delete(q); } propios = []; for (const p of L) { api.sumar(...p); const k = Math.floor(p[0] / CASILLA) + ',' + Math.floor(p[1] / CASILLA); propios.push([k, celdas.get(k).at(-1)]); } ult = [1e9, 0, 0, 0]; },
+    deRuta(L) { for (const [k, q] of propios) { const c = celdas.get(k), i = c.indexOf(q); if (i >= 0) c.splice(i, 1); vivos.delete(q); } propios = []; for (const p of L) { api.sumar(...p); const k = clave(Math.floor(p[0] / CASILLA), Math.floor(p[1] / CASILLA)); propios.push([k, celdas.get(k).at(-1)]); } ult[0] = 1e9; },
     /** f(i, j, lado): da los sitios de una casilla la primera vez que se pisa cerca: [[x, z, r, f]...] */
     sembrar(f) { siembra = f; },
     solear(si) { for (const t of Object.values(T)) t.I.castShadow = si && t.sombra; },
     /** Cambia de calidad sin rehacer las piezas */
-    calidad(l, p = piezas) { if (l === ligero && p === piezas) return; ligero = l; piezas = p; mat.dispose(); mat = materialKit(p, l); for (const t of Object.values(T)) { t.alcance = t.lejos * p; t.I.material = mat; } ult = [1e9, 0, 0, 0]; },
+    calidad(l, p = piezas) { if (l === ligero && p === piezas) return; ligero = l; piezas = p; mat.dispose(); mat = materialKit(p, l); for (const t of Object.values(T)) { t.alcance = t.lejos * p; t.I.material = mat; } ult[0] = 1e9; },
     /** Una vez por imagen, con la cámara que mira */
-    mirar(camara) { camara.getWorldDirection(MIRA); const l = Math.hypot(MIRA.x, MIRA.z), { x, z } = camara.position, salto = Math.hypot(x - ult[0], z - ult[1]) > 40; api.actualizar(x, z, MIRA.x / (l || 1), MIRA.z / (l || 1), l < .5 ? 9 : Math.tan(camara.fov * .00873) * camara.aspect, salto ? 14 : 5); return l; },
+    mirar(camara) { camara.getWorldDirection(MIRA); const l = hipo(MIRA.x, MIRA.z), { x, z } = camara.position, salto = hipo(x - ult[0], z - ult[1]) > 40; api.actualizar(x, z, MIRA.x / (l || 1), MIRA.z / (l || 1), l < .5 ? 9 : Math.tan(camara.fov * .00873) * camara.aspect, salto ? 14 : 5); return l; },
     /** Viste de una vez lo que rodea a un punto: al montar, detrás de la pantalla de carga */
     preparar(x, z) { api.actualizar(x, z, 0, 1, 99, 1e9); },
     /** Rehace las listas si la cámara ha avanzado o girado bastante. cupo: edificios nuevos por imagen */
     actualizar(x, z, fx, fz, ancho = 1, cupo = 5) {
-      if (!pend && Math.hypot(x - ult[0], z - ult[1]) < 7 && fx * ult[2] + fz * ult[3] > .985) return; ult = [x, z, fx, fz]; pend = false;
-      const a = Math.floor((x - VE) / CASILLA), b = Math.floor((x + VE) / CASILLA), c = Math.floor((z - VE) / CASILLA), d = Math.floor((z + VE) / CASILLA), L = [], w = ancho * 1.25 + .2, largo = Math.hypot(1, w);
-      for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) { const k = i + ',' + j; if (siembra && !vistas.has(k)) { vistas.add(k); for (const p of siembra(i, j, CASILLA)) api.sumar(...p); } for (const q of celdas.get(k) || []) { const dx = q.x - x, dz = q.z - z, h = Math.hypot(dx, dz) - q.r; if (h > VE) continue; const f = dx * fx + dz * fz; if (f < -q.r - 14 || Math.abs(dx * fz - dz * fx) - Math.max(f, 0) * w > (q.r + 14) * largo) continue; q.h = h; L.push(q); } }
-      L.sort((p, q) => p.h - q.h); for (const q of L) if (!q.l) { if (cupo-- <= 0) { pend = true; continue; } hacer(q); }
-      for (const t of Object.values(T)) t.n = 0;
-      for (const q of L) if (q.l) for (const l of q.l) { const t = T[l.k]; if (q.h > t.alcance) continue; const n = Math.min(l.n, t.cabe - t.n); if (n <= 0) continue; const e = n < l.n; t.I.instanceMatrix.array.set(e ? l.M.subarray(0, n * 16) : l.M, t.n * 16); t.D.array.set(e ? l.D.subarray(0, n * 4) : l.D, t.n * 4); t.L.array.set(e ? l.L.subarray(0, n * 4) : l.L, t.n * 4); t.n += n; }
-      for (const t of Object.values(T)) { t.I.count = t.n; t.I.visible = t.n > 0; if (t.n) for (const [q, k] of [[t.I.instanceMatrix, 16], [t.D, 4], [t.L, 4]]) { q.clearUpdateRanges(); q.addUpdateRange(0, t.n * k); q.needsUpdate = true; t.I.geometry.quieta = 1; } } // quieta: hasta el próximo cambio, three.js no la repasa (scripts/three.mjs)
-      if (vivos.size > 260) for (const q of vivos) if (Math.hypot(q.x - x, q.z - z) - q.r > VE + 90) { q.l = null; vivos.delete(q); }
+      if (!pend && hipo(x - ult[0], z - ult[1]) < 7 && fx * ult[2] + fz * ult[3] > .985) return; ult[0] = x; ult[1] = z; ult[2] = fx; ult[3] = fz; pend = false;
+      const a = Math.floor((x - VE) / CASILLA), b = Math.floor((x + VE) / CASILLA), c = Math.floor((z - VE) / CASILLA), d = Math.floor((z + VE) / CASILLA), L = CERCA, w = ancho * 1.25 + .2, largo = hipo(1, w); L.length = 0;
+      for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) { const k = clave(i, j); if (siembra && !vistas.has(k)) { vistas.add(k); for (const p of siembra(i, j, CASILLA)) api.sumar(...p); } const de = celdas.get(k); if (de) for (const q of de) { const dx = q.x - x, dz = q.z - z, h = hipo(dx, dz) - q.r; if (h > VE) continue; const f = dx * fx + dz * fz; if (f < -q.r - 14 || Math.abs(dx * fz - dz * fx) - Math.max(f, 0) * w > (q.r + 14) * largo) continue; q.h = h; L.push(q); } }
+      L.sort(PORCERCA); for (const q of L) if (!q.l) { if (cupo-- <= 0) { pend = true; continue; } hacer(q); }
+      for (const t of TS) t.n = 0;
+      for (const q of L) if (q.l) for (const l of q.l) { const t = l.t; if (q.h > t.alcance) continue; const n = Math.min(l.n, t.cabe - t.n); if (n <= 0) continue; const e = n < l.n; t.I.instanceMatrix.array.set(e ? l.M.subarray(0, n * 16) : l.M, t.n * 16); t.D.array.set(e ? l.D.subarray(0, n * 4) : l.D, t.n * 4); t.L.array.set(e ? l.L.subarray(0, n * 4) : l.L, t.n * 4); t.n += n; }
+      for (const t of TS) { t.I.count = t.n; t.I.visible = t.n > 0; if (t.n) { sube(t.I.instanceMatrix, t.n * 16); sube(t.D, t.n * 4); sube(t.L, t.n * 4); t.I.geometry.quieta = 1; } } // quieta: hasta el próximo cambio, three.js no la repasa (scripts/three.mjs)
+      if (vivos.size > 260) for (const q of vivos) if (hipo(q.x - x, q.z - z) - q.r > VE + 90) { q.l = null; vivos.delete(q); }
     },
   };
   return api;

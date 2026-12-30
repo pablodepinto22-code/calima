@@ -1,5 +1,6 @@
 // Los cruces de las carreteras: hasta dónde llega el asfalto de cada uno. Lo usan la física (callejero.js) y el dibujo (monte.js), que así no pueden discrepar.
-const hip = Math.hypot; export const aLinea = (P, x, z, n = P.length) => { let m = Infinity; for (let k = 1; k < P.length && k < n; k++) { const [ax, az] = P[k - 1], dx = P[k][0] - ax, dz = P[k][1] - az, f = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, hip(x - ax - dx * f, z - az - dz * f)); } return m; };
+import { hipo } from './hipo.js';
+const hip = hipo; export const aLinea = (P, x, z, n = P.length) => { let m = Infinity; for (let k = 1; k < P.length && k < n; k++) { const [ax, az] = P[k - 1], dx = P[k][0] - ax, dz = P[k][1] - az, f = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, hip(x - ax - dx * f, z - az - dz * f)); } return m; };
 /** ¿Es un cruce de carreteras? Los de la ciudad los dibuja urbe.js, y los que acaban en número son salidas en plena recta */
 export const esCruce = N => N.id.startsWith('a-') && !/\d$/.test(N.id);
 const brazos = N => N.vecinos.filter(v => !v.calle.tierra).map(v => ({ v, c: v.calle, ida: v.calle.a === N.id, w: v.calle.w / 2 }));

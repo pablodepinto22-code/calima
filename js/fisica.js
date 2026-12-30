@@ -6,6 +6,7 @@ import { suave } from './ruido.js';
 import { alturaEn, indiceDe, localizar, valor } from './trazado.js';
 import { rampaEn } from './cierre.js';
 import { crearRuedas, pasarRuedas, sacudir } from './ruedas.js';
+import { hipo } from './hipo.js';
 
 // `giro`: cuánto más que el agarre puede girar el coche en manos del jugador. Los rivales no lo usan.
 // kg, metros y fracción del par en el eje delantero. Batallas y anchos según las mallas.
@@ -188,7 +189,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
 
   const sen = Math.sin(c.rumbo), cos = Math.cos(c.rumbo);
   let vF = c.vx * sen + c.vz * cos, vL = -c.vx * cos + c.vz * sen;
-  const vel = Math.hypot(vF, vL), psi0 = vel > .5 ? Math.atan2(c.vx, c.vz) : c.rumbo;
+  const vel = hipo(vF, vL), psi0 = vel > .5 ? Math.atan2(c.vx, c.vz) : c.rumbo;
   const vF0 = vF, dVia = c.via ? c.dv : c.d;
   const plano = t.plano; if (plano) c.tabla = tablero(t, c.x, c.z, c.y)?.A || null; if (plano) leerCalle(c, t, vel); else leerFirme(c, via, iVia, sVia, dVia, vel);
   const tx = valor(via, 'tx', sVia), tz = valor(via, 'tz', sVia);
@@ -265,7 +266,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   c.aLat += (quita / dt - c.aLat) * Math.min(1, 9 * dt);
 
   c.vx = vF * sen - vL * cos; c.vz = vF * cos + vL * sen;
-  const vel1 = Math.hypot(vF, vL), psi1 = vel1 > .5 ? Math.atan2(c.vx, c.vz) : c.rumbo;
+  const vel1 = hipo(vF, vL), psi1 = vel1 > .5 ? Math.atan2(c.vx, c.vz) : c.rumbo;
 
   // Guiñada (derecha positiva)
   let objetivo;
@@ -348,7 +349,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   // Magnitudes para cámara, sonido y marcador
   c.vF = c.vx * Math.sin(c.rumbo) + c.vz * Math.cos(c.rumbo);
   c.vL = -c.vx * Math.cos(c.rumbo) + c.vz * Math.sin(c.rumbo);
-  c.vel = Math.hypot(c.vx, c.vz);
+  c.vel = hipo(c.vx, c.vz);
   c.angulo = c.vel > 3 && c.vF > 0 ? envolver(Math.atan2(c.vx, c.vz) - c.rumbo) : 0;
   c.aLong += ((c.vF - vF0) / dt - c.aLong) * Math.min(1, 8 * dt);
   c.rueda += vel1 * dt; suspension(c, dt, T, t, mandos.firme);
@@ -370,7 +371,7 @@ export function chocar(a, b) {
   const q = acotar(p * cos - v, -lb, lb);
   p = acotar(u + q * cos, -la, la);
   let nx = dx + bx * q - ax * p, nz = dz + bz * q - az * p;
-  const dist = Math.hypot(nx, nz), pen = A.semi + B.semi - dist;
+  const dist = hipo(nx, nz), pen = A.semi + B.semi - dist;
   if (pen <= 0) return 0;
   if (dist > 1e-5) { nx /= dist; nz /= dist; }
   else {

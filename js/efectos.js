@@ -4,6 +4,7 @@ import {
 } from './three.min.js';
 import { GLSL_CIELO, GLSL_PLIEGUE, SUMA, uniformes } from './materiales.js';
 import { texturaHumo } from './texturas.js';
+import { hipo } from './hipo.js';
 
 const mezclaAlfa = { transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };
 
@@ -147,7 +148,7 @@ export function crearEstela(escena) {
     // A y B: posición de cada piloto
     seguir(si, A, B, dt) {
       f = Math.max(0, Math.min(1, f + (si ? 5 : -3.2) * dt)); if (f <= 0) { l.length = 0; m.visible = false; return; }
-      const u = l[0]; if (!u || Math.hypot(A[0] - u[0][0], A[2] - u[0][2]) > .32) { l.unshift([A, B]); if (l.length > N) l.pop(); } else { u[0] = A; u[1] = B; }
+      const u = l[0]; if (!u || hipo(A[0] - u[0][0], A[2] - u[0][2]) > .32) { l.unshift([A, B]); if (l.length > N) l.pop(); } else { u[0] = A; u[1] = B; }
       for (let c = 0; c < 2; c++) for (let i = 0; i < N; i++) { const p = l[Math.min(i, l.length - 1)][c], h = .042 * (1 - i / N), q = (c * N + i) * 2; pos.setXYZ(q, p[0], p[1] - h, p[2]); pos.setXYZ(q + 1, p[0], p[1] + h, p[2]); }
       pos.needsUpdate = true; m.visible = true; m.material.uniforms.uF.value = f;
     },

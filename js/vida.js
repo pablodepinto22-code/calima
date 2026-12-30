@@ -6,6 +6,7 @@ import { ATAJOS, lineaDe } from './atajos.js';
 import { ganar } from './economia.js';
 import { enderezar } from './danos.js';
 import { guiando } from './primeros.js';
+import { hipo } from './hipo.js';
 
 const miles = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 // Lo que se dice. {p}: a dónde se corre
@@ -27,7 +28,7 @@ export function crearVida(J0) {
   const J = { ...J0, traer: (...a) => J0.traer(...a).catch(q => { J0.fallo?.(q); return null; }) }; // si alguien no puede salir, la calle sigue
   const { carrera: C, e, plano: P } = J, az = J.azar || Math.random, yo = C.jugador, uno = L => L[Math.floor(az() * L.length)], entre = (a, b) => a + az() * (b - a);
   let espera = entre(...CALMA) * .6, lance = null, viva = true; const di = (quien, gesto, txt, cambia = {}) => J.decir({ quien, gesto, txt: txt.replace(/\{(p)\}/g, (_, k) => cambia[k] || '') });
-  const dist = c => Math.hypot(c.x - yo.x, c.z - yo.z), cobra = n => { ganar(e.bolsa, n); J.alCambiar(); return n; }, paga = n => { const d = Math.min(e.bolsa.dinero, n); e.bolsa.dinero -= d; J.alCambiar(); return d; };
+  const dist = c => hipo(c.x - yo.x, c.z - yo.z), cobra = n => { ganar(e.bolsa, n); J.alCambiar(); return n; }, paga = n => { const d = Math.min(e.bolsa.dinero, n); e.bolsa.dinero -= d; J.alCambiar(); return d; };
   const pago = z => Math.round(BANDAS[ZONAS_MAPA[z].banda].bote * .32 / 10) * 10;
 
   // --- Encuentros ---------------------------------------------------------------
@@ -37,7 +38,7 @@ export function crearVida(J0) {
   });
   /** Hasta dónde se corre: un sitio con nombre, ni muy cerca ni muy lejos */
   function lugar() {
-    const L = C.sitios.filter(s => s.clase === 'tienda' && dist(s) > 380 && dist(s) < 1300).map(s => { const g = P.camino(yo.x, yo.z, s.x, s.z); let l = 0; for (let i = 1; i < g.length; i++) l += Math.hypot(g[i][0] - g[i - 1][0], g[i][1] - g[i - 1][1]); return { s, l }; }).filter(q => q.l > 550 && q.l < 1900); return L.length ? uno(L) : null;
+    const L = C.sitios.filter(s => s.clase === 'tienda' && dist(s) > 380 && dist(s) < 1300).map(s => { const g = P.camino(yo.x, yo.z, s.x, s.z); let l = 0; for (let i = 1; i < g.length; i++) l += hipo(g[i][0] - g[i - 1][0], g[i][1] - g[i - 1][1]); return { s, l }; }).filter(q => q.l > 550 && q.l < 1900); return L.length ? uno(L) : null;
   }
   const corto = s => s.nombre.replace(/^(Gasolinera|Taller|Radio|Bar|Ferri|Escuela|Pinturas|Llantas|Neones)\b/, m => ({ Gasolinera: 'la gasolinera', Taller: 'el taller', Radio: 'Radio', Bar: 'el bar', Ferri: 'el ferri', Escuela: 'la escuela', Pinturas: 'Pinturas', Llantas: 'Llantas', Neones: 'Neones' })[m]).replace(/^La Explanada/, 'la Explanada').replace(/ del Muelle/, ' del muelle');
   async function empezar(tipo, id = null, regalo = null) {
@@ -48,7 +49,7 @@ export function crearVida(J0) {
     if (tipo === 'asalto') { J.avisar(`¡${Q.nombre} viene a por ti!`, 'mal', 2600); di(quien, 'furia', uno(DICHOS.asalto)); }
     if (tipo === 'reto') di(quien, 'burla', uno(DICHOS.reto), { p: L.donde });
     if (tipo === 'visita') {
-      const malos = conTrato('cobro'), faltan = Object.keys(ATAJOS).filter(a => !e.atajos.includes(a)).map(a => { const l = lineaDe(P, a); return { a, p: l[0] }; }).filter(q => q.p && Math.hypot(q.p[0] - yo.x, q.p[1] - yo.z) < 800);
+      const malos = conTrato('cobro'), faltan = Object.keys(ATAJOS).filter(a => !e.atajos.includes(a)).map(a => { const l = lineaDe(P, a); return { a, p: l[0] }; }).filter(q => q.p && hipo(q.p[0] - yo.x, q.p[1] - yo.z) < 800);
       const O = [...(yo.nitro < .8 || yo.dano.total > .15 ? ['turbo', 'turbo'] : []), ...(faltan.length && !C.destino ? ['atajo', 'atajo'] : []), ...(malos.length ? ['aviso'] : [])]; L.regalo ||= O.length ? uno(O) : 'turbo';
       if (L.regalo === 'atajo') { if (faltan.length) L.atajo = uno(faltan); else L.regalo = 'turbo'; } if (L.regalo === 'aviso' && !malos.length) L.regalo = 'turbo'; di(quien, 'risa', uno(DICHOS[L.regalo]), { p: L.regalo === 'aviso' ? PELDANOS[uno(malos)].nombre : L.atajo ? ATAJOS[L.atajo.a].nombre : '' });
     }
@@ -65,7 +66,7 @@ export function crearVida(J0) {
     }
     if (L.fase === 'ofrece') { if (!m.nitro) L.suelta = true; if (L.suelta && m.nitro && L.t > .6) { L.fase = 'cuenta'; L.t = 0; L.volver = C.destino; J.rumbo(L.meta); L.seg = 4; } else if (L.t > DURA.ofrece) acabar('retoNo', 'burla'); return; }
     if (L.fase === 'cuenta') { const s = Math.ceil(DURA.cuenta - L.t); if (s !== L.seg) { L.seg = s; J.contar(s > 0 ? String(s) : 'Ya'); } if (L.t >= DURA.cuenta) { L.fase = 'corre'; L.t = 0; J.papel(c, 'meta', L.meta, BANDAS[ZONAS_MAPA[L.zona].banda].nivel); } return; }
-    const a = dist(L.meta), b = Math.hypot(c.x - L.meta.x, c.z - L.meta.z); if (a < 17 && a <= b) { const n = cobra(L.gana); J.avisar(`Ganas a ${L.nombre}. +${miles(n)}`, 'bien', 3200); return acabar('retoGana', 'sorpresa'); }
+    const a = dist(L.meta), b = hipo(c.x - L.meta.x, c.z - L.meta.z); if (a < 17 && a <= b) { const n = cobra(L.gana); J.avisar(`Ganas a ${L.nombre}. +${miles(n)}`, 'bien', 3200); return acabar('retoGana', 'sorpresa'); }
     if (b < 15 || L.t > DURA.reto || S.some(x => x.tipo === 'roto' && x.coche === yo)) { const n = paga(L.pierde); J.avisar(`Gana ${L.nombre}. Pagas ${miles(n)}`, 'mal', 3200); return acabar('retoPierde', 'burla'); }
   }
 

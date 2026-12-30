@@ -5,6 +5,7 @@ import { azar, cresta, fbm, ruido, suave } from './ruido.js';
 import { global } from './ciudades.js';
 import { montarAutodromo } from './autodromo.js';
 import { crearCampos, crearTendido, crearVinas } from './campos.js';
+import { hipo } from './hipo.js';
 
 export const MUNDO = { X0: -2680, X1: 3960, Z0: -2680, Z1: 760 }, CEL = 4;
 const NXM = (MUNDO.X1 - MUNDO.X0) / CEL + 1, NZM = (MUNDO.Z1 - MUNDO.Z0) / CEL + 1, FINO = 2, MXM = (MUNDO.X1 - MUNDO.X0) / FINO, MZM = (MUNDO.Z1 - MUNDO.Z0) / FINO;
@@ -20,7 +21,7 @@ const NUDOS = {
 };
 /** Curvas de horquilla entre dos puntos: n vueltas de radio R que se abren `amp` metros a cada lado */
 function horquillas([x0, z0], [x1, z1], n, amp, R, lado = 1) {
-  const L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L, S = [], paso = L / (n + 1); for (let k = 1; k <= n; k++) { const l = k % 2 ? lado : -lado; for (const [a, b] of [[-1.05, .35], [-.72, .80], [0, 1], [.72, .80], [1.05, .35]]) { const u = paso * k + a * R, v = l * (amp - R + b * R); S.push([x0 + ux * u - uz * v, z0 + uz * u + ux * v]); } } return S;
+  const L = hipo(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L, S = [], paso = L / (n + 1); for (let k = 1; k <= n; k++) { const l = k % 2 ? lado : -lado; for (const [a, b] of [[-1.05, .35], [-.72, .80], [0, 1], [.72, .80], [1.05, .35]]) { const u = paso * k + a * R, v = l * (amp - R + b * R); S.push([x0 + ux * u - uz * v, z0 + uz * u + ux * v]); } } return S;
 }
 // zona: cómo se viste. w: ancho. g: cuesta máxima. Cada curva pasa por sus puntos; los nudos van por su nombre
 export const ZONAS_ISLA = { autopista: 'La Circunvalación', cumbre: 'La Cumbre', pago: 'Pago Alto', pinar: 'El Pinar', costa: 'Costa del Viento', norte: 'Acantilados del Norte', lava: 'Las Coladas', aero: 'El Aeródromo', sur: 'Playa Larga', circuito: 'Ciudad Circuito' };
@@ -78,7 +79,7 @@ const PUEBLOS = [
   { via: 'boxes', de: 40, a: 420, estilo: 'hangares', lejos: 26 }, { via: 'boxes', de: 590, a: 990, estilo: 'torres', lejos: 26 },
 ];
 
-const hip = Math.hypot, ac = (v, a, b) => Math.min(b, Math.max(a, v));
+const hip = hipo, ac = (v, a, b) => Math.min(b, Math.max(a, v));
 /** Metros tierra adentro desde la orilla; negativo en el mar */
 function adentro(x, z) {
   const quieto = 1 - suave(620, 420, Math.abs(x - 870)) * suave(-150, 120, z) /* ante el puerto, la costa va recta */, on = 170 * (fbm(x / 540 + 31, z / 540 + 7, 4) - .5) * 2 * quieto, k = 150;

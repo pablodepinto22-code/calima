@@ -2,6 +2,7 @@
 import { suave } from './ruido.js';
 import { ZONAS } from './trazado.js';
 import { SOL } from './materiales.js';
+import { hipo } from './hipo.js';
 
 const TUNEL = ZONAS.indexOf('tunel');
 export function crearSol(t) {
@@ -35,7 +36,7 @@ export function crearSol(t) {
   }
   function cielo(x, y, z) {
     let v = 1; const a = Math.floor(x / CA), b = Math.floor(z / CA);
-    for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) { const l = arb.get(i * 4096 + j); if (l) for (const q of l) { const r = Math.hypot(x - q.x, z - q.z) / (q.r * 2.1); if (r < 1 && q.y + q.centro > y) v *= 1 - .30 * (1 - r); } }
+    for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) { const l = arb.get(i * 4096 + j); if (l) for (const q of l) { const r = hipo(x - q.x, z - q.z) / (q.r * 2.1); if (r < 1 && q.y + q.centro > y) v *= 1 - .30 * (1 - r); } }
     return Math.max(.38, v);
   }
   return {

@@ -8,6 +8,7 @@ import { localizar } from './trazado.js';
 import { columnas, MODULO, semillaDe, vestir } from './vestido.js';
 import { azar, ruido } from './ruido.js';
 import { extruir, libreDe, punto, zonaEn } from './carretera.js';
+import { hipo } from './hipo.js';
 
 const lin = c => { const q = new Color(c); return [q.r, q.g, q.b]; }, por = (c, k) => [c[0] * k, c[1] * k, c[2] * k, c[3] || 0];
 const ACERO = [.30, .31, .33, .8], PIEDRA = [.20, .19, .19], NEGRO = [.035, .036, .04, .4];
@@ -58,7 +59,7 @@ export function crearObra(obra) {
     const se = r(), tono = (col || obra.E.tonos[Math.floor(r() * obra.E.tonos.length)]).map(v => v * (.85 + r() * .3)), [MX, alto1] = MODULO[tipo], P = (u, h, v) => [b.x + u * b.c + v * b.s, h, b.z - u * b.s + v * b.c];
     // Cuatro paredes. Los huecos caben enteros: el dibujo se estira a la medida de la pared. v0: lo que se retranquea el cuerpo
     const M = S.edi || S, cara = (hx, hz, h0, h1, tp, base0, tn = tono, v0 = 0) => [[-hx, hz + v0, hx, hz + v0], [hx, hz + v0, hx, v0 - hz], [hx, v0 - hz, -hx, v0 - hz], [-hx, v0 - hz, -hx, hz + v0]].forEach(([a, e, c, d], n) => {
-      const w = Math.hypot(c - a, d - e), mx = MODULO[tp][0], N = columnas(w, tp) * mx, o = n * 64 * mx, nu = ligero ? (n ? 1 : Math.max(1, Math.round(w / 6))) : cerca === 2 && n < 2 || cerca === 2 && n === 3 ? Math.max(1, Math.round(w / 5)) : 1, C = [...tn, cifrar(tp, se)], hs = [h0]; if (cerca) for (const q of ligero && n ? [9] : [4, 9, 18, 34]) if (y0 + q > hs[hs.length - 1] + 1.5 && y0 + q < h1 - 1.5) hs.push(y0 + q); hs.push(h1);
+      const w = hipo(c - a, d - e), mx = MODULO[tp][0], N = columnas(w, tp) * mx, o = n * 64 * mx, nu = ligero ? (n ? 1 : Math.max(1, Math.round(w / 6))) : cerca === 2 && n < 2 || cerca === 2 && n === 3 ? Math.max(1, Math.round(w / 5)) : 1, C = [...tn, cifrar(tp, se)], hs = [h0]; if (cerca) for (const q of ligero && n ? [9] : [4, 9, 18, 34]) if (y0 + q > hs[hs.length - 1] + 1.5 && y0 + q < h1 - 1.5) hs.push(y0 + q); hs.push(h1);
       for (let i = 0; i < hs.length - 1; i++) for (let k = 0; k < nu; k++) { const f0 = k / nu, f1 = (k + 1) / nu, A = f => [a + (c - a) * f, e + (d - e) * f], [p, q] = [A(f0), A(f1)]; M.cara(P(p[0], hs[i], p[1]), P(q[0], hs[i], q[1]), P(q[0], hs[i + 1], q[1]), P(p[0], hs[i + 1], p[1]), C, { uv: [f0 * N + o, hs[i] - base0, f1 * N + o, hs[i + 1] - base0], pie: i === 0 && cerca ? .62 : 1 }); }
     });
     const techo = (hx, hz, h, v0 = 0) => M.cara(P(-hx, h, hz + v0), P(hx, h, hz + v0), P(hx, h, v0 - hz), P(-hx, h, v0 - hz), [.16, .155, .15, cifrar(T.garaje, se)], { uv: [0, 0, hx * 2, hz * 2] });
@@ -95,7 +96,7 @@ export function crearObra(obra) {
   function techar(M, P, b, tipo, hx, hz, h, tono, S) {
     const E = obra.E, T1 = [[.36, .14, .07], [.30, .12, .07], [.24, .13, .09]][Math.floor(r() * 3)], CH = [[.36, .38, .40, .6], [.28, .33, .36, .6], [.40, .36, .33, .5]][Math.floor(r() * 3)];
     if (E.techo === 'tejas' && (tipo === T.casa || tipo === T.viviendas || tipo === T.nave)) { // la cumbrera, a lo largo del lado mayor
-      const largo = hx > hz, A = largo ? hx : hz, B = largo ? hz : hx, al = B * .78, Q = (u, y, v) => largo ? P(u, y, v) : P(v, y, -u), v0 = B + .55, w = A + .5, L = Math.hypot(v0, al), k9 = .78 + r() * .34, tono9 = [k9 * 1.06, k9 * (.94 + r() * .08), k9 * (.86 + r() * .12)], R9 = S.tej || M;
+      const largo = hx > hz, A = largo ? hx : hz, B = largo ? hz : hx, al = B * .78, Q = (u, y, v) => largo ? P(u, y, v) : P(v, y, -u), v0 = B + .55, w = A + .5, L = hipo(v0, al), k9 = .78 + r() * .34, tono9 = [k9 * 1.06, k9 * (.94 + r() * .08), k9 * (.86 + r() * .12)], R9 = S.tej || M;
       for (const l of [-1, 1]) { const uv = [0, 0, w * 2 / 2.6, L / 2.6], q = [Q(-l * w, h + .12, l * v0), Q(l * w, h + .12, l * v0), Q(l * w, h + .12 + al, 0), Q(-l * w, h + .12 + al, 0)]; R9.cara(...q, S.tej ? tono9 : T1, { uv });
         M.cara(Q(-l * w, h - .06, l * v0), Q(l * w, h - .06, l * v0), Q(l * w, h + .13, l * v0), Q(-l * w, h + .13, l * v0), [.13, .075, .045]); // canto del alero
         M.cara(Q(l * w, h - .06, l * v0), Q(-l * w, h - .06, l * v0), Q(-l * w, h + al - .06, 0), Q(l * w, h + al - .06, 0), [.16, .092, .055], { pie: .55, cima: .55 }); // y por debajo, tablas: sin ellas, desde la calle se veía el cielo a través del vuelo
@@ -144,12 +145,12 @@ export function crearObra(obra) {
 export function crearSolar(t, suelo) {
   const CEL = 48, reja = new Map();
   const vecinas = (b, R) => { const s = new Set(); for (let i = Math.floor((b.x - R) / CEL); i <= Math.floor((b.x + R) / CEL); i++) for (let j = Math.floor((b.z - R) / CEL); j <= Math.floor((b.z + R) / CEL); j++) for (const o of reja.get(i + ',' + j) || []) s.add(o); return s; };
-  const apuntar = b => { const R = Math.hypot(b.hx, b.hz); for (let i = Math.floor((b.x - R) / CEL); i <= Math.floor((b.x + R) / CEL); i++) for (let j = Math.floor((b.z - R) / CEL); j <= Math.floor((b.z + R) / CEL); j++) { const k = i + ',' + j; if (!reja.has(k)) reja.set(k, []); reja.get(k).push(b); } };
+  const apuntar = b => { const R = hipo(b.hx, b.hz); for (let i = Math.floor((b.x - R) / CEL); i <= Math.floor((b.x + R) / CEL); i++) for (let j = Math.floor((b.z - R) / CEL); j <= Math.floor((b.z + R) / CEL); j++) { const k = i + ',' + j; if (!reja.has(k)) reja.set(k, []); reja.get(k).push(b); } };
   const pisa = (a, b, m) => { // ejes separadores
     const dx = b.x - a.x, dz = b.z - a.z; for (const [p, q] of [[a, b], [b, a]]) for (const [ux, uz, h] of [[p.c, -p.s, p.hx], [p.s, p.c, p.hz]]) { const d = Math.abs(dx * ux + dz * uz), e = h + Math.abs(q.c * ux - q.s * uz) * q.hx + Math.abs(q.s * ux + q.c * uz) * q.hz; if (d > e + m) return false; } return true;
   };
   function libre(b, margen, junto = .25) {
-    const R = Math.hypot(b.hx, b.hz), fuera = (v, k) => { const x = v.x[k] - b.x, z = v.z[k] - b.z, lx = Math.abs(x * b.c - z * b.s) - b.hx, lz = Math.abs(x * b.s + z * b.c) - b.hz; return Math.hypot(Math.max(0, lx), Math.max(0, lz)) - v.ancho[k] / 2; };
+    const R = hipo(b.hx, b.hz), fuera = (v, k) => { const x = v.x[k] - b.x, z = v.z[k] - b.z, lx = Math.abs(x * b.c - z * b.s) - b.hx, lz = Math.abs(x * b.s + z * b.c) - b.hz; return hipo(Math.max(0, lx), Math.max(0, lz)) - v.ancho[k] / 2; };
     for (const k of t.cercanos(b.x, b.z, R + 24)) if (fuera(t, k) < (zonaEn(t, k) === 'tunel' ? 5 : margen)) return false;
     for (const a of t.atajos) for (let k = 0; k < a.n; k += 2) if (Math.abs(a.x[k] - b.x) < R + 16 && Math.abs(a.z[k] - b.z) < R + 16 && fuera(a, k) < Math.min(margen, 1.5)) return false;
     for (const o of vecinas(b, R)) if (pisa(b, o, junto)) return false; return true;
@@ -164,7 +165,7 @@ export function crearSolar(t, suelo) {
 /** Balcones, marcos, cornisas y escaparates: las mismas piezas que la ciudad abierta, alrededor de la cámara */
 export function anotador(t, kit, solar, barrio) {
   const lz = {}, { ocupado } = solar;
-  return D => { const { b } = D; D.barrio = barrio; if (D.primera) D.suelo = (x, z) => { localizar(t, x, z, b.i ?? -1, lz); return punto(t, lz.i, lz.d)[1] + .16; }; kit.sumar(b.x, b.z, Math.hypot(b.hx, b.hz), pon => vestir(pon, D, n => { const l = n === 1 ? 1 : -1, u = l * (b.hx + 2.6); return [.7, -.2].every(k => !ocupado(b.x + u * b.c + k * b.hz * b.s, b.z - u * b.s + k * b.hz * b.c, b)); })); };
+  return D => { const { b } = D; D.barrio = barrio; if (D.primera) D.suelo = (x, z) => { localizar(t, x, z, b.i ?? -1, lz); return punto(t, lz.i, lz.d)[1] + .16; }; kit.sumar(b.x, b.z, hipo(b.hx, b.hz), pon => vestir(pon, D, n => { const l = n === 1 ? 1 : -1, u = l * (b.hx + 2.6); return [.7, -.2].every(k => !ocupado(b.x + u * b.c + k * b.hz * b.s, b.z - u * b.s + k * b.hz * b.c, b)); })); };
 }
 
 /** Primera línea: solares pegados a la acera, uno tras otro, a los dos lados de la calle. vale(i, lado): si ahí se edifica. levantar(b, y0, lo, i): lo que va en cada uno */
@@ -209,7 +210,7 @@ export function crearCiudad({ t, suelo, luces, sol, sec, rumbo, noche, ligero = 
   for (let z = J.Z0; z < J.Z1; z += paso) for (let x = J.X0; x < J.X1; x += paso) {
     if (r() > E.denso) continue; const px = x + (r() - .5) * paso * .25, pz = z + (r() - .5) * paso * .25, w = paso * (.52 + r() * .30), d = paso * (.52 + r() * .30), b = hacer(px, pz, (F.giro || 0) + Math.round(ruido(x / 190, z / 190) * 4) * .12, w, d);
     if (!libre(b, 13, 1.2)) continue; const [lo, hi] = apoyo(b); if (lo < 1.5 || hi - lo > (F.estilo === 'riscos' ? 9 : 14)) continue;
-    let di = 1e9; for (const k of t.cercanos(px, pz, 70)) di = Math.min(di, Math.hypot(t.x[k] - px, t.z[k] - pz)); const cerca = di < 62 ? 1 : 0, cen = Math.exp(-(((px - cx) ** 2 + (pz - cz) ** 2) / 420 ** 2)), n = Math.round(E.detras[0] + (E.detras[1] - E.detras[0]) * Math.min(1, r() ** 1.7 * (.45 + .9 * cen))), tipo = elige(E.fondo, r());
+    let di = 1e9; for (const k of t.cercanos(px, pz, 70)) di = Math.min(di, hipo(t.x[k] - px, t.z[k] - pz)); const cerca = di < 62 ? 1 : 0, cen = Math.exp(-(((px - cx) ** 2 + (pz - cz) ** 2) / 420 ** 2)), n = Math.round(E.detras[0] + (E.detras[1] - E.detras[0]) * Math.min(1, r() ** 1.7 * (.45 + .9 * cen))), tipo = elige(E.fondo, r());
     apuntar(b); let k = 0, m = 1e9; for (let i = 0; i < t.n; i += 24) { const q = (t.x[i] - px) ** 2 + (t.z[i] - pz) ** 2; if (q < m) { m = q; k = i; } }
     const S = cerca ? sec(k) : { edi: lejanos[nl++ % 1 + Math.min(11, Math.floor((Math.atan2(pz - cz, px - cx) + Math.PI) / (Math.PI * 2) * 12))] }, D = edificio(S, b, hi - .3, tipo === T.nave ? 1 : n, tipo, { cerca, bajo: cerca ? hi - lo + 4 : 0 }); if (!cerca && hi - lo > .6) S.edi.caja(px, lo - 2, pz, w, hi - lo + 1.8, d, b.giro, [.14, .135, .13, cifrar(T.garaje, 0)], { tapa: false, uvs: () => [0, -9, 0, -9] });
     if (n > 24 && r() < .5) halo(px, D.h + 1.5, pz, 6, [1, .06, .03], .9);

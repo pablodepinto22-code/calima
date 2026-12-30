@@ -8,6 +8,7 @@ import { aGeometria, pieza } from './recursos.js';
 import { azar, ruido } from './ruido.js';
 import { FILAS, SILUETAS, VISTAS } from './siluetas.js';
 import { punto, zonaEn } from './carretera.js';
+import { hipo } from './hipo.js';
 
 // Con la luz en negativo, el árbol está en flor: así el dato no ocupa sitio aparte
 const LUZ = 'totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.68,.38) * max(vLu, -vLu - 1.) * 1.3;';
@@ -44,7 +45,7 @@ const PLANTAS = {
 
 export function plantar(t, suelo, relieve, cabe, { densidad = 1, orilla = [], especies = null } = {}) {
   const K = PLANTAS[t.ficha.paisaje], r = azar(2024), arboles = [], celdas = new Map(), info = {};
-  const libre = (x, z, d) => { const a = Math.floor(x / 6), b = Math.floor(z / 6); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const q of celdas.get(i * 4096 + j) || []) if (Math.hypot(q.x - x, q.z - z) < d) return false; return true; };
+  const libre = (x, z, d) => { const a = Math.floor(x / 6), b = Math.floor(z / 6); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const q of celdas.get(i * 4096 + j) || []) if (hipo(q.x - x, q.z - z) < d) return false; return true; };
   const poner = (sp, x, z, i, esc) => { const y = suelo.altura(x, z); if (y < 1.6) return false; const a = { sp, x, y: y - .15, z, s: esc * K.talla[sp], rot: r() * 6.283, tinte: .82 + r() * .36, sec: Math.floor(i / t.n * NS) }; arboles.push(a); const k = Math.floor(x / 6) * 4096 + Math.floor(z / 6); if (celdas.has(k)) celdas.get(k).push(a); else celdas.set(k, [a]); return true; };
   // Los que se pueden tumbar van primero, y el resto les deja sitio
   for (const o of orilla) { o.fuera = !cabe(o.x, o.z, .8, .4); if (o.fuera) continue; const e = especies[o.sp], a = { sp: o.sp, x: o.x, y: suelo.altura(o.x, o.z) - .15, z: o.z, s: Math.min(8.2 / e.alto, 2.5 / e.medio, 1.5) * o.talla, rot: o.rot, tinte: o.tinte, sec: Math.floor(indiceDe(t, o.s) / t.n * NS), cae: true }; arboles.push(a); const k = Math.floor(a.x / 6) * 4096 + Math.floor(a.z / 6); if (celdas.has(k)) celdas.get(k).push(a); else celdas.set(k, [a]); }
@@ -77,7 +78,7 @@ export function plantar(t, suelo, relieve, cabe, { densidad = 1, orilla = [], es
 /** Para saber si los edificios los tapan: los árboles de un sector, por cuadros de 60 m con su altura de verdad */
 function trozosDe(l, E) {
   const C = new Map(); for (const a of l) { const k = Math.floor(a.x / 60) + ',' + Math.floor(a.z / 60), e = E[a.sp], m = e.medio * a.s, h = a.y + e.alto * a.s; let q = C.get(k); if (!q) C.set(k, q = [Infinity, -Infinity, Infinity, -Infinity, -Infinity]); q[0] = Math.min(q[0], a.x - m); q[1] = Math.max(q[1], a.x + m); q[2] = Math.min(q[2], a.z - m); q[3] = Math.max(q[3], a.z + m); q[4] = Math.max(q[4], h); }
-  return [...C.values()].map(q => [(q[0] + q[1]) / 2, (q[2] + q[3]) / 2, Math.hypot(q[1] - q[0], q[3] - q[2]) / 2, q[4]]);
+  return [...C.values()].map(q => [(q[0] + q[1]) / 2, (q[2] + q[3]) / 2, hipo(q[1] - q[0], q[3] - q[2]) / 2, q[4]]);
 }
 
 export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces = null, NS: sectoresN = NS, NSH = 66, alcance = 0, matas = true } = {}) {
@@ -114,7 +115,7 @@ export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces 
   // De cerca, recortada al contorno; más allá de RECORTE metros el árbol ocupa pocos puntos y basta el rectángulo entero, que son dos triángulos
   const RECORTE = 130, CON = caras.length, B4 = FILAS * 2; caras.push(B4, B4 + 1, B4 + 2, B4, B4 + 2, B4 + 3);
   const lamina = (nv, pos, nor, idx, l, datos) => {
-    const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(pos, 3)); g.setAttribute('normal', new BufferAttribute(nor, 3)); g.setIndex(idx); const c = new Vector3(); let rad = 0; for (const a of l) c.add(new Vector3(a.x, a.y, a.z)); c.multiplyScalar(1 / l.length); for (const a of l) rad = Math.max(rad, Math.hypot(a.x - c.x, a.y - c.y, a.z - c.z));
+    const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(pos, 3)); g.setAttribute('normal', new BufferAttribute(nor, 3)); g.setIndex(idx); const c = new Vector3(); let rad = 0; for (const a of l) c.add(new Vector3(a.x, a.y, a.z)); c.multiplyScalar(1 / l.length); for (const a of l) rad = Math.max(rad, hipo(a.x - c.x, a.y - c.y, a.z - c.z));
     g.boundingSphere = new Sphere(c, rad + 20); const P = new Float32Array(l.length * 4), D = new Float32Array(l.length * 4); l.forEach((a, i) => { P.set([a.x, a.y, a.z, a.s], i * 4); D.set(datos(a), i * 4); }); g.setAttribute('aP', new InstancedBufferAttribute(P, 4)); g.setAttribute('aD', new InstancedBufferAttribute(D, 4)); g.instanceCount = l.length; g.quieta = 1; /* quieto.js: se sube una vez, y otra cada vez que cae un árbol */ return g;
   };
   const laminas = []; for (const l of sectores) if (l.length) { const m = new Mesh(lamina(FILAS * 2 + 4, base, normal, caras, l, a => [a.sp, a.rot, a.tinte, a.lu]), matL); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = matSombra; m.renderOrder = 2.5 /* después del monte, que tapa muchas, y antes del cielo */; m.matrixAutoUpdate = false; mallas.push(m); laminas.push(m); m.userData.trozos = trozosDe(l, E); m.userData.todas = l.length; m.userData.sueltas = l.filter(a => !a.dentro).length; }
@@ -182,6 +183,6 @@ export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces 
   return {
     mallas, actualizar, tumbar, laminas: matL, laminas2: [...laminas, ...hierba],
     calidad({ hierba: f, lejos }) { uM.uLejosM.value = lejos; for (const m of hierba) { m.geometry.instanceCount = Math.round(m.userData.total * f); m.visible = f > 0; } },
-    visibles(cam) { for (const m of laminas) { const b = m.geometry.boundingSphere, d = Math.hypot(b.center.x - cam.position.x, b.center.z - cam.position.z) - b.radius, cerca = d < RECORTE; if (alcance) { m.visible = d < alcance; m.geometry.instanceCount = d < ENTERA + 30 ? m.userData.todas : m.userData.sueltas; } if (m.userData.cerca !== cerca) { m.userData.cerca = cerca; m.geometry.setDrawRange(cerca ? 0 : CON, cerca ? CON : 6); } } for (const m of hierba) if (m.geometry.instanceCount) { const b = m.geometry.boundingSphere; m.visible = b.center.distanceTo(cam.position) < b.radius + uM.uLejosM.value; } },
+    visibles(cam) { for (const m of laminas) { const b = m.geometry.boundingSphere, d = hipo(b.center.x - cam.position.x, b.center.z - cam.position.z) - b.radius, cerca = d < RECORTE; if (alcance) { m.visible = d < alcance; m.geometry.instanceCount = d < ENTERA + 30 ? m.userData.todas : m.userData.sueltas; } if (m.userData.cerca !== cerca) { m.userData.cerca = cerca; m.geometry.setDrawRange(cerca ? 0 : CON, cerca ? CON : 6); } } for (const m of hierba) if (m.geometry.instanceCount) { const b = m.geometry.boundingSphere; m.visible = b.center.distanceTo(cam.position) < b.radius + uM.uLejosM.value; } },
   };
 }

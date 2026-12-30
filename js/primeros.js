@@ -4,6 +4,7 @@ import { abierta, BANDAS, dueloListo, dueno, ganadas, PIDE, retoDe, sale, tenien
 import { OFICIOS, PELDANOS } from './escalera.js';
 import { MEJORAS, precioMejora } from './economia.js';
 import { COCHES } from './fisica.js';
+import { hipo } from './hipo.js';
 
 export const PRIMERA = 'risco', PASOS = 8;
 /** ¿Hay que guiar? Quien ya andaba por la isla de una versión anterior, con pruebas ganadas a otras bandas, sigue por libre */
@@ -61,7 +62,7 @@ export const LIBRE = { titulo: 'Vas por libre', txt: 'Se acabó la guía. Abre e
 
 /** Hacia dónde queda el siguiente tramo del camino: ángulo en radianes desde el morro, positivo a la derecha */
 export function flecha(camino, c, lejos = 32) {
-  if (!camino?.length) return null; let x = c.x, z = c.z, queda = lejos, k = 0, d = Infinity; camino.forEach((p, i) => { const q = Math.hypot(p[0] - c.x, p[1] - c.z); if (q < d) { d = q; k = i; } });
-  for (let i = k; i < camino.length; i++) { const [a, b] = camino[i], l = Math.hypot(a - x, b - z); if (l >= queda) { x += (a - x) * queda / l; z += (b - z) * queda / l; queda = 0; break; } queda -= l; x = a; z = b; }
-  const dx = x - c.x, dz = z - c.z; if (Math.hypot(dx, dz) < 3) return 0; const s = Math.sin(c.rumbo), k2 = Math.cos(c.rumbo); return Math.atan2(-dx * k2 + dz * s, dx * s + dz * k2);
+  if (!camino?.length) return null; let x = c.x, z = c.z, queda = lejos, k = 0, d = Infinity; camino.forEach((p, i) => { const q = hipo(p[0] - c.x, p[1] - c.z); if (q < d) { d = q; k = i; } });
+  for (let i = k; i < camino.length; i++) { const [a, b] = camino[i], l = hipo(a - x, b - z); if (l >= queda) { x += (a - x) * queda / l; z += (b - z) * queda / l; queda = 0; break; } queda -= l; x = a; z = b; }
+  const dx = x - c.x, dz = z - c.z; if (hipo(dx, dz) < 3) return 0; const s = Math.sin(c.rumbo), k2 = Math.cos(c.rumbo); return Math.atan2(-dx * k2 + dz * s, dx * s + dz * k2);
 }

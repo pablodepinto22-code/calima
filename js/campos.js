@@ -1,7 +1,8 @@
 // Campos de flores y tendido eléctrico de los caminos de la isla: dónde van y qué ocupan. Sin gráficos.
 import { azar } from './ruido.js';
+import { hipo } from './hipo.js';
 
-const hip = Math.hypot, PASO = 8, FINO = 4, CEL = 24, DESDE = 5.6, HONDO = 92;
+const hip = hipo, PASO = 8, FINO = 4, CEL = 24, DESDE = 5.6, HONDO = 92;
 /** Color de cada bancal, en luz lineal */
 export const VERDE = [.105, .165, .045], FLORES = { rosa: [.58, .085, .22], palo: [.66, .37, .44], malva: [.28, .13, .44], violeta: [.135, .072, .36], lila: [.43, .29, .56], sol: [.70, .43, .035], naranja: [.69, .25, .030], grana: [.46, .040, .050], nata: [.70, .67, .59] };
 // Qué se cultiva en cada comarca, de la carretera hacia dentro, y cuánto
@@ -46,7 +47,7 @@ export function crearCampos(P, A, libre) {
 const HOYO = 6.2, FILA = 5.4, ALISIO = -.785;
 /** negro(x, z): cuánta colada hay. Devuelve las viñas, cada una con sus hoyos, y cómo preguntar si un punto cae en una */
 export function crearVinas(P, A, libre, negro) {
-  const r = azar(6121), lista = [], celdas = new Map(), cerca = (x, z, d) => { const n = Math.ceil(d / 8), a = Math.floor(x / 8), b = Math.floor(z / 8); for (let i = a - n; i <= a + n; i++) for (let j = b - n; j <= b + n; j++) for (const h of celdas.get(i * 4096 + j) || []) if (hip(h.x - x, h.z - z) < d) return true; return false; };
+  const r = azar(6121), lista = [], celdas = new Map(), cerca = (x, z, d) => { const n = Math.ceil(d / 8), a = Math.floor(x / 8), b = Math.floor(z / 8); for (let i = a - n; i <= a + n; i++) for (let j = b - n; j <= b + n; j++) { const S = celdas.get(i * 4096 + j); if (S) for (const h of S) if (hip(h.x - x, h.z - z) < d) return true; } return false; };
   const vale = (x, z) => { if (P.en(x, z) !== 4 || A.borde(x, z) < 7.6 || A.enCaja(x, z, 12) || negro(x, z) < .55 || cerca(x, z, 4.7)) return false; const y = P.altura(x, z); return y > 5 && hip(P.altura(x + 2, z) - y, P.altura(x, z + 2) - y) / 2 < .52 && libre(x, z, 2.6); };
   for (const c of A.calles) {
     if (c.tierra || c.zona !== 'lava') continue;

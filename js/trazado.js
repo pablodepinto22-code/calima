@@ -6,6 +6,7 @@ import { CIRCUITOS } from './circuitos.js';
 import { ruta } from './rutas.js';
 import { crearCallejero } from './callejero.js';
 import { cerrar, fichasDeAtajos, rampasDe, rejilla } from './cierre.js';
+import { hipo } from './hipo.js';
 
 export { ZONAS };
 const Z = Object.fromEntries(ZONAS.map((z, i) => [z, i]));
@@ -34,7 +35,7 @@ function remuestrear(cols, n) {
   const m = cols.x.length, acum = new Float64Array(m + 1);
   for (let i = 0; i < m; i++) {
     const j = (i + 1) % m;
-    acum[i + 1] = acum[i] + Math.hypot(cols.x[j] - cols.x[i], cols.z[j] - cols.z[i]);
+    acum[i + 1] = acum[i] + hipo(cols.x[j] - cols.x[i], cols.z[j] - cols.z[i]);
   }
   const largo = acum[m];
   const total = n || Math.round(largo / PASO_OBJETIVO);
@@ -80,11 +81,11 @@ const ESE = 7.5, ONDA = 185;
 function serpentear(ficha, r) {
   const { x, z, zona } = r.cols, n = x.length, paso = r.largo / n, L = r.largo, libre = new Float64Array(n).fill(1), quita = (a, b) => { for (let s = a; s <= b; s += paso * .5) libre[mod(Math.round(s / paso), n)] = 0; };
   quita(-170, 270); const huye = new Float64Array(n), onda = ficha.estilo === 'torres' ? 150 : ficha.estilo ? 172 : ONDA, ese = ficha.estilo === 'torres' ? 8.5 : ficha.estilo ? 6.6 : ESE, boca = ficha.estilo === 'torres' ? 45 : ficha.estilo ? 105 : 70; for (const a of ficha.atajos || []) { const b = a.a > a.de ? a.a : a.a + L; quita(a.de - boca, a.de + boca); quita(b - boca, b + boca); for (let s = a.de; s <= b; s += paso * .5) huye[mod(Math.round(s / paso), n)] = -a.lado; } if (ficha.muelle) quita(ficha.muelle[0] - 40, ficha.muelle[1] + 40); if (ficha.viaducto) quita(ficha.viaducto[0] - 40, ficha.viaducto[1] + 40); for (const a of ficha.arcos || []) quita(a[0] - 20, a[1] + 20); for (const d of ficha.derrumbes || []) quita(d.s - 60, d.s + 60);
-  const tx = new Float64Array(n), tz = new Float64Array(n), m = Math.round(12 / paso); for (let i = 0; i < n; i++) { const a = mod(i - m, n), b = (i + m) % n, l = Math.hypot(x[b] - x[a], z[b] - z[a]); tx[i] = (x[b] - x[a]) / l; tz[i] = (z[b] - z[a]) / l; if (zona[i] === Z.puente || zona[i] === Z.tunel) libre[i] = 0; }
+  const tx = new Float64Array(n), tz = new Float64Array(n), m = Math.round(12 / paso); for (let i = 0; i < n; i++) { const a = mod(i - m, n), b = (i + m) % n, l = hipo(x[b] - x[a], z[b] - z[a]); tx[i] = (x[b] - x[a]) / l; tz[i] = (z[b] - z[a]) / l; if (zona[i] === Z.puente || zona[i] === Z.tunel) libre[i] = 0; }
   for (let i = 0; i < n; i++) { const a = mod(i - m, n), b = (i + m) % n; if (Math.abs(Math.asin(acotar(tx[a] * tz[b] - tz[a] * tx[b], -1, 1))) / (2 * m * paso) > .0085) libre[i] = 0; }
   const margen = ficha.estilo ? 25 : 60, v = suavizar(libre.map((_, i) => { for (let k = -margen; k <= margen; k += 5) if (!libre[mod(i + Math.round(k / paso), n)]) return 0; return 1; }), ficha.estilo ? 45 : 70), ox = Float64Array.from(x), oz = Float64Array.from(z); let fase = 0;
   for (let i = 0; i < n; i++) { if (v[i] < .02) { fase = 0; continue; } fase += paso; const g = fase / onda * Math.PI * 2, d = (huye[i] ? huye[i] * .85 * (1 - Math.cos(g)) : Math.sin(g)) * ese * v[i]; x[i] = ox[i] - tz[i] * d; z[i] = oz[i] + tx[i] * d; }
-  const acum = new Float64Array(n + 1); for (let i = 0; i < n; i++) acum[i + 1] = acum[i] + Math.hypot(x[(i + 1) % n] - x[i], z[(i + 1) % n] - z[i]);
+  const acum = new Float64Array(n + 1); for (let i = 0; i < n; i++) acum[i + 1] = acum[i] + hipo(x[(i + 1) % n] - x[i], z[(i + 1) % n] - z[i]);
   const M = s => { if (s > 9000 || s < 0) return s; const u = mod(s, L) / paso, i = Math.floor(u) % n; return Math.round((acum[i] + (acum[i + 1] - acum[i]) * (u - Math.floor(u))) * 10) / 10; }, f = { ...ficha };
   for (const k of ['cebras', 'muelle', 'gruas', 'pasarelas', 'viaducto', 'centro']) if (f[k]) f[k] = f[k].map(M); for (const k of ['vallas', 'porticos', 'cargueros']) if (f[k]) f[k] = f[k].map(q => [M(q[0]), ...q.slice(1)]); if (f.arcos) f.arcos = f.arcos.map(q => q.map(M)); for (const k of ['faro', 'bajada']) if (f[k]) f[k] = M(f[k]); for (const k of ['derrumbes']) if (f[k]) f[k] = f[k].map(q => ({ ...q, s: M(q.s) })); if (f.atajos) f.atajos = f.atajos.map(a => ({ ...a, de: M(a.de), a: M(a.a) }));
   return [f, remuestrear(r.cols)];
@@ -94,7 +95,7 @@ function serpentear(ficha, r) {
 // Ruta por las calles: el eje de cada una, con un arco en cada esquina
 function ejeDeRuta(ficha, plano) {
   const T = ficha.nudos ? plano.vuelta(ficha.nudos) : plano.esquinas(ficha.esquinas), N = T.length, CORTE = ficha.escape ? 28 : 22, c = { x: [], z: [], ancho: [] };
-  const largo = P => { const a = [0]; for (let i = 1; i < P.length; i++) a.push(a[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return a; }, en = (P, a, s) => { let i = 0; while (i < P.length - 2 && a[i + 1] < s) i++; const f = (s - a[i]) / (a[i + 1] - a[i]); return [P[i][0] + (P[i + 1][0] - P[i][0]) * f, P[i][1] + (P[i + 1][1] - P[i][1]) * f]; };
+  const largo = P => { const a = [0]; for (let i = 1; i < P.length; i++) a.push(a[i - 1] + hipo(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return a; }, en = (P, a, s) => { let i = 0; while (i < P.length - 2 && a[i + 1] < s) i++; const f = (s - a[i]) / (a[i + 1] - a[i]); return [P[i][0] + (P[i + 1][0] - P[i][0]) * f, P[i][1] + (P[i + 1][1] - P[i][1]) * f]; };
   const poner = (p, w) => { c.x.push(p[0]); c.z.push(p[1]); c.ancho.push(w); };
   T.forEach((q, k) => {
     const sig = T[(k + 1) % N], A = largo(q.P), L = A[A.length - 1], a = q.gira ? CORTE : 0, b = sig.gira ? CORTE : 0; for (let s = a; s < L - b - .01; s += 2) poner(en(q.P, A, s), q.calle.w);
@@ -110,7 +111,7 @@ const trazarRuta = ficha => { const plano = crearCallejero(); return completar(f
 // Solo el dibujo y la medida de un circuito, para mapas y menús: mucho más rápido que levantarlo entero
 const bosquejos = new Map();
 export function bosquejo(id) {
-  if (bosquejos.has(id)) return bosquejos.get(id); const deCiudad = ruta(id), [ficha, r] = deCiudad ? [deCiudad, ejeDeRuta(deCiudad, crearCallejero())] : ejeSuelto(CIRCUITOS[id]), { x, z } = r.cols, n = x.length, b = { ficha, n, paso: r.largo / n, largo: r.largo, x, z, tx: new Float64Array(n), tz: new Float64Array(n), atajos: [] }; for (let i = 0; i < n; i++) { const p = mod(i - 1, n), q = (i + 1) % n, l = Math.hypot(x[q] - x[p], z[q] - z[p]); b.tx[i] = (x[q] - x[p]) / l; b.tz[i] = (z[q] - z[p]) / l; }
+  if (bosquejos.has(id)) return bosquejos.get(id); const deCiudad = ruta(id), [ficha, r] = deCiudad ? [deCiudad, ejeDeRuta(deCiudad, crearCallejero())] : ejeSuelto(CIRCUITOS[id]), { x, z } = r.cols, n = x.length, b = { ficha, n, paso: r.largo / n, largo: r.largo, x, z, tx: new Float64Array(n), tz: new Float64Array(n), atajos: [] }; for (let i = 0; i < n; i++) { const p = mod(i - 1, n), q = (i + 1) % n, l = hipo(x[q] - x[p], z[q] - z[p]); b.tx[i] = (x[q] - x[p]) / l; b.tz[i] = (z[q] - z[p]) / l; }
   bosquejos.set(id, b); return b;
 }
 
@@ -122,7 +123,7 @@ function completar(ficha, r, plano = null) {
   let curva = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     const a = mod(i - 1, n), b = (i + 1) % n;
-    const dx = x[b] - x[a], dz = z[b] - z[a], l = Math.hypot(dx, dz);
+    const dx = x[b] - x[a], dz = z[b] - z[a], l = hipo(dx, dz);
     tx[i] = dx / l; tz[i] = dz / l;
     pend[i] = (y[b] - y[a]) / (2 * paso);
   }
@@ -143,7 +144,7 @@ function completar(ficha, r, plano = null) {
     for (let j = 0; j < n; j += 3) {
       const sep = Math.abs(i - j);
       if (Math.min(sep, n - sep) < hueco) continue;
-      const q = Math.hypot(x[i] - x[j], z[i] - z[j]);
+      const q = hipo(x[i] - x[j], z[i] - z[j]);
       if (q < m) m = q;
     }
     holgura[i] = m; holgura[(i + 1) % n] = m;
@@ -207,10 +208,10 @@ export function crearAtajo(t, f, indice = 0) {
   const lado = f.lado, ladoFin = f.ladoFin ?? lado, sale = f.a > f.de ? f.a : f.a + t.largo, W = f.ancho;
   const d0 = f.d0 ?? lado * (valor(t, 'ancho', f.de) / 2 - W / 2 - .2), d1 = f.d1 ?? ladoFin * (valor(t, 'ancho', sale) / 2 - W / 2 - .2);
   const ini = posicionEn(t, f.de, d0), fin = posicionEn(t, sale, d1), P = [[ini.x, ini.z], ...(f.puntos || []), [fin.x, fin.z]], N = P.length;
-  const cuerda = i => Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
+  const cuerda = i => hipo(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
   const tan = P.map((q, i) => { // tangentes: la de la pista en los extremos, la de los vecinos en medio
     if (i === 0) return [Math.sin(ini.rumbo), Math.cos(ini.rumbo)]; if (i === N - 1) return [Math.sin(fin.rumbo), Math.cos(fin.rumbo)];
-    const x = P[i + 1][0] - P[i - 1][0], z = P[i + 1][1] - P[i - 1][1], l = Math.hypot(x, z); return [x / l, z / l];
+    const x = P[i + 1][0] - P[i - 1][0], z = P[i + 1][1] - P[i - 1][1], l = hipo(x, z); return [x / l, z / l];
   });
   let X = [], Z = [];
   for (let i = 0; i < N - 1; i++) { const L = cuerda(i) * (f.tension ?? 1); for (let k = 0; k < 80; k++) {
@@ -218,12 +219,12 @@ export function crearAtajo(t, f, indice = 0) {
     X.push(a * P[i][0] + b * L * tan[i][0] + c * P[i + 1][0] + d * L * tan[i + 1][0]); Z.push(a * P[i][1] + b * L * tan[i][1] + c * P[i + 1][1] + d * L * tan[i + 1][1]);
   } }
   X.push(fin.x); Z.push(fin.z);
-  const acum = [0]; for (let i = 1; i < X.length; i++) acum.push(acum[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]));
+  const acum = [0]; for (let i = 1; i < X.length; i++) acum.push(acum[i - 1] + hipo(X[i] - X[i - 1], Z[i] - Z[i - 1]));
   const largo = acum[acum.length - 1], n = Math.round(largo / PASO_OBJETIVO) + 1, paso = largo / (n - 1), col = () => new Float64Array(n);
   const a = { ...f, indice, ficha: t.ficha, abierta: true, atajo: true, tierra: f.firme === 'tierra', lado, ladoFin, d0, d1, n, paso, largo, x: col(), y: col(), z: col(), tx: col(), tz: col(), curva: col(), pend: col(), peralte: col(), ancho: col().fill(W), zona: col(), holgura: col().fill(400), sm: col() };
   for (let q = 0, i = 0; q < n; q++) { const s = Math.min(largo, q * paso); while (i < X.length - 2 && acum[i + 1] < s) i++; const u = (s - acum[i]) / (acum[i + 1] - acum[i] || 1); a.x[q] = X[i] + (X[i + 1] - X[i]) * u; a.z[q] = Z[i] + (Z[i + 1] - Z[i]) * u; }
   const der = (v, w) => { for (let i = 0; i < n; i++) { const p = Math.max(0, i - 1), q = Math.min(n - 1, i + 1); w[i] = (v[q] - v[p]) / ((q - p) * paso); } };
-  der(a.x, a.tx); der(a.z, a.tz); for (let i = 0; i < n; i++) { const l = Math.hypot(a.tx[i], a.tz[i]); a.tx[i] /= l; a.tz[i] /= l; }
+  der(a.x, a.tx); der(a.z, a.tz); for (let i = 0; i < n; i++) { const l = hipo(a.tx[i], a.tz[i]); a.tx[i] /= l; a.tz[i] /= l; }
   for (let i = 1; i < n - 1; i++) a.curva[i] = Math.asin(acotar(a.tx[i - 1] * a.tz[i + 1] - a.tz[i - 1] * a.tx[i + 1], -1, 1)) / (2 * paso);
   // Junto a la pista comparte su altura y su peralte; por en medio sube o baja con suavidad
   const M = Array.from({ length: n }, (_, i) => ({ ...localizar(t, a.x[i], a.z[i], -1, {}) })), junto = i => Math.abs(M[i].d) < t.ancho[M[i].i] / 2 + W / 2 + 1.5;
@@ -265,11 +266,11 @@ export function alturaEn(t, s, d) {
 
 export function posicionEn(t, s, d = 0) {
   const x = valor(t, 'x', s), z = valor(t, 'z', s), tx = valor(t, 'tx', s), tz = valor(t, 'tz', s);
-  const l = Math.hypot(tx, tz);
+  const l = hipo(tx, tz);
   return { x: x - tz / l * d, y: alturaEn(t, s, d), z: z + tx / l * d, rumbo: Math.atan2(tx, tz) };
 }
 
-const saltos = new WeakMap(); function mayorSalto(t) { let m = saltos.get(t.x); if (!m) { m = .01; for (let i = 1; i < t.n; i++) m = Math.max(m, Math.hypot(t.x[i] - t.x[i - 1], t.z[i] - t.z[i - 1])); saltos.set(t.x, m *= 1.000001); } return m; }
+const saltos = new WeakMap(); function mayorSalto(t) { let m = saltos.get(t.x); if (!m) { m = .01; for (let i = 1; i < t.n; i++) m = Math.max(m, hipo(t.x[i] - t.x[i - 1], t.z[i] - t.z[i - 1])); saltos.set(t.x, m *= 1.000001); } return m; }
 // Proyecta un punto sobre el eje. Con `cerca` busca solo alrededor de ese índice.
 export function localizar(t, px, pz, cerca = -1, sal = {}) {
   let mejor = Infinity, i0 = 0;
@@ -279,7 +280,7 @@ export function localizar(t, px, pz, cerca = -1, sal = {}) {
   };
   if (cerca >= 0) for (let k = -8; k <= 8; k++) probar(t.abierta ? acotar(cerca + k, 0, t.n - 1) : mod(cerca + k, t.n));
   // Búsqueda completa. Entre un punto y el siguiente no hay más de `salto` metros, así que desde uno lejano se pueden pasar por alto los que no llegarían a ser el más cercano
-  if (cerca < 0 || mejor > 900) { const salto = mayorSalto(t); let r = Infinity; mejor = Infinity; for (let i = 0; i < t.n;) { const a = mejor; probar(i); if (mejor < a) { r = Math.sqrt(mejor); i++; } else i += Math.max(1, Math.floor((Math.hypot(t.x[i] - px, t.z[i] - pz) - r) / salto - 1e-6)); } }
+  if (cerca < 0 || mejor > 900) { const salto = mayorSalto(t); let r = Infinity; mejor = Infinity; for (let i = 0; i < t.n;) { const a = mejor; probar(i); if (mejor < a) { r = Math.sqrt(mejor); i++; } else i += Math.max(1, Math.floor((hipo(t.x[i] - px, t.z[i] - pz) - r) / salto - 1e-6)); } }
   const dx = px - t.x[i0], dz = pz - t.z[i0];
   const av = dx * t.tx[i0] + dz * t.tz[i0];
   sal.i = i0;
@@ -315,7 +316,7 @@ export function crearTrazada(t, { margen = 2.4, lateral = 15.5, frenada = 13, po
   for (let i = 0; i < n; i++) {
     const a = mod(i - H, n), b = (i + H) % n;
     const ax = x[i] - x[a], az = z[i] - z[a], bx = x[b] - x[i], bz = z[b] - z[i];
-    const la = Math.hypot(ax, az), lb = Math.hypot(bx, bz);
+    const la = hipo(ax, az), lb = hipo(bx, bz);
     kur[i] = Math.asin(acotar((ax * bz - az * bx) / (la * lb), -1, 1)) / ((la + lb) / 2);
   }
   kur = suavizar(kur, 6);

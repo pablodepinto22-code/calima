@@ -5,8 +5,9 @@ import { colada, MUNDO } from './afueras.js';
 import { apurado, respiro } from './ceder.js';
 import { material } from './materiales.js';
 import { ruido, suave } from './ruido.js';
+import { hipo } from './hipo.js';
 
-const PASO = 7.2, VANO = 40, LADO = 432, hip = Math.hypot;
+const PASO = 7.2, VANO = 40, LADO = 432, hip = hipo;
 /** Metros de la cámara a los que ya no queda manta y a los que está entera */
 export const FUERA = 85, ENTERA = 240;
 const azarDe = (a, b, c) => { let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(c, 2147483629); h = Math.imul(h ^ (h >>> 13), 1274126177); h = Math.imul(h ^ (h >>> 15), 2246822519); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };

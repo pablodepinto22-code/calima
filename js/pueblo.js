@@ -6,6 +6,7 @@ import { crearKit } from './kit.js';
 import { libreDe, punto, zonaEn } from './carretera.js';
 import { azar } from './ruido.js';
 import { ROTULOS } from './texturas.js';
+import { hipo } from './hipo.js';
 
 const CAL = [[.80, .79, .76], [.84, .82, .78], [.78, .76, .71], [.82, .78, .70]];
 // frente y fondo: [tipo de fachada, peso]. plantas y detras: mínimo y máximo. denso: cuánto se llena detrás. tejas: cuántas casas llevan tejado. barrio: de qué ciudad toma las piezas
@@ -23,7 +24,7 @@ export function crearPueblo({ t, suelo, luces, sol, sec, rumbo, noche, ligero = 
   const F = t.ficha, E = PUEBLOS[F.paisaje] || PUEBLOS.pinar, r = azar(F.semilla || 77), halos = [], aparcados = [], solar = crearSolar(t, suelo), { hacer, libre, apuntar, apoyo } = solar;
   const luzDe = (x, y, z, c, f, alcance = 26) => { if (noche) luces.poner(x, y, z, c[0] * f, c[1] * f, c[2] * f, { alcance }); }, halo = (x, y, z, rad, c, f, cae = 0) => { if (noche) halos.push([x, y, z, rad, c[0] * f, c[1] * f, c[2] * f, cae]); };
   const kit = crearKit({ ligero, piezas, luces: noche ? luces : null, cielo: () => .62 }), obra = { E, r, sol, luzDe, halo, noche, anota: anotador(t, kit, solar, E.barrio) }, { edificio } = crearObra(obra);
-  const conTejas = { ...E, techo: 'tejas' }, levantar = (S, b, y0, n, tipo, op) => { obra.E = tipo === T.casa && r() < E.tejas ? conTejas : E; ocupar(b.x, b.z, Math.hypot(b.hx, b.hz)); return edificio(S, b, y0, n, tipo, op); };
+  const conTejas = { ...E, techo: 'tejas' }, levantar = (S, b, y0, n, tipo, op) => { obra.E = tipo === T.casa && r() < E.tejas ? conTejas : E; ocupar(b.x, b.z, hipo(b.hx, b.hz)); return edificio(S, b, y0, n, tipo, op); };
 
   // Primera línea. En el puerto, el otro lado de la calle es el paseo y el mar
   const vale = (i, lado) => { const z = zonaEn(t, i); return z === 'ciudad' || z === 'puerto' && lado < 0; };

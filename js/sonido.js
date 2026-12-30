@@ -1,5 +1,6 @@
 // Sonido: motores por capas de régimen, choques, roturas, goma, viento y eco. Las pistas están en recursos/sonidos.bin (ver scripts/recursos/sonidos.py).
 import { bajar } from './recursos.js';
+import { hipo } from './hipo.js';
 const ac = (v, a, b) => Math.min(b, Math.max(a, v)), al = n => Math.floor(Math.random() * n);
 // turbo: cuánto silba
 const CARACTER = { siroco: { turbo: 1 }, nacar: { turbo: .25 }, guirre: { turbo: .35 }, perenquen: { turbo: 1 }, malpais: { turbo: 0 }, cernicalo: { turbo: .45 }, tabaiba: { turbo: .9 }, alisio: { turbo: 0 }, jameo: { turbo: .3 }, mencey: { turbo: .4 }, drago: { turbo: .6 }, pardela: { turbo: .2 }, sabina: { turbo: .9 }, cardon: { turbo: .3 }, hubara: { turbo: .15 }, garoe: { turbo: .8 }, timanfaya: { turbo: 1 } };
@@ -109,7 +110,7 @@ export function crearSonido() {
       ir(N.salida.gain, mudo || !activo ? 0 : .80 * volumen, .08); if (!activo) return; motorPropio(c);
       const cy = Math.cos(camara.rumbo), sy = Math.sin(camara.rumbo);
       for (const o of N.otros) {
-        const dx = o.c.x - c.x, dz = o.c.z - c.z, d = Math.hypot(dx, dz), acerca = ((o.c.vx - c.vx) * dx + (o.c.vz - c.vz) * dz) / (d + 1);
+        const dx = o.c.x - c.x, dz = o.c.z - c.z, d = hipo(dx, dz), acerca = ((o.c.vx - c.vx) * dx + (o.c.vz - c.vz) * dz) / (d + 1);
         ir(o.s.playbackRate, Math.max(.2, o.c.rpm / 4400 * (TIMBRE[o.c.modelo.id] || 1) * (1 - ac(acerca / 340, -.12, .12))), .04); ir(o.fi.frequency, 420 + 4200 / (1 + d * .06), .06); sube(o, d > 90 || o.c.fuera ? 0 : .42 / (1 + d * .13), .06); if (!o.viva) continue; ir(o.pan.pan, ac((-dx * cy + dz * sy) / (d + 4), -.9, .9), .06);
       }
       const seca = 1 - c.agua * .7, des = c.enSuelo ? Math.min(1, Math.max(0, (Math.abs(c.vL) - 1.8) / 8) + c.patina * 1.4) : 0, tierra = c.via?.tierra ? 1 : 0, chirria = des * seca * (1 - tierra);

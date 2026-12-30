@@ -1,5 +1,6 @@
 // Acumulador de geometría: une muchas piezas en una sola malla. El cuarto valor del color es cuánto metal lleva; `oc` es el cielo que ve.
 import { BufferAttribute, BufferGeometry, Float32BufferAttribute } from './three.min.js';
+import { hipo } from './hipo.js';
 
 // Normales en cuatro bytes y brillos en media precisión: menos memoria y menos datos por vértice para la gráfica
 const normales = v => { const n = v.length / 3, d = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) d[i * 4 + k] = Math.round(Math.max(-1, Math.min(1, v[i * 3 + k])) * 127); return new BufferAttribute(d, 4, true); };
@@ -30,7 +31,7 @@ export class Malla {
   cara(a, b, c, d, col, { uv = [0, 0, 1, 1], emi = null, pie = 1, cima = 1 } = {}) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    const l = hipo(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
     this.oc = pie;
     const i = this.vertice(...a, nx, ny, nz, uv[0], uv[1], col, emi);
     this.vertice(...b, nx, ny, nz, uv[2], uv[1], col, emi);
