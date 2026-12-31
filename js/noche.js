@@ -22,13 +22,13 @@ export const VOCES0 = [
   [.58, 'bruno', 'Vargas, deja de cerrar la trazada o nos matamos todos.'],
   [.69, 'polvo', '¡Lo tienes a rueda! No levantes el pie ahora.'],
   [.80, 'vargas', 'Si quieres el interior, te vas contra el hormigón.'],
-  [.90, 'doramas', '¡Lo ha metido contra el muro! ¡Bandera roja!'],
+  [.88, 'doramas', '¡Van rueda con rueda a doscientos! ¡No cabe ni un papel!'],
 ];
 
 const SACA = [[14, 190], [8, 150], [2, 115], [-5, 80], [-11, 50], [-18, 22]];
 export const EMBISTE = 480;
 
-/** Lleva a Darío Vargas y al pelotón en el prólogo del campeonato: si te pones en cabeza, Vargas te saca a propósito */
+/** Lleva a Darío Vargas y al pelotón en el prólogo del campeonato: si peleas el título, Vargas te saca a propósito */
 export function crearNoche(carrera, t) {
   const k = carrera.coches.findIndex(c => c.firma === 'vargas'), vargas = carrera.coches[k], p = carrera.pilotos[k], yo = carrera.jugador, sale = yo.recorrido; void t;
   vargas.modelo = { ...vargas.modelo, masa: vargas.modelo.masa * 6 };
@@ -44,6 +44,7 @@ export function crearNoche(carrera, t) {
     paso() {
       if (carrera.estado !== 'carrera') return;
       const f = e.avance, va = e.delante;
+      // Mantiene a Vargas visible y tenso delante, y en el último tramo prepara la maniobra de cierre
       p.tope = e.suelto || va < 30 ? Infinity : Math.max(16, yo.vel + 2 + (42 + 56 * f - va) * .35);
       jefes.forEach((q, i) => {
         const [a, z] = SACA[i % SACA.length], falta = a + (z - a) * f * f - (q.c.recorrido - yo.recorrido);
@@ -51,10 +52,10 @@ export function crearNoche(carrera, t) {
         q.p.tope = falta > -25 ? Infinity : Math.max(16, yo.vel + 1 + (falta + 25) * .3);
       });
       // En el tramo final del prólogo, si vas pegado o delante, Vargas te cierra a propósito contra el muro
-      if (carrera.meta - yo.recorrido < EMBISTE && va < 18) echa = true;
+      if (carrera.meta - yo.recorrido < EMBISTE && va < 24) echa = true;
     },
     get resultado() {
-      if (echa || carrera.estado === 'fin' && e.delante < 18 && !vargas.tiempoFin) return 'embiste';
+      if (echa || carrera.estado === 'fin' && e.delante < 24 && !vargas.tiempoFin) return 'embiste';
       if (carrera.estado === 'fin' || vargas.tiempoFin && carrera.tiempo - vargas.tiempoFin > 30) return 'pierde';
       return null;
     },

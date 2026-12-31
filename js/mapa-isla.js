@@ -205,7 +205,7 @@ export function crearMapaIsla(raiz, { alIr, cara = null, pestanas = null, alCamb
     }
     if (enFinal()) {
       for (const q of FINALISIMA.pruebas) {
-        const S = pista(q.circuito, q.desde || 0), hecha = !!(e.campeonato?.rondas?.[q.id] || e.hechas[q.id]);
+        const S = pista(q.circuito, q.desde || 0), hecha = !!(q.contraVargas ? (e.campeonato?.rondas?.[q.id]?.gana || e.hechas[q.id]) : (e.campeonato?.rondas?.[q.id] || e.hechas[q.id]));
         const a = nodo('button', undefined, `cita${q.id === sel ? ' puesta' : ''}${hecha ? ' hecha' : ''}`);
         a.type = 'button'; a.style.setProperty('--c', hecha ? TUYO : FINALISIMA.color);
         a.innerHTML = icono(q.modo); a.setAttribute('aria-label', q.nombre); a.setAttribute('aria-pressed', q.id === sel);
@@ -485,7 +485,7 @@ export function crearMapaIsla(raiz, { alIr, cara = null, pestanas = null, alCamb
       const b = nodo('button', undefined, 'prueba ' + clase2); b.type = 'button'; b.disabled = !!cerrada; b.setAttribute('aria-pressed', id === P.id);
       b.innerHTML = icono(cerrada ? 'cierre' : q);
       const t = nodo('span'); t.append(nodo('b', nombre), nodo('small', sub)); b.append(t);
-      const m = id.startsWith('cara:') ? +e.caras.includes(id.slice(5)) : (e.campeonato?.rondas?.[id] ? 1 : e.hechas[id]);
+      const m = id.startsWith('cara:') ? +e.caras.includes(id.slice(5)) : (PRUEBAS[id]?.contraVargas ? (e.campeonato?.rondas?.[id]?.gana ? 1 : e.hechas[id]) : (e.campeonato?.rondas?.[id] ? 1 : e.hechas[id]));
       if (m) b.append(nodo('em', METAL[PRUEBAS[id]?.modo === 'crono' ? m : 0] || 'hecha', METAL[m] || ''));
       b.onclick = () => elegir(id); l.append(b);
     };
@@ -503,7 +503,7 @@ export function crearMapaIsla(raiz, { alIr, cara = null, pestanas = null, alCamb
 
       const l = nodo('div', undefined, 'pruebas');
       for (const q of FINALISIMA.pruebas) {
-        const hecha = !!(e.campeonato?.rondas?.[q.id] || e.hechas[q.id]);
+        const hecha = !!(q.contraVargas ? (e.campeonato?.rondas?.[q.id]?.gana || e.hechas[q.id]) : (e.campeonato?.rondas?.[q.id] || e.hechas[q.id]));
         apunta(l, q.modo, q.id, `${q.ronda}. ${q.nombre}`, `${MODOS[q.modo].nombre} · ${largo(q)}`, hecha ? 'hecha' : q.ronda === 10 ? 'cumbre' : '', false);
       }
       lado.append(l);

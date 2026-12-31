@@ -548,8 +548,8 @@ export function resolver(e, P, { puesto, gana = superada(P, puesto), puestoAliad
       e.banda.vales = (e.banda.vales || 0) + 1;
       pasa.push({ tipo: 'vale', vales: e.banda.vales });
     }
-    // Al ganar contra un piloto callejero con nombre propio que aún no está en tu banda, puedes ficharlo
-    if (gana && P.quien && PELDANOS[P.quien] && !e.banda?.miembros?.some(m => m.id === P.quien)) {
+    // Al ganar una prueba de fichaje (o la primera vez contra cualquier piloto callejero), puedes ficharlo
+    if (gana && P.quien && PELDANOS[P.quien] && !e.banda?.miembros?.some(m => m.id === P.quien) && (sec?.id === 'fichaje' || primeraVez)) {
       pasa.push({ tipo: 'fichable', quien: P.quien });
     }
   }

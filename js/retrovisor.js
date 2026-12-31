@@ -103,21 +103,23 @@ const FS = `uniform sampler2D t; uniform float uExp; varying vec2 vU;
 
 /**
  * Dibuja el retrovisor real en el hueco transparente del DOM (#retrovisor .cristal)
- * usando un objetivo diminuto (256×80) actualizado a ~20 Hz: coste mínimo y cero consumo oculto.
+ * en un objetivo compacto (256×80) actualizado a 60 FPS fluidos (30 FPS solo con calor alto),
+ * sin sombras ni asignaciones por fotograma para no penalizar el rendimiento.
  */
 export function crearRetrovisor(renderer) {
   const W = 256, H = 80;
   const rt = new WebGLRenderTarget(W, H, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter });
-  const cam = new PerspectiveCamera(62, W / H, .35, 280);
+  const cam = new PerspectiveCamera(62, W / H, .35, 210);
   const quadCam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const mat = new ShaderMaterial({ uniforms: { t: { value: rt.texture }, uExp: { value: 1 } }, vertexShader: VS, fragmentShader: FS, depthTest: false, depthWrite: false });
   const plano = new Scene(), hoja = new Mesh(new PlaneGeometry(2, 2), mat); hoja.frustumCulled = false; plano.add(hoja);
   const VP = new Vector4();
+  const cochesVis = [];
   let tRefresco = 1, listo = false, medidas = null, tMide = 0, mascaras = new Int32Array(0);
 
   return {
     olvidar() { listo = false; tRefresco = 1; tMide = 0; },
-    dibujar(escena, hueco, dt, alto) {
+    dibujar(escena, hueco, dt, alto, calor = 0) {
       if (!hueco || !escena) return;
       if ((tMide -= dt) <= 0 || !medidas) {
         tMide = .35;
@@ -128,27 +130,36 @@ export function crearRetrovisor(renderer) {
       const yo = escena.coches.find(k => k.c.esJugador);
       if (!yo) return;
 
-      // Actualiza la captura 3D a ~20 Hz; los fotogramas intermedios solo copian la textura ya hecha
-      if ((tRefresco += dt) >= .05 || !listo) {
+      // Actualiza la captura 3D en cada fotograma (~60 FPS; solo baja a 30 FPS con calor severo >= 3)
+      const intervalo = calor >= 3 ? .032 : .014;
+      if ((tRefresco += dt) >= intervalo || !listo) {
         tRefresco = 0; listo = true;
         const p = yo.pos, s = Math.sin(p.rumbo), q = Math.cos(p.rumbo);
         const h = (yo.m.spec?.alto || 1.35) + .26;
-        cam.aspect = medidas.width / medidas.height;
-        cam.updateProjectionMatrix();
+        const asp = medidas.width / medidas.height;
+        if (Math.abs(cam.aspect - asp) > .01) {
+          cam.aspect = asp;
+          cam.updateProjectionMatrix();
+        }
         cam.position.set(p.x - s * .35, p.y + h, p.z - q * .35);
         cam.lookAt(p.x - s * 28, p.y + h - .32 - p.pend * 28, p.z - q * 28);
         cam.updateMatrixWorld();
 
-        // Guardar estado y asegurar que rivales y ciudad detrás del coche se dibujan
-        const eraYo = yo.m.raiz.visible, eraSombra = renderer.shadowMap.autoUpdate;
-        const cochesVis = [];
+        // Guardar estado y asegurar que rivales y ciudad detrás del coche se dibujan sin sobrecarga
+        const eraYo = yo.m.raiz.visible;
+        const eraSombraAuto = renderer.shadowMap.autoUpdate;
+        const eraSombraOn = renderer.shadowMap.enabled;
         yo.m.raiz.visible = false;
+        let nVis = 0;
         for (const k of escena.coches) {
           if (k === yo) continue;
-          cochesVis.push([k, k.m.raiz.visible]);
+          cochesVis[nVis++] = k.m.raiz.visible;
           if (!k.c.fuera) {
-            k.m.raiz.visible = true;
-            k.m.detalle(hipo(cam.position.x - k.pos.x, cam.position.y - k.pos.y, cam.position.z - k.pos.z), true, cam.position);
+            const d = hipo(cam.position.x - k.pos.x, cam.position.y - k.pos.y, cam.position.z - k.pos.z);
+            if (d < 205) {
+              k.m.raiz.visible = true;
+              k.m.detalle(d, true, cam.position);
+            }
           }
         }
         const tap = escena.urbe?.tapados?.mallas;
@@ -160,17 +171,23 @@ export function crearRetrovisor(renderer) {
         const eraPliega = escena.uniformes?.uPliega?.value ?? 0;
         if (escena.uniformes?.uPliega) escena.uniformes.uPliega.value = 0;
         renderer.shadowMap.autoUpdate = false;
+        renderer.shadowMap.enabled = false;
         const previo = renderer.getRenderTarget();
         renderer.setRenderTarget(rt);
         renderer.clear(true, true, false);
         renderer.render(escena.escena, cam);
         renderer.setRenderTarget(previo);
-        renderer.shadowMap.autoUpdate = eraSombra;
+        renderer.shadowMap.enabled = eraSombraOn;
+        renderer.shadowMap.autoUpdate = eraSombraAuto;
         if (escena.uniformes?.uPliega) escena.uniformes.uPliega.value = eraPliega;
 
         // Restaurar visibilidad y oclusión originales
         yo.m.raiz.visible = eraYo;
-        for (const [k, v] of cochesVis) k.m.raiz.visible = v;
+        let j = 0;
+        for (const k of escena.coches) {
+          if (k === yo) continue;
+          k.m.raiz.visible = cochesVis[j++];
+        }
         if (tap) for (let i = 0; i < tap.length; i++) tap[i].malla.layers.mask = mascaras[i];
       }
 

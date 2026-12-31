@@ -21,7 +21,7 @@ test('un sitio elegido en el mapa vale aunque ya estés en la puerta', () => {
 });
 
 test('dentro de un atajo, un rival no gira hacia el siguiente', () => {
-  const P = prueba(nueva(5), 'campanario.1'), t = crearTrazado(P.circuito), linea = crearTrazada(t), C = crearCarrera(t, { modo: P.modo, linea, modelo: 'cernicalo', elenco: P.elenco, vueltas: P.vueltas, desde: P.desde, holgura: P.holgura }), yo = C.jugador, pil = crearPiloto(.93, 0, .4), quieto = new Map(); let dentro = 0;
+  const P = prueba(nueva(5), 'campanario.1'), t = crearTrazado(P.circuito), linea = crearTrazada(t), C = crearCarrera(t, { modo: P.modo, linea, modelo: 'cernicalo', elenco: P.elenco.map(q => ({ ...q, arrojo: 1 })), vueltas: P.vueltas, desde: P.desde, holgura: P.holgura }), yo = C.jugador, pil = crearPiloto(.93, 0, .4), quieto = new Map(); let dentro = 0;
   for (let k = 0; k < 60 * 55 && C.estado !== 'fin'; k++) {
     C.avanzar(1 / 60, C.estado === 'cuenta' ? { gas: 1 } : decidir(pil, yo, C.coches, t, linea, 0, 1 / 60)); C.sucesos.length = 0; if (C.estado !== 'carrera') continue;
     for (const c of C.coches) { if (c === yo || !c.via) { quieto.delete(c); continue; } dentro++; const q = c.vel < 1.5 ? (quieto.get(c) || 0) + 1 / 60 : 0; quieto.set(c, q); assert.ok(q < 1, `${c.nombre} se queda clavado en ${c.via.nombre}`); }

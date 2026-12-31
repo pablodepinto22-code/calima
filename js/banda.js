@@ -10,7 +10,7 @@ export const RANGOS = [
   { id: 'conocido', nombre: 'Conocido', min: 80, texto: 'Ya suenas en la isla. Puedes fundar tu banda, fichar rivales y retar a Mateo.' },
   { id: 'aspirante', nombre: 'Aspirante', min: 240, texto: 'Doramas y Ubay ya te ven en el retrovisor. Tu banda empieza a pesar.' },
   { id: 'rival', nombre: 'Rival', min: 520, texto: 'Tino te espera en el volcán. Cada carrera te acerca a los grandes.' },
-  { id: 'leyenda', nombre: 'Leyenda callejera', min: 800, texto: 'Nira y Héctor guardan las puertas de Ciudad Circuito. Derrótalos.' },
+  { id: 'leyenda', nombre: 'Leyenda callejera', min: 800, texto: 'Nira y Bruno guardan las puertas de Ciudad Circuito. Derrótalos.' },
   { id: 'clasificado', nombre: 'Clasificado', min: 1100, texto: 'Has derrotado a los seis líderes. Vuelves al Campeonato de Calima.' },
 ];
 
@@ -340,5 +340,6 @@ export function tablaCampeonato(e) {
     .sort((a, b) => b.pts - a.pts || (a.id === 'tu' ? -1 : b.id === 'tu' ? 1 : 0));
 }
 
-export const rondasHechas = e => CAMPEONATO.filter(r => e.campeonato?.rondas?.[r.id] || e.hechas?.[r.id]).length;
-export const proximaRonda = e => CAMPEONATO.find(r => !(e.campeonato?.rondas?.[r.id] || e.hechas?.[r.id])) || CAMPEONATO.at(-1);
+const rondaSuperada = (e, r) => r.contraVargas ? !!(e.campeonato?.rondas?.[r.id]?.gana || e.hechas?.[r.id]) : !!(e.campeonato?.rondas?.[r.id] || e.hechas?.[r.id]);
+export const rondasHechas = e => CAMPEONATO.filter(r => rondaSuperada(e, r)).length;
+export const proximaRonda = e => CAMPEONATO.find(r => !rondaSuperada(e, r)) || CAMPEONATO.at(-1);

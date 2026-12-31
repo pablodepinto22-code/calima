@@ -89,9 +89,9 @@ test('mallas de cerca y de lejos usan los mismos datos de sombra, la visera y el
       }
     }
     assert.ok(max > .3, id);
-    assert.equal(tipos.has(BORDADO), id !== 'polvo', id);
-    assert.equal(tipos.has(VISOR), ['tino', 'polvo'].includes(id), id);
-    assert.equal(tipos.has(CALOTA), id === 'polvo', id);
+    assert.equal(tipos.has(BORDADO), true, id);
+    assert.equal(tipos.has(VISOR), id === 'tino', id);
+    assert.equal(tipos.has(CALOTA), false, id);
     assert.equal(tipos.has(RIZOS), id === 'guaci', id);
     const cara = partes.find(p => p.q === 'piel:cara');
     if (cara) {

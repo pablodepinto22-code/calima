@@ -18,9 +18,9 @@ export function crearTraductor(frases, igual = new Set(), falta = null) {
     if (!HUECO.test(de)) continue; HUECO.lastIndex = 0;
     const trozos = de.split(HUECO), fijo = trozos.filter((_, i) => i % 2 === 0), huecos = trozos.filter((_, i) => i % 2);
     /* huecos pegados, {0}{1}: se toman juntos y luego se busca por dónde partirlos */ const grupos = []; for (let i = 0; i < huecos.length; i++) if (i && !fijo[i]) grupos.at(-1).push(huecos[i]); else grupos.push([huecos[i]]);
-    moldes.push({ a, grupos, rotulo: /^\p{Lu}\p{L}+: \{0\}$/u.test(de), /* «Móvil: …» vale aunque no se conozca lo que sigue */ peso: fijo.join('').replace(/[^a-záéíóúñü]/gi, '').length, seña: fijo.reduce((m, t) => t.length > m.length ? t : m, ''), re: new RegExp('^' + trozos.map((t, i) => i % 2 ? i > 1 && !trozos[i - 1] ? '' : '([^]*?)' : t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('') + '$') });
+    moldes.push({ a, grupos, rotulo: /^\p{Lu}\p{L}+: \{0\}$/u.test(de), /* «Móvil: …» vale aunque no se conozca lo que sigue */ peso: fijo.join('').replace(/[^a-záéíóúñü]/gi, '').length, largo: fijo.join('').length, seña: fijo.reduce((m, t) => t.length > m.length ? t : m, ''), re: new RegExp('^' + trozos.map((t, i) => i % 2 ? i > 1 && !trozos[i - 1] ? '' : '([^]*?)' : t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('') + '$') });
   }
-  moldes.sort((p, q) => q.peso - p.peso);
+  moldes.sort((p, q) => q.peso - p.peso || q.largo - p.largo);
   /** Reparte un texto entre varios huecos pegados cortando por espacios y comas. Nulo si no hay reparto en el que se conozca todo */
   const partir = (t, n, hondo) => {
     if (!t) return Array(n).fill(''); if (n === 1) { const r = partes(t, hondo); return r === null ? null : [r]; }
@@ -41,9 +41,15 @@ export function crearTraductor(frases, igual = new Set(), falta = null) {
   };
   /** Entera si se puede. Si no, frase a frase, con el trozo más largo que se conozca cada vez */
   function partes(t, hondo = 0) {
-    const r = entera(t, hondo); if (r !== null) return r; const p = t.split(/(?<=[.!?…:·\n]) +|(?<=\n)/); if (p.length < 2) return null; const sale = []; let alguna = false, resto = false;
-    for (let i = 0; i < p.length;) { let j = p.length, q = null; for (; j > i; j--) if ((j - i < p.length) && (q = entera(p.slice(i, j).join(' '), hondo + 1)) !== null) break; if (q === null) { if (alguna || i) resto = true; sale.push(p[i++]); continue; } alguna = true; sale.push(q); i = j; }
-    if (alguna && !hondo && falta && (resto || sale[0] === p[0])) falta.add('a medias: ' + t); return alguna ? sale.join(' ') : null;
+    const r = entera(t, hondo); if (r !== null) return r;
+    if (hondo <= 4 && t.includes(' · ')) { const segs = t.split(' · '), out = segs.map(s => partes(s, hondo + 1)); if (out.some(Boolean)) return segs.map((s, i) => out[i] ?? s).join(' · '); }
+    if (hondo <= 4 && t.includes(': ')) { const k = t.indexOf(': '), iz = partes(t.slice(0, k), hondo + 1), de = partes(t.slice(k + 2), hondo + 1); if (iz !== null || de !== null) return `${iz ?? t.slice(0, k)}: ${de ?? t.slice(k + 2)}`; }
+    const p = t.split(/(?<=[.!?…:·\n]) +|(?<=\n)/); if (p.length >= 2) { const sale = []; let alguna = false, resto = false;
+      for (let i = 0; i < p.length;) { let j = p.length, q = null; for (; j > i; j--) if ((j - i < p.length) && (q = entera(p.slice(i, j).join(' '), hondo + 1)) !== null) break; if (q === null) { if (alguna || i) resto = true; sale.push(p[i++]); continue; } alguna = true; sale.push(q); i = j; }
+      if (alguna && !hondo && falta && (resto || sale[0] === p[0])) falta.add('a medias: ' + t); if (alguna) return sale.join(' ');
+    }
+    if (hondo <= 4 && t.includes(', ')) { const segs = t.split(', '), out = segs.map(s => partes(s, hondo + 1)); if (out.every(Boolean)) return out.join(', '); if (segs.length === 2 && out[1] && /^(?:a \d|justo aquí$)/.test(segs[1])) return `${out[0] ?? segs[0]}, ${out[1]}`; }
+    return null;
   }
   return t => {
     if (typeof t !== 'string' || !t) return t; if (!LETRA.test(t)) return cifras(t); let r = hecho.get(t); if (r !== undefined) return r;
