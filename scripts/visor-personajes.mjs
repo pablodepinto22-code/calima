@@ -1,8 +1,8 @@
-// node scripts/visor-personajes.mjs /tmp/visor.html 1078f69
+// node scripts/visor-personajes.mjs /tmp/visor.html 75afa1d
 // Un banco de pruebas separado del juego. Compara los dos módulos de personajes con la misma cámara.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-const [destino = '/tmp/visor-rebufo.html', base = '1078f69'] = process.argv.slice(2);
+const [destino = '/tmp/visor-rebufo.html', base = '75afa1d'] = process.argv.slice(2);
 if (!/^[a-f0-9]{7,40}$/.test(base)) throw Error('Se necesita el identificador de un commit de referencia.');
 const texto = ruta => readFileSync(ruta, 'utf8');
 const datos = ruta => readFileSync('recursos/' + ruta).toString('base64');
@@ -13,12 +13,18 @@ function incluir(nombre, anterior = false) {
   modulos[id] = '';
   const src = anterior ? execFileSync('git', ['show', base + ':js/' + nombre], { encoding: 'utf8' }) : texto('js/' + nombre);
   modulos[id] = src.replace(/((?:from\s*|\bimport\()['"])\.\/([\w.-]+\.js)/g, (_, inicio, ruta) =>
-    inicio + incluir(ruta, anterior && ruta === 'gente.js'));
+    inicio + incluir(ruta, anterior && ['gente.js','retrato.js','equipo-piloto.js'].includes(ruta)));
   return id;
 }
 incluir('personas.js');
+incluir('diccion.js');
 incluir('personas.js', true);
 const archivos = {};
+// La revisión 0.54, anterior al primer visor, aún no traía la tabla de oclusión.
+const sombra = 'recursos/gente/sombra.bin';
+if (execFileSync('git',['ls-tree','--name-only',base,sombra]).length) {
+  archivos['base/sombra.bin'] = execFileSync('git',['show',base+':'+sombra]).toString('base64');
+}
 for (const nombre of readdirSync('recursos/gente')) archivos['gente/' + nombre] = datos('gente/' + nombre);
 for (const letra of ['c', 'm', 'n']) archivos['tex/pbr_' + letra + '.jpg'] = datos('tex/pbr_' + letra + '.jpg');
 const incrustar = obj => JSON.stringify(obj).replaceAll('<', '\\u003c');

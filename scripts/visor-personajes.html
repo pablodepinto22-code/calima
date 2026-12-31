@@ -17,7 +17,7 @@ button,select{cursor:pointer;font:15px Saira,sans-serif;color:inherit;padding:8p
 button[aria-pressed=true]{background:var(--oro);border-color:var(--oro);color:#141414}
 button:hover,select:hover{border-color:var(--oro)}
 .grupo{gap:5px}
-main{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 25%,#565c68,#262a30 65%,#131519)}
+main{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 27%,#666159,#323237 65%,#16171a)}
 canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
 canvas:active{cursor:grabbing}
 #etiquetas{position:absolute;inset:0;display:flex;pointer-events:none}
@@ -26,6 +26,7 @@ canvas:active{cursor:grabbing}
 b{font:13px Saira,sans-serif;letter-spacing:1px;background:#101114db;border-left:3px solid var(--oro);padding:4px 10px}
 #estado{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#101114df;border-radius:6px;padding:12px 24px;text-align:center}
 #nota{color:#c8c9cd;font-size:13px}
+@media(max-width:1030px){#nota{display:none}}
 @media(max-width:750px){header,footer{padding:9px;justify-content:center;gap:8px}button,select{font-size:13px;padding:7px 10px}h1{font-size:21px}h1 small,#nota{display:none}b{font-size:11px}}
 @media(max-height:500px){h1,#nota{display:none}header,footer{padding:6px 12px;justify-content:center;gap:10px}button,select{padding:4px 9px;font-size:13px}}
 </style>
@@ -39,7 +40,7 @@ b{font:13px Saira,sans-serif;letter-spacing:1px;background:#101114db;border-left
 <footer>
 <div class="grupo" id="plano"><button data-v="cara">Rostro</button><button data-v="busto">Equipo</button><button data-v="cuerpo">Cuerpo</button></div>
 <span id="nota">Arrastra para girar · Rueda para acercar</span>
-<div class="grupo"><select id="gesto" aria-label="Expresión"></select><button id="giro">Girar</button><button id="centro">Centrar</button></div>
+<div class="grupo"><select id="gesto" aria-label="Expresión"></select><button id="voz" aria-pressed="false">Hablar</button><button id="giro">Girar</button><button id="centro">Centrar</button></div>
 </footer>
 <script type="text/plain" id="creditos">LICENCIAS</script>
 <script>
@@ -53,7 +54,7 @@ async function iniciar({base,modulos,archivos}){
     if(!archivos[ruta]) throw Error('Falta '+ruta);
     if(typeof archivos[ruta]==='string'){
       const bytes=Uint8Array.from(atob(archivos[ruta]),c=>c.charCodeAt(0));
-      archivos[ruta]=new Blob([bytes],{type:ruta.endsWith('.bin')?'application/octet-stream':ruta.endsWith('.jpg')?'image/jpeg':'image/webp'});
+      archivos[ruta]=new Blob([bytes],{type:ruta.endsWith('.bin')?'application/octet-stream':ruta.endsWith('.jpg')?'image/jpeg':ruta.endsWith('.png')?'image/png':'image/webp'});
     }
     return new Response(archivos[ruta]);
   };
@@ -61,16 +62,32 @@ async function iniciar({base,modulos,archivos}){
   const canvas=document.querySelector('canvas'), renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});
   renderer.setClearColor(0,0);
   const cam=new T.PerspectiveCamera(24,1,.05,12), escena=new T.Scene();
-  await Promise.all([P.traerGente(bajar,true),A.traerGente(bajar,true),pbr.cargarPbr(bajar)]);
+  const anterior=ruta=>bajar(ruta==='gente/sombra.bin'?'base/sombra.bin':ruta);
+  const {diccion}=await import('actual/diccion.js');
+  const frase=diccion('¿Oyes el motor? Suelta el freno y sal ahora.',4.5);
+  await Promise.all([P.traerGente(bajar,true),A.traerGente(anterior,true),pbr.cargarPbr(bajar)]);
   const modelo=$('modelo'),gesto=$('gesto');
   const nombres={tu:'Tu piloto',guaci:'Guaci',nira:'Nira',yaiza:'Yaiza',polvo:'Polvo',tino:'Tino',candelaria:'Candelaria',doramas:'Doramas',arminda:'Arminda',ubay:'Ubay',bentor:'Bentor'};
   for(const [id,nombre] of Object.entries(nombres))modelo.add(new Option(nombre,id));
   for(const g of Object.keys(P.GESTOS3))gesto.add(new Option(g[0].toUpperCase()+g.slice(1),g));
-  modelo.value='yaiza';
-  let actores={}, modo=innerWidth<700?'actual':'doble', plano='cara', angulo=.21, zoom=1, girar=false, previo=0, turno=0, raf=0;
+  modelo.value='bentor';
+  let actores={}, modo=innerWidth<700?'actual':'doble', plano='busto', angulo=.26, zoom=1, girar=false, previo=0, turno=0, raf=0;
+  let hablar=false, reloj=0;
   function pintar(t){
     raf=0;
-    if(girar){angulo+=Math.min(.06,(t-previo)/1000)*.62; previo=t; pedir();}
+    const dt=Math.max(0,Math.min(.08,(t-previo)/1000));
+    previo=t;
+    if(girar)angulo+=dt*.62;
+    if(hablar){
+      reloj=(reloj+dt)%(frase.tiempo+.65);
+      frase.situar(reloj);
+      for(const a of Object.values(actores)){
+        a.habla=true;
+        a.diccion=frase.pose;
+        a.paso(dt);
+      }
+    }
+    if(girar||hablar)pedir();
     const vistas=modo==='doble'?['base','actual']:[modo], w=canvas.clientWidth/vistas.length,h=canvas.clientHeight;
     cam.aspect=w/h;
     cam.updateProjectionMatrix();
@@ -79,7 +96,7 @@ async function iniciar({base,modulos,archivos}){
       const a=actores[v];
       if(!a?.lista)return;
       const k=a.raiz.scale.x, ojos=a.K.ojosY||1.67;
-      const [m,d,ancho]=plano==='cara'?[ojos-.042,1.15,.84]:plano==='busto'?[ojos-.19,2.4,1.16]:[.93,4.88,.70];
+      const [m,d,ancho]=plano==='cara'?[ojos-.042,1.15,.84]:plano==='busto'?[ojos-.209,1.79,1.02]:[.93,4.88,.70];
       const le=k*d/zoom*Math.max(1,ancho/cam.aspect);
       cam.position.set(0,k*m+le*.078,le+.045); cam.lookAt(0,k*m,.045);
       a.raiz.rotation.y=angulo;
@@ -97,7 +114,10 @@ async function iniciar({base,modulos,archivos}){
   }
   function ajustar(){
     const w=canvas.clientWidth,h=canvas.clientHeight;
-    renderer.setPixelRatio(Math.min(2,devicePixelRatio,Math.sqrt(2400000/(w*h))));
+    // Reservar el sobremuestreo mayor para estudiar los detalles con la cámara quieta.
+    const animando = girar || hablar;
+    const escala = animando ? Math.min(1.25,devicePixelRatio) : Math.min(2,Math.max(1.5,devicePixelRatio));
+    renderer.setPixelRatio(Math.min(escala, Math.sqrt((animando ? 820000 : 2400000)/(w*h))));
     renderer.setSize(w,h,false); pedir();
   }
   async function elegir(){
@@ -115,7 +135,17 @@ async function iniciar({base,modulos,archivos}){
   gesto.onchange=actualizar;
   for(const b of $('version').children)b.onclick=()=>{modo=b.dataset.v;actualizar()};
   for(const b of $('plano').children)b.onclick=()=>{plano=b.dataset.v;zoom=1;actualizar()};
-  function giro(v){girar=v;previo=performance.now();$('giro').textContent=v?'Parar':'Girar';pedir()}
+  function giro(v){const cambio=girar!==v;girar=v;previo=performance.now();$('giro').textContent=v?'Parar':'Girar';if(cambio)ajustar();else pedir()}
+  $('voz').onclick=()=>{
+    hablar=!hablar;
+    reloj=0;
+    previo=performance.now();
+    $('voz').setAttribute('aria-pressed',String(hablar));
+    $('voz').textContent=hablar?'Callar':'Hablar';
+    $('nota').textContent=hablar?'¿Oyes el motor? Suelta el freno y sal ahora.':'Arrastra para girar · Rueda para acercar';
+    for(const a of Object.values(actores)){a.habla=hablar;a.diccion=null}
+    ajustar(); actualizar();
+  };
   $('giro').onclick=()=>giro(!girar);
   $('centro').onclick=()=>{angulo=0;zoom=1;giro(false)};
   let x=0;

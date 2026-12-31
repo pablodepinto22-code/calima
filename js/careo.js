@@ -8,7 +8,7 @@ const SITIOS = [[5.4, 1.25], [5.6, -1.35], [6.7, 0], [6.4, 2.9], [6.6, -3.0], [7
 const lente = (cam, fov) => { const n = fov + (cam.aspect < 1 ? 20 : 0); if (Math.abs(cam.fov - n) > .01) { cam.fov = n; cam.updateProjectionMatrix(); } };
 
 /** suelo(x, z, y): altura del suelo cerca de y. charla(): lo que se está diciendo */
-export function crearCareo(escena, { suelo, charla, calma = false, alCortar = () => {} }) {
+export function crearCareo(escena, { suelo, charla, diccion = () => null, calma = false, alCortar = () => {} }) {
   const R = crearReparto(escena); let B = null, dicho = null, n = 0, t = 0, ultimo = null;
   const e = {
     reparto: R, get activo() { return R.lista.length > 0; }, get hay() { return R.lista.map(a => a.quien); },
@@ -24,7 +24,7 @@ export function crearCareo(escena, { suelo, charla, calma = false, alCortar = ()
     async listos(ms = 4000) { const fin = performance.now() + ms; while (R.lista.some(a => a.lista === false) && performance.now() < fin) await new Promise(r => setTimeout(r, 30)); },
     paso(dt) {
       if (!R.lista.length) return; t += dt; for (const a of R.lista) a.raiz.visible = true; const h = charla(); if (h !== dicho) { dicho = h; if (h?.quien) { if (h.quien !== ultimo || n % 3 === 0) { n++; t = 0; alCortar(); } if (h.quien === 'bentor' && R.de('polvo')) { /* se quita el casco */ const a = R.de('polvo').raiz; R.traer('bentor', { ...a.position, rumbo: a.rotation.y }, { filo: '#e0b07a' }); R.echar('polvo'); } ultimo = h.quien; const a = R.de(h.quien); a?.actua(h.gesto || 'normal'); } }
-      const q = R.de(dicho?.quien); for (const a of R.lista) { a.habla = a === q; a.ligera = R.lista.length > 3 && a.quien !== ultimo; let m = 0; if (q && a !== q) { const p = a.raiz.position, o = q.raiz.position; m = acotar(env(Math.atan2(o.x - p.x, o.z - p.z) - a.raiz.rotation.y), -1, 1); if (a.gesto !== 'normal' && t > .6 && !a.fijo) { a.actua('normal'); a.pose = null; } } a.mira += (m - a.mira) * (1 - Math.exp(-dt * 5)); } R.paso(dt);
+      const q = R.de(dicho?.quien); for (const a of R.lista) { a.habla = a === q; a.diccion = a.habla ? diccion() : null; a.ligera = R.lista.length > 3 && a.quien !== ultimo; let m = 0; if (q && a !== q) { const p = a.raiz.position, o = q.raiz.position; m = acotar(env(Math.atan2(o.x - p.x, o.z - p.z) - a.raiz.rotation.y), -1, 1); if (a.gesto !== 'normal' && t > .6 && !a.fijo) { a.actua('normal'); a.pose = null; } } a.mira += (m - a.mira) * (1 - Math.exp(-dt * 5)); } R.paso(dt);
     },
     /** La cámara mira a quien habla. Cambia de plano con cada persona y se acerca un poco mientras dura la frase */
     camara(cam) {

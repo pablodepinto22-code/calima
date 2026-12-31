@@ -1,6 +1,8 @@
 // El mismo material para las fotos de la radio, el editor y los actores de las cinemáticas.
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from './three.min.js';
 import { GLSL_PBR, PBR } from './pbr.js';
+import { GLSL_PRENDA } from './vestuario.js';
+import { MECHA } from './mechas.js';
 import { BORDADO, VISOR, CALOTA, RIZOS } from './equipo-piloto.js';
 
 // Piel a escala milimétrica. RG es la pendiente de las depresiones, B su profundidad y A el moteado.
@@ -41,18 +43,27 @@ export const LUZ = /* glsl */ `
   uniform float uReal, uEdad;
   uniform vec3 uFilo, uOjo, uManga, uBanda;
   varying vec2 vLa;
-  varying vec3 vP, vQ;
+  varying vec3 vP, vQ, vLuzLocal;
   float gLum = 0., gA = 1.;
   float luzP(vec3 c) { return dot(c, vec3(.299, .587, .114)); }
+  ${GLSL_PRENDA}
   // Las mechas llevan intensidad y cobertura en los canales rojo y verde.
   vec3 laminado(float tipo) {
     float q = floor(tipo + .5);
+    if (q == ${MECHA}.) {
+      float hebra = vLa.x + .042 * sin(vLa.y * 11. + vQ.y*52.);
+      float peso = 1. - smoothstep(.16,.57,abs(hebra-.5));
+      gA = peso * (.99 - .7 * smoothstep(.82,1.,vLa.y)) * (.16+.84*smoothstep(.0,.17,vLa.y));
+      float fino = sin(hebra*17. + vQ.y*11.) * (1.-smoothstep(.06,.22,fwidth(hebra)));
+      if (gA < .06) discard;
+      return vec3(.96 + fino*.45);
+    }
     if (uReal < .5 || q == 4. || q == 6. || q > ${BORDADO}.) return vec3(1.);
     vec3 t = texture2D(tLam, vLa).rgb;
     if (q == 2.) {
       float h = pow(t.g, .4545);
       bool fino = vQ.y < .08;
-      gA = vQ.y < .015 ? .60 * smoothstep(.34, .94, h) : fino ? smoothstep(.08, .74, h) : smoothstep(.41, .83, h);
+      gA = vQ.y < .015 ? .60 * smoothstep(.34, .94, h) : fino ? smoothstep(.05, .92, h) : smoothstep(.41, .83, h);
       if (gA < .025) discard;
       gLum = pow(t.r, .4545);
       return vec3(clamp((fino ? .94 : .62) + (gLum - .5) * 1.88, .085, 1.7));
@@ -87,23 +98,40 @@ export const LUZ = /* glsl */ `
   }
   vec3 corneaP(vec3 n, vec3 v, vec3 c, vec3 L) {
     vec2 d = vec2(abs(vP.x) - uOjo.x, vP.y - uOjo.y) * 1000.;
-    float lado = smoothstep(7., 15., abs(d.x));
-    float sombra = smoothstep(-4., 7., d.y) * .64;
-    float l = luzP(c);
-    // El limbo ya está en la foto. Desaturar el iris y calentar los extremos de la esclerótica.
-    c = mix(vec3(l), c, .52) * mix(vec3(.92,.9,.86), vec3(.72,.41,.38), lado);
-    c *= (1. - sombra) * (.36 + .57 * max(0., dot(n,L)));
-    // Reflejos en la córnea. El tamaño mínimo filtra las luces en los retratos pequeños.
-    vec2 p = vec2(sign(vP.x)*d.x, d.y) - v.xy * 4.;
-    float radio = clamp(length(fwidth(p))*.32, .78, 1.65);
+    float lado = smoothstep(6.5, 14., abs(d.x));
+    float sombra = smoothstep(-3., 6., d.y) * .63;
+    // La textura aporta el tono del iris. Profundidad, limbo, fibras y pupila se evalúan en milímetros.
+    vec2 iris = vec2(sign(vP.x)*d.x,d.y-.32) + .57*v.xy;
+    float r = length(iris), aa = clamp(fwidth(r)*.62,.16,1.3);
+    float ang = atan(iris.y,iris.x);
+    float ruido = sin(ang*32.+r*.86) * sin(ang*17.-r*.29) + .65*sin(ang*73.+r*.57);
+    float pupila = 1.-smoothstep(2.14-aa,2.14+aa,r);
+    float anillo = 1.-smoothstep(5.36-aa,5.36+aa,r);
+    float luz = max(0.,dot(n,L));
+    vec3 color = mix(vec3(luzP(c)),c,.52);
+    vec3 fibras = color*(.42+.94*(1.-smoothstep(-2.8,1.7,iris.y))) + vec3(.024,.012,.003)*exp(-abs(r-2.9)*2.);
+    fibras *= (1. + ruido*.19*(1.-smoothstep(.2,.8,aa))) * (.32+.68*smoothstep(.0,.92,5.4-r));
+    color = mix(color * mix(vec3(.71,.74,.72),vec3(.69,.39,.33),lado),fibras,anillo);
+    color = mix(color,vec3(.003,.002,.001),pupila) * (1.-sombra)*(.44+.58*luz);
+    vec2 p = vec2(sign(vP.x)*d.x, d.y) - v.xy * 5.;
+    float radio = clamp(length(fwidth(p))*.34, .71, 1.65);
     float destello = manchaP((p - vec2(-2.2,1.3)) / radio);
-    float luz = manchaP((p - vec2(2.6,.62)) / (radio * .68));
+    float reflejo = manchaP((p - vec2(2.6,.62)) / (radio * .58));
     float cielo = smoothstep(-1.,3.,p.y) * manchaP(p/vec2(6.,4.));
-    return c + vec3(.83,.94,1.) * (.055 * cielo + .82 * destello + .22 * luz) * (1. - lado);
+    float ventana = manchaP((p-vec2(-1.,1.4))/vec2(3.2,.73));
+    return color + vec3(.79,.90,1.) * (.085*cielo + .95*destello + .14*reflejo + .074*ventana) * (1.-lado);
   }
-  vec3 retrato(vec3 n, vec3 v, vec3 c, vec3 PV) {
+  // Sombra blanda de la punta y el puente de la nariz. El vector de la luz gira en el espacio de la cabeza.
+  float sombraRasgo(vec3 delta, vec3 eje, float radio) {
+    float t = dot(delta,eje);
+    float borde = .0019 + .32*max(t,0.);
+    return smoothstep(.001,.010,t)*(1.-smoothstep(radio-borde,radio+borde,length(delta-eje*t)));
+  }
+  vec3 retrato(vec3 n, vec3 v, inout vec3 base, vec3 PV) {
+    vec3 c = base;
     float q = uReal > .5 ? floor(vQ.x + .5) : 4.;
-    float brillo = vQ.y;
+    float pieza = q == 1. ? floor(vQ.y) : 0.;
+    float brillo = q == 1. ? fract(vQ.y) : vQ.y;
     float ao = clamp(1. - .82 * vQ.z, .18, 1.);
     vec3 L = normalize(vec3(-.72,.57,.60)), F = normalize(vec3(.81,.17,.57));
     vec3 H = normalize(L + v), R = normalize(vec3(.76,.39,-.56));
@@ -111,7 +139,7 @@ export const LUZ = /* glsl */ `
     if (q == 3.) return corneaP(n,v,c,L);
     if (q == ${VISOR}.) return c + reflejoP(n,v,1.) * vec3(.84,.88,.94);
     vec3 N = n;
-    vec3 sol = vec3(1.035,.975,.95), cielo = vec3(.54,.69,.95);
+    vec3 sol = vec3(1.13,.955,.79), cielo = vec3(.54,.74,1.);
     float gr = texture2D(tPiel,vP.xy * 2.8 + vP.z * .58).a - .5;
     float distancia = length(fwidth(vP));
     float cerca = 1. - smoothstep(.0012,.0045,distancia);
@@ -139,6 +167,7 @@ export const LUZ = /* glsl */ `
       }
       n = pbNormal(n, -PV, vLa, clamp(grad,-.65,.65));
     }
+    if (pieza > .5 && uMuestras > .5) n = prendaP(c,vLa,vP,pieza,cerca,n,PV);
     if (q == ${RIZOS}.) {
       vec3 bucle = texture2D(tPiel, vP.xy * 1.5 + vP.z * .8).xyz;
       n = normalize(n + (bucle - vec3(.5,.5,.08)) * 1.55);
@@ -147,9 +176,9 @@ export const LUZ = /* glsl */ `
     float fr = pow(1. - clamp(dot(N,v),0.,1.), 3.);
     float k = dot(n,L), suave = dot(N,L);
     float rebote = clamp(.5 + .5 * N.y,0.,1.);
-    vec3 relleno = cielo * (.077 + .125 * rebote + .18 * max(0.,dot(n,F))) + vec3(.047,.024,.016) * (1. - rebote);
+    vec3 relleno = cielo * (.046 + .106 * rebote + .16 * max(0.,dot(n,F))) + vec3(.049,.030,.023) * (1. - rebote);
     float filo = pow(max(dot(N,R),0.),1.8);
-    vec3 borde = mix(vec3(.54,.75,1.),uFilo,.42) * filo;
+    vec3 borde = mix(vec3(1.,.72,.47),uFilo,.36) * filo;
     if (piel) {
       // La luz roja penetra más. La normal gruesa gobierna la penumbra, el poro solo rompe el brillo.
       vec3 cara = vec3(abs(vP.x), vP.yz) - uOjo;
@@ -157,9 +186,24 @@ export const LUZ = /* glsl */ `
       float orbita = manchaP(cara.xy / vec2(.023,.013)) * frente;
       float mejilla = manchaP((cara.xy - vec2(.009,-.026)) / vec2(.027,.018)) * frente;
       float zonaT = manchaP(vec2(vP.x / .019, cara.y / .057)) * frente;
-      float pecas = texture2D(tPiel, vLa * .85).a;
+      vec3 local = vec3(vP.x,cara.y,cara.z);
+      float nariz = sombraRasgo(vec3(0.,-.034,.039)-local,vLuzLocal,.010);
+      float puente = sombraRasgo(vec3(0.,-.017,.031)-local,vLuzLocal,.007);
+      float sombra = max(nariz,puente)*smoothstep(-.018,.009,local.z);
+      float labio = manchaP(vec2(vP.x/.019,(cara.y+.069)/.011)) * smoothstep(.015,.031,cara.z);
+      float labios = labio * smoothstep(.12,.28,(c.r-c.g)/max(.05,c.r));
+      float humedo = manchaP(vec2(cara.x/.012,(cara.y+.0042-19.*cara.x*cara.x)/.0011))*frente;
+      float ojeras = manchaP(vec2(cara.x/.018,(cara.y+.008-14.*cara.x*cara.x)/.006))*frente;
+      float raiz = manchaP((cara.xy-vec2(.0,.009))/vec2(.023,.007))*frente;
+      float pecas = texture2D(tPiel, vLa * .56).a;
+      vec2 marca = texture2D(tPiel,vLa*.18).ba;
+      float moteado = (marca.y-.5)*.064 + (pecas-.5)*.052;
+      c *= vec3(1.+moteado,1.+moteado*.71,1.+moteado*.48) * (1.-.19*marca.x*mejilla);
+      c *= mix(vec3(1.),vec3(.76,.67,.67),ojeras);
+      c *= 1.-.22*raiz;
+      c *= 1.-.055*labios*sin(2400.*vP.x+gr*4.+cos(cara.y*500.))*cerca;
       c = mix(c,vec3(luzP(c)),.093) * (1. - .12 * orbita) * (1. - .13 * smoothstep(.71,.96,pecas) * mejilla);
-      c *= mix(vec3(1.),vec3(1.08,.88,.84),mejilla);
+      c *= mix(vec3(1.),vec3(1.035,.85,.82),mejilla);
       // Pliegues finos del párpado y el surco de la sonrisa. Se filtran al alejar la cámara.
       if (uEdad > .0 && cerca > .0) {
         float ojo = cara.y + .010 - cara.x*abs(cara.x)*10.;
@@ -171,13 +215,26 @@ export const LUZ = /* glsl */ `
         c *= 1. - .25 * pliegue * frente * uEdad * cerca;
       }
       vec3 sss = clamp((mix(suave,k,.28) + vec3(.43,.28,.21)) / vec3(1.43,1.28,1.21),0.,1.);
-      vec3 luz = sss * sss * sol * 1.05 + relleno + vec3(.055,.016,.009) * (1. - rebote);
-      float gras = .65 + .42 * zonaT + .22 * mejilla - .24 * orbita;
-      float brilloPiel = (brilloP(n,H,29.) * .047 + brilloP(n,H,136.) * .06 * gras + brilloP(n,normalize(v+F),58.) * .016);
+      vec3 luz = sss * sss * sol * .91 * (1.-vec3(.67,.80,.85)*sombra) + relleno + vec3(.047,.017,.011) * (1. - rebote);
+      luz += cielo * .081 * max(0.,dot(n,F)) + vec3(.007,.009,.014);
+      float gras = .69 + .44 * zonaT + .23 * mejilla - .18 * orbita + .38 * labios;
+      float brilloPiel = (brilloP(n,H,31.) * .065 + brilloP(n,H,112.) * .093 * gras + brilloP(n,normalize(v+F),58.) * .016);
       vec3 s = c * luz * (.98 + .10 * gr) * pow(vec3(ao),vec3(1.36,1.47,1.56));
-      s += brilloPiel * gras * (.93 + gr * .65) * ao * ao;
+      s += brilloPiel * gras * (.93 + gr * .76) * ao * ao * (1.-.91*sombra);
+      s += vec3(.84,.94,1.) * (humedo*(.034+.08*brilloP(n,H,8.)) + labios*.085*brilloP(n,H,62.));
+      s += borde * (.050 + .32*c) * (.36+fr) * ao;
       s += (borde * (.15 + c * .74) + vec3(1.,.41,.2) * max(0.,-suave) * c * .18) * fr * ao;
       return s;
+    }
+    if (q == ${MECHA}.) {
+      // La dirección del brillo sigue cada cinta, aun al girar la cabeza.
+      vec3 eje = dFdy(PV) * dFdx(vLa.x) - dFdx(PV) * dFdy(vLa.x);
+      vec3 T = eje * inversesqrt(max(dot(eje,eje),1.e-16));
+      float t = abs(dot(H,T));
+      float a = exp(-48.*t*t) * max(.0,k);
+      float b = exp(-19.*t*t) * max(.0,k);
+      return c * (sol * (.08+.66 * max(.0,k)) + relleno + .22*b) +
+        (.014*a + borde*(.018 + .25*c) * (.5+fr)) * (.34+.86*brillo);
     }
     if (pelo) {
       vec3 T = normalize(vec3(0.,-1.,.06) + n * (n.y + (gLum-.5)*.24));
@@ -191,7 +248,7 @@ export const LUZ = /* glsl */ `
             + borde * (.015 + .058 * fr) + vec3(.003,.003,.004);
       }
       return c * (sol * (.055 + .68 * max(0.,k)) + relleno) * (.88 + gr*.22)
-          + fibra * (hebra * (.031 + c * .52) + vec3(.006,.009,.014) * (.37+fr) + borde * (.09 + c*.42) * (.53 + fr));
+          + fibra * (hebra * (.025 + c * .34) + vec3(.006,.009,.014) * (.37+fr) + borde * (.06 + c*.31) * (.53 + fr));
     }
     if (tela) {
       // Paneles de las mangas en la pose de reposo. Al doblar el codo la costura no se desliza.
@@ -233,12 +290,16 @@ export const LUZ = /* glsl */ `
       float t = sin(trama.x + trama.y) * (1. - smoothstep(1.,3.,fwidth(trama.x + trama.y)));
       c *= (.92 + .16 * gr + .065 * t) * mix(.91,1.02,ao);
       c = mix(c,vec3(luzP(c)),.18) + .008;
+      // En la pista, el sol y las farolas también deben iluminar el tejido y sus costuras.
+      if (pieza > .5 && uMuestras > .5) base = c;
     }
     if (q == 5.) c *= .31;
     float d = max(0., (k+.12)/1.12);
     vec3 s = c * (sol * d * d * 1.08 + relleno) * ao;
     if (tela) {
-      s += (.006 + .024 * brillo) * brilloP(n,H,26.) * ao;
+      float pielCurtida = step(.5,pieza)*(1.-step(2.5,pieza))*uMuestras;
+      s += (.006 + .024 * brillo + pielCurtida*.038) * brilloP(n,H,26.) * ao;
+      s += (.013+.043*fr) * pielCurtida * brilloP(n,normalize(v+F),15.) * ao;
       s += fr * (.022 + .13 * c) * (.4 + rebote) * ao;
     } else {
       float laca = q == ${CALOTA}. ? 1. : 0.;

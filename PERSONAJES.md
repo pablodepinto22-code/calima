@@ -1,44 +1,74 @@
 # Rebufo · Personajes en 3D
 
-Esta rama, `rebufo-personajes`, parte de `1078f69` (0.54). Cambia los modelos que ya usa el juego en el editor, la radio y los diálogos en pista. No requiere migrar partidas. Conserva los cuerpos MakeHuman, los rasgos del editor y los diez gestos faciales existentes. La historia, la economía, las físicas de conducción y la numeración de la versión se mantienen.
+La rama `rebufo-personajes` parte de la versión 0.54 (`1078f69`). Esta segunda revisión amplía el vestuario, el rostro y la animación del reparto sobre `75afa1d`. Se mantienen los cuerpos de MakeHuman, los rasgos del editor, la campaña, la economía, la conducción y el formato de las partidas.
 
-## Qué mirar
+## Comparar en el visor
 
-La izquierda de cada captura usa los módulos de personajes de la 0.54. La derecha usa los de esta rama. Comparten cámara, pose, expresión y resolución en el visor.
+Las comparativas muestran el mismo modelo con la misma cámara, pose, expresión y resolución. A la izquierda está `75afa1d`. A la derecha está esta revisión. La luz cálida de estudio forma parte del cambio. En pista intervienen además la hora, el sol del circuito y las farolas.
 
-![Yaiza antes y después, con el mismo encuadre](docs/personajes/yaiza.png)
+![Bentor con las solapas, el pañuelo y la camisa antes y después](docs/personajes/bentor.png)
 
-En Yaiza se suavizó la arista del pómulo y se redujo la intensidad del maquillaje. La piel, las pestañas y las córneas reciben tratamientos distintos. En Candelaria y Bentor se marcan los pliegues de los ojos y de la sonrisa. El pelo de Guaci tiene volumen bajo las mechas y la capucha de Ubay se cierra por la nuca.
+Bentor lleva abrigo color tabaco, solapas oscuras, camisa vaquera y un pañuelo negro cruzado. El borde gastado, las puntadas y el relieve se mueven con los brazos. El pelo y la barba conservan las canas.
 
-![Nira con el mono de Los Alisios](docs/personajes/nira.png)
+![Yaiza en primer plano con el cuero teñido del color de su banda](docs/personajes/yaiza.png)
 
-Nira y Arminda llevan el flequillo retirado del ojo. El mono tiene paneles de color en las mangas, pespuntes y franjas que se deforman con la tela. El distintivo se amolda al pecho. Al cruzar los brazos puede quedar oculto, como en Yaiza.
+En Yaiza se puede comprobar el relieve de la piel, la sombra de la nariz, el brillo del ojo y la línea del pelo recogido. Las prendas de los equipos conservan sus colores. Al cruzar los brazos puede quedar oculto el parche.
 
-![Polvo con la nueva visera](docs/personajes/polvo.png)
+![Nira con el flequillo retirado del ojo y el cuello del mono](docs/personajes/nira.png)
 
-El casco integral de Polvo tiene mentonera, pivotes, junta, entradas de aire y doble filete. Polvo no lleva insignia. Las gafas de Tino tienen cinta, montura y lente independientes. En la pista, el cristal mezcla el cielo del circuito con un horizonte simulado. Los retratos usan luz de estudio. Ninguno requiere renderizar una segunda vista del circuito.
+Nira y Arminda usan guías curvas para la caída de los mechones. El mono lleva paneles de color en las mangas, pespuntes y franjas que se deforman con la tela. El parche se amolda al pecho.
 
-## Revisar sin modificar una partida
+![Polvo con el casco integral y el abrigo envejecido](docs/personajes/polvo.png)
 
-Desde la raíz, con Node, Git y el commit de referencia disponible en el historial local, ejecutar
+Polvo comparte el abrigo de Bentor y lleva casco integral. Las gafas de Tino tienen cinta, montura y lente independientes. En la pista, el cristal mezcla el cielo del circuito con un horizonte simulado.
+
+## Resultado en el circuito
+
+![Primer plano de Bentor en la isla con luz de día](docs/personajes/bentor-pista.png)
+
+Captura del motor en calidad Máxima, a 1280 × 720, con la cámara de diálogo y el fondo desenfocado. Para comparar la iluminación del cuero, fijarse en el hombro iluminado y en el borde de la solapa en sombra.
+
+## Probar sin tocar una partida
+
+Con Node, Git y el commit `75afa1d` disponible en el historial local, ejecutar desde la raíz
 
 ```sh
-node scripts/visor-personajes.mjs /tmp/visor-rebufo.html 1078f69
+node scripts/visor-personajes.mjs /tmp/visor-rebufo.html
 ```
 
-El HTML incluye mallas, texturas, módulos, fuentes y créditos. Abrirlo en un navegador con WebGL 2 e import maps. Elegir un personaje, arrastrar para girar y cambiar de plano y expresión. En pantallas estrechas empieza mostrando la versión actual. La opción **Comparar** carga los dos lados con la misma cámara. El visor usa `personas.js` y `gente.js` de la revisión indicada para el lado anterior, con las dependencias comunes y las mallas fuente de esta rama. Es una herramienta de inspección independiente del juego.
+El HTML incluye mallas, texturas, módulos, fuentes y créditos. Abrirlo en un navegador con WebGL 2 e import maps. Elegir un personaje, arrastrar para girar y cambiar de plano y expresión. **Hablar** reproduce una frase de prueba sin sonido. Al detener la animación o el giro, el visor recupera la resolución de inspección. En pantallas estrechas empieza mostrando la versión actual. **Comparar** abre ambos lados con la misma cámara. El visor usa `personas.js`, `gente.js`, `retrato.js`, `equipo-piloto.js` y el archivo de sombras de la referencia para el lado anterior. Los recursos de malla base y Three.js son comunes.
 
-Para generar el juego completo sin servidor, ejecutar `npm run portatil`. El empaquetador ya incluye todos los módulos de `js/` y los archivos de `recursos/gente/`. No incorpora el visor ni estas capturas.
+Para generar el juego completo en un solo HTML, ejecutar `npm run portatil`. El empaquetador incluye los módulos de `js/` y los archivos de `recursos/gente/`. El visor y estas capturas quedan fuera.
 
 ## Para continuar con Claude
 
-- `js/gente.js` monta ambas mallas y aplica los ajustes anatómicos. `js/equipo-piloto.js` genera las piezas y dibuja cada parche en una zona de 96 × 168 del atlas de 2048. En el atlas de 1024 se escala a la mitad. Los accesorios se incorporan a la misma malla del actor.
-- `js/retrato.js` comparte la iluminación de la cara, la córnea, el pelo, el tejido y la visera entre las tarjetas y los actores en pista. `microPiel()` genera una sola textura periódica de 256 × 256 con niveles de detalle. `js/personas.js` conecta los uniformes y los huesos. El atributo `aQ` de los modelos reales guarda tipo de superficie, brillo y oclusión. La malla provisional sigue enviando dos componentes y WebGL rellena el tercero con cero.
-- `scripts/recursos/sombra-gente.mjs` calcula la oclusión con 72 rayos por vértice, usando el árbol de triángulos de `scripts/recursos/oclusion.mjs`. La tabla usa un byte por índice de origen. Cerca y lejos remiten al mismo índice. Se omiten las láminas de pelo y los accesorios móviles al calcular las sombras. Se reutilizan cuerpos y prendas de referencia para el editor. Si cambia la topología, el orden de los puntos o la forma base, volver a generar `recursos/gente/sombra.bin` y versionarlo. Sin este archivo, los modelos se cargan con oclusión cero.
-- `js/careo.js` mide el encuadre desde la altura de los ojos. `js/escena.js` limpia la distancia de enfoque cada fotograma antes de decidir qué cámara manda. En `js/posproceso.js` el desenfoque de fondo solo se compila para Alta y Máxima y se activa si el diálogo ha fijado el foco. En conducción y tomas libres se mantiene apagado.
-- `trabajador.js` cambia la clave de la caché. Si se integra junto con otra versión, conservar una clave nueva para que se actualicen los módulos y el archivo de sombras.
+- **Vestuario**. `recursos/gente/materiales.png` es una lámina generada a partir de la referencia visual aportada. Sus cuatro cuadrantes contienen piel curtida clara, cuero oscuro, tela vaquera y paño. `js/vestuario.js` carga la lámina compartida, selecciona las muestras por prenda e isla UV y calcula la distancia de cada vértice a los bordes del patrón. Si falta la imagen, se conserva la ropa base. Revisar los límites de la camisa si se vuelve a desplegar la malla.
+- **Datos de la malla**. En `js/gente.js`, `aQ.x` guarda el tipo de superficie y `aQ.z` la oclusión. En las prendas, la parte entera de `aQ.y` selecciona el material y la fracción guarda el brillo. `aCanto` mide la distancia al borde en pasos de medio milímetro. `js/equipo-piloto.js` genera las piezas y dibuja cada parche en una zona de 96 × 168 del atlas de 2048. En el atlas de 1024 se escala a la mitad.
+- **Cara y pelo**. `js/rostro.js` ajusta el perfil y subdivide la cara en el nivel más alto. Interpola las normales, los pesos de huesos y los diez gestos. `js/mechas.js` genera cintas estrechas sobre guías curvas y fija los pelos de la barba al movimiento de la piel. Los detalles se incorporan a la malla del actor.
+- **Luz**. `js/retrato.js` comparte el tratamiento de la córnea, la piel, el pelo, la tela y la visera entre las tarjetas y los actores en pista. `microPiel()` genera una sola textura periódica de 256 × 256 con niveles de detalle. `js/personas.js` conecta los uniformes y los huesos.
+- **Habla**. `js/diccion.js` estima apertura, redondeo, dientes, sonrisa y énfasis a partir de la frase visible y su duración. `js/charla.js` lleva el reloj y comparte la pose con la radio y `js/careo.js`. Saltar o cortar cambia la pose de inmediato. Se trata de una aproximación visual al castellano, sin generación de audio ni cambios en el guion.
+- **Cámara**. `js/careo.js` mide el encuadre desde la altura de los ojos. `js/escena.js` limpia la distancia de enfoque cada fotograma antes de decidir qué cámara manda. En `js/posproceso.js` el desenfoque de fondo solo se compila para Alta y Máxima y se activa si el diálogo ha fijado el foco.
+- **Sombras y caché**. Si cambia la topología, el orden de los puntos o la forma base, volver a generar `recursos/gente/sombra.bin` con `node scripts/recursos/sombra-gente.mjs` y versionarlo. Las dos mallas comparten la tabla de oclusión de los vértices originales. Sin el archivo se usa oclusión cero. Al integrar, conservar una clave nueva en `trabajador.js` para actualizar módulos y materiales.
 
-## Verificación
+## Coste y verificación
+
+El nivel de los personajes se elige al cargar el juego. Baja usa la malla base. Media y Alta táctil añaden una parte de los mechones. Alta de escritorio y Máxima activan el pelo completo y la subdivisión facial. El atlas común de materiales se lee a 768 × 768 o 1254 × 1254 según el nivel. La ropa y la piel de cada actor conservan sus atlas de 1024 o 2048.
+
+| Modelo inicial | Cerca, base | Cerca, intermedio | Cerca, máximo | Lejos |
+| --- | ---: | ---: | ---: | ---: |
+| Piloto inicial | 26 778 | 29 598 | 55 046 | 9 705 |
+| Guaci | 30 518 | 34 778 | 62 586 | 11 174 |
+| Candelaria | 32 107 | 32 107 | 52 975 | 12 715 |
+| Yaiza | 29 458 | 35 170 | 65 286 | 11 118 |
+| Doramas | 35 935 | 40 199 | 68 067 | 13 428 |
+| Tino | 31 988 | 32 780 | 54 936 | 12 703 |
+| Nira | 26 039 | 31 287 | 67 499 | 9 646 |
+| Ubay | 28 840 | 30 860 | 54 908 | 10 548 |
+| Arminda | 28 352 | 33 600 | 69 812 | 10 461 |
+| Polvo | 27 078 | 27 078 | 27 078 | 13 138 |
+| Bentor | 35 243 | 42 303 | 74 703 | 13 688 |
+
+Cifras en triángulos. La malla de cada personaje requiere una llamada de dibujo. La sombra de suelo, el fondo y el tratamiento de la imagen tienen sus propios pases. El límite de 36 000 triángulos de `tests/aspecto.test.mjs` se aplica a la malla base y el de 18 000 a la lejana.
 
 ```sh
 npm run lint
@@ -46,22 +76,4 @@ node --test tests/personajes.test.mjs tests/aspecto.test.mjs
 npm test
 ```
 
-Para recalcular las sombras de las mallas fuente incluidas, ejecutar `node scripts/recursos/sombra-gente.mjs`. No hace falta instalar MakeHuman.
-
-| Modelo | Triángulos de cerca | Triángulos de lejos |
-| --- | ---: | ---: |
-| Piloto inicial | 26 778 | 9 705 |
-| Guaci | 30 518 | 11 174 |
-| Candelaria | 32 107 | 12 715 |
-| Yaiza | 29 458 | 11 118 |
-| Doramas | 35 935 | 13 428 |
-| Tino | 31 988 | 12 703 |
-| Nira | 26 039 | 9 646 |
-| Ubay | 28 840 | 10 548 |
-| Arminda | 28 352 | 10 461 |
-| Polvo | 27 606 | 13 534 |
-| Bentor | 35 771 | 14 084 |
-
-Las cifras corresponden a los once modelos iniciales. Doramas está a 65 triángulos del límite de 36 000 que comprueba `tests/aspecto.test.mjs`. Revisar su barba y gorro antes de añadir más geometría. La malla del personaje requiere una llamada de dibujo. La sombra de suelo, el fondo y el tratamiento de la imagen tienen sus propios pases.
-
-Se ha revisado el resultado en Chromium con WebGL 2 por software. Conviene medir el tiempo de GPU en un Android físico, en especial con varios interlocutores y con el desenfoque de Alta activo. Los primeros planos todavía muestran las limitaciones de las mallas base y del pelo construido con láminas. Los poros, el brillo y la difusión de la luz son aproximaciones para tiempo real.
+La revisión visual se hizo en Chromium con WebGL 2 por software. Queda medir el tiempo de GPU en un Android físico, en especial con varios interlocutores. Las caras conservan la anatomía de las mallas fuente. Las puntas del pelo y de la barba pueden verse dentadas en primer plano. Los poros, el brillo y la difusión de la luz son aproximaciones para tiempo real.
