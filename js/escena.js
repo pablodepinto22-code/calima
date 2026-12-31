@@ -373,6 +373,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       carreraDe = carrera; tiempo += dt; uniformes.uTiempo.value = tiempo;
       for (const k of coches) moverCoche(k, movimiento ? carrera.alfa || 0 : 1, movimiento ? dt : 0, movimiento);
       const yo = coches.find(k => k.c === carrera.jugador), p = yo.pos, c = yo.c;
+      camara.userData.focoActor = 0; // solo lo establece la cámara de diálogo, nunca la de conducción
       if (api.camaraLibre) api.camaraLibre(camara, p); else if (presentacion) { const k = foco && coches.find(o => o.c === foco) || yo; camaraJuego.presentar(k.pos, dt, hueco, k.m.spec.largo); } else if (dt > 0 || !camaraJuego.y) camaraJuego.seguir(p, c, t, dt);
       moverSueltas(); const capo = !presentacion && camaraJuego.vista === 2 && !yo.c.volteo; camara.layers.disable(CAPA_SOMBRA);
       camara.updateMatrixWorld();

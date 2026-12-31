@@ -82,3 +82,6 @@ export function desdeAtras(partes) {
   }
   return R;
 }
+
+// El horno de personajes reutiliza el árbol de triángulos y la distribución de rayos.
+export { arbol, choque, DIR };

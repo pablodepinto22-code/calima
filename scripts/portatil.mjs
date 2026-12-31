@@ -32,7 +32,7 @@ for (const dir of ['coches', 'detalle', 'gente', 'plantas', 'tex']) {
 // Se decodifican únicamente las imágenes y mallas que vaya pidiendo la escena.
 // El blob comprimido sustituye al texto base64 y se reutiliza al volver al circuito.
 function iniciar(modulos) {
-  const archivos = new Map(), tipos = { jpg: 'image/jpeg', webp: 'image/webp', bin: 'application/octet-stream', json: 'application/json' };
+  const archivos = new Map(), tipos = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', bin: 'application/octet-stream', json: 'application/json' };
   globalThis.calimaRecurso = ruta => {
     if (!archivos.has(ruta)) {
       const nodo = document.getElementById(ruta);
