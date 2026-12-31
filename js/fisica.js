@@ -56,7 +56,7 @@ export const MARCHAS = [0, 13, 23, 34, 46, 60, 90];
 export const RPM_MAX = 8200;
 const G = 9.81, ROCE_GIRO = .27;
 // Lo que se suma al giro de la ficha en manos del jugador, y cuánto más a mucha velocidad, que es donde más se echaba en falta
-export const VIVO = 1.09; const VIVO_DEPRISA = .07;
+export const VIVO = 1.09, VIVO_DEPRISA = .07;
 const acotar = (v, a, b) => Math.min(b, Math.max(a, v));
 const envolver = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -368,9 +368,10 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   }
   c.rumbo -= c.giroVel * dt;
   // Clavado de frente contra algo con el pie a fondo: recula un poco y se endereza solo, sin tener que buscar la marcha atrás. Si vuelve a clavarse enseguida, recula más
-  c.tClavado = !mandos.firme && !roto && gas > .3 && c.vel < 4.5 && c.roce > .5 && !bloqueado ? c.tClavado + dt : Math.max(0, c.tClavado - dt * .5); c.tSale = Math.max(-5, c.tSale - dt);
+  const auto = !!(mandos.firme || mandos.rival);
+  c.tClavado = !auto && !roto && gas > .3 && c.vel < 4.5 && c.roce > .5 && !bloqueado ? c.tClavado + dt : Math.max(0, c.tClavado - dt * .5); c.tSale = Math.max(-5, c.tSale - dt);
   if (c.tClavado > .5 && c.tSale <= 0) { c.nSale = c.tSale > -4 ? Math.min(4, c.nSale + 1) : 1; c.tSale = .35 + .25 * c.nSale; c.tClavado = 0; }
-  if (c.tSale > 0 && !mandos.firme) {
+  if (c.tSale > 0 && !auto) {
     const Ca = plano && (t.paseo || c.perdido) ? plano.calleEn(c.x, c.z, calle) : null; let meta;
     if (Ca) meta = Math.atan2(Ca.tx, Ca.tz) + (Ca.tx * sen + Ca.tz * cos < 0 ? Math.PI : 0);
     else { const V = c.via || t, k = (c.via ? c.iv : c.i) + Math.round(14 / V.paso), q = c.via ? Math.min(V.n - 1, k) : k % V.n; meta = Math.atan2(V.x[q] - c.x, V.z[q] - c.z); } // al centro de la calle, un poco más adelante
@@ -379,7 +380,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
 
   // Traslación y suelo
   c.x += c.vx * dt; c.z += c.vz * dt;
-  const T = toparse(c, dt, t, !!mandos.firme);
+  const T = toparse(c, dt, t, auto);
 
   if (plano) { // el bordillo se sube con un bote
     c.tabla = tablero(t, c.x, c.z, c.y)?.A || null; const sn = Math.sin(c.rumbo) * 1.3, co = Math.cos(c.rumbo) * 1.3, q0 = c.tabla ? 1 : plano.en(c.x + sn, c.z + co), q1 = c.tabla ? 1 : plano.en(c.x - sn, c.z - co), alza = q => q === 2 || q === 3 ? .5 : 0, sube = alza(q0) + alza(q1), blando = (q0 === 4 ? .5 : q0 === 5 ? .2 : 0) + (q1 === 4 ? .5 : q1 === 5 ? .2 : 0); c.campo += (blando - c.campo) * Math.min(1, dt * 8); c.caido = !q0 && !q1;
@@ -406,7 +407,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
   c.vel = hipo(c.vx, c.vz);
   c.angulo = c.vel > 3 && c.vF > 0 ? envolver(Math.atan2(c.vx, c.vz) - c.rumbo) : 0;
   c.aLong += ((c.vF - vF0) / dt - c.aLong) * Math.min(1, 8 * dt);
-  c.rueda += vel1 * dt; suspension(c, dt, T, t, mandos.firme);
+  c.rueda += vel1 * dt; suspension(c, dt, T, t, auto);
   const base = MARCHAS[c.marcha - 1] * .62, frac = acotar((Math.abs(c.vF) - base) / (MARCHAS[c.marcha] - base), 0, 1.04);
   const rpm = bloqueado ? 1100 + c.gas * 5200 : 1000 + frac * (RPM_MAX - 1000) + (c.derrapando ? 500 : 0);
   c.rpm += (Math.min(RPM_MAX, rpm) - c.rpm) * Math.min(1, 13 * dt);
