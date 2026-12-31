@@ -1,0 +1,52 @@
+name: Compilar AAB firmado para Google Play
+
+on:
+  workflow_dispatch:
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configurar Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Preparar clave de subida desde Secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.REBUFO_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.REBUFO_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.REBUFO_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/rebufo-subida.jks"
+          cat > "$RUNNER_TEMP/claves.properties" <<EOF
+          archivo=$RUNNER_TEMP/rebufo-subida.jks
+          alias=$KEY_ALIAS
+          clave=$KEY_PASSWORD
+          EOF
+
+      - name: Compilar y firmar bundleRelease (.aab)
+        working-directory: android
+        env:
+          REBUFO_CLAVES: ${{ runner.temp }}/claves.properties
+        run: gradle --no-daemon clean bundleRelease
+
+      - name: Limpiar clave temporal
+        if: always()
+        run: rm -f "$RUNNER_TEMP/rebufo-subida.jks" "$RUNNER_TEMP/claves.properties"
+
+      - name: Publicar artefacto AAB firmado
+        uses: actions/upload-artifact@v4
+        with:
+          name: rebufo-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 30
