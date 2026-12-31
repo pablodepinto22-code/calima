@@ -291,16 +291,46 @@ export function localizar(t, px, pz, cerca = -1, sal = {}) {
 
 export const nombreZona = (t, s) => ZONAS[t.zona[indiceDe(t, s)]];
 
-// Trazada ideal: estira una goma elástica entre los bordes y calcula la velocidad de paso.
-export function crearTrazada(t, { margen = 2.4, lateral = 15.5, frenada = 13, potencia = 230, punta = 76 } = {}) {
+// Curvatura geométrica (1/m, positiva a la derecha) de una línea definida por desplazamientos laterales d[i].
+export function curvaturaLinea(t, d) {
+  const n = t.n, x = new Float64Array(n), z = new Float64Array(n);
+  for (let i = 0; i < n; i++) { x[i] = t.x[i] - t.tz[i] * d[i]; z[i] = t.z[i] + t.tx[i] * d[i]; }
+  const kur = new Float64Array(n), H = 4;
+  for (let i = 0; i < n; i++) {
+    const a = mod(i - H, n), b = (i + H) % n;
+    const ax = x[i] - x[a], az = z[i] - z[a], bx = x[b] - x[i], bz = z[b] - z[i];
+    const la = Math.hypot(ax, az), lb = Math.hypot(bx, bz);
+    kur[i] = Math.asin(acotar((ax * bz - az * bx) / (la * lb), -1, 1)) / ((la + lb) / 2);
+  }
+  return suavizar(kur, 4);
+}
+
+// Trazada ideal (mínima curvatura): abre por fuera antes de girar, muerde el vértice interior y sale abriéndose; en recta larga va derecha.
+export function crearTrazada(t, { margen = 1.80, lateral = 15.5, frenada = 13, potencia = 230, punta = 76 } = {}) {
   const SALTO = 3, m = Math.floor(t.n / SALTO), o = new Float64Array(m);
   const idx = i => mod(i, m) * SALTO;
-  const px = i => t.x[idx(i)] - t.tz[idx(i)] * o[mod(i, m)], pz = i => t.z[idx(i)] + t.tx[idx(i)] * o[mod(i, m)];
-  for (const [k, veces] of [[24, 60], [12, 120], [6, 200], [3, 200], [1, 160]]) {
+  const limI = new Float64Array(m), limD = new Float64Array(m), curvW = new Float64Array(m);
+  const bx = new Float64Array(m), bz = new Float64Array(m), tx = new Float64Array(m), tz = new Float64Array(m);
+  const px = new Float64Array(m), pz = new Float64Array(m);
+  const margenEn = i => margen + (t.plano ? acotar((Math.abs(t.curva[i]) - .025) / .04, 0, 1) * .30 : .35);
+  for (let i = 0; i < m; i++) {
+    const j = idx(i), mg = margenEn(j);
+    bx[i] = px[i] = t.x[j]; bz[i] = pz[i] = t.z[j]; tx[i] = t.tx[j]; tz[i] = t.tz[j];
+    limI[i] = Math.min(0, mg - t.izq[j]); limD[i] = Math.max(0, t.der[j] - mg);
+    let kc = 0; for (let q = -14; q <= 14; q++) kc = Math.max(kc, Math.abs(t.curva[idx(i + q)]));
+    curvW[i] = acotar((kc - .004) / .015, 0, 1);
+  }
+  // Relajación biharmónica (minimiza ∫k²ds -> fuera-dentro-fuera) mezclada con tensión en recta para no serpentear
+  for (const [k, veces, w] of [[24, 30, .35], [12, 55, .42], [6, 80, .46], [3, 100, .48], [1, 110, .45]]) {
     for (let v = 0; v < veces; v++) for (let i = 0; i < m; i++) {
-      const j = idx(i);
-      const mx = (px(i - k) + px(i + k)) / 2 - px(i), mz = (pz(i - k) + pz(i + k)) / 2 - pz(i);
-      o[i] = acotar(o[i] + (-mx * t.tz[j] + mz * t.tx[j]) * .55, Math.min(0, margen - t.izq[j]), Math.max(0, t.der[j] - margen));
+      const im1 = mod(i - k, m), ip1 = mod(i + k, m), im2 = mod(i - 2 * k, m), ip2 = mod(i + 2 * k, m);
+      const bx1 = (4 * (px[im1] + px[ip1]) - (px[im2] + px[ip2])) / 6;
+      const bz1 = (4 * (pz[im1] + pz[ip1]) - (pz[im2] + pz[ip2])) / 6;
+      const sx1 = (px[im1] + px[ip1]) * .5, sz1 = (pz[im1] + pz[ip1]) * .5;
+      const alfa = .04 + .65 * (1 - curvW[i]);
+      const mx = bx1 * (1 - alfa) + sx1 * alfa - px[i], mz = bz1 * (1 - alfa) + sz1 * alfa - pz[i];
+      const no = acotar(o[i] + (-mx * tz[i] + mz * tx[i]) * w, limI[i], limD[i]);
+      o[i] = no; px[i] = bx[i] - tz[i] * no; pz[i] = bz[i] + tx[i] * no;
     }
   }
   const des = new Float64Array(t.n);
@@ -308,17 +338,9 @@ export function crearTrazada(t, { margen = 2.4, lateral = 15.5, frenada = 13, po
     const q = i / SALTO, a = Math.floor(q), f = q - a;
     des[i] = o[mod(a, m)] * (1 - f) + o[mod(a + 1, m)] * f;
   }
-  const d = suavizar(des, 12), n = t.n;
-  const x = d.map((v, i) => t.x[i] - t.tz[i] * v), z = d.map((v, i) => t.z[i] + t.tx[i] * v);
-  let kur = new Float64Array(n);
-  const H = 4;
-  for (let i = 0; i < n; i++) {
-    const a = mod(i - H, n), b = (i + H) % n;
-    const ax = x[i] - x[a], az = z[i] - z[a], bx = x[b] - x[i], bz = z[b] - z[i];
-    const la = Math.hypot(ax, az), lb = Math.hypot(bx, bz);
-    kur[i] = Math.asin(acotar((ax * bz - az * bx) / (la * lb), -1, 1)) / ((la + lb) / 2);
-  }
-  kur = suavizar(kur, 6);
+  const d = suavizar(des, 8), n = t.n;
+  for (let i = 0; i < n; i++) { const mg = margenEn(i); d[i] = acotar(d[i], Math.min(0, mg - t.izq[i]), Math.max(0, t.der[i] - mg)); }
+  const kur = curvaturaLinea(t, d);
   const v = kur.map(k => Math.min(punta, Math.sqrt(lateral / Math.max(Math.abs(k), 1e-5))));
   for (let vuelta = 0; vuelta < 2; vuelta++) {
     for (let i = n - 1; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[(i + 1) % n] ** 2 + 2 * frenada * t.paso));
