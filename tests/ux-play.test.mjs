@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { PerspectiveCamera } from '../js/three.min.js';
 import { crearCamara } from '../js/camara.js';
 import { sensorTrasero, RETROVISOR } from '../js/retrovisor.js';
@@ -69,6 +70,7 @@ test('sensorTrasero detecta muros traseros al dar marcha atrás', () => {
   assert.equal(r.atrasando, true);
   assert.ok(r.centro >= .75, `esperaba aviso fuerte de obstáculo cercano, salió ${r.centro}`);
   assert.ok(r.dist <= 3.5, `distancia al muro demasiado alta: ${r.dist}`);
+  assert.equal(Object.keys(RETROVISOR)[0], 'siempre');
   assert.ok(RETROVISOR.auto && RETROVISOR.siempre && RETROVISOR.sensor && RETROVISOR.no);
 });
 
@@ -88,4 +90,27 @@ test('la nueva banda sonora de carreras es íntegra, compacta y sin muestras cor
   for (let i = 0; i < pcm.length; i += 97) pico = Math.max(pico, Math.abs(pcm[i]));
   assert.ok(pico > 8000, 'el banco de música no debe estar casi en silencio');
   assert.ok(Object.keys(json.pistas).length >= 51, 'deben existir los instrumentos completos en musica.json');
+});
+
+test('las piezas de piel en sombra.bin no heredan manchas oscuras de mangas ni cuellos', () => {
+  const raw = gunzipSync(readFileSync(new URL('../recursos/gente/sombra.bin', import.meta.url)));
+  const len = raw.readUInt32LE(0);
+  const { dir } = JSON.parse(raw.subarray(4, 4 + len).toString());
+  const base = 4 + len;
+  for (const [id, tope] of [
+    ['media/piel:brazo', 25],
+    ['media/piel:antebrazo', 15],
+    ['media/piel:cuello', 25],
+    ['media/piel:escote', 40],
+    ['media/piel:oreja', 50],
+    ['grande/piel:brazo', 25],
+    ['tino/piel:brazo', 25],
+  ]) {
+    const [off, , n] = dir[id];
+    const a = raw.subarray(base + off, base + off + n);
+    let suma = 0;
+    for (const v of a) suma += v;
+    const media = suma / n;
+    assert.ok(media < tope, `oclusión excesiva en ${id}: media ${media.toFixed(1)} (tope ${tope})`);
+  }
 });

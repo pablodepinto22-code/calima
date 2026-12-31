@@ -136,7 +136,7 @@ export const LUZ = /* glsl */ `
     float q = uReal > .5 ? floor(vQ.x + .5) : 4.;
     float pieza = q == 1. ? floor(vQ.y) : 0.;
     float brillo = q == 1. ? fract(vQ.y) : vQ.y;
-    float ao = clamp(1. - .82 * vQ.z, .18, 1.);
+    float ao = clamp(1. - .55 * vQ.z, .45, 1.);
     vec3 L = normalize(vec3(-.72,.57,.60)), F = normalize(vec3(.81,.17,.57));
     vec3 H = normalize(L + v), R = normalize(vec3(.76,.39,-.56));
     if (dot(n,v) < 0.) n = -n;

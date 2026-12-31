@@ -6,8 +6,8 @@ import { localizar } from './trazado.js';
 import { hipo } from './hipo.js';
 
 export const RETROVISOR = {
-  auto: { nombre: 'Al dar marcha atrás', texto: 'Retrovisor arriba al recular y sensor si se acerca un coche o un muro detrás.' },
   siempre: { nombre: 'Siempre', texto: 'Retrovisor arriba durante toda la conducción con sensor trasero.' },
+  auto: { nombre: 'Al dar marcha atrás', texto: 'Retrovisor arriba al recular y sensor si se acerca un coche o un muro detrás.' },
   sensor: { nombre: 'Solo sensor', texto: 'Sin imagen extra: solo avisos de proximidad cuando hay algo detrás.' },
   no: { nombre: 'No', texto: 'Sin retrovisor ni sensor trasero.' },
 };

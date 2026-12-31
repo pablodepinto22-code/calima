@@ -8,6 +8,12 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.65: piel sin manchas oscuras en 3D, retrovisor siempre activo, HUD remodelado y botones nuevos
+
+- **Corrección de manchas oscuras en modelos 3D** (`scripts/recursos/sombra-gente.mjs`, `recursos/gente/sombra.bin`, `js/personas.js`, `js/retrato.js`, `js/gente.js`): las piezas compartidas de piel (`piel:brazo`, `piel:antebrazo`, `piel:cuello`, `piel:escote`, `piel:manos`, `piel:oreja`) heredaban la oclusión ambiental horneada bajo prendas cerradas como el mono o mangas de camiseta, causando manchas oscuras en brazos, antebrazos y cuello al llevar chaleco o ropa abierta. Ahora la piel hornea su oclusión solo contra geometría de piel (sin tela), se suavizó la multiplicación triple de oclusión en `personas.js` y `retrato.js`, y se recogió el flequillo frontal bajo gorras para que no sobresalga sobre los ojos.
+- **Retrovisor siempre activo de serie** (`js/principal.js`, `js/retrovisor.js`): el retrovisor 3D superior viene en modo `Siempre` por defecto (también al actualizar desde 0.64) y aparece desde la parrilla de salida.
+- **Velocímetro separado del freno, HUD remodelado y nuevos controles táctiles** (`css/juego.css`, `index.html`): el velocímetro táctil pasa al centro inferior con amplio margen respecto a los pedales y a la dirección (tanto en horizontal como en vertical); barra superior de telemetría, botón de pausa, minimapa, retrovisor y cuentavueltas unificados en estética oscura de cristal y telemetría; botones táctiles rediseñados (levas biseladas, acelerador y freno diferenciados, turbo/equipo con aro luminoso y joystick de precisión).
+
 ### 0.64: música nueva, flechas fijas, retrovisor, pausa ordenada y HUD más limpio
 
 - **Música de carreras** (`scripts/recursos/musica.py`, `js/temas.js`, `js/musica.js`): sustituidos los timples, chácaras y armonías alegres por instrumentos modernos (bombo sub 808, caja electrónica/rock, bajo Reese, guitarras saturadas, arpegios synthwave y leads oscuros) y once temas nuevos en menor (synthwave nocturno, rock industrial, dark phonk y drum & bass en los duelos y finales).

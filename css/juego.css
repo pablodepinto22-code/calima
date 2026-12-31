@@ -468,65 +468,237 @@ input.placa { width: 260px; min-height: 48px; padding: 2px 12px; border: 1px sol
 
 /* --- Retrovisor superior y sensor trasero de proximidad --- */
 .retrovisor { position: absolute; z-index: 2; top: calc(10px + var(--sa)); left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 5px; pointer-events: none; }
-.retrovisor .espejo { border: 2px solid rgba(255, 244, 226, .62); border-radius: 7px; background: none; box-shadow: 0 0 0 2px rgba(14, 15, 22, .85), 0 6px 20px rgba(0, 0, 0, .55); overflow: hidden; }
-.retrovisor .cristal { display: block; width: clamp(164px, 27vw, 272px); height: clamp(46px, 11vh, 76px); background: none; }
-.retrovisor .sensor { display: grid; justify-items: center; gap: 3px; min-width: 148px; padding: 4px 10px 5px; border-radius: 999px; background: rgba(16, 17, 25, .78); border: 1px solid rgba(255, 244, 226, .28); text-shadow: none; }
-.retrovisor .arcos { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 5px; width: 100%; }
-.retrovisor .arcos i { display: block; height: 6px; border-radius: 999px; background: rgba(255, 244, 226, .18); transition: background-color .1s, box-shadow .1s; }
-.retrovisor .arcos i[data-nivel="1"] { background: #4fd18b; }
-.retrovisor .arcos i[data-nivel="2"] { background: #ff9c38; box-shadow: 0 0 8px rgba(255, 156, 56, .65); }
-.retrovisor .arcos i[data-nivel="3"] { background: #ff3b5c; box-shadow: 0 0 11px rgba(255, 59, 92, .85); }
-.retrovisor .sensor.alerta { border-color: rgba(255, 59, 92, .82); }
-.retrovisor .sensor span { font: 700 14px/1 var(--letra); letter-spacing: .03em; color: var(--arena); text-transform: uppercase; white-space: nowrap; }
+.retrovisor .espejo { border: 2px solid rgba(255, 244, 226, .38); border-radius: 9px 9px 15px 15px; background: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 0 0 2.5px rgba(10, 12, 19, .92), 0 8px 24px rgba(0, 0, 0, .58); overflow: hidden; }
+.retrovisor .cristal { display: block; width: clamp(164px, 26vw, 268px); height: clamp(44px, 10.8vh, 72px); background: none; }
+.retrovisor .sensor { display: grid; justify-items: center; gap: 3px; min-width: 146px; padding: 4px 11px 5px; border-radius: 999px; background: linear-gradient(180deg, rgba(16, 19, 30, .86), rgba(10, 12, 20, .88)); border: 1px solid rgba(255, 244, 226, .22); box-shadow: 0 4px 14px rgba(0, 0, 0, .42); text-shadow: none; }
+.retrovisor .arcos { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 5px; width: 100%; }
+.retrovisor .arcos i { display: block; height: 5px; border-radius: 999px; background: rgba(255, 244, 226, .16); transition: background-color .1s, box-shadow .1s; }
+.retrovisor .arcos i[data-nivel="1"] { background: #4fd18b; box-shadow: 0 0 7px rgba(79, 209, 139, .55); }
+.retrovisor .arcos i[data-nivel="2"] { background: #ff9c38; box-shadow: 0 0 9px rgba(255, 156, 56, .75); }
+.retrovisor .arcos i[data-nivel="3"] { background: #ff3b5c; box-shadow: 0 0 12px rgba(255, 59, 92, .9); }
+.retrovisor .sensor.alerta { border-color: rgba(255, 59, 92, .85); box-shadow: 0 0 16px rgba(255, 59, 92, .35); }
+.retrovisor .sensor span { font: 700 13.5px/1 var(--letra); letter-spacing: .05em; color: var(--arena); text-transform: uppercase; white-space: nowrap; }
 .eligiendo #retrovisor, .cine #retrovisor, .clase #retrovisor, .pausado #retrovisor { display: none !important; }
-.con-retro .hilo { top: calc(102px + var(--sa)); }
+.con-retro .hilo { top: calc(100px + var(--sa)); }
 .con-retro .fps { top: auto; bottom: calc(6px + var(--sb)); }
 @media (max-height: 520px) {
   .retrovisor { top: calc(6px + var(--sa)); gap: 3px; }
-  .retrovisor .cristal { width: clamp(144px, 24vw, 220px); height: clamp(40px, 11.5vh, 62px); }
-  .retrovisor .sensor { padding: 3px 8px 4px; min-width: 132px; }
-  .retrovisor .arcos i { height: 5px; }
-  .retrovisor .sensor span { font-size: 13px; }
-  .con-retro .hilo { top: calc(82px + var(--sa)); }
+  .retrovisor .cristal { width: clamp(142px, 23vw, 214px); height: clamp(38px, 11vh, 58px); }
+  .retrovisor .sensor { padding: 3px 9px 4px; min-width: 130px; }
+  .retrovisor .arcos i { height: 4.5px; }
+  .retrovisor .sensor span { font-size: 12.5px; }
+  .con-retro .hilo { top: calc(78px + var(--sa)); }
 }
 @media (max-width: 760px) and (max-aspect-ratio: 1/1) {
   .retrovisor { top: calc(68px + var(--sa)); }
-  .retrovisor .cristal { width: clamp(150px, 50vw, 220px); height: 54px; }
+  .retrovisor .cristal { width: clamp(150px, 50vw, 220px); height: 52px; }
 }
 
-/* --- HUD táctil más limpio y mayor visibilidad de coche y carretera --- */
-.tactil #tactil { --p: clamp(60px, 18vh, 92px); }
-.tactil #palanca { opacity: .66; }
-.tactil #palanca.activa { opacity: 1; }
-.tactil #pedales button { opacity: .78; }
-.tactil #pedales .pulsado { opacity: 1; }
-.tactil .redondo { width: 46px; height: 46px; padding: 10px; top: calc(10px + var(--sa)); right: calc(14px + var(--sd)); }
-.tactil #plano, .tactil #marcador button.gps { inset: calc(8px + var(--sa)) calc(70px + var(--sd)) auto auto; width: clamp(82px, 23vh, 112px); }
-.tactil .reloj { --d: clamp(78px, 20vh, 108px); right: calc(18px + var(--sd) + clamp(60px, 18vh, 92px) * 2.66); bottom: calc(8px + var(--sb)); }
-.tactil .esfera { background: radial-gradient(circle, rgba(9, 11, 17, .50) 20%, rgba(9, 11, 17, .30) 70%, rgba(9, 11, 17, .18)); }
-.tactil #dano { width: 20px; right: calc(100% + 7px); bottom: 3px; }
-.tactil #rodaje { width: 132px; font-size: 12px; padding: 3px 6px 5px; right: calc(100% + 34px); }
+/* --- HUD de carrera renovado: cristal oscuro de telemetría, limpio y sin solapes --- */
+.arriba {
+  top: calc(12px + var(--sa)); left: calc(16px + var(--si));
+  align-items: center; gap: 18px;
+  padding: 7px 16px 8px 13px; border-radius: 12px;
+  background: linear-gradient(135deg, rgba(11, 14, 22, .80), rgba(19, 23, 36, .58));
+  border: 1px solid rgba(255, 244, 226, .18); border-left: 3.5px solid var(--brasa);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .44), inset 0 1px 0 rgba(255, 255, 255, .10);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.puesto { font: italic 800 58px/.82 var(--letra); padding-right: 12px; border-right: 1px solid rgba(255, 244, 226, .18); }
+.puesto b { font-size: 1.08em; color: var(--oro); text-shadow: 0 0 14px rgba(255, 201, 46, .35); }
+.puesto span { font-size: 24px; color: rgba(255, 244, 226, .62); }
+.dato { display: grid; gap: 2px; }
+.dato span { font-size: 13px; line-height: 1; letter-spacing: .07em; text-transform: uppercase; color: rgba(255, 233, 200, .70); }
+.dato b { font: italic 800 27px/.96 var(--letra); color: #fffaf0; letter-spacing: .01em; }
+#cajaBolsa b { color: var(--oro); text-shadow: 0 0 12px rgba(255, 201, 46, .28); }
+.redondo {
+  top: calc(12px + var(--sa)); right: calc(14px + var(--sd));
+  width: 48px; height: 48px; padding: 12px; border-radius: 14px;
+  background: linear-gradient(165deg, rgba(24, 29, 44, .88), rgba(11, 13, 21, .92));
+  color: var(--arena); border: 1.5px solid rgba(255, 244, 226, .24);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .46), inset 0 1px 0 rgba(255, 255, 255, .14);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  transition: transform .08s, border-color .12s, color .12s;
+}
+.redondo:active { transform: scale(.93); border-color: var(--brasa); color: var(--oro); }
+#plano {
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(10, 13, 21, .62) 56%, rgba(10, 13, 21, .28) 100%);
+  box-shadow: 0 0 0 1.5px rgba(255, 244, 226, .22), 0 8px 22px rgba(0, 0, 0, .46);
+}
+.esfera {
+  background: radial-gradient(circle at 50% 42%, rgba(17, 21, 34, .78) 18%, rgba(9, 11, 18, .66) 72%, rgba(7, 9, 15, .52));
+  box-shadow: inset 0 0 0 1.5px rgba(255, 244, 226, .22), inset 0 8px 18px rgba(0, 0, 0, .58), 0 8px 24px rgba(0, 0, 0, .50);
+}
+.esfera .aro { stroke: rgba(255, 244, 226, .48); stroke-width: 1.8; }
+.esfera .rojo { stroke: #ff3562; stroke-width: 4.5; filter: drop-shadow(0 0 3px rgba(255, 53, 98, .75)); }
+#rpm { background: linear-gradient(var(--brasa) 0 42%, transparent 42%); filter: drop-shadow(0 0 4px rgba(255, 106, 43, .75)); }
+#rpm.corte { background: linear-gradient(#ff2f62 0 44%, transparent 44%); filter: drop-shadow(0 0 6px rgba(255, 47, 98, .95)); }
+#marcha { border: 1.5px solid rgba(255, 106, 43, .78); background: rgba(12, 15, 24, .78); color: var(--oro); box-shadow: 0 0 10px rgba(255, 106, 43, .28); }
+.reloj:has(.corte) #marcha { background: #ff2f62; border-color: #ff9ab1; color: #fff; box-shadow: 0 0 14px rgba(255, 47, 98, .75); }
+.reloj .cifras b { color: #fffdf7; text-shadow: 0 2px 10px rgba(0, 0, 0, .9); }
+.reloj .cifras span { color: var(--marea); letter-spacing: .06em; }
+.hilo { padding: 5px 14px; border-radius: 999px; background: rgba(11, 14, 22, .74); border: 1px solid rgba(255, 244, 226, .18); box-shadow: 0 6px 18px rgba(0, 0, 0, .4); }
+
+/* --- Mandos táctiles rediseñados y velocímetro centrado sin solape con el freno --- */
+.tactil #tactil { --p: clamp(60px, 18vh, 88px); }
+.tactil .redondo { width: 46px; height: 46px; padding: 11px; top: calc(10px + var(--sa)); right: calc(14px + var(--sd)); border-radius: 13px; }
+.tactil #plano, .tactil #marcador button.gps { inset: calc(8px + var(--sa)) calc(70px + var(--sd)) auto auto; width: clamp(80px, 22vh, 108px); }
+/* El velocímetro pasa al centro inferior: amplio margen libre respecto al freno y a la dirección */
+.tactil .reloj {
+  --d: clamp(76px, 20.5vh, 104px);
+  left: 50%; right: auto; bottom: calc(8px + var(--sb)); transform: translateX(-50%);
+  width: var(--d);
+}
+.tactil .reloj .cifras { right: calc(var(--d) * -.02); bottom: calc(var(--d) * -.02); }
+.tactil .reloj .cifras b { font-size: calc(var(--d) * .42); }
+.tactil #dano { width: 20px; right: calc(100% + 10px); left: auto; bottom: 6px; }
+.tactil #rodaje {
+  left: 50%; right: auto; bottom: calc(100% + 7px); transform: translateX(-50%);
+  width: 138px; font-size: 12.5px; padding: 4px 8px 6px; border-radius: 8px;
+  border: 1px solid rgba(113, 235, 226, .35);
+}
+
+/* Joystick flotante: anillo táctico de precisión */
+#palanca {
+  opacity: .76;
+  background: radial-gradient(circle, rgba(14, 17, 27, .22) 38%, rgba(12, 15, 24, .68) 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 244, 226, .34), inset 0 0 18px rgba(0, 0, 0, .42), 0 8px 22px rgba(0, 0, 0, .38);
+  transition: opacity .1s, box-shadow .12s;
+}
+#palanca::before, #palanca::after { border-color: rgba(255, 244, 226, .72); border-width: 2.5px 0 0 2.5px; }
+#palanca.activa { opacity: 1; background: radial-gradient(circle, rgba(255, 106, 43, .12) 30%, rgba(14, 17, 27, .74) 100%); box-shadow: inset 0 0 0 2px rgba(255, 134, 74, .72), 0 0 22px rgba(255, 106, 43, .22); }
+#pomo {
+  border: 1.5px solid rgba(255, 255, 255, .45);
+  background: radial-gradient(circle at 34% 28%, #fffdf8, #dfd0b8 68%, #9d8f7b);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, .55), inset 0 1px 2px rgba(255, 255, 255, .75);
+}
+#palanca.activa #pomo {
+  border-color: #ffd7b5;
+  background: radial-gradient(circle at 34% 28%, #ffb982, #ff6a2b 62%, #c93b0a);
+  box-shadow: 0 0 18px rgba(255, 106, 43, .65), 0 4px 14px rgba(0, 0, 0, .5);
+}
+
+/* Flechas fijas de dirección: levas tácticas biseladas */
+#cruceta { left: calc(14px + var(--si)); bottom: calc(12px + var(--sb)); gap: calc(var(--p) * .20); }
+#cruceta button {
+  width: calc(var(--p) * 1.18); height: calc(var(--p) * 1.18); border-radius: 22px;
+  background: linear-gradient(165deg, rgba(26, 31, 46, .84), rgba(11, 13, 21, .90));
+  color: var(--arena); opacity: .86;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .20), inset 0 0 0 1.5px rgba(255, 244, 226, .26), 0 7px 18px rgba(0, 0, 0, .46);
+  transition: transform .07s, background .08s, box-shadow .1s, opacity .08s;
+}
+#cruceta svg { width: 48%; min-width: 28px; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .5)); }
+#cruceta .pulsado {
+  transform: scale(.92); opacity: 1;
+  background: linear-gradient(165deg, #ff8748, #df4b16); color: #140f19;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 220, .65), inset 0 0 0 1.5px rgba(255, 236, 210, .85), 0 0 22px rgba(255, 106, 43, .55);
+}
+
+/* Pedales y botones derechos: estética motorsport en cristal oscuro y acentos neón */
+#pedales { right: calc(14px + var(--sd)); bottom: calc(12px + var(--sb)); width: calc(var(--p) * 2.76); height: calc(var(--p) * 2.52); }
+#pedales button {
+  opacity: .88; font: 800 15px/1 var(--letra); letter-spacing: .05em; text-transform: uppercase;
+  border-radius: 24px; color: var(--arena);
+  background: linear-gradient(165deg, rgba(26, 31, 46, .84), rgba(11, 13, 21, .90));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 0 0 1.5px rgba(255, 244, 226, .26), 0 7px 18px rgba(0, 0, 0, .46);
+  transition: transform .07s, box-shadow .1s, background .09s, opacity .08s, filter .08s;
+}
+#pedales svg { width: 38%; min-width: 26px; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .45)); }
+#pedales span { margin-top: 2px; }
+#pedales .gas {
+  right: 0; bottom: 0; width: calc(var(--p) * 1.48); height: calc(var(--p) * 1.48); border-radius: 28px;
+  font-size: 18px; color: #fffaf2;
+  background: linear-gradient(165deg, rgba(255, 118, 46, .92), rgba(206, 58, 16, .88));
+  box-shadow: inset 0 1.5px 0 rgba(255, 236, 212, .55), inset 0 0 0 1.5px rgba(255, 214, 174, .58), 0 8px 22px rgba(255, 92, 28, .34);
+}
+#pedales .freno {
+  right: calc(var(--p) * 1.62); bottom: 0; width: calc(var(--p) * 1.12); height: calc(var(--p) * 1.12); border-radius: 22px;
+  color: #ffdce3;
+  background: linear-gradient(165deg, rgba(56, 20, 32, .88), rgba(22, 11, 18, .92));
+  box-shadow: inset 0 1px 0 rgba(255, 176, 194, .28), inset 0 0 0 1.5px rgba(255, 74, 102, .62), 0 7px 18px rgba(0, 0, 0, .48);
+}
+#pedales .turbo {
+  right: calc(var(--p) * 1.06); bottom: calc(var(--p) * 1.42); width: calc(var(--p) * 1.02); height: calc(var(--p) * 1.02); border-radius: 50%;
+  color: #e8fffd;
+  background: radial-gradient(circle at 35% 28%, rgba(44, 206, 198, .82), rgba(14, 72, 86, .90));
+  box-shadow: inset 0 1.5px 0 rgba(200, 255, 250, .42), inset 0 0 0 1.5px rgba(63, 230, 210, .55), 0 6px 18px rgba(0, 0, 0, .45);
+}
+#pedales .turbo::before {
+  inset: -9px;
+  background: conic-gradient(var(--marea) calc(var(--n, 0) * 360deg), rgba(11, 15, 24, .72) 0);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+  filter: drop-shadow(0 0 5px rgba(63, 230, 210, .45));
+}
+#pedales .equipo {
+  right: calc(var(--p) * .06); bottom: calc(var(--p) * 1.64); width: calc(var(--p) * .84); height: calc(var(--p) * .84); border-radius: 50%;
+  font-size: 13px; color: rgba(255, 244, 226, .82);
+}
+#pedales .equipo::before {
+  inset: -8px;
+  background: conic-gradient(var(--oro) calc(var(--n, 0) * 360deg), rgba(11, 15, 24, .68) 0);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+}
+#pedales .equipo.lista {
+  color: var(--noche);
+  background: radial-gradient(circle at 35% 28%, #ffe47a, #f2b418);
+  box-shadow: 0 0 18px rgba(255, 201, 46, .55), inset 0 0 0 1.5px rgba(255, 248, 220, .8);
+}
+#pedales .equipo.trabaja {
+  color: var(--noche);
+  background: radial-gradient(circle at 35% 28%, #82fff0, #2bc8b8);
+  box-shadow: 0 0 18px rgba(63, 230, 210, .65);
+}
+#pedales .pulsado { transform: scale(.92); opacity: 1; filter: brightness(1.16); }
+#pedales .gas.pulsado {
+  background: linear-gradient(165deg, #ff9954, #ff5416); color: #16101b;
+  box-shadow: inset 0 1.5px 0 rgba(255, 244, 226, .8), inset 0 0 0 2px rgba(255, 236, 204, .9), 0 0 26px rgba(255, 106, 43, .72);
+}
+#pedales .freno.pulsado {
+  background: linear-gradient(165deg, #ff5674, #cf1f42); color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 228, .65), inset 0 0 0 2px rgba(255, 204, 216, .85), 0 0 24px rgba(255, 59, 92, .72);
+}
+#pedales .turbo.pulsado {
+  background: radial-gradient(circle at 35% 28%, #8afff3, #24d0c0); color: #0c171b;
+  box-shadow: inset 0 0 0 2px #d8fffa, 0 0 26px rgba(63, 230, 210, .8);
+}
+#pedales .turbo.seco {
+  background: linear-gradient(165deg, rgba(44, 48, 60, .78), rgba(24, 26, 36, .84));
+  color: rgba(255, 244, 226, .45);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 244, 226, .16);
+}
+#pedales .turbo.seco::before { opacity: .45; filter: none; }
+
 @media (max-width: 960px) and (min-aspect-ratio: 1/1), (max-height: 520px) {
-  .arriba { top: calc(10px + var(--sa)); left: calc(16px + var(--si)); gap: 15px; }
-  .puesto { font-size: 52px; }
-  .puesto span { font-size: 22px; }
-  .dato span { font-size: 14px; }
-  .dato b { font-size: 23px; }
-  .tactil #marcador button.guia { top: calc(52px + var(--sa)); width: min(30vw, 240px); }
+  .arriba { top: calc(8px + var(--sa)); left: calc(14px + var(--si)); gap: 13px; padding: 5px 12px 6px 10px; border-radius: 10px; }
+  .puesto { font-size: 46px; padding-right: 10px; }
+  .puesto span { font-size: 20px; }
+  .dato span { font-size: 11.5px; }
+  .dato b { font-size: 22px; }
+  .tactil #marcador button.guia { top: calc(58px + var(--sa)); width: min(30vw, 240px); }
 }
 @media (max-width: 760px) and (max-aspect-ratio: 1/1) {
   .tactil #tactil { --p: 64px; }
-  .tactil #plano, .tactil #marcador button.gps { width: 92px; top: calc(64px + var(--sa)); right: calc(12px + var(--sd)); }
-  .tactil .reloj { left: calc(14px + var(--si)); bottom: calc(174px + var(--sb)); right: auto; }
+  .tactil #plano, .tactil #marcador button.gps { width: 90px; top: calc(64px + var(--sa)); right: calc(12px + var(--sd)); }
+  .tactil .reloj { left: 50%; right: auto; bottom: calc(182px + var(--sb)); transform: translateX(-50%); }
+  .tactil #dano { right: calc(100% + 12px); left: auto; bottom: 6px; }
+  .tactil #rodaje { left: 50%; right: auto; bottom: calc(100% + 8px); transform: translateX(-50%); }
   #cruceta { gap: 10px; }
-  #cruceta button { width: calc(var(--p) * 1.06); height: calc(var(--p) * 1.06); }
+  #cruceta button { width: calc(var(--p) * 1.06); height: calc(var(--p) * 1.06); border-radius: 18px; }
 }
 /* Modo marcador mínimo: despeja al máximo la pantalla */
 .hud-minimo #plano, .hud-minimo #dano, .hud-minimo #rodaje { display: none !important; }
 .hud-minimo:not(.cine) #radio { display: none !important; }
-.hud-minimo #marcador button.gps { width: auto; height: 42px; aspect-ratio: auto; border-radius: 999px; inset: calc(10px + var(--sa)) calc(70px + var(--sd)) auto auto; padding: 0 14px; background: var(--oro); color: var(--noche); border: 1px solid var(--canto); box-shadow: var(--tinta); }
-.hud-minimo #botonGps span { position: static; transform: none; border: 0; background: none; padding: 0; font-size: 18px; }
-.hud-minimo .reloj { --d: clamp(70px, 17vh, 96px); }
+.hud-minimo #marcador button.gps {
+  width: auto; height: 42px; aspect-ratio: auto; border-radius: 13px;
+  inset: calc(10px + var(--sa)) calc(70px + var(--sd)) auto auto; padding: 0 14px;
+  background: linear-gradient(165deg, rgba(24, 29, 44, .88), rgba(11, 13, 21, .92));
+  color: var(--oro); border: 1.5px solid rgba(255, 201, 46, .5); box-shadow: 0 6px 18px rgba(0, 0, 0, .44);
+}
+.hud-minimo #botonGps span { position: static; transform: none; border: 0; background: none; padding: 0; font-size: 17px; }
+.hud-minimo .reloj { --d: clamp(70px, 17.5vh, 94px); }
 
 /* --- Menú de pausa ordenado por pestañas --- */
 .pausado #marcador { visibility: hidden; }
