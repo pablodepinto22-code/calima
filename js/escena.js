@@ -4,8 +4,9 @@ import { crearArcos } from './arcos.js';
 import { crearBajocoche } from './bajocoche.js';
 import { crearSueltas } from './sueltas.js';
 import {
-  DirectionalLight, FogExp2, Group, HalfFloatType, NearestFilter, PlaneGeometry, LinearSRGBColorSpace, Matrix4, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, BackSide, Vector3, WebGLRenderer, WebGLRenderTarget,
+  DirectionalLight, FogExp2, Group, HalfFloatType, NearestFilter, PlaneGeometry, LinearSRGBColorSpace, Matrix4, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, BackSide, Vector3, WebGLRenderer, WebGLRenderTarget, Quaternion,
 } from './three.min.js';
+import { centroDe } from './vuelco.js';
 import { afinarTexturas, GLSL_CIELO, GLSL_FOTO, ponerAmbiente, SOL, uniformes } from './materiales.js';
 import { AMBIENTES, mezclar } from './ambientes.js';
 import { cargarCoche, olvidarCoche, cargarComunes, cargarDetalle, cargarCielo, cargarPaisaje, usarComprimidas } from './recursos.js';
@@ -18,7 +19,7 @@ import { crearVegetacion, plantar } from './vegetacion.js';
 import { crearRocas } from './rocas.js';
 import { crearSol } from './sol.js';
 import { Luces } from './luces.js';
-import { CAPA_SOMBRA, crearCocheMalla, soltarModelo } from './coche-malla.js';
+import { CAPA_SOMBRA, crearCocheMalla, prepararPiezas, soltarModelo } from './coche-malla.js';
 import { crearGuia } from './guia.js';
 import { crearEfectos, crearEstela, crearLlama } from './efectos.js';
 import { crearPosproceso } from './posproceso.js';
@@ -36,6 +37,7 @@ import { crearAparcados, MODELOS as APARCADOS, sinArboles } from './aparcados.js
 import { crearLluvia } from './lluvia.js';
 import { alturaEn, crearTrazada, valor, ZONAS } from './trazado.js';
 import { hipo } from './hipo.js';
+import { levantar, pisar } from './pisadas.js';
 
 // px: tope de densidad de pantalla; mp: millones de píxeles que se dibujan como mucho. cerca: metros con árboles completos. hierba: parte de las matas y hasta dónde.
 export const CALIDADES = {
@@ -93,6 +95,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
 
   // Quita el circuito anterior de la memoria y levanta el nuevo
   async function montar(nuevo, avance = progreso, linea = nuevo.plano ? null : crearTrazada(nuevo)) {
+    levantar();
     if (nuevo.plano && urbe) { // el mundo ya está en pie: solo cambian la hora y la carrera
       const antes = t.ficha.ambiente; t = nuevo; await traerCielo(AMBIENTES[t.ficha.ambiente].cielo); ambientar(); if (!t.paseo) urbe.kit.preparar(t.x[0], t.z[0]); const r = urbe.ponerRuta(t); if (antes !== t.ficha.ambiente) await rematar(avance); else if (r) calentar([r]); efectos.limpiar(); pos.olvidar(); return;
     }
@@ -209,7 +212,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     for (const [id] of L) { if (sobran-- <= 0) break; soltarModelo(R, id); olvidarCoche(id); turno.delete(id); }
   }
   function ponerCoches(carrera, estilos) {
-    arcos.poner(carrera); for (const k of coches) soltarCoche(k); coches = carrera.coches.map((c, i) => vestirse(c, estilos[i]));
+    arcos.poner(carrera); recoger(); for (const k of coches) soltarCoche(k); coches = carrera.coches.map((c, i) => vestirse(c, estilos[i])); for (const k of coches) prepararPiezas(R, k.c.modelo.id);
     calentar(coches.map(k => k.m.raiz)); efectos.limpiar(); hogueras.length = 0; pos.olvidar(); aliviarModelos();
   }
   // Primero la chapa de todos los coches y luego lo demás: la gráfica cambia de programa dos veces y no dos por coche
@@ -220,7 +223,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       porTurnos(m.raiz); escena.add(m.raiz); return { c, m, llamas, estela: crearEstela(escena), salida: 0, huellas: [{}, {}], pos: { x: 0, y: 0, z: 0, rumbo: 0, pend: 0 }, caja: { raiz: m.raiz, antes: null, medio: new Vector3(m.spec.medio + .10, m.spec.alto / 2 + .02, m.spec.largo / 2 + .14) } };
   }
   // Coches que entran y salen con la partida en marcha: quien te espera, quien te acompaña
-  const sumar = (c, estilo) => { if (coches.some(k => k.c === c)) return; const k = vestirse(c, estilo); coches.push(k); }, restar = c => { const i = coches.findIndex(k => k.c === c); if (i >= 0) soltarCoche(coches.splice(i, 1)[0]); };
+  const sumar = (c, estilo) => { if (coches.some(k => k.c === c)) return; const k = vestirse(c, estilo); coches.push(k); prepararPiezas(R, c.modelo.id); }, restar = c => { const i = coches.findIndex(k => k.c === c); if (i >= 0) soltarCoche(coches.splice(i, 1)[0]); };
 
   const env2 = a => Math.atan2(Math.sin(a), Math.cos(a)), HUMO = [.80, .79, .77], TERRON = [.40, .29, .18], POLVO = [.70, .54, .36], AGUA = [.70, .86, .98], HOJAS = [.36, .56, .28];
   // Cambia el aspecto del coche del jugador sin tocar lo demás
@@ -228,7 +231,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     const k = coches.find(o => o.c.esJugador); if (!k) return; const m = crearCocheMalla(R, id || k.c.modelo.id, estilo, { calidad: Q.coche, yo: true }); porTurnos(m.raiz); if (id) queueMicrotask(aliviarModelos); /* en la tienda se pasan de uno en uno los 37 */
     m.raiz.position.copy(k.m.raiz.position); m.raiz.rotation.copy(k.m.raiz.rotation); k.llamas.forEach((l, i) => { const q = m.escapes[i % m.escapes.length]; if (q) l.position.set(...q); m.chasis.add(l); }); escena.remove(k.m.raiz); k.m.liberar(); k.m = m; k.dano = null; k.caja.raiz = m.raiz; escena.add(m.raiz);
   }
-  let reloj = 0; function moverCoche(k, alfa, dt, movimiento) {
+  const IDO = { x: 0, z: 0, rumbo: 0, modelo: null, vF: 0 }; let reloj = 0; function moverCoche(k, alfa, dt, movimiento) {
     const { c, m, pos: p } = k, E = m.spec, D = c.dano; if (k.dano !== D || k.version !== D.version) { k.dano = D; k.version = D.version; m.abollar(D); } m.alumbrar(Math.max(c.enSuelo ? (A.neon || 0) * .73 : 0, api.luzTaller), api.luzTaller > 0 ? 0 : uniformes.uFaros.value);
     p.x = c.xa + (c.x - c.xa) * alfa; p.y = c.ya + (c.y - c.ya) * alfa; p.z = c.za + (c.z - c.za) * alfa; p.rumbo = c.ra + env2(c.rumbo - c.ra) * alfa;
     const V = c.via || t, W = t.plano, sv = c.via ? c.sv : c.s, s = Math.sin(p.rumbo), q = Math.cos(p.rumbo), tx = W ? 0 : valor(V, 'tx', sv), tz = W ? 0 : valor(V, 'tz', sv), pe = W ? 0 : valor(V, 'pend', sv), ba = W ? 0 : Math.tan(valor(V, 'peralte', sv));
@@ -236,7 +239,9 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     const gx = W ? c.gx : pe * tx + ba * tz, gz = W ? c.gz : pe * tz - ba * tx, av = gx * s + gz * q, de = -gx * q + gz * s;
     p.pend = av; p.gx = gx; p.gz = gz;
     p.suelo = c.enSuelo ? p.y : W ? (c.tabla && W.altos.en(p.x, p.z)?.y || W.altura(p.x, p.z)) + c.alto * .15 : alturaEn(V, sv, c.via ? c.dv : c.d);
-    const r = m.raiz; r.position.set(p.x, p.y, p.z); r.rotation.set(-Math.atan(av), p.rumbo, -Math.atan(de), 'YXZ');
+    const r = m.raiz, V3 = c.volteo; if (V3) { const h = centroDe(c.modelo); r.quaternion.set(...V3.qa).slerp(QV.set(...V3.q), alfa); r.position.set(0, -h, 0).applyQuaternion(r.quaternion); r.position.x += p.x; r.position.y += p.y + h; r.position.z += p.z; }
+    else { r.position.set(p.x, p.y, p.z); r.rotation.set(-Math.atan(av), p.rumbo, -Math.atan(de), 'YXZ'); }
+    if (D.piezas.includes(1) || k.cuelgan) k.cuelgan = m.colear(c, dt);
     m.chasis.rotation.set(c.cabeceo, 0, c.balanceo); m.chasis.position.y = c.hunde + m.altura;
     // Cada rueda gira según su lado de la curva y lo que patina; las de delante, con dirección Ackermann
     m.rodar(c, c.volante * .42 * (1 - Math.min(.65, c.vel / 110)) - (c.derrapando ? c.angulo * .8 : 0), dt);
@@ -250,6 +255,8 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     { const z = E.zMin + .12, a = l => [p.x + s * z - q * l, p.y + .68 + av * z + de * l, p.z + q * z + s * l]; k.estela.seguir(movimiento && c.usandoNitro && c.vel > 14, a(E.medio * .72), a(-E.medio * .72), dt); }
     // Humo, huellas y chispas. El humo solo sale al derrapar de verdad, con el freno de mano y, un instante, al arrancar: rodando recto no sale nada
     if (dt > 0 && camara.position.distanceToSquared(r.position) < 200 * 200) {
+      // Rodando por el suelo: raspa, suelta chispas y levanta polvo donde toca
+      if (V3?.toca && c.vel + Math.abs(V3.wx) + Math.abs(V3.wz) > 3) { const a = () => Math.random() - .5, blando = c.campo > .5 || c.via?.tierra, menos = calidad === 'baja' ? .5 : 1; if (Math.random() < dt * 26 * menos) efectos.bolita(p.x + a() * 2.2, p.suelo + .2, p.z + a() * 2.2, c.vx * .22 + a() * 3, .8 + Math.random() * 1.4, c.vz * .22 + a() * 3, .5 + Math.random() * .5, .8, blando ? POLVO : HUMO, { suelo: p.suelo }); if (blando) { if (Math.random() < dt * 40 * menos) efectos.bolita(p.x + a() * 2, p.suelo + .2, p.z + a() * 2, c.vx * .4 + a() * 5, 2 + Math.random() * 3, c.vz * .4 + a() * 5, .12 + Math.random() * .2, .7, TERRON, { peso: 9, suelo: p.suelo }); } else if (!A.mojado) for (let n = 0; n < 3; n++) if (Math.random() < dt * 60 * menos) efectos.echarChispa(p.x + a() * 1.8, p.suelo + .08, p.z + a() * 1.8, c.vx * .6 + a() * 5, .8 + Math.random() * 3, c.vz * .6 + a() * 5); }
       const desliza = c.enSuelo && c.vel > 8 ? Math.max(0, Math.min(1, (Math.abs(c.vL) - 2.6) / 7)) : 0, quema = c.enSuelo && c.mano && c.vel > 8 ? .5 : 0, f = c.enSuelo ? Math.max(desliza, quema, c.patina * .65) * (1 - c.agua * .9) : 0, menos = (calidad === 'baja' ? .5 : 1) * (c.esJugador ? 1 : .5);
       if (c.vel < 1) k.salida = .45; else if (c.gas > .8 && c.enSuelo) k.salida -= dt;
       const sale = c.gas > .8 && c.vel >= 1 && k.salida > 0 && !c.via ? .7 : 0, humea = Math.max(sale, f > .3 ? f : 0), pisaFreno = c.enSuelo && c.freno > .85 && c.vel > 14 ? .26 * (1 - c.agua) : 0, moja = c.enSuelo && c.agua > .25 && c.vel > 16 ? c.agua : 0;
@@ -261,6 +268,8 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
         if (moja && Math.random() < dt * 13 * moja * menos) efectos.bolita(wx, P.y + .12, wz, c.vx * .55 - q * lado * (1.2 + Math.random() * 2), 1.4 + Math.random() * 1.6, c.vz * .55 + s * lado * (1.2 + Math.random() * 2), .13 + Math.random() * .10, .34, AGUA, { peso: 9, suelo: P.y });
         if (humea && Math.random() < dt * 13 * humea * menos) efectos.bolita(wx - s * .3 + azar(.3), P.y + .2, wz - q * .3 + azar(.3), c.vx * .16 + azar(1.6), .5 + Math.random() * .7, c.vz * .16 + azar(1.6), .42 + humea * .34 + Math.random() * .22, .38 + Math.random() * .24, HUMO, { suelo: P.y });
       }
+      // Lo que crece fuera del asfalto se queda tumbado por donde ha pasado
+      if (W && c.enSuelo && !c.tabla && c.campo > .15) { if (k.pisaX === undefined) { k.pisaX = p.x; k.pisaZ = p.z; } if (hipo(p.x - k.pisaX, p.z - k.pisaZ) > .12 || k.pisaR === undefined) { IDO.x = p.x; IDO.z = p.z; IDO.rumbo = p.rumbo; IDO.modelo = c.modelo; IDO.vF = c.vF; pisar(IDO, k.pisaX, k.pisaZ); k.pisaX = p.x; k.pisaZ = p.z; k.pisaR = p.rumbo; } } else k.pisaX = k.pisaR = undefined;
       // Polvo solo al pisar tierra
       const tierra = c.enSuelo && !A.mojado && (c.via ? c.via.tierra : (c.campo || 0) > .5); if (tierra && (c.derrapando || c.patina > .4) && c.vel > 5) for (const l of [-1, 1]) if (Math.random() < dt * 12 * menos) efectos.bolita(p.x - s * 1.3 + q * l * .75, p.y + .15, p.z - q * 1.3 - s * l * .75, c.vx * .1 - q * Math.sign(c.vL) * 2.2 - s * 2, 1.6 + Math.random() * 1.8, c.vz * .1 + s * Math.sign(c.vL) * 2.2 - q * 2, .16 + Math.random() * .2, .55, TERRON, { peso: 9, suelo: p.y }); /* terrones */ if (tierra && c.vel > 9 && Math.random() < dt * 11 * menos) efectos.bolita(p.x - s * 1.6 + q * (Math.random() - .5) * 1.8, p.y + .2, p.z - q * 1.6 - s * (Math.random() - .5) * 1.8, c.vx * .2, .8 + Math.random(), c.vz * .2, .5 + Math.random() * .4, .6, POLVO, { suelo: p.y });
       // Humo del motor: claro cuando va tocado, negro y con brasas cuando se rompe
@@ -274,6 +283,12 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
     const l = c.golpeLado;
     for (let i = 0; i < n; i++) { const z = (Math.random() - .3) * 3; efectos.echarChispa(p.x + s * z - q * .98 * l, p.y + .25 + Math.random() * .4, p.z + q * z + s * .98 * l, c.vx * .55 + q * l * Math.random() * 4 + (Math.random() - .5) * 3, 1 + Math.random() * 3.6, c.vz * .55 - s * l * Math.random() * 4 + (Math.random() - .5) * 3); }
   }
+
+  // Piezas de carrocería que van por su cuenta: su dibujo es la chapa del coche que las perdió y su sitio lo lleva destruccion.js
+  let carreraDe = null; const caidas = [], VP = new Vector3(), UNA = new Vector3(1, 1, 1), QV = new Quaternion();
+  function desprender(x) { const k = coches.find(o => o.c === x.coche); if (!k || !cercaDe(x.coche, 160)) return; const o = k.m.soltar(x.parte); if (!o) return; if (caidas.length > 13) escena.remove(caidas.shift().o); escena.add(o); caidas.push({ o, p: x.p, vez: x.vez }); }
+  const recoger = () => { for (const s of caidas) escena.remove(s.o); caidas.length = 0; };
+  function moverSueltas() { for (let i = caidas.length; i--;) { const { o, p, vez } = caidas[i]; if (p.vez !== vez || p.estado === 2) { escena.remove(o); caidas.splice(i, 1); continue; } if (o.userData.x === p.x && o.userData.y === p.y && o.userData.q === p.q[1]) continue; o.userData.x = p.x; o.userData.y = p.y; o.userData.q = p.q[1]; o.matrix.compose(VP.set(p.x, p.y, p.z), QV.set(...p.q), UNA); o.matrixWorldNeedsUpdate = true; } }
 
   // Astillas, polvo o agua en el punto del golpe
   const COLOR = { chapa: [.42, .43, .45], madera: [.52, .40, .27], paja: [.74, .60, .30], piedra: [.24, .20, .18], tela: [.72, .68, .60], goma: [.45, .42, .38], metal: [.50, .48, .45], fruta: [.70, .42, .12], cristal: [.62, .76, .80] };
@@ -337,8 +352,13 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       if (x.tipo === 'muro') { const k = coches.find(o => o.c === x.coche); if (k) { chispazo(x.coche, k.pos, Math.sin(k.pos.rumbo), Math.cos(k.pos.rumbo), Math.min(26, 5 + x.fuerza * 2)); } if (x.coche.esJugador) { camaraJuego.golpear(Math.min(.9, x.fuerza * .06)); pos.u.uGolpe.value = Math.min(1, x.fuerza * .08); } }
       if ((x.tipo === 'rompe' || x.tipo === 'derrumbe') && (camara.position.x - x.x) ** 2 + (camara.position.z - x.z) ** 2 < 120 ** 2) romper(x);
       if (x.tipo === 'empuja' && (camara.position.x - x.x) ** 2 + (camara.position.z - x.z) ** 2 < 120 ** 2) romper({ ...x, clase: x.arbol ? 'madera' : 'chapa', piezas: 6 });
-      if (x.tipo === 'pared' && cercaDe(x, 110)) { efectos.marcar(x.x + x.nx * .05, x.y + .15, x.z + x.nz * .05, x.nx, 0, x.nz, Math.min(2.6, 1 + x.fuerza * .05)); romper({ ...x, clase: x.casa ? 'cristal' : 'piedra', piezas: 3, fuerza: x.fuerza * .3 }); }
-      if (x.tipo === 'explota' && cercaDe(x, 190)) reventar(x);
+      if (x.tipo === 'pared' && cercaDe(x, 110)) { 
+        const K = urbe?.kit?.destrozar(x.x, x.z, x.nx, x.nz, x.fuerza), luna = K?.escaparate && x.fuerza > 9, a = () => Math.random() - .5, pocos = calidad === 'baja' ? .5 : 1;
+        if (luna) { const tx = x.nz, tz = -x.nx, u = Math.max(-K.medio * .55, Math.min(K.medio * .55, (x.x - K.x) * tx + (x.z - K.z) * tz)), tam = Math.min(4.2, 2.4 + x.fuerza * .07), f = Math.max(.04, (x.x - K.x) * x.nx + (x.z - K.z) * x.nz); efectos.marcar(K.x + tx * u + x.nx * (f + .05), K.y + 1.75, K.z + tz * u + x.nz * (f + .05), x.nx, 0, x.nz, tam, -2); if (x.fuerza > 14) carreraDe?.destrozos?.astillar(K.x, K.y, K.z, x.nx, x.nz, K.medio * .8, x.fuerza); }
+        else efectos.marcar(x.x + x.nx * .05, x.y + .15 + Math.min(.5, x.fuerza * .012), x.z + x.nz * .05, x.nx, 0, x.nz, Math.min(4, 1.5 + x.fuerza * .09), x.fuerza > 9 ? -1 : 0);
+        romper({ ...x, clase: luna ? 'cristal' : 'piedra', piezas: 3, fuerza: x.fuerza * .3 }); for (let n = Math.min(12, x.fuerza * .4) * pocos; n > 0; n--) efectos.bolita(x.x + x.nx * .4 + a() * 1.6, x.y + Math.random() * 1.6, x.z + x.nz * .4 + a() * 1.6, x.nx * (1 + Math.random() * 2.5) + a() * 2, .3 + Math.random() * 1.2, x.nz * (1 + Math.random() * 2.5) + a() * 2, .7 + Math.random() * .7, 1.1 + Math.random() * .7, [.66, .61, .54], { suelo: x.y - .5 }); }
+      if (x.tipo === 'flores' && cercaDe(x, 70)) { const c = x.coche, s = Math.sin(c.rumbo), q = Math.cos(c.rumbo), a = () => Math.random() - .5, f = Math.min(1, x.fuerza / 26); for (let n = (calidad === 'baja' ? 2 : 4) + 4 * f * (calidad === 'baja' ? .4 : 1); n > 0; n--) { const l = a() * 2, v = 1 + a() * .5, hoja = n < 2; efectos.petalo(x.x + q * l * .9, x.y + .35 + Math.random() * .3, x.z - s * l * .9, c.vx * .38 * v + q * l * (1.5 + 3 * f) + a(), 1.2 + (1.4 + 2.6 * f) * Math.random(), c.vz * .38 * v - s * l * (1.5 + 3 * f) + a(), .035 + Math.random() * .035, 1.1 + Math.random() * .7, hoja ? HOJAS : x.tono, x.y); } }
+      if (x.tipo === 'explota' && cercaDe(x, 190)) reventar(x); if (x.tipo === 'pieza') desprender(x);
       if (x.tipo === 'cae' && cercaDe(x, 110)) tumbado(x);
       if (x.tipo === 'choque' && x.fuerza > 3.5 && (camara.position.x - x.a.x) ** 2 + (camara.position.z - x.a.z) ** 2 < 80 ** 2) { // chispas y trozos de plástico donde se tocan
         const { a: A, b: B } = x, l = A.modelo.semi / (A.modelo.semi + B.modelo.semi), X = A.x + (B.x - A.x) * l, Z = A.z + (B.z - A.z) * l, Y = Math.max(A.y, B.y), vx = (A.vx + B.vx) / 2, vz = (A.vz + B.vz) / 2, az = () => Math.random() - .5, k = calidad === 'baja' ? .5 : 1;
@@ -350,11 +370,12 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       if (x.tipo === 'aterriza' && x.coche.esJugador) camaraJuego.golpear(Math.min(.5, x.fuerza * .05));
     },
     dibujar(carrera, dt, { presentacion = false, movimiento = true, hueco, guia: trazada = null, foco = null } = {}) {
-      tiempo += dt; uniformes.uTiempo.value = tiempo;
+      carreraDe = carrera; tiempo += dt; uniformes.uTiempo.value = tiempo;
       for (const k of coches) moverCoche(k, movimiento ? carrera.alfa || 0 : 1, movimiento ? dt : 0, movimiento);
       const yo = coches.find(k => k.c === carrera.jugador), p = yo.pos, c = yo.c;
+      camara.userData.focoActor = 0; // solo lo establece la cámara de diálogo, nunca la de conducción
       if (api.camaraLibre) api.camaraLibre(camara, p); else if (presentacion) { const k = foco && coches.find(o => o.c === foco) || yo; camaraJuego.presentar(k.pos, dt, hueco, k.m.spec.largo); } else if (dt > 0 || !camaraJuego.y) camaraJuego.seguir(p, c, t, dt);
-      const capo = !presentacion && camaraJuego.vista === 2; camara.layers.disable(CAPA_SOMBRA);
+      moverSueltas(); const capo = !presentacion && camaraJuego.vista === 2 && !yo.c.volteo; camara.layers.disable(CAPA_SOMBRA);
       camara.updateMatrixWorld();
       // Nadie se pone entre la cámara y el coche que se enseña, ni con la cámara dentro
       const quien = presentacion && foco && coches.find(o => o.c === foco) || yo, cx0 = camara.position.x, cz0 = camara.position.z, ex = quien.pos.x - cx0, ez = quien.pos.z - cz0, ee = ex * ex + ez * ez || 1, estorba = (k, q) => { const dx = q.x - cx0, dz = q.z - cz0; if (api.camaraLibre) return hipo(dx, dz) < api.despeja; if (k === quien || k === yo) return false; if (!presentacion) return dx * dx + dz * dz < 2.3 * 2.3; const u = Math.min(.86, Math.max(0, (dx * ex + dz * ez) / ee)); return hipo(dx, dz) < 4.1 || hipo(dx - ex * u, dz - ez * u) < 2.4; };
@@ -369,7 +390,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
       const curva = presentacion ? 0 : c.volante * .16 * Math.min(1, c.vel / 9);
       uniformes.uCurvaFaro.value += (curva - uniformes.uCurvaFaro.value) * (1 - Math.exp(-12 * dt));
       uniformes.uFaroPos.value.set(p.x + s * 1.2, p.y + c.modelo.alto * .55 + c.hunde, p.z + q * 1.2);
-      uniformes.uFaroDir.value.set(s, p.pend - .035 - c.cabeceo * .42, q).normalize();
+      uniformes.uFaroDir.value.set(s, p.pend - .035 - c.cabeceo * .42, q).normalize(); if (c.volteo) uniformes.uFaroDir.value.set(0, -.035, 1).normalize().applyQuaternion(yo.m.raiz.quaternion);
       uniformes.uYo.value.set(p.x, p.y, p.z);
       // La zona de sombras se adelanta al coche y se ancla a los téxeles para que no tiemble
       const S = Q.zona, paso = S * 2 / Q.sombra; camara.getWorldDirection(v3); const cx = camara.position.x + v3.x * S * .62, cz = camara.position.z + v3.z * S * .62;

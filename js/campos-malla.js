@@ -9,6 +9,8 @@ import { pisoDibujado, pisoVisto } from './monte.js';
 import { gemelo } from './quieto.js';
 import { azar } from './ruido.js';
 import { hipo } from './hipo.js';
+import { GLSL_PISADAS, PISADAS } from './pisadas.js';
+import { CAMPO } from './pradera.js';
 
 const hip = hipo;
 
@@ -28,16 +30,18 @@ export function mallaDeCampo(P, campo) {
   if (!k.length) return null; const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setAttribute('normal', new BufferAttribute(new Int8Array(n), 4, true)); g.setAttribute('aTono', new BufferAttribute(new Uint8Array(t), 4, true)); g.setAttribute('aF', new BufferAttribute(new Float32Array(f), 2)); g.setAttribute('aO', new BufferAttribute(new Int8Array(u), 4, true)); g.setIndex(k); g.computeBoundingSphere(); return g;
 }
 const materialBancal = () => material({ color: 0xffffff }, {
-  tipo: 'lam', sol: false, trasluz: .30, clave: 'bancal',
+  tipo: 'lam', sol: false, trasluz: .30, clave: 'bancal', uniforms: { ...PISADAS, ...CAMPO },
   parches: {
-    vPars: `attribute vec4 aTono, aO; attribute vec2 aF; varying vec4 vTono; varying vec2 vF, vO; uniform float uNoche; ${GLSL_CONTRALUZ}`, vFin: 'vTono = vec4(enciende(aTono.rgb, 1.15 * contraluz(position, uNoche)), aTono.a); vF = aF; vO = aO.xy;', fPars: 'varying vec4 vTono; varying vec2 vF, vO; uniform sampler2D uRuido; float gFila = 0.;',
+    vPars: `attribute vec4 aTono, aO; attribute vec2 aF; varying vec4 vTono; varying vec2 vF, vO; uniform float uNoche; uniform vec3 uCampo; varying float vHondo; ${GLSL_CONTRALUZ}`,
+    // Donde ya hay flores sueltas no hace falta el bulto: baja casi al suelo, y las ruedas dejan de hundirse en un bloque macizo
+    vFin: `vHondo = 1. - smoothstep(uCampo.z * .62, uCampo.z * .94, distance(uCampo.xy, position.xz)); transformed.y -= vHondo * aTono.a * ${(ALTO_BANCAL - .11).toFixed(3)};` + ' vTono = vec4(enciende(aTono.rgb, 1.15 * contraluz(position, uNoche)), aTono.a); vF = aF; vO = aO.xy;', fPars: 'varying vec4 vTono; varying vec2 vF, vO; varying float vHondo; uniform sampler2D uRuido; float gFila = 0.; ' + GLSL_PISADAS,
     // Manchas de flor y hoja con el ruido: de lejos sus versiones pequeñas dan la media sin chispear
     // Van en hileras de casi un metro, abombadas, con su surco en sombra: mirando a lo largo se ven los surcos; de través, una hilera tapa el de la siguiente
     albedo: `float lj = length(vCalima); vec4 m1 = texture2D(uRuido, vF * .34 + vTono.a * .12) /* en los costados, que también cambie hacia abajo */, m2 = texture2D(uRuido, vF * vec2(.05, .013)), m3 = texture2D(uRuido, vF * .93 + .4 + vTono.a * .3);
       float grano = (m1.g - .5) * 1.1 + (m3.b - .5) * .9 * smoothstep(60., 12., lj), cubre = mix(.70, smoothstep(-.26, .16, grano + (m2.r - .42) * .6), smoothstep(190., 30., lj)) * smoothstep(.45, .92, vTono.a);
       float fi = vF.x * 1.08, fino = smoothstep(1., .3, fwidth(fi)), cae = clamp(abs(vCalima.y) * 1.3 / (abs(dot(vCalima.xz, vO)) + .05), .10, 1.), surco = mix(.30, smoothstep(.46, .92, abs(fract(fi) - .5) * 2. + (m3.g - .5) * .7), fino) * cae; gFila = (fract(fi) - .5) * fino;
       vec3 hoja = vec3(.046, .080, .020) * (.55 + .9 * m1.r), flor = vTono.rgb * (.42 + .44 * m2.g) * (.86 + .9 * max(grano, -.4)); flor = mix(flor, dot(flor, vec3(.12, .50, .38)) * vec3(.62, .70, .95), .62 * uNoche * smoothstep(14., 50., lj)); /* a oscuras el ojo pierde el color, y antes el rojo que el azul */
-      diffuseColor.rgb = mix(mix(hoja, flor, cubre), hoja * vec3(.52, .50, .60), surco); gAO *= mix(.30, .74 + .5 * smoothstep(-.3, .25, grano), vTono.a) * (1. - .45 * surco);`,
+      diffuseColor.rgb = mix(mix(hoja, flor, cubre), hoja * vec3(.52, .50, .60), surco); { float pi = pisada(vCalima.xz + cameraPosition.xz).r; float bo = (m3.b - .5) * .35; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.060, .078, .026) * (.6 + .9 * m1.r) + flor * .30 * smoothstep(.52, .70, m3.g), smoothstep(.12, .60, pi + bo)); /* debajo de la panza, tallos tumbados; en las rodadas, tierra */ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.066, .050, .032) * (.5 + .9 * m1.g), .85 * smoothstep(.74, .97, pi + bo * .4)); } gAO *= mix(.30, .74 + .5 * smoothstep(-.3, .25, grano), vTono.a) * (1. - .45 * surco);`,
     normal: 'normal = normalize(normal + mat3(viewMatrix) * (vec3(m1.r - .5, 0., m1.b - .5) * .9 * smoothstep(70., 10., lj) + vec3(vO.x, 0., vO.y) * gFila * 1.5));',
   },
 });

@@ -225,11 +225,15 @@ export function crearKit({ luces = null, cielo = () => .85, ligero = false, piez
   }
   // Lo que se puede tirar: en pie es una copia más de su clase; al soltarse sale de su lista y se dibuja detrás de las demás, donde diga la física
   const enseres = crearEnseres(k => { const g = T[k].I.geometry; g.boundingBox || g.computeBoundingBox(); const { min: a, max: b } = g.boundingBox; return { c: [(a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2], h: [(b.x - a.x) / 2, (b.y - a.y) / 2, (b.z - a.z) / 2] }; });
+  /** Un coche se estampa en (x, z), en una fachada que mira hacia (nx, nz): se lleva por delante lo que sobresale ahí. Vuelven con la partida siguiente. Devuelve qué había: { escaparate, x, z, medio } */
+  const arrancadas = [], FRAGIL = { escaparate: 14, toldo: 11, macetas: 6, baranda: 14 }; function destrozar(x, z, nx, nz, v) {
+    let R = null; for (const c of vivos) { if (!c.l || hipo(c.x - x, c.z - z) > c.r + 6) continue; for (const l of c.l) { const pide = FRAGIL[l.t.k]; if (!pide) continue; for (let q = 0; q < l.n; q++) { const m = q * 16, dx = l.M[m + 12] - x, dz = l.M[m + 14] - z, u = Math.abs(dx * nz - dz * nx), w = Math.abs(dx * nx + dz * nz), medio = hipo(l.M[m], l.M[m + 2]) * (l.t.k === 'escaparate' || l.t.k === 'toldo' ? 2.5 : 1.5); if (!medio || w > 1.6 || u > medio + .1) continue; R ||= { escaparate: false, toldo: false }; R[l.t.k] = true; if (l.t.k === 'escaparate') { R.x = l.M[m + 12]; R.y = l.M[m + 13]; R.z = l.M[m + 14]; R.medio = medio; } if (v < pide) continue; arrancadas.push({ l, m, M: l.M.slice(m, m + 16) }); l.M.fill(0, m, m + 16); ult[0] = 1e9; } } } return R;
+  }
   const vuelos = [], R4 = new Matrix4(), Q4 = new Quaternion(); let listas = 0, vistasDe = -1;
   const olvidar = c => { if (c.e) { enseres.baja(c.e); for (let i = vuelos.length; i--;) if (c.l.includes(vuelos[i].o.l)) vuelos.splice(i, 1); c.e = null; } c.l = null; };
   /** Antes de repasar las listas: lo que se acaba de soltar deja su hueco */
   function soltados(E) {
-    if (E !== enseres.E) { for (const v of vuelos) v.o.l.M.set(v.M, v.o.q * 16); if (vuelos.length) ult[0] = 1e9; vuelos.length = 0; enseres.estrenar(E); } if (!enseres.tocados.length) return;
+    if (E !== enseres.E) { for (const a of arrancadas) a.l.M.set(a.M, a.m); if (arrancadas.length) ult[0] = 1e9; arrancadas.length = 0; for (const v of vuelos) v.o.l.M.set(v.M, v.o.q * 16); if (vuelos.length) ult[0] = 1e9; vuelos.length = 0; enseres.estrenar(E); } if (!enseres.tocados.length) return;
     for (const p of enseres.tocados) { const o = p.enser; if (!o || o.va || o.p !== p) continue; const m = o.q * 16; o.va = true; vuelos.push({ o, p, M: o.l.M.slice(m, m + 16), quieta: false }); o.l.M.fill(0, m, m + 16); ult[0] = 1e9; } enseres.tocados.length = 0;
   }
   const pegado = (p, o) => { const [x, y, z, w] = p.q, ux = 2 * (x * y - w * z), uy = 1 - 2 * (x * x + z * z), uz = 2 * (y * z + w * x), a = o.x - p.x, b = o.y - p.y, c = o.z - p.z, s = Math.max(-p.T.hy, Math.min(p.T.hy, a * ux + b * uy + c * uz)); return hipo(a - ux * s, b - uy * s, c - uz * s) < 1.9; }; // un farol que cae sobre la cámara no se dibuja
@@ -244,7 +248,7 @@ export function crearKit({ luces = null, cielo = () => .85, ligero = false, piez
   }
   const sube = (q, n) => { q.clearUpdateRanges(); q.addUpdateRange(0, n); q.needsUpdate = true; };
   const api = {
-    grupo, tipos: T, enseres,
+    grupo, tipos: T, enseres, destrozar,
     /** Un sitio con piezas: centro, radio y la función que las coloca */
     sumar(x, z, r, f) { const k = clave(Math.floor(x / CASILLA), Math.floor(z / CASILLA)); if (!celdas.has(k)) celdas.set(k, []); celdas.get(k).push({ x, z, r, f, l: null, h: .5 }); },
     /** Los sitios de la carrera: sustituyen a los de la anterior */

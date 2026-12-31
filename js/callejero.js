@@ -4,7 +4,7 @@ import { azar, suave } from './ruido.js';
 import { crearAfueras, MUNDO, poblar } from './afueras.js';
 import { crearAltos } from './altos.js';
 import { contornoDe, esCruce, separar } from './cruces.js';
-import { patasDeGrua, rocasDeAfueras } from './obras.js';
+import { noraysDe, patasDeGrua, rocasDeAfueras } from './obras.js';
 import { CIUDADES, ciudadDeColumna, global, PASOS } from './ciudades.js';
 import { hipo } from './hipo.js';
 
@@ -143,7 +143,7 @@ export function crearCallejero() {
   }
   // Otros macizos: troncos de los parques y farolas grandes. r: radio
   const macizos = [];
-  for (const m of manzanas) if (m.uso === 'plaza') guardar(caja(m.x, m.z, 0, 6.4, 6.4)); // el monumento de la ciudad
+  for (const m of manzanas) if (m.uso === 'plaza') for (const g of [0, Math.PI / 4]) guardar(caja(m.x, m.z, g, 8.2, 8.2)); // el monumento de la ciudad, con sus gradas: dos cuadros cruzados hacen el redondel
   for (const m of manzanas) if (m.uso === 'parque' || m.uso === 'plaza') { const f = azar(31 + m.k * 7), n = m.uso === 'parque' ? 30 : 9; for (let k = 0, q = 0; k < 400 && q < n; k++) { const x = m.x + (f() - .5) * 2 * m.R, z = m.z + (f() - .5) * 2 * m.R; if (en(x, z) !== 3 || !dentroDe(m.P, x, z) || m.uso === 'plaza' && hipo(x - m.x, z - m.z) < 7 || macizos.some(o => hipo(o.x - x, o.z - z) < (m.uso === 'parque' ? 7 : 11))) continue; const B = { ...caja(x, z, 0, .7, .7), arbol: true, m: m.k }; macizos.push(B); guardar(B); q++; } }
 
   // Lo fijo de plazas, parques y paseos: jardineras, setos, bancos y faroles. Las piezas son de kit.js; aquí ocupan su sitio y paran al coche
@@ -256,5 +256,5 @@ export function crearCallejero() {
   }
 
   hecho = { calles: [...calles.values()], nodos, cuadroDe, manzanas, edificios, macizos, jardin, blandas, guardar, caja, farolas, aparcados, muebles, puntoCalle, altura, gradiente, en, cerca, altos, ciudades: CIUDADES, juntoA, enDarsena, calleEn, camino, esquinas, enCiudad, vuelta, calleLejos, afueras: A, arboles: B.arboles, campos: B.campos, tendido: B.tendido, marcas: B.marcas, hitos: B.hitos, autodromo: B.autodromo, baranda: B.baranda, enPuente: (x, z) => B.baranda.some(b => hipo(b.x - x, b.z - z) < 2.6), mundo: MUNDO };
-  for (const q of patasDeGrua(D)) guardar({ ...caja(q.x, q.z, q.g, 1.4, 1.4), m: -1, fuera: true }); hecho.rocas = rocasDeAfueras(hecho, guardar, caja); hecho.cerca = conTroncos; return hecho;
+  for (const q of patasDeGrua(D)) guardar({ ...caja(q.x, q.z, q.g, 1.4, 1.4), m: -1, fuera: true }); for (const [x, z] of noraysDe(D, en)) guardar({ ...caja(x, z, 0, .4, .4), m: -1, fuera: true }); hecho.rocas = rocasDeAfueras(hecho, guardar, caja); hecho.cerca = conTroncos; return hecho;
 }

@@ -141,7 +141,7 @@ function serYo() { if (op.yo) vestirYo(op.yo); GENTE.tu.nombre = nombreDe(op.yo 
 async function inscribirse(primera = false) { estado = 'editor'; entrada.activa = false; const y = await editor.abrir(op.yo || {}, primera); if (y) { op.yo = y; guardar(); } serYo(); return !!y; }
 const pitar = q => sonido.pitido({ pasa: 620, si: 880, no: 240, sale: 420 }[q], q === 'no' ? .16 : .06, q === 'si' ? .16 : .08);
 function ponerGente() {
-  careo = crearCareo(escena.escena, { calma, charla: () => charla.habla, alCortar: () => escena.pos.olvidar(), suelo: (x, z, y) => { const yo = carrera.jugador; if (t.plano) return t.plano.altura(x, z) + yo.y - t.plano.altura(yo.x, yo.z); localizar(t, x, z, yo.i, LOC); const h = alturaEn(t, LOC.s, LOC.d); return Number.isFinite(h) && Math.abs(h - y) < 4 ? h : y; } });
+  careo = crearCareo(escena.escena, { calma, charla: () => charla.habla, diccion: () => charla.diccion, alCortar: () => escena.pos.olvidar(), suelo: (x, z, y) => { const yo = carrera.jugador; if (t.plano) return t.plano.altura(x, z) + yo.y - t.plano.altura(yo.x, yo.z); localizar(t, x, z, yo.i, LOC); const h = alturaEn(t, LOC.s, LOC.d); return Number.isFinite(h) && Math.abs(h - y) < 4 ? h : y; } });
   bustos = crearBustos(escena.renderer); editor = crearEditor($('#editor'), { bustos, alSonar: pitar }); serYo(); careo.reparto.molde(); bustos.preparar();
 }
 let polvareda = 0; const empolvar = v => { if (Math.abs(v - polvareda) < .015 && v !== 0) return; if (v === polvareda) return; polvareda = v; $('#polvareda').style.opacity = v.toFixed(2); $('#polvareda').hidden = v <= 0; };
@@ -159,7 +159,7 @@ async function correr(id = null, juega = null) {
     empezar(Q.modo, P ? { elenco: P.elenco, aliado: P.aliado, vueltas: P.vueltas, desde: P.desde, holgura: P.holgura, ronda: P.ronda, avance: P.avance } : { avance: cuantaIsla(op.conquista), ...(Q.elenco && { elenco: Q.elenco, aliado: Q.aliado, vueltas: Q.vueltas }) }); if (P && op.voces === 'si') { bustos.pedir(P.quien); /* que su cara esté hecha antes de que hable */ }
   }); if (ok && P?.id === 'vuelta') empolvar(.18);
 }
-const caja = $('#radio'), charla = crearCharla(caja, { avisar: L => bustos?.pedir(...L), retratar: (sitio, quien, gesto, color) => { const solo = !!quien && !!careo?.reparto.de(quien === 'bentor' && careo.reparto.de('polvo') ? 'polvo' : quien); caja.classList.toggle('solo', solo); bustos?.poner(sitio, solo ? null : quien, gesto, color); }, decirlo: x => conNombre(x, op.yo || {}), alHablar: q => { document.body.classList.toggle('hablan', !!q); if (q) sonido.pitido(q.quien ? 1240 : 480, .05, .04); } });
+const caja = $('#radio'), charla = crearCharla(caja, { avisar: L => bustos?.pedir(...L), retratar: (sitio, quien, gesto, color, voz) => { const solo = !!quien && !!careo?.reparto.de(quien === 'bentor' && careo.reparto.de('polvo') ? 'polvo' : quien); caja.classList.toggle('solo', solo); bustos?.poner(sitio, solo ? null : quien, gesto, color, true, 'cara', false, voz); }, decirlo: x => conNombre(x, op.yo || {}), alHablar: q => { document.body.classList.toggle('hablan', !!q); if (q) sonido.pitido(q.quien ? 1240 : 480, .05, .04); } });
 // La escuela de Candelaria: sin rivales y con Guaci de ayudante
 async function irEscuela() {
   if (estado === 'carga') return; P = null; libre = null; guardarSitio(); const mio = miCoche(), G = ALIADOS.guaci, suyo = mio === G.coche ? G.otro : G.coche;
@@ -502,7 +502,7 @@ function cerrarGps() { $('#gps').hidden = true; alVolante(); }
 $('#gpsCerrar').onclick = cerrarGps; $('#botonGps').onclick = () => { if (estado === 'juego' && enCalle()) { charla.callar(); abrirGps(); } }; $('#botonPausa').onclick = () => { if (estado === 'juego') pausar(); };
 
 // --- Fin de una carrera -------------------------------------------------------------
-let ultimoRoce = 0, resuelta = null; // resuelta: lo que ha movido esta prueba en la conquista. Se cuenta una sola vez
+let ultimoRoce = 0, ultimaFlor = 0, resuelta = null; // resuelta: lo que ha movido esta prueba en la conquista. Se cuenta una sola vez
 const roto = () => { const { cuenta: n, caidas: d, racha: { mejor: m } } = carrera.destrozos; return `Destrozos: ${n}${d ? `, y ${d === 1 ? 'una estructura' : d + ' estructuras'} al suelo` : ''}.${m >= 4 ? ` Mejor racha: ${m} seguidos.` : ''}`; };
 function resolverPrueba() {
   const c = carrera.jugador, M = carrera.modo; if (!P || resuelta) return;
@@ -573,6 +573,7 @@ function atender(x) {
   if (x.tipo === 'cae') { const d = hipo(x.x - carrera.jugador.x, x.z - carrera.jugador.z); if (d < 80) sonido.derrumbe(.45 / (1 + d * .03)); }
   if (x.tipo === 'explota') { const c = carrera.jugador, dx = x.x - c.x, dz = x.z - c.z, d = hipo(dx, dz); if (d < 220) { const v = 1 / (1 + d * .025), lado = (-dx * Math.cos(c.rumbo) + dz * Math.sin(c.rumbo)) / (d + 4) * .6; sonido.derrumbe(v); sonido.suena('petardo', 1.3 * v, { r: .42, lado }); sonido.suena('choque', .9 * v, { r: .7, lado, tarda: .02 }); if (d < 30) vibrar([90, 30, 60]); } }
   if (x.tipo === 'pared' && x.coche.esJugador) sonido.romper(x.casa ? 'cristal' : 'piedra', Math.min(1, x.fuerza / 26));
+  if (x.tipo === 'flores' && x.coche.esJugador && carrera.tiempo - ultimaFlor > .16) { ultimaFlor = carrera.tiempo; sonido.suena('paja', .10 + Math.min(.3, x.fuerza / 90), { r: 1.25 - Math.min(.35, x.fuerza / 90) }); }
   if (x.tipo === 'chorro') { const c = carrera.jugador, d = hipo(x.x - c.x, x.z - c.z); if (d < 70) sonido.suena('chapuzon', .55 / (1 + d * .05), { r: 1.25 }); }
   if (x.tipo === 'racha') { marcador.avisar(`Destrozo x${x.n}`, 'bien', 1300); sonido.pitido(560 + Math.min(12, x.n) * 40, .16, .18); }
   if (x.tipo === 'roza' && carrera.tiempo - ultimoRoce > .12) { ultimoRoce = carrera.tiempo; sonido.romper(x.clase, Math.min(.7, x.fuerza / 40)); }
@@ -670,7 +671,8 @@ try {
   addEventListener('resize', () => { if (escena) { escena.tamano(); escena.pos.olvidar(); } });
   // La música arranca con el primer toque, que es cuando el navegador lo permite, y calla si el juego se esconde
   musica.volumen = VOLUMENES[op.musica].v; for (const g of ['pointerdown', 'keydown']) addEventListener(g, () => sonido.despertar(), { capture: true }); document.addEventListener('visibilitychange', () => sonido.dormir(document.hidden)); const alIrse = () => { if (estado === 'juego' && enCalle()) apuntarSitio(); }; addEventListener('pagehide', alIrse); document.addEventListener('visibilitychange', () => { if (document.hidden) alIrse(); }); $('#fps').hidden = op.contador !== 'si'; ajustar();
-  await espera(30); const gente = traerGente(bajar, op.calidad === 'maxima' || op.calidad === 'alta' && !dedo).catch(e => console.warn('Sin los cuerpos detallados', e)); escena = await crearEscena($('#lienzo'), { calidad: op.calidad, calma, reducidas: op.calidad === 'baja' || (navigator.deviceMemory || 8) <= 3, progreso: avance }); await gente; ponerGente(); const primeraVez = !op.historia.vistas.includes('prologo'), antigua = !primeraVez && !op.noche;
+  await espera(30); const detallePiloto = op.calidad === 'maxima' || op.calidad === 'alta' && !dedo;
+  const gente = traerGente(bajar, detallePiloto, null, detallePiloto ? 2 : op.calidad === 'baja' ? 0 : 1).catch(e => console.warn('Sin los cuerpos detallados', e)); escena = await crearEscena($('#lienzo'), { calidad: op.calidad, calma, reducidas: op.calidad === 'baja' || (navigator.deviceMemory || 8) <= 3, progreso: avance }); await gente; ponerGente(); const primeraVez = !op.historia.vistas.includes('prologo'), antigua = !primeraVez && !op.noche;
   await prepararCircuito(primeraVez ? RUTA0 : PASEO, primeraVez ? 'noche' : horaCalle); await respiro(); await escena.traerCoches(primeraVez ? [REGALO.coche, ...ELENCO0.map(q => q.coche)] : [miCoche(), ...TRAFICO]); if (escena.calidad !== op.calidad) escena.ponerCalidad(op.calidad); nuevoRitmo();
   for (const k in CIRCUITOS) { bosquejo(k); if (apurado()) await respiro(); } sonido.cargar(); musica.cargar(); listo = true; performance.mark('mundo'); avance(1, ' '); requestAnimationFrame(a => { previo = a; bucle(a); });
   // Con el coche parado, tocar en cualquier sitio pasa a la frase siguiente

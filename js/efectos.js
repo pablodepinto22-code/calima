@@ -17,18 +17,21 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
   gh.setAttribute('aP', hp); gh.setAttribute('aC', hc);
   const mh = new Mesh(gh, new ShaderMaterial({
     ...mezclaAlfa, uniforms: { ...uniformes, t: { value: texturaHumo() } },
-    vertexShader: `attribute vec4 aP; attribute vec4 aC; varying vec2 vU, vG; varying vec4 vC; varying float vL, vA;
-      void main(){ vec4 p = viewMatrix * vec4(aP.xyz, 1.); vA = floor(aC.w) / 100.; float g = fract(aC.w) * 40.; bool fu = aC.z < 0.; vec2 q = position.xy * aP.w * (fu ? vec2(1.15, 1.7) : vec2(1.7)); if (!fu) q = mat2(cos(g), -sin(g), sin(g), cos(g)) * q; p.xy += q; vG = vec2(g, aC.x); vU = uv; vC = aC; vL = -p.z; gl_Position = projectionMatrix * p; if (aP.w < .01) gl_Position = vec4(2.,2.,2.,1.); }`,
+    vertexShader: `attribute vec4 aP; attribute vec4 aC; varying vec2 vU, vG; varying vec4 vC; varying float vL, vA; uniform float uTiempo;
+      void main(){ vec4 p = viewMatrix * vec4(aP.xyz, 1.); vA = floor(aC.w) / 100.; float g = fract(aC.w) * 40.; bool fu = aC.z < 0.; vec2 q = position.xy * aP.w * (fu ? vec2(1.15, 1.7) : vec2(1.7)); if (aC.y < 0.) { q.y *= .30 + .70 * abs(sin(uTiempo * 7. + g)); g += uTiempo * (fract(g * 3.1) - .5) * 9.; } /* un pétalo da vueltas al caer */ if (!fu) q = mat2(cos(g), -sin(g), sin(g), cos(g)) * q; p.xy += q; vG = vec2(g, aC.x); vU = uv; vC = aC; vL = -p.z; gl_Position = projectionMatrix * p; if (aP.w < .01) gl_Position = vec4(2.,2.,2.,1.); }`,
     fragmentShader: `uniform sampler2D t, uRuido; uniform float uTunel, uTiempo; varying vec2 vU, vG; varying vec4 vC; varying float vL, vA; ${GLSL_CIELO} ${GLSL_PLIEGUE}
       // Llama: lengua que se deshace hacia arriba, con el centro casi blanco
       vec4 llama(){ vec2 q = vU * 2. - 1.; float y = vU.y, r = texture2D(uRuido, vec2(vU.x * .35 + vG.x, y * .30 - uTiempo * .9 + vG.x)).r - .5, r2 = texture2D(uRuido, vec2(vU.x * 1.1 + vG.x * 3., y * .8 - uTiempo * 1.7)).g; q.x += r * 1.7 * y + (r2 - .5) * .5; float a = max(0., 1. - abs(q.x) / max(.02, .75 * (1. - y) * sqrt(max(y, 0.) * 3.2))); a = smoothstep(0., .62, a - .25 * y - (1. - r2) * .55 * y) * (1. - vC.r); if (a < .01) discard;
         return vec4(mix(vec3(1.6,.22,.03), vec3(4.6,2.7,.95), a * (1.10 - y)), a * mix(.80, .35, y)); }
       void main(){ float cerca = smoothstep(.8, 3.2, vL); if (vC.b < 0.) { vec4 l = llama(); gl_FragColor = vec4(pliega(l.rgb), l.a * cerca); return; }
+        if (vC.g < 0.) { vec2 q = vU * 2. - 1.; q.x *= 1.5 + .5 * q.y; float r = dot(q, q); if (r > 1. || vL < 2.2) discard; gl_FragColor = vec4(pliega(vec3(vC.r, -vC.g, vC.b) * (.75 + .35 * vU.y) * (cieloDifuso(vec3(0.,1.,0.)) + vec3(1.05,.95,.78) * .55) * (1. - .85 * uTunel)), smoothstep(1., 1. - 2. * fwidth(r), r) * min(1., vA * 5.)); return; }
         float a = texture2D(t, vU).a * vA * cerca; float r = texture2D(uRuido, vU * .55 + vG.x + uTiempo * .03).g; a *= smoothstep(.18, .62, r + a * .9); /* se deshilacha */ if (a < .004) discard; gl_FragColor = vec4(pliega(vC.rgb * (cieloDifuso(vec3(0.,1.,0.)) + vec3(1.05,.95,.78) * (.45 + .5 * vU.y) * .6) * (1. - .85 * uTunel)), a); }`,
   }));
   mh.visible = mh.frustumCulled = false; mh.renderOrder = 8; escena.add(mh);
   // tam: diámetro en metros. suelo: altura que no debe atravesar
   const bolita = (x, y, z, vx, vy, vz, tam, vida, c, { peso = -.5, suelo = -1e4 } = {}) => { const p = H[hi = (hi + 1) % humo]; if (p.v <= 0) vivas++; Object.assign(p, { x, y, z, vx, vy, vz, tam, vida, peso, suelo, v: vida, g: Math.random(), r: c[0], v2: c[1], b: c[2] }); };
+  /** Pétalo u hoja menuda: con borde, gira y planea. Va en la misma tanda, con el verde en negativo */
+  const petalo = (x, y, z, vx, vy, vz, tam, vida, c, suelo) => bolita(x, y, z, vx, vy, vz, tam, vida, [c[0], -Math.max(.004, c[1]), c[2]], { peso: 3.4, suelo });
   // Una lengua de fuego: sube, tiembla y se apaga del amarillo al rojo. Va en la misma tanda que las bolitas (azul negativo)
   const llama = (x, y, z, vx, vy, vz, tam, vida) => bolita(x, y, z, vx, vy, vz, tam, vida, [1, 0, -1], { peso: -2.2 });
 
@@ -45,12 +48,23 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
   const echarChispa = (x, y, z, vx, vy, vz) => { const p = C[ci = (ci + 1) % chispas]; Object.assign(p, { x, y, z, vx, vy, vz, v: .35 + Math.random() * .45 }); brasas = 2; };
 
   // --- Calcomanías: grietas donde se golpea una pared y tiznajo donde revienta una bombona ---
-  const NC = 20, mk = new InstancedMesh(new PlaneGeometry(1, 1), new ShaderMaterial({
+  const NC = 28, mk = new InstancedMesh(new PlaneGeometry(1, 1), new ShaderMaterial({
     ...mezclaAlfa, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
-    vertexShader: 'attribute vec2 aK; varying vec2 vU, vK; void main(){ vU = uv * 2. - 1.; vK = aK; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }',
-    fragmentShader: `${GLSL_PLIEGUE} varying vec2 vU, vK; float az(float n){ return fract(sin(n * 12.9898 + vK.y * 7.31) * 43758.5453); }
+    uniforms: { uRuido: uniformes.uRuido, uNoche: uniformes.uNoche, uAz: uniformes.uAz, uLejos: uniformes.uLejos, uCerca2: uniformes.uCerca2, uSuelo: uniformes.uSuelo, uCenit: uniformes.uCenit, uPliega: uniformes.uPliega },
+    vertexShader: 'attribute vec2 aK; varying vec2 vU, vK; varying vec3 vNo; varying float vT; void main(){ vU = uv * 2. - 1.; vK = aK; vNo = normalize(instanceMatrix[2].xyz); vT = length(instanceMatrix[0].xyz); gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform sampler2D uRuido; uniform float uNoche; varying vec3 vNo; varying float vT; ${GLSL_CIELO} ${GLSL_PLIEGUE} varying vec2 vU, vK; float az(float n){ return fract(sin(n * 12.9898 + vK.y * 7.31) * 43758.5453); }
       void main(){ float r = length(vU), a = atan(vU.y, vU.x) / 6.2831853 + .5;
         if (vK.x > .5) { float b = .62 + .26 * abs(fract(a * 9.) - .5) * 2. * (.6 + .4 * az(floor(a * 9.))); if (r > b) discard; gl_FragColor = vec4(pliega(r < b * .55 ? vec3(.012,.010,.014) : vec3(.035,.028,.030)), .88); return; }
+        vec3 luz = cieloDifuso(vNo) * 1.25 + uNoche * vec3(.10,.075,.05); float az0 = vK.y, ap = max(fwidth(r), .004);
+        if (vK.x < -1.5) { /* luna de un escaparate: un boquete con dientes, las grietas y el cristal lechoso alrededor */
+          float n = 22., s = a * n + az(az0) * 9., k = mod(floor(s), n), f = fract(s), an0 = 6.2831853 / n, k1 = mod(k + 1., n), abre = 1. + .30 * smoothstep(.2, -.9, vU.y);
+          float r0 = (az(k + 70.) > .62 ? .20 + .16 * az(k + 40.) : .48 + .20 * az(k + 11.)) * abre, r1 = (az(k1 + 70.) > .62 ? .20 + .16 * az(k1 + 40.) : .48 + .20 * az(k1 + 11.)) * abre, borde = r0 * r1 * sin(an0) / (r1 * sin(f * an0) + r0 * sin((1. - f) * an0)); /* de vértice a vértice, en línea recta: dientes de cristal */
+          float hueco = 1. - smoothstep(borde - ap, borde + ap, r), canto = smoothstep(borde + .035, borde, r) * (1. - hueco), raya = min(f, 1. - f) * r * 6.2831853 / n, gr = 1. - smoothstep(.004, .004 + ap * 1.5, raya); float an = abs(fract(r * 5.5 + az(k) * .5) - .5) * .18; gr = max(gr, (1. - smoothstep(.004, .004 + ap * 1.5, an)) * step(.35, az(k + floor(r * 5.5) * 3.)));
+          float lejos = 1. - smoothstep(.55, 1., r), leche = .30 * smoothstep(1., borde, r) + .5 * gr; vec3 c = mix(luz * vec3(.80,.88,.90), vec3(.010,.011,.014) + luz * .05 * smoothstep(-.1, -.9, vU.y) * texture2D(uRuido, vU * .7).g, hueco); float al = max(hueco * .90, max(canto * .95, leche * lejos)); if (al < .02) discard; gl_FragColor = vec4(pliega(c), al); return; }
+        if (vK.x < -.5) { /* pared: salta el enfoscado y asoma el ladrillo, más hondo en el centro */
+          vec2 q = vU * vT * .5; float r2 = texture2D(uRuido, q * .23 + az0 * .31).g, r3 = texture2D(uRuido, q * .9 + az0 * .17).g, R = r + (r2 - .5) * .75 + (r3 - .5) * .22; float capa = 1. - smoothstep(.62 - ap, .62 + ap, R), fondo = 1. - smoothstep(.20, .46, R); if (capa < .02) { float n9 = 9., k9 = floor(a * n9), m9 = abs(fract(a * n9 + (az(k9 + 30.) - .5) * .6 * sin(r * 7. + k9)) - .5) * r * 6.2831853 / n9, g9 = (1. - smoothstep(.006, .006 + ap * 1.5, m9)) * step(r, .62 + .36 * az(k9)); if (g9 < .05) discard; gl_FragColor = vec4(pliega(luz * .06), g9 * .8); return; }
+          float hy = q.y / .085, fila = floor(hy), hx = q.x / .26 + mod(fila, 2.) * .5; vec2 j = vec2(fract(hx), fract(hy)); float junta = step(.05, j.x) * step(.13, j.y), tono = az(fila * 7. + floor(hx) * 3.); vec3 c = mix(vec3(.42,.39,.35), mix(vec3(.44,.19,.11), vec3(.56,.28,.17), tono), junta); c *= .95 + .75 * r3; c = mix(c, vec3(.075,.062,.055), fondo * .55);
+          float som = smoothstep(.40, .62, R) * smoothstep(-.2, .7, vU.y), luce = smoothstep(.50, .62, R) * smoothstep(.1, -.7, vU.y); c = c * (1. - .6 * som) + luce * vec3(.38,.36,.32); gl_FragColor = vec4(pliega(luz * 1.5 * c), capa); return; }
         float n = 9., k = floor(a * n), m = abs(fract(a * n + (az(k + 30.) - .5) * .5 * sin(r * 9. + k)) - .5), largo = .5 + .5 * az(k), raya = m * r * 6.2831853 / n, hueco = .17 + .07 * abs(fract(a * 7.) - .5);
         float h = r < hueco ? 1. : raya < .030 * (1. - r / largo) && r < largo ? 1. : 0.; float c2 = abs(r - .36 - .05 * az(k + 9.)) < .012 && az(k + 50.) > .45 ? 1. : 0.; if (max(h, c2) < .5) discard;
         gl_FragColor = vec4(pliega(r < hueco * .8 ? vec3(.05,.035,.04) : vec3(.02,.015,.025)), 1.); }`,
@@ -105,7 +119,7 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
       let n = 0; vivas = 0; const fr = Math.exp(-2.4 * dt);
       for (const p of H) {
         if (p.v <= 0) continue; p.v -= dt; if (p.v <= 0) continue; vivas++; const f = 1 - p.v / p.vida; p.vx *= fr; p.vz *= fr; p.vy -= p.peso * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-        const fu = p.b < 0, t = p.tam * (fu ? .7 + .5 * f : .7 + 1.7 * Math.sqrt(f)); hp.setXYZW(n, p.x, Math.max(p.y, p.suelo + t * .42), p.z, t); hc.setXYZW(n, fu ? f * f : p.r, p.v2, p.b, p.g * .98 + Math.floor(100 * .34 * Math.min(1, f * 8) * (1 - f) ** 1.3)); n++;
+        const fu = p.b < 0, t = p.tam * (p.v2 < 0 ? 1 : fu ? .7 + .5 * f : .7 + 1.7 * Math.sqrt(f)); hp.setXYZW(n, p.x, Math.max(p.y, p.suelo + t * .42), p.z, t); hc.setXYZW(n, fu ? f * f : p.r, p.v2, p.b, p.g * .98 + Math.floor(100 * .34 * Math.min(1, f * 8) * (1 - f) ** 1.3)); n++;
       }
       gh.instanceCount = n; mh.visible = n > 0; if (n) for (const a of [hp, hc]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; }
     }
@@ -121,7 +135,7 @@ export function crearEfectos(escena, { humo = 260, chispas = 160, motas = 200, h
     cp.needsUpdate = ca.needsUpdate = true; }
   }
   function limpiar() { borrar(); for (const p of H) p.v = 0; vivas = gh.instanceCount = 0; for (const p of C) p.v = 0; brasas = 2; sa.array.fill(0); sa.needsUpdate = true; }
-  return { bolita, llama, echarChispa, marcar, borrar, huella, actualizar, limpiar };
+  return { bolita, petalo, llama, echarChispa, marcar, borrar, huella, actualizar, limpiar };
 }
 
 export function crearLlama() {

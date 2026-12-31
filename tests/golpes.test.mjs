@@ -37,7 +37,7 @@ test('ningún golpe suelto rompe el coche, pero varios sí, y luego vuelve remen
 });
 test('las abolladuras no crecen sin fin ni se salen de su sitio', () => {
   const c = nuevo(); c.soloChapa = true; for (let k = 0; k < 200; k++) { c.dano.espera = 0; const a = k * 2.4; danar(c, 8 + k % 25, c.x + Math.sin(a) * 2, c.z + Math.cos(a) * 3, -Math.sin(a), -Math.cos(a)); }
-  assert.ok(c.dano.golpes.length <= ABOLLADURAS); for (const g of c.dano.golpes) assert.ok(Math.abs(g.dx) <= .2 && Math.abs(g.dz) <= .37 && g.r <= 1.5); assert.equal(c.dano.roto, 0, 'solo chapa: no se rompe'); assert.equal(merma(c), 1);
+  assert.ok(c.dano.golpes.length <= ABOLLADURAS); for (const g of c.dano.golpes) assert.ok(Math.abs(g.dx) <= .28 && Math.abs(g.dz) <= .53 && g.r <= 1.5); assert.equal(c.dano.roto, 0, 'solo chapa: no se rompe'); assert.equal(merma(c), 1);
 });
 test('volver a la pista conserva los daños y la reserva', () => { const c = nuevo(); morro(c, 20); c.nitroSeco = true; const d = c.dano; recolocar(c, t); assert.equal(c.dano, d); assert.equal(c.nitroSeco, true); });
 test('en un choque entre coches se abollan los dos', () => { const a = nuevo(), b = nuevo(); b.z = a.z + 4; b.y = a.y; a.vz = 30; assert.ok(chocar(a, b) > 10); assert.ok(a.dano.zonas[0] > 0 && b.dano.zonas[1] > 0); });

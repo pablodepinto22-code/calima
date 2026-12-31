@@ -109,8 +109,12 @@ export function hiloDeAfueras(plano, paso = 8) {
 /** Las rocas de fuera de la ciudad. Las que quedan a mano son macizas: `guardar` las mete en la reja de choques */
 export function rocasDeAfueras(P, guardar, caja) {
   const cabe = (x, z, r) => P.en(x, z) === 4 && P.afueras.borde(x, z) > r + 1.6 && !(P.cerca(x, z) || []).some(b => hip(b.x - x, b.z - z) < hip(b.hx, b.hz) + r), L = sortearRocas(hiloDeAfueras(P), P.altura, cabe);
-  for (const q of L) q.tono *= 1 - .66 * colada(q.x, q.z); /* basalto en el malpaís */ for (const q of L) if (q.T > .5 && P.afueras.borde(q.x, q.z) < 34) guardar({ ...caja(q.x, q.z, q.giro, q.T * 1.4, q.T * 1.4), m: -1, fuera: true, roca: true }); return L;
+  for (const q of L) q.tono *= 1 - .66 * colada(q.x, q.z); /* basalto en el malpaís */ for (const q of L) if (q.T > .5) guardar({ ...caja(q.x, q.z, q.giro, q.T * 1.4, q.T * 1.4), m: -1, fuera: true, roca: true }); return L;
 }
+/** Las piedras sueltas, que no paran a nadie pero hacen saltar el coche: se buscan por casillas de 4 m */
+export function cantosDe(P) { if (P.cantos) return P.cantos; const M = new Map(); for (const q of P.rocas) if (q.T <= .5) { const k = Math.floor(q.x / 4) * 8192 + Math.floor(q.z / 4); if (!M.has(k)) M.set(k, []); M.get(k).push(q); } return P.cantos = M; }
+/** Norays del borde del muelle: dónde están. Los comparten el dibujo y el choque */
+export const noraysDe = (D, en) => { const L = []; for (let u = -.4; u < D.nx + .4; u += .062) { const a = D.base(u - .02, D.nz), b = D.base(u + .02, D.nz), l = hip(b[0] - a[0], b[1] - a[1]), p = D.base(u, D.nz), x = p[0] - (b[1] - a[1]) / l * 26, z = p[1] + (b[0] - a[0]) / l * 26; if (en(x, z) >= 2) L.push([x, z]); } return L; };
 /** Grúas del muelle: en qué columna del plano está cada una, y las patas que pisan tierra */
 export const GRUAS = [.7, 2.1, 3.5, 4.6, 5.6];
 export const patasDeGrua = D => GRUAS.flatMap(u => { const a = D.base(u - .02, D.nz), b = D.base(u + .02, D.nz), l = hip(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l, p = D.base(u, D.nz); return [-7.6, 7.6].map(v => ({ x: p[0] - tz * 19 + tx * v, z: p[1] + tx * 19 + tz * v, g: Math.atan2(tx, tz) })); });

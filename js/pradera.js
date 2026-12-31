@@ -4,7 +4,10 @@ import { BufferAttribute, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute
 import { GLSL_CONTRALUZ, material } from './materiales.js';
 import { ruido, suave } from './ruido.js';
 import { hipo } from './hipo.js';
+import { centrar, GLSL_PISADAS, PISADAS } from './pisadas.js';
 
+/** Hasta dónde hay flores de verdad: centro y radio. De ahí para adentro el bancal baja casi al suelo (campos-malla.js) */
+export const CAMPO = { uCampo: { value: new Vector3(0, 0, 0) } };
 const PISAN = 4, dado = (a, b, k) => { const s = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
 
 // --- Formas. Cada punto lleva la línea central (position), hacia dónde se ensancha (aB.xy), a qué altura va (aB.z, 0 a 1) y qué es (aB.w: 0 brizna, 1 espiga, 2 flor, 3 hoja) ---
@@ -55,19 +58,21 @@ const CLASES = [
 export function crearPradera({ sitio, luces = null }) {
   const U = { uPisa: { value: Array.from({ length: PISAN }, () => new Vector4(0, 0, 0, -1e4)) }, uPisaD: { value: Array.from({ length: PISAN }, () => new Vector2(0, 1)) } }, mallas = [], capas = [], q = { y: 0, c: [0, 0, 0], hierba: 0, bosque: 0 }, MIRA = new Vector3();
   const mat = (radio, centro) => material({ color: 0xffffff, side: DoubleSide }, {
-    tipo: 'lam', sol: false, trasluz: .34, clave: 'pradera', uniforms: { ...U, uRadio: radio, uCentro: centro },
+    tipo: 'lam', sol: false, trasluz: .34, clave: 'pradera', uniforms: { ...U, ...PISADAS, uRadio: radio, uCentro: centro },
     parches: {
-      vPars: `attribute vec4 aP, aD, aC, aB; uniform float uRadio; uniform vec2 uCentro; uniform vec4 uPisa[${PISAN}]; uniform vec2 uPisaD[${PISAN}]; uniform sampler2D uRuido; uniform float uNoche; varying vec3 vTono, vNor; varying float vAlto, vLu; ${GLSL_CONTRALUZ}`,
+      vPars: `attribute vec4 aP, aD, aC, aB; uniform float uRadio; uniform vec2 uCentro; uniform vec4 uPisa[${PISAN}]; uniform vec2 uPisaD[${PISAN}]; uniform sampler2D uRuido; uniform float uNoche; varying vec3 vTono, vNor; varying float vAlto, vLu; ${GLSL_CONTRALUZ} ${GLSL_PISADAS}`,
       vFin: `float gz = aD.x * 6.283, fl = aD.w * 3.19, es = aP.w * (1. - smoothstep(uRadio * .72, uRadio, distance(uCentro, aP.xz))), co = cos(gz), se = sin(gz); mat2 gi = mat2(co, -se, se, co); float dm = distance(cameraPosition, aP.xyz);
         vec3 q = position * es; q.xz = gi * q.xz; vec2 an = gi * aB.xy, vi2 = aP.xz - cameraPosition.xz; if (aB.w > 4.1 && aB.w < 4.4) an = vec2(-vi2.y, vi2.x) * (aB.x / max(length(vi2), .1)); q.xz += an * es * (1. + dm * (aB.w > 2.5 && aB.w < 3.5 ? .012 : aB.w > 3.5 && aB.w < 4.5 ? .024 : .058)); vec2 raiz = aP.xz + q.xz; float pi = 0.; vec2 em = vec2(0.);
         for (int i = 0; i < ${PISAN}; i++) { vec2 r = raiz - uPisa[i].xy; if (abs(aP.y - uPisa[i].w) > 1.6 || dot(r, r) > 150.) continue; float u = dot(r, uPisaD[i]), at = clamp(u, -11., 2.3); vec2 f = r - uPisaD[i] * at; float d = length(f), k = smoothstep(1.7, .85, d) * smoothstep(-11., -2.5, u) * uPisa[i].z; if (k > pi) { pi = k; em = f / max(d, .05); } }
-        float al = max(q.y, 0.); q.y *= 1. - .84 * pi; q.xz += em * pi * al * .75;
+        float al = max(q.y, 0.); vec4 hu = pisada(raiz); float ya = hu.r * (.86 + .14 * fract(gz * 9.7)); vec2 va2 = hu.gb * 2. - 1.; /* lo que ya pisó alguien sigue tumbado, y hacia donde iba */
+        if (ya > pi) { em = va2; pi = ya; } q.y *= 1. - (aB.w > 3.5 ? .90 : .84) * pi; q.xz += em * pi * al * .75; if (aB.w > 3.5) q.y -= pi * .10 * min(1., al * 8.);
         float vi = sin(uTiempo * 1.7 + aP.x * .21 + aP.z * .17) * .6 + sin(uTiempo * 3.9 + aP.x * .9 + position.x * 5.) * .3; q.xz += vec2(.8, .6) * vi * al * al * .16 * (1. - pi);
         transformed = aP.xyz + q; vAlto = aB.z; vLu = aD.y * 8.; vNor = vec3(0., 1., 0.); vNor.xz = gi * normal.xz; vNor.y = normal.y; vNor = normalize(mix(vNor, vec3(0., 1., 0.), aB.w > 2.5 && aB.w < 4.5 ? .30 : .62));
         // El mismo manchado del suelo, para que la hierba salga de él y no parezca puesta encima
         vec4 mr = texture2D(uRuido, aP.xz * .0065); float seco = clamp(smoothstep(.42, .68, mr.r) * .6 + aD.z, 0., 1.); vec3 suelo = aC.rgb * .5 * (.72 + .56 * mr.g), punta = suelo * mix(vec3(.62, .96, .46), vec3(1.30, 1.10, .68), seco) * (.85 + .5 * fract(gz * 3.7));
         vTono = aB.w > 2.5 ? suelo * mix(vec3(.44, .66, .34), vec3(.74, .78, .46), seco) * (.16 + 1.10 * aB.z * aB.z) * (.8 + .5 * fract(gz * 5.1)) : mix(suelo * .62, punta, smoothstep(.0, .75, aB.z));
         if (aB.w > 3.5) vTono = aB.w > 4.5 ? vec3(.050, .092, .022) * (.7 + .6 * fract(gz * 3.7)) : aC.rgb * (.66 + .55 * fract(gz * 5.1)) * (.55 + .5 * aB.z);
+        if (aB.w > 3.5) vTono = mix(vTono, vec3(.060, .070, .026) + vTono * .30, ya * .8);
         if (aB.w > .5 && aB.w < 1.5) vTono = fl < .5 ? suelo * vec3(2.1, 1.75, 1.1) : fl < 1.5 ? vec3(.62, .40, .03) : fl < 2.5 ? vec3(.52, .30, .74) : vec3(.62, .60, .55);
         if (aB.w < .5 || aB.w > 2.5 && aB.w < 3.5) vTono *= mix(vec3(.66, .74, .62), vec3(1.), uNoche);
         { float cl = contraluz(aP.xyz, uNoche); vTono = aB.w > 3.5 && aB.w < 4.5 ? enciende(vTono, 1.15 * cl) : vTono * (1. + cl * vec3(.95, .85, .25) * aB.z); }`,
@@ -128,7 +133,7 @@ export function crearPradera({ sitio, luces = null }) {
       for (const o of coches) if (k < PISAN && o.enSuelo !== false && Math.abs(o.x - c.x) + Math.abs(o.z - c.z) < 90) { U.uPisa.value[k].set(o.x, o.z, 1, o.y); U.uPisaD.value[k++].set(Math.sin(o.rumbo), Math.cos(o.rumbo)); } while (k < PISAN) U.uPisa.value[k++].set(0, 0, 0, -1e4);
       // El centro va por delante de la cámara: lo que queda a la espalda no se ve
       for (const K of capas) {
-        const { N, lado, de } = K, a = K.R * .62, X = c.x + fx * a, Z = c.z + fz * a, i0 = Math.floor(X / lado) - (N >> 1), j0 = Math.floor(Z / lado) - (N >> 1); K.centro.set(X, Z);
+        const { N, lado, de } = K, a = K.R * .62, X = c.x + fx * a, Z = c.z + fz * a, i0 = Math.floor(X / lado) - (N >> 1), j0 = Math.floor(Z / lado) - (N >> 1); K.centro.set(X, Z); if (K.C.id === 'flor') { CAMPO.uCampo.value.set(X, Z, K.R); centrar(X, Z); }
         if (K.faltan || i0 !== K.i0 || j0 !== K.j0) {
           K.i0 = i0; K.j0 = j0; pend.length = 0; for (let i = i0; i < i0 + N; i++) for (let j = j0; j < j0 + N; j++) { const h = ((i % N) + N) % N * N + ((j % N) + N) % N; if (de[h * 2] !== i || de[h * 2 + 1] !== j) pend.push([(i * lado - X) ** 2 + (j * lado - Z) ** 2, i, j, h]); }
           const todo = pend.length > N * N * .5; pend.sort((p, r) => p[0] - r[0]); K.faltan = false; for (const [, i, j, h] of pend) { if (!todo && hechas >= 4) { K.faltan = true; break; } de[h * 2] = i; de[h * 2 + 1] = j; llenar(K, i, j, h); hechas++; }

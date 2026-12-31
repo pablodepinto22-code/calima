@@ -17,8 +17,8 @@ import { corre } from '../scripts/persona.mjs';
 const lee = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 test('la primera carrera de verdad la corren todos con el mismo coche, y una persona corriente la gana por poco', () => {
   const e0 = nueva(5), P = prueba(e0, 'flores.1'); assert.ok(estreno(e0, 'flores.1')); assert.equal(P.elenco.length, 4); for (const q of [...P.elenco, P.aliado]) { assert.equal(q.coche, INICIAL); assert.ok(Object.values(q.mejoras).every(n => !n)); }
-  const t = crearTrazado(P.circuito), linea = crearTrazada(t); let gana = 0; for (const semilla of [980, 2934, 4888]) { const e = crearCarrera(t, { linea, modo: P.modo, elenco: P.elenco, aliado: P.aliado, vueltas: P.vueltas, desde: P.desde, holgura: P.holgura, avance: P.avance, modelo: INICIAL, mejoras: {} }); corre(e, { semilla, tope: 200 }); const o = Math.max(...e.coches.filter(c => !c.equipo && !c.esJugador).map(c => c.recorrido)); gana += e.jugador.recorrido > o; assert.ok(e.jugador.recorrido - o < 160, `le saca ${Math.round(e.jugador.recorrido - o)} m`); }
-  assert.ok(gana >= 2, `gana ${gana} de 3`);
+  const t = crearTrazado(P.circuito), linea = crearTrazada(t); let gana = 0; for (const semilla of [980, 1957, 2934, 3911, 4888, 5865]) { const e = crearCarrera(t, { linea, modo: P.modo, elenco: P.elenco, aliado: P.aliado, vueltas: P.vueltas, desde: P.desde, holgura: P.holgura, avance: P.avance, modelo: INICIAL, mejoras: {} }); corre(e, { semilla, tope: 200 }); const o = Math.max(...e.coches.filter(c => !c.equipo && !c.esJugador).map(c => c.recorrido)); gana += e.jugador.recorrido > o; assert.ok(e.jugador.recorrido - o < 160, `le saca ${Math.round(e.jugador.recorrido - o)} m`); }
+  assert.ok(gana >= 4, `gana ${gana} de 6`);
 });
 test('en cuanto se gana algo, los rivales vuelven a traer sus coches', () => {
   const e = nueva(5); resolver(e, prueba(e, 'flores.1'), { puesto: 1, gana: true }); assert.ok(!estreno(e, 'flores.1')); assert.ok(prueba(e, 'flores.1').elenco.some(q => q.coche !== INICIAL)); assert.ok(prueba(nueva(5), 'flores.3').rivales > nota(COCHES[INICIAL]) + 8);

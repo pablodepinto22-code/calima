@@ -20,7 +20,11 @@ Rebufo es un juego original: islas, circuitos, coches, nombres, rótulos, marcad
 | Grabaciones de motor `racing-car-engine-sound-loops` | [domasx2](https://opengameart.org/content/racing-car-engine-sound-loops) | CC0 | Referencia para el timbre de los motores de `recursos/sonidos.bin`, que se calculan |
 | Golpes, roturas, cristal, chapoteo y arranque: `car-sound-effects-pack-low-quality`, `metal-impact-sounds`, `75-cc0-breaking-falling-hit-sfx`, `100-cc0-sfx`, `100-cc0-sfx-2`, `crash-collision`, `glass-break` | GGBotNet, BMacZero, rubberduck, qubodup y Till Behrend, en [OpenGameArt](https://opengameart.org) | CC0 | `recursos/sonidos.bin`. Recortados, filtrados y mezclados por capas |
 
-Las diecisiete carrocerías, las llantas y los vinilos son diseños propios (`scripts/recursos/modelos.mjs`, `scripts/recursos/piezas.mjs`, `js/llantas.js`, `js/vinilos.js`), igual que los objetos que se rompen. Los barrios de noche, sus fachadas, letreros y anuncios, el mapa de la isla y las bandas también son propios (`js/ciudad.js`, `js/fachadas.js`, `js/kit.js`, `js/pueblo.js`, `js/conquista.js`, `js/mapa-isla.js`).
+El atlas de vestuario de Rebufo (`recursos/gente/materiales.png`) se generó con OpenAI a partir de una referencia visual aportada por el usuario. Reúne cuatro muestras nuevas de piel curtida clara, cuero oscuro, tela vaquera y paño. La captura y los archivos del juego de referencia quedan fuera de la distribución.
+
+Las muestras de rostro de `recursos/gente/bentor.png` y `recursos/gente/pigmentos.png` se generaron con OpenAI para Rebufo. La primera toma como referencia la imagen de un piloto aportada por el usuario. La segunda reúne cuatro estudios de piel. Los materiales se adaptan en tiempo real a los rostros de MakeHuman mediante `js/tez.js`.
+
+Las treinta y siete carrocerías, las llantas y los vinilos son diseños propios (`scripts/recursos/modelos.mjs`, `scripts/recursos/modelos2.mjs`, `scripts/recursos/piezas.mjs`, `js/llantas.js`, `js/vinilos.js`), igual que los objetos que se rompen. Los barrios de noche, sus fachadas, letreros y anuncios, el mapa de la isla y las bandas también son propios (`js/ciudad.js`, `js/fachadas.js`, `js/kit.js`, `js/pueblo.js`, `js/conquista.js`, `js/mapa-isla.js`).
 
 La fronda de las palmeras es un dibujo propio.
 
