@@ -218,3 +218,9 @@ test('la barba de Bentor y Doramas sigue la cara y desaparece su geometría de l
     }
   } finally { prepararGente(null,false); }
 });
+
+test('el material de los actores no usa ningún uniforme que no esté declarado', async () => {
+  const lee = async f => (await import('node:fs')).readFileSync(new URL('../js/' + f, import.meta.url), 'utf8'), P = await lee('personas.js'), T = [P, await lee('retrato.js'), await lee('tez.js'), await lee('vestuario.js'), await lee('materiales.js'), await lee('pbr.js')].join('\n');
+  const hay = new Set([...T.matchAll(/uniform\s+(?:highp\s+|mediump\s+)?\w+\s+([^;]+);/g)].flatMap(m => m[1].split(',').map(q => q.trim().replace(/\[.*/, ''))));
+  const parches = P.match(/fPars: GLSL_FOTO \+ LUZ, albedo: '([^']+)', emision: '([^']+)'/); assert.ok(parches); for (const u of (parches[1] + parches[2]).match(/\bu[A-Z]\w*/g) || []) assert.ok(hay.has(u), u);
+});

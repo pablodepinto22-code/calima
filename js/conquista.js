@@ -169,7 +169,7 @@ function laVuelta(e) {
 /** ¿Es la carrera con la que se empieza? Hasta que se gana algo, con el coche de la lona */
 // Lo que conducen de más todas las bandas desde la 0.61
 const MANO = 0;
-export const PRIMERA_PRUEBA = 'flores.1', BLANDA = .042, estreno = (e, id) => id === PRIMERA_PRUEBA && e.ronda === 1 && e.coche === INICIAL && !Object.keys(e.hechas).length;
+export const PRIMERA_PRUEBA = 'flores.1', BLANDA = .046, estreno = (e, id) => id === PRIMERA_PRUEBA && e.ronda === 1 && e.coche === INICIAL && !Object.keys(e.hechas).length;
 /** Cuánta isla es tuya, de 0 a 1. Los rivales conducen mejor según esto. El primer territorio no cuenta: es para aprender */
 export const avance = e => Math.max(0, Math.min(1, (e.mias.length - 1) / (Object.keys(ZONAS_MAPA).length - 3))) ** .75;
 // Lo que hay que correr: 'zona.número', una zona a secas (la defensa si la hay, o lo primero sin ganar), 'zona.d' para defenderla,
