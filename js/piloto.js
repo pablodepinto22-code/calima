@@ -88,9 +88,17 @@ function rinde(p, A, t, m) {
 // defiende: cuánto cierra la puerta. empuja: se echa encima de quien va a su lado. frena: deceleración con la que apura (8,5 es lo normal). fino: cuánto se aparta de la trazada. rebufo: cuánto busca la estela
 // cuesta: turbo al subir. atajos: los coge todos. temple: no falla aunque le aprietes
 export const FIRMAS = {
-  yaiza: { cuesta: 1.05, defiende: .8, empuja: .5, rebufo: .6 }, doramas: { defiende: 1, empuja: .8, temple: true }, tino: { frena: 11.5, empuja: 1, defiende: .5 }, nira: { fino: .35, rebufo: 1, defiende: 1, temple: true },
-  ubay: { atajos: true, rebufo: .5, defiende: .6, empuja: .4, temple: true }, arminda: { defiende: .9, empuja: .6, rebufo: .8, temple: true }, polvo: { fino: .5, defiende: 1, empuja: .8, rebufo: 1, cuesta: 1.03, atajos: true, frena: 9.5, temple: true },
-  maton: { defiende: .9, empuja: 1, rebufo: .4, temple: true }, // el guardaespaldas de un teniente: no quiere ganar, quiere que no ganes tú
+  yaiza: { cuesta: 1.05, defiende: .8, empuja: .5, rebufo: .6 },
+  mateo: { cuesta: 1.05, defiende: .85, empuja: .65, rebufo: .6 },
+  doramas: { defiende: 1, empuja: .8, temple: true },
+  tino: { frena: 11.5, empuja: 1, defiende: .5 },
+  nira: { fino: .35, rebufo: 1, defiende: 1, temple: true },
+  ubay: { atajos: true, rebufo: .5, defiende: .6, empuja: .4, temple: true },
+  arminda: { defiende: .9, empuja: .6, rebufo: .8, temple: true },
+  bruno: { fino: .4, defiende: .95, empuja: .55, rebufo: .9, frena: 10.2, temple: true },
+  polvo: { fino: .5, defiende: 1, empuja: .8, rebufo: 1, cuesta: 1.03, atajos: true, frena: 9.5, temple: true },
+  vargas: { fino: .45, defiende: 1, empuja: .9, rebufo: 1, cuesta: 1.04, atajos: true, frena: 10.5, temple: true },
+  maton: { defiende: .9, empuja: 1, rebufo: .4, temple: true }, // el guardaespaldas de un rival: no quiere ganar, quiere que no ganes tú
 };
 const NADIE = {};
 // ¿Coge el próximo atajo? Lo decide una vez por vuelta, unos metros antes; quienes mejor conocen la isla lo aprovechan más.

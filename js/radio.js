@@ -1,63 +1,133 @@
-// Voces en carrera: rivales y amigos hablan por la radio mientras conduces, sin parar nada. Solo reglas y texto, sin pantalla.
+// Voces en carrera: rivales y tu banda hablan por la radio con carácter de competición. Solo reglas y texto.
 import { MANIAS } from './manias.js';
 import { BANDAS } from './conquista.js';
 import { PELDANOS } from './escalera.js';
 
-// Lo que dice cada jefe cuando corre contra ti. pasa: te adelanta. pasado: lo adelantas tú
 const JEFES = {
-  yaiza: { mania: ['¡Cuesta arriba no me sigue nadie, y tú menos!', '¿Notas el turbo? ¡Pues llora!'], salida: ['¡{n}, aparta esa chatarra!', '¡Te voy a barrer de mi calle!', '¡Hoy cenas polvo, {n}!'], pasa: ['¡Adiós, tortuga!', '¿Te has parado a mirar las vistas?', '¡Ni las macetas te ven llegar!'], pasado: ['¡Eh! ¡Vuelve aquí ahora mismo!', '¡Esa me la pagas!'], golpe: ['¡Te arranco la puerta!', '¿Empujas? ¡Yo empujo mejor!'], final: ['¡Se acaba! ¡Y sigues detrás!'] },
-  doramas: { mania: ['Por ahí no se pasa. Por ningún lado.', 'He hundido cosas más grandes que tú.'], salida: ['Te voy a aplastar despacio, {n}.', 'Yo no corro. Yo arrollo.', 'Zarpamos. Tú, sin salvavidas.'], pasa: ['Fuera de mi puerto.', 'Aparta o te aparto.'], pasado: ['Disfruta. Voy detrás. Y peso.', 'Mala idea ponerte delante.', 'La marea siempre vuelve.'], golpe: ['Eso era una caricia.', '¿Otra? Tengo muchas.'], final: ['Última marea. Te ahogas.'] },
-  tino: { mania: ['¡Quita, que no freno! ¡Que no freno!', '¡Los frenos son para cobardes!'], salida: ['¡Te voy a hacer chatarra!', '¡Gas! ¡Gas! ¡Y al que estorbe, golpe!', '¡Hoy ceno parachoques!'], pasa: ['¡Cómete mi ceniza!', '¡Así se pasa! ¡A lo bruto!', '¡Eso que vuela era tu espejo!'], pasado: ['¡Que no! ¡Que ahí iba yo!', '¡Ahora sí que me has enfadado!'], golpe: ['¡JA! ¡Otro! ¡Dame otro!', '¡Ese ruido eran tus costillas!'], final: ['¡Lo último! ¡Que arda todo!'] },
-  nira: { mania: ['Cerrado. Para ti, siempre cerrado.', 'Ese hueco no es para gente como tú.'], salida: ['{n}. Otra vez. Qué pereza.', 'Mira mi matrícula. Es lo único que verás.', 'Intenta no salir en la foto.'], pasa: ['Frenas como si tuvieras miedo. Lo tienes.', 'Ni me he despeinado.'], pasado: ['Ha sido suerte. No habrá más.', 'Eso me lo vas a devolver ahora mismo.', 'Error mío. No tuyo. Mío.'], golpe: ['¡No me toques el coche!', 'Qué vulgaridad. Toma.'], final: ['Hora de recordarte tu sitio.'] },
-  ubay: { mania: ['Yo voy por aquí. Tú no llegas.', 'Este camino se traga a la gente.'], salida: ['Corre, {n}. Me gusta que corran.', 'No vas a oírme llegar.', 'El monte ya sabe quién gana.'], pasa: ['Ya estaba detrás de ti. Siempre lo estoy.', 'Apaga las luces. No te sirven.'], pasado: ['Bien. Ahora te persigo yo.', 'No mires atrás.', 'Los pinos se están riendo de ti.'], golpe: ['El barranco está justo ahí.', 'Un toque más y vuelas.'], final: ['Aquí se acaba tu camino.'] },
-  arminda: { mania: ['¡Todo el motor! ¡Mírame pasar!', '¡Esta recta tiene mi nombre!'], salida: ['¡Te dejé en cero, {n}, y en cero sigues!', '¡Fuera de mi carretera!', '¡Hoy no hay clemencia, {n}!'], pasa: ['¡Levantas el pie! ¡Yo nunca!', '¡Demasiado despacio para mi asfalto!'], pasado: ['¡Eso no te lo consiento!', '¡Vuelve a tu sitio! ¡Atrás!', '¡Eso lo hacía ella! ¡Igual que ella!'], golpe: ['¡Conmigo no se juega!', '¡He salido de cosas peores que tú!'], final: ['¡Ahora! ¡Y sin piedad!'] },
+  mateo: { mania: ['¡Cuesta arriba no hay frenos!', '¡Mira cómo escupe fuego el turbo!'], salida: ['{n}, aquí no hay comisarios que te salven.', '¡Vamos a ver si todavía te queda pulso!', 'Hoy rozamos los muros o nos vamos a casa.'], pasa: ['¡Demasiado limpio, {n}! ¡Despierta!', '¡Adiós! Aprende a soltar el miedo.'], pasado: ['¡Eso sí me gusta! ¡No aflojes!', '¡Ahora empieza la carrera de verdad!'], golpe: ['¡Chapa contra chapa! ¡Así se corre!', '¿Eso es todo lo que tienes?'], final: ['¡Último tramo! ¡Quien levante pierde!'] },
+  doramas: { mania: ['Por ahí no se pasa. Por ningún lado.', 'He hundido cosas más grandes que tú.'], salida: ['Vuelves de lejos, {n}. Demuestra que aguantas.', 'Yo no corro por fama. Yo aguanto hasta el final.', 'En el puerto gana quien no parpadea.'], pasa: ['Fuera de mi puerto.', 'Aparta o te aparto.'], pasado: ['Disfruta. Voy detrás. Y peso.', 'Mala idea ponerte delante.', 'La marea siempre vuelve.'], golpe: ['Eso era una caricia.', '¿Otra? Tengo muchas.'], final: ['Última marea. Aguanta el timón.'] },
+  tino: { mania: ['¡Quita, que no freno! ¡Que no freno!', '¡Los frenos son para cobardes!'], salida: ['¡Te voy a doblar el chasis, {n}!', '¡Gas a fondo y hierro caliente!', '¡Hoy probamos si tu motor aguanta el volcán!'], pasa: ['¡Cómete mi ceniza!', '¡Así se pasa! ¡A lo bruto!'], pasado: ['¡Que no! ¡Que ahí iba yo!', '¡Ahora sí que me has calentado la sangre!'], golpe: ['¡JA! ¡Otro! ¡Dame otro!', '¡Ese ruido eran tus costillas!'], final: ['¡Lo último! ¡Que arda el asfalto!'] },
+  nira: { mania: ['Cerrado. Para ti, siempre cerrado.', 'Ese hueco no es para gente oxidada.'], salida: ['{n}. Cinco años tarde.', 'Mira mi matrícula. Es lo único que verás.', 'El campeonato no te echaba de menos.'], pasa: ['Frenas dos metros antes de tiempo.', 'Ni me he despeinado.'], pasado: ['Ha sido suerte. No habrá más.', 'Error mío. No tuyo. Mío.'], golpe: ['¡No me toques el coche!', 'Conduces como un aficionado.'], final: ['Hora de recordarte tu sitio.'] },
+  ubay: { mania: ['Yo voy por aquí. Tú no llegas.', 'Este camino se traga a los de circuito.'], salida: ['Corre, {n}. Aquí no hay escapatorias.', 'No vas a oírme llegar entre la niebla.', 'La montaña no respeta títulos viejos.'], pasa: ['Ya estaba detrás de ti. Siempre lo estoy.', 'Apaga las luces. No te sirven.'], pasado: ['Bien. Ahora te persigo yo.', 'No mires atrás. Mira el vértice.'], golpe: ['El barranco está justo ahí.', 'Un toque más y vuelas.'], final: ['Aquí se acaba tu camino.'] },
+  bruno: { mania: ['¡A fondo sin levantar! ¡Mírame pasar!', '¡Esta recta la diseñé yo!'], salida: ['Vargas me mandó cerrar esta puerta, {n}.', 'Si quieres Ciudad Circuito, pásame antes.', 'Hoy no hay piedad en el crono.'], pasa: ['¡Levantas el pie! ¡Yo nunca!', '¡Demasiado lento para el campeonato!'], pasado: ['¡Eso no te lo consiento!', '¡Vuelve atrás! ¡No estás listo!'], golpe: ['¡Conmigo no se juega!', '¿Queriendo revancha a golpes?'], final: ['¡Últimas curvas! ¡Sin tregua!'] },
+  vargas: { mania: ['Trazada perfecta. Aprende.', 'Dos décimas más rápido en cada sector.'], salida: ['Deberías haberte quedado retirado, {n}.', 'Te saqué una vez. Lo haré otra vez.', 'Este campeonato tiene un solo dueño.'], pasa: ['Sigues frenando donde te saqué hace años.', 'No estás a mi altura. Nunca lo estuviste.'], pasado: ['¡No te metas por dentro o nos vamos los dos!', 'Imposible. Nadie frena tan tarde aquí.'], golpe: ['¿Quieres repetir lo del muro?', '¡Quítate de mi trazada!'], final: ['¡La corona no sale de mis manos!'] },
 };
-const MIOS = { guaci: { bien: ['¡Eso es! ¡Sigue así!', '¡Qué pasada, qué pasada!'], primero: ['¡Vas primero! No mires atrás.', '¡{n}, delante no hay nadie!'], ultimo: ['Vas en cola. Tranquilidad y buena trazada.', 'Desde atrás se ve todo mejor. Venga.'], roto: ['¿Todo bien? Arranca, que aún llegas.'], final: ['¡Lo último! ¡A fondo!'], caza: ['¡Ya se le ven las luces!'] } };
-// Lo que Guaci sabe de cada jefe: cómo corre y por dónde se le gana
-const TRUCOS = { yaiza: 'Yaiza guarda el turbo para las cuestas. Gánale bajando.', doramas: 'Doramas cierra la puerta y pesa mucho. No lo empujes.', tino: 'Tino frena tardísimo y se abre. Espéralo por dentro.', nira: 'Nira no falla. Pégate a su rebufo y sal al final.', ubay: 'Ubay coge todos los atajos. Mira por dónde se mete.', arminda: 'Arminda vuela en las rectas. Aprieta en las curvas.' };
-// Quien ya te ha dado su trozo se cuela en la radio cuando corres contra otra banda
+
+const MIOS = {
+  polvo: {
+    bien: ['Eso es. Sangre fría y trazada limpia.', 'Buen golpe de volante. Sigue así.'],
+    primero: ['Vas primero. Controla el ritmo y no regales nada.', 'Delante no hay nadie, {n}. Cierra el interior.'],
+    ultimo: ['Vas atrás. Cabeza fría, busca el rebufo y remonta.', 'No te pongas nervioso: frena antes y sal más rápido.'],
+    roto: ['Chapa rota. Vuelve a la pista y no pierdas el foco.'],
+    final: ['Último sector. Todo lo que te quede, ahora.'],
+    caza: ['Ya lo tienes a tiro. Coge su rebufo y pásalo.'],
+  },
+};
+
+const TRUCOS = {
+  mateo: 'Mateo quema el turbo subiendo. Gánale bajando limpio.',
+  doramas: 'Doramas cierra la puerta y pesa mucho. No lo empujes.',
+  tino: 'Tino frena tardísimo y se abre. Espéralo por dentro.',
+  nira: 'Nira clava la línea. Pégate a su rebufo y sal al final.',
+  ubay: 'Ubay coge todos los atajos. Mira por dónde se mete.',
+  bruno: 'Bruno vuela en recta. Apriétale en las curvas lentas.',
+  vargas: 'Vargas no regala un centímetro. Frena tarde y aguanta.',
+};
+
 const AMIGOS = {
-  yaiza: ['¡Mi abuela te está viendo! ¡Frena bonito!', '¡Venga, criatura, que esas ruedas las domé yo!'], doramas: ['Aquí el puerto. Vas bien. Corto.', 'Te oigo por la radio, {n}. Esta vez no cuelgo.'],
-  tino: ['¡ESE MOTOR SUENA A GLORIA! Perdón. Suena a gloria.', '¡No lo quemes, que lo monté con cariño!'], ubay: ['Hay un hueco delante. Espéralo.', 'Respira. Las curvas no se van a ir.'],
-  nira: ['Un metro más tarde en la frenada. Solo uno.', 'Buena trazada. Lo apunto en la libreta.'], arminda: ['¡No levantes el pie, {n}! ¡Es una orden!', 'Cabeza arriba. Mira lejos, no al morro.'],
+  mateo: ['¡Frena tarde y sal cruzado, {n}!', '¡Ese ritmo sí que da miedo!'],
+  doramas: ['Aquí el puerto. Aguanta firme. Corto.', 'Te oigo por la radio, {n}. No cedas.'],
+  tino: ['¡ESE MOTOR SUENA A GLORIA! ¡Aprieta!', '¡Dales duro en la salida de curva!'],
+  ubay: ['Hay hueco por el interior. Tómalo.', 'Respira. La trazada manda.'],
+  nira: ['Un metro más tarde en la frenada. Solo uno.', 'Buena vuelta. Así se corre en Ciudad Circuito.'],
+  bruno: ['¡No levantes el pie, {n}! ¡A por Vargas!', 'Cabeza arriba. Mira lejos, no al morro.'],
 };
-// La última carrera lleva su guion: a qué parte del recorrido habla cada cual
+
 const FINAL = [
-  [.03, 'guaci', 'Dos vueltas. Te canto las dos.'], [.10, 'polvo', '¿Te sabes también la última curva?'], [.17, 'doramas', 'Puerto a pista. Aquí seguimos.'], [.25, 'nira', 'Ese doble toque al freno… Lo conozco.'], [.34, 'tino', '¡El cable va bien amarrado! Tú, a correr.'],
-  [.42, 'arminda', 'Veo las rocas. Está libre la salida.'], [.47, 'polvo', 'Has mirado. Yo también miré.'], [.52, 'candelaria', 'Desde aquí me lo cuentas tú, Guaci.'], [.60, 'guaci', 'Va. Ya hemos pasado tu marca, Candelaria.'], [.68, 'ubay', 'A él también le entra polvo en los ojos.'],
-  [.76, 'yaiza', '¡Mi abuela ha roto la silla! ¡Está de pie!'], [.84, 'nira', 'Si me oyes, deja la radio puesta al llegar.'], [.90, 'polvo', 'La dejo puesta.'], [.955, 'guaci', 'Curva libre, {n}. ¡Sigue!'],
+  [.03, 'polvo', 'Dos vueltas a Calima. Aquí te sacaron. Aquí lo recuperas.'],
+  [.12, 'vargas', 'Cinco años esperando para volver a perder contra mí.'],
+  [.21, 'doramas', 'Puerto en la radio. No le dejes hueco en el muro.'],
+  [.30, 'mateo', '¡Vamos, {n}! ¡Enséñale a Vargas cómo se frena!'],
+  [.40, 'nira', 'Está forzando demasiado en el sector dos. Lo tienes.'],
+  [.50, 'vargas', 'Nadie me quita este campeonato. ¡Nadie!'],
+  [.60, 'bruno', 'Te dejé el coche a punto. No levantes en la bajada.'],
+  [.70, 'tino', '¡A fondo hasta que reviente el cuentavueltas!'],
+  [.80, 'ubay', 'Entre la calima gana quien conoce cada metro.'],
+  [.89, 'vargas', '¡No vas a pasarme en la última curva!'],
+  [.955, 'polvo', 'Línea libre, {n}. Llévate el campeonato.'],
 ];
-// La gente de la Escalera habla según su oficio, y los tenientes, a su manera. Lo primero que sueltan es lo suyo (escalera.js)
+
 const GREMIO = {
-  mecanico: { pasa: ['Eso es afinar. Toma nota.', '¿Oyes? Ni un tornillo suelto.', 'Tu correa pide auxilio.'], pasado: ['¿Qué le has echado a esa gasolina?', 'Te he visto el escape. Qué pena.'], golpe: ['¡Que lo acabo de pintar!', '¡Eso lo pagas en piezas!'], final: ['Y ahora, a fondo hasta que hierva.'] },
-  vigia: { pasa: ['Te tenía visto.', 'Mira por el retrovisor. No, ya no estoy.', 'Llegas tarde. Como avisé.'], pasado: ['¿De dónde has salido?', 'No parpadeo más.'], golpe: ['¡Mira por dónde vas!', '¡Eso sí que no lo vi venir!'], final: ['Ya veo la meta. Tú aún no.'] },
-  maton: { pasa: ['Con permiso. O sin él.', 'Aparta, que ocupo.', '¿Te aprieto mucho?'], pasado: ['Pasa, pasa. Ya te cojo.', 'Eso me ha dolido en el orgullo.'], golpe: ['¡Otra! ¡Que me gusta!', 'Eso ha sido un saludo.', '¿Sigues entero? Espera.'], final: ['De aquí no sales con las dos puertas.'] },
-  teniente: { salida: ['Mi territorio. Mis reglas. Mi cuneta.', 'La chapa no te la vas a llevar, {n}.', 'Por aquí no se sube, {n}. Se cae.'], pasa: ['Por eso mando yo.', 'Vuelve abajo, {n}. A tu escalón.', 'La Escalera se sube despacio.'], pasado: ['No te acostumbres.', 'Todavía queda carrera.', 'Eso no se lo cuentes a nadie.'], golpe: ['¡Eso va a constar!', '¿Así te enseñaron?'], final: ['¡Mi chapa no sale de aquí!'] },
+  mecanico: { pasa: ['Eso es afinar. Toma nota.', '¿Oyes? Ni un tornillo suelto.'], pasado: ['¿Qué lleva ese motor debajo?', 'Me has arrancado las pegatinas.'], golpe: ['¡Que lo acabo de ajustar!', '¡Eso lo pagas en piezas!'], final: ['Y ahora, a fondo hasta que hierva.'] },
+  vigia: { pasa: ['Te tenía visto.', 'Mira el retrovisor. Ya no estoy.'], pasado: ['¿De dónde has salido?', 'No vuelvo a parpadear.'], golpe: ['¡Mira por dónde vas!', '¡Eso no lo vi venir!'], final: ['Ya veo la meta. Tú aún no.'] },
+  maton: { pasa: ['Con permiso. O sin él.', 'Aparta, que ocupo.'], pasado: ['Pasa, pasa. Ya te cojo.', 'Eso me ha dolido en el orgullo.'], golpe: ['¡Otra! ¡Que me gusta!', '¿Sigues entero? Espera.'], final: ['De aquí no sales con las dos puertas.'] },
+  teniente: { salida: ['Mi calle, mis reglas, {n}.', 'Aquí el respeto se gana corriendo.', 'Veamos si es verdad lo que dicen de ti.'], pasa: ['Por eso mando aquí.', 'Aún te falta ritmo, {n}.'], pasado: ['No te acostumbres.', 'Todavía queda carrera.'], golpe: ['¡Eso va a costarte caro!', '¿Así corres en Ciudad Circuito?'], final: ['¡Último tramo! ¡No aflojes!'] },
 };
+
 const bancoDe = Q => ({ ...GREMIO[Q.manda ? 'teniente' : Q.oficio], ...(Q.manda ? {} : { salida: [Q.pulla] }) });
 export const FRASES = { JEFES, MIOS, AMIGOS, FINAL, TRUCOS, GREMIO };
 const CADA = 9, DURA = 3.6;
 
-/** Escucha la carrera y devuelve de vez en cuando { quien, txt, dura }. amigos: los jefes que ya van contigo. soplo: { quien, txt }, lo que te cuenta un teniente al que perdonaste */
 export function crearRadio(P, carrera, azar = Math.random, amigos = [], soplo = null) {
-  const Q = P && PELDANOS[P.quien], jefe = P && P.id !== 'vuelta' ? P.quien || BANDAS[P.banda].jefe.toLowerCase() : null, BANCO = Q ? { [jefe]: bancoDe(Q) } : JEFES, suyo = jefe && carrera.coches.find(c => !c.esJugador && !c.equipo && c.nombre === (Q ? Q.nombre : BANDAS[P.banda].jefe)), maton = carrera.coches.find(c => c.firma === 'maton'), yo = carrera.jugador, dichas = new Set(), inicio = yo.recorrido;
-  const cerca = amigos.filter(q => q !== jefe && q !== BANDAS[P?.banda]?.jefe.toLowerCase() && AMIGOS[q]), quien = cerca[Math.floor(azar() * cerca.length)]; let calla = 0, k = 0, delante = null, estable = 0, avisado = {}, antesRoto = false;
-  const di = (quien, banco, que, espera = CADA) => { const L = (banco[quien]?.[que] || []).filter(x => !dichas.has(x)); if (calla > 0 || !L.length) return null; const txt = L[Math.floor(azar() * L.length)]; dichas.add(txt); calla = espera; return { quien, txt, dura: DURA }; }, una = (id, f) => { if (avisado[id]) return null; const q = f(); if (q) avisado[id] = true; return q; };
-  return { paso(dt, sucesos) {
-    if (!P || carrera.estado !== 'carrera') return null; calla -= dt; const f = (yo.recorrido - inicio) / Math.max(1, carrera.meta - inicio), cabe = carrera.modo !== 'eliminacion';
-    if (P.id === 'vuelta') { if (k < FINAL.length && f >= FINAL[k][0]) { const [, quien, txt] = FINAL[k++]; return { quien, txt, dura: 4.2 }; } return null; }
-    // Un puesto cuenta cuando se mantiene: en un codo a codo no habla nadie
-    let q = null; if (suyo && !suyo.fuera && carrera.tiempo > 6) { const va = suyo.recorrido > yo.recorrido; if (delante === null) delante = va; if (va !== delante && Math.abs(suyo.recorrido - yo.recorrido) > 5) { estable += dt; if (estable > .5) { delante = va; estable = 0; q = di(jefe, BANCO, va ? 'pasa' : 'pasado'); } } else estable = 0; }
-    if (!q && suyo && carrera.tiempo > 2) q = una('salida', () => di(jefe, BANCO, 'salida'));
-    if (!q && P.aprendido?.length && carrera.tiempo > 6) q = una('sabe', () => { if (calla > 0) return null; calla = CADA; return { quien: 'guaci', txt: MANIAS[P.aprendido[0]].aviso, dura: 4.4 }; });
-    if (!q && suyo && carrera.tiempo > 11) q = una('truco', () => { const txt = Q ? maton ? `${maton.nombre} viene a por ti. Que no se te ponga al lado.` : P.oficios?.includes('vigia') ? `${Q.nombre} ha salido por delante. A por la estela.` : null : TRUCOS[jefe]; if (calla > 0 || !txt) return null; calla = CADA; return { quien: 'guaci', txt, dura: 4.4 }; });
-    if (!q && soplo && f > .22) q = una('soplo', () => { if (calla > 0) return null; calla = CADA; return { ...soplo, dura: 4.6 }; });
-    if (!q) for (const x of sucesos) { if ((x.tipo === 'firma' || x.tipo === 'atajo' && jefe === 'ubay') && x.coche === suyo && Math.abs(suyo.recorrido - yo.recorrido) < 40) q ||= di(jefe, BANCO, 'mania', 12); if (x.tipo === 'choque' && x.fuerza > 4 && suyo && (x.a === yo && x.b === suyo || x.b === yo && x.a === suyo)) q = di(jefe, BANCO, 'golpe'); if (x.tipo === 'derrumbe' && x.coche === yo || x.tipo === 'roto' && x.mio) q ||= di('guaci', MIOS, 'bien'); }
-    const roto = yo.dano.roto > 0; if (!q && antesRoto && !roto) q = di('guaci', MIOS, 'roto'); antesRoto = roto;
-    if (!q && cabe && f > .84) q = una('final', () => di(suyo ? jefe : 'guaci', suyo ? BANCO : MIOS, 'final'));
-    if (!q && quien && f > .5) q = una('amigo', () => { if (calla > 0) return null; const L = AMIGOS[quien]; calla = CADA; return { quien, txt: L[Math.floor(azar() * L.length)], dura: DURA }; });
-    if (!q && carrera.modo === 'caza' && carrera.presa < 45) q = una('caza', () => di('guaci', MIOS, 'caza'));
-    if (!q && carrera.coches.length > 2 && f > .3 && carrera.tiempo > 15) { const vivos = carrera.coches.filter(c => !c.fuera).length; if (yo.puesto === 1) q = una('primero', () => di('guaci', MIOS, 'primero', 14)); else if (yo.puesto === vivos) q = una('ultimo', () => di('guaci', MIOS, 'ultimo', 14)); }
-    return q;
-  } };
+  const Q = P && PELDANOS[P.quien];
+  const jefe = P && P.id !== 'vuelta' && P.id !== 'camp.10' ? (P.contraVargas ? 'vargas' : P.quien || BANDAS[P.banda].jefe.toLowerCase()) : null;
+  const BANCO = Q ? { [jefe]: bancoDe(Q) } : JEFES;
+  const nombreRival = Q ? Q.nombre : P?.contraVargas ? 'Vargas' : BANDAS[P?.banda]?.jefe;
+  const suyo = jefe && carrera.coches.find(c => !c.esJugador && !c.equipo && c.nombre === nombreRival);
+  const yo = carrera.jugador, dichas = new Set(), inicio = yo.recorrido;
+  const cerca = amigos.filter(q => q !== jefe && q !== BANDAS[P?.banda]?.jefe.toLowerCase() && AMIGOS[q]);
+  const quien = cerca[Math.floor(azar() * cerca.length)];
+  let calla = 0, k = 0, delante = null, estable = 0, avisado = {}, antesRoto = false;
+  const di = (quien, banco, que, espera = CADA) => {
+    const L = (banco[quien]?.[que] || []).filter(x => !dichas.has(x));
+    if (calla > 0 || !L.length) return null;
+    const txt = L[Math.floor(azar() * L.length)];
+    dichas.add(txt); calla = espera;
+    return { quien, txt, dura: DURA };
+  };
+  const una = (id, f) => { if (avisado[id]) return null; const q = f(); if (q) avisado[id] = true; return q; };
+
+  return {
+    paso(dt, sucesos) {
+      if (!P || carrera.estado !== 'carrera') return null;
+      calla -= dt;
+      const f = (yo.recorrido - inicio) / Math.max(1, carrera.meta - inicio), cabe = carrera.modo !== 'eliminacion';
+      if (P.id === 'vuelta' || P.id === 'camp.10') {
+        if (k < FINAL.length && f >= FINAL[k][0]) { const [, qu, txt] = FINAL[k++]; return { quien: qu, txt, dura: 4.2 }; }
+        return null;
+      }
+      let q = null;
+      if (suyo && !suyo.fuera && carrera.tiempo > 6) {
+        const va = suyo.recorrido > yo.recorrido;
+        if (delante === null) delante = va;
+        if (va !== delante && Math.abs(suyo.recorrido - yo.recorrido) > 5) {
+          estable += dt;
+          if (estable > .5) { delante = va; estable = 0; q = di(jefe, BANCO, va ? 'pasa' : 'pasado'); }
+        } else estable = 0;
+      }
+      if (!q && suyo && carrera.tiempo > 2) q = una('salida', () => di(jefe, BANCO, 'salida'));
+      if (!q && P.aprendido?.length && carrera.tiempo > 6) q = una('sabe', () => { if (calla > 0) return null; calla = CADA; return { quien: 'polvo', txt: MANIAS[P.aprendido[0]].aviso, dura: 4.4 }; });
+      if (!q && suyo && carrera.tiempo > 11) q = una('truco', () => { const txt = Q ? null : TRUCOS[jefe]; if (calla > 0 || !txt) return null; calla = CADA; return { quien: 'polvo', txt, dura: 4.4 }; });
+      if (!q && soplo && f > .22) q = una('soplo', () => { if (calla > 0) return null; calla = CADA; return { ...soplo, dura: 4.6 }; });
+      if (!q) {
+        for (const x of sucesos) {
+          if ((x.tipo === 'firma' || x.tipo === 'atajo' && jefe === 'ubay') && x.coche === suyo && Math.abs(suyo.recorrido - yo.recorrido) < 40) q ||= di(jefe, BANCO, 'mania', 12);
+          if (x.tipo === 'choque' && x.fuerza > 4 && suyo && (x.a === yo && x.b === suyo || x.b === yo && x.a === suyo)) q = di(jefe, BANCO, 'golpe');
+          if (x.tipo === 'derrumbe' && x.coche === yo || x.tipo === 'roto' && x.mio) q ||= di('polvo', MIOS, 'bien');
+        }
+      }
+      const roto = yo.dano.roto > 0;
+      if (!q && antesRoto && !roto) q = di('polvo', MIOS, 'roto');
+      antesRoto = roto;
+      if (!q && cabe && f > .84) q = una('final', () => di(suyo ? jefe : 'polvo', suyo ? BANCO : MIOS, 'final'));
+      if (!q && quien && f > .5) q = una('amigo', () => { if (calla > 0) return null; const L = AMIGOS[quien]; calla = CADA; return { quien, txt: L[Math.floor(azar() * L.length)], dura: DURA }; });
+      if (!q && carrera.modo === 'caza' && carrera.presa < 45) q = una('caza', () => di('polvo', MIOS, 'caza'));
+      if (!q && carrera.coches.length > 2 && f > .3 && carrera.tiempo > 15) {
+        const vivos = carrera.coches.filter(c => !c.fuera).length;
+        if (yo.puesto === 1) q = una('primero', () => di('polvo', MIOS, 'primero', 14));
+        else if (yo.puesto === vivos) q = una('ultimo', () => di('polvo', MIOS, 'ultimo', 14));
+      }
+      return q;
+    },
+  };
 }

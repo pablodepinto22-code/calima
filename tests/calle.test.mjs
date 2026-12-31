@@ -19,13 +19,15 @@ import { crearPiloto, FIRMAS } from '../js/piloto.js';
 import { FRASES } from '../js/radio.js';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
 import { revisarGaraje } from '../js/garaje.js';
+import { IDS_SECUNDARIAS } from '../js/banda.js';
 
-const plano = crearCallejero(), e0 = Object.assign(nueva(), { hechas: Object.fromEntries(Object.values(PRUEBAS).filter(q => !q.manda).map(q => [q.id, 1])) }), sitios = sitiosDe(plano, e0); // con la guía del principio ya pasada y los de abajo vencidos: salen todos
+const plano = crearCallejero(), e0 = Object.assign(nueva(), { respeto: 2500 }), sitios = sitiosDe(plano, e0);
 
-test('cada sitio cae en una calle, separado de los demás, y todas las pruebas y tiendas tienen el suyo', () => {
+test('cada sitio cae en una calle, separado de los demás, y las 48 secundarias y tiendas tienen el suyo', () => {
   for (const s of sitios) { assert.ok(plano.en(s.x, s.z) === 1, `${s.id} no está en la calzada`); assert.ok(GESTOS[s.gesto], s.id); assert.ok(s.nombre && /^#/.test(s.color)); for (const o of sitios) if (o !== s) assert.ok(Math.hypot(o.x - s.x, o.z - s.z) > 33, `${s.id} y ${o.id}, encima`); }
-  for (const id of Object.keys(TIENDAS)) assert.ok(sitios.some(s => s.id === id), id); for (const Z of Object.values(ZONAS_MAPA)) for (const q of Z.pruebas) assert.ok(sitios.some(s => s.id === q.id), q.id);
-  assert.ok(new Set(sitios.map(s => s.gesto)).size >= 11, 'cada clase de sitio tiene su maniobra');
+  for (const id of Object.keys(TIENDAS)) assert.ok(sitios.some(s => s.id === id), id);
+  for (const id of IDS_SECUNDARIAS) assert.ok(sitios.some(s => s.id === id), id);
+  assert.ok(new Set(sitios.map(s => s.gesto)).size >= 10, 'cada clase de sitio tiene su maniobra');
 });
 test('se entra haciendo la maniobra, no con pasar por encima', () => {
   const hacer = (gesto, pasos) => { const s = { id: gesto, gesto, x: 0, z: 0, rumbo: 0, ancho: 12 }, T = crearTrato(); let r = null; for (const [c, m] of pasos) r ||= T.paso(.1, { x: 0, z: 0, rumbo: 0, vel: 0, angulo: 0, derrapando: false, ...c }, [s], s, { gas: 0, freno: 0, ...m }); return r; };

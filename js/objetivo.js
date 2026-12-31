@@ -1,34 +1,109 @@
-// Adónde hay que ir: lo que toca ahora y lo que también puedes hacer, dicho en una frase. Lo usan el mapa y la tarjeta de la calle. Sin pantalla.
-import { BANDAS, dueloListo, dueno, porGanar, prueba, PRUEBAS, retoDe, terminada, ZONAS_MAPA, zonasDe } from './conquista.js';
+// Adónde hay que ir en el nuevo mundo abierto: Respeto, Tu Banda, Líderes, 48 secundarias útiles y el Campeonato de 10 rondas.
+import { BANDAS, CAMPEONATO, dueloListo, proxima, proximaRonda, prueba, PRUEBAS, rangoDe, REQUISITO_LIDER, retoDe, terminada, tipoSecundaria, ZONAS_MAPA } from './conquista.js';
+import { puedeFundarBanda } from './banda.js';
 import { MODOS } from './carrera.js';
 import { PELDANOS } from './escalera.js';
 import { siguiente } from './historia.js';
 import { TIENDAS } from './lugares.js';
-import { barata, guiando, paso } from './primeros.js';
+import { barata } from './primeros.js';
 
-/** Qué se va a buscar a cada tienda */
 export const OFRECE = {
-  taller: 'Mejorar, cambiar de coche y personalizar', coches: 'Comprar coches nuevos', pintura: 'Color y vinilos', ruedas: 'Llantas, altura y pinzas', piezas: 'Alerón, capó, escape y matrícula', luces: 'Luz del suelo, faros y lunas',
-  gasolina: 'Llena el turbo y arregla la chapa', equipo: 'Elegir quién corre contigo', escuela: 'Practicar las maniobras', emisora: 'Ajustes y escenas ya vistas', ferri: 'Carreras en otras islas',
+  taller: 'Mejorar, cambiar de coche y personalizar',
+  coches: 'Comprar coches nuevos',
+  pintura: 'Color y vinilos',
+  ruedas: 'Llantas, altura y pinzas',
+  piezas: 'Alerón, capó, escape y matrícula',
+  luces: 'Luz del suelo, faros y lunas',
+  gasolina: 'Llena el turbo y arregla la chapa',
+  equipo: 'Gestionar tu banda y compañero',
+  escuela: 'Practicar las maniobras',
+  emisora: 'Ajustes y escenas ya vistas',
+  ferri: 'Carreras libres en otras islas',
 };
-/** Lo que se cuenta de un sitio: { id, titulo, donde, que, quien, icono, color } */
+
 export function detalle(e, id) {
-  const T = TIENDAS[id]; if (T) { const k = id.replace(/\d$/, ''); return { id, tienda: k, titulo: T.nombre, donde: '', que: OFRECE[k], quien: null, icono: k, color: T.color }; }
-  if (id === 'vuelta') return { id, titulo: 'La Vuelta de Calima', donde: 'Ciudad Circuito', que: 'Dos vueltas contra Polvo', quien: 'polvo', icono: 'final', color: '#ff6a5a' };
+  const T = TIENDAS[id];
+  if (T) {
+    const k = id.replace(/\d$/, '');
+    return { id, tienda: k, titulo: T.nombre, donde: '', que: OFRECE[k], quien: null, icono: k, color: T.color };
+  }
+  const R = CAMPEONATO.find(q => q.id === id) || (id === 'vuelta' ? CAMPEONATO[9] : null);
+  if (R) {
+    return {
+      id: R.id,
+      titulo: `Ronda ${R.ronda}/10 · ${R.nombre}`,
+      donde: 'Ciudad Circuito',
+      que: R.sub,
+      quien: R.contraVargas ? 'vargas' : BANDAS[R.banda].jefe.toLowerCase(),
+      icono: 'final',
+      color: '#ff5a4f',
+    };
+  }
   const P = prueba(e, id), B = BANDAS[P.banda], Z = P.zona && ZONAS_MAPA[P.zona], que = MODOS[P.modo].nombre;
-  if (P.final) return { id, titulo: `Contra ${B.jefe}`, donde: 'Ciudad Circuito', que, quien: null, icono: P.modo, color: B.color };
-  if (!Z) return { id, titulo: P.modo === 'duelo' ? `El hilo de ${B.jefe}` : `Cara a cara con ${B.jefe}`, donde: B.nombre, que: P.modo === 'duelo' ? 'Tira del hilo' : 'Los dos a solas', quien: B.jefe.toLowerCase(), icono: P.modo === 'duelo' ? 'duelo' : 'cara', color: B.color };
-  if (P.defensa) return { id, titulo: `Defiende ${Z.nombre}`, donde: B.nombre, que: 'Queda entre los dos primeros', quien: null, icono: 'defensa', color: '#ff4a5f' };
-  const Q = PELDANOS[PRUEBAS[P.id].quien]; return { id: P.id, titulo: `Reta a ${Q.nombre}`, donde: `${Z.nombre}, de ${B.nombre}`, que, quien: Q.id, icono: Q.manda ? 'mando' : P.modo, color: B.color };
+  if (!Z) {
+    return {
+      id,
+      titulo: P.modo === 'duelo' ? `Duelo contra ${B.jefe}` : `Retar a ${B.jefe}`,
+      donde: B.nombre,
+      que: P.modo === 'duelo' ? 'Uno contra uno por el distrito' : 'Prueba previa del líder',
+      quien: B.jefe.toLowerCase(),
+      icono: P.modo === 'duelo' ? 'duelo' : 'cara',
+      color: B.color,
+    };
+  }
+  const Q = PELDANOS[PRUEBAS[P.id].quien];
+  const sec = tipoSecundaria(P.id);
+  return {
+    id: P.id,
+    titulo: sec ? `${sec.corto}: ${Q.nombre}` : `Reta a ${Q.nombre}`,
+    donde: `${Z.nombre} (${B.nombre})`,
+    que: sec ? `${que} · ${sec.beneficio}` : que,
+    quien: Q.id,
+    icono: sec?.id === 'fichaje' ? 'mando' : sec?.id === 'taller' ? 'taller' : sec?.id === 'velocidad' ? 'radares' : P.modo,
+    color: sec ? sec.color : B.color,
+  };
 }
-/** Lo que toca ahora. sobre: la línea de encima; txt: por qué */
-export function objetivo(h, e) { const G = paso(h, e), S = G ? null : siguiente(h, e), D = detalle(e, G?.sitio || S.id); return { ...D, ...(G && D.tienda ? { titulo: G.titulo } : {}), sobre: G ? `Paso ${G.n} de ${G.de}` : 'Ahora toca', txt: G?.txt || S.txt }; }
-/** Otras cosas que merecen la pena, tres como mucho */
+
+export function objetivo(h, e) {
+  const S = siguiente(h, e);
+  const D = detalle(e, S.id);
+  const R = rangoDe(e);
+  return {
+    ...D,
+    sobre: terminada(e) ? 'Campeonato de Calima' : `Rango ${R.nombre} · ${e.respeto || 0} Respeto`,
+    txt: S.txt,
+  };
+}
+
 export function tambien(h, e) {
-  const O = objetivo(h, e), L = []; if (e.pulso && O.id !== e.pulso.zona + '.d') { const D = detalle(e, e.pulso.zona + '.d'); L.push({ ...D, sub: `${D.donde} quiere quitártelo`, urge: true }); }
-  if (!O.tienda && e.pruebas && e.bolsa.dinero >= barata(e)) L.push({ ...detalle(e, 'taller'), titulo: 'Mejorar tu coche', sub: 'Tienes dinero para otra pieza' });
-  if (!guiando(e) && !terminada(e)) for (const b of Object.keys(BANDAS).filter(q => !e.rendidas.includes(q) && (O.tienda || q !== prueba(e, O.id).banda)).sort((p, q) => BANDAS[p].suelo - BANDAS[q].suelo)) {
-    if (L.length > 2) break; const listo = dueloListo(e, b), n = zonasDe(b).filter(z => dueno(e, z) === 'tu').length, id = listo ? retoDe(e, b) : porGanar(e, zonasDe(b).find(z => dueno(e, z) !== 'tu')); L.push({ ...detalle(e, id), icono: b, titulo: listo ? `Retar a ${BANDAS[b].jefe}` : `Ir a por ${BANDAS[b].nombre}`, sub: listo ? 'Ya acepta el cara a cara' : n ? `Llevas ${n} de sus 3 territorios` : `Empieza por ${ZONAS_MAPA[id.split('.')[0]].nombre}` });
+  const O = objetivo(h, e), L = [];
+  if (puedeFundarBanda(e)) {
+    L.push({ ...detalle(e, 'equipo'), titulo: 'Funda tu propia banda', sub: 'Elige nombre, color y empieza a fichar pilotos', urge: true });
+  }
+  if (!O.tienda && e.pruebas && e.bolsa.dinero >= barata(e)) {
+    L.push({ ...detalle(e, 'taller'), titulo: 'Mejorar tu coche', sub: 'Tienes dinero para subir piezas en el taller' });
+  }
+  if (!terminada(e)) {
+    // Sugerir secundarias útiles variadas (fichaje, taller, respeto) aún no ganadas
+    for (const tipo of ['fichaje', 'respeto', 'taller', 'velocidad']) {
+      if (L.length >= 3) break;
+      const id = Object.keys(PRUEBAS).find(k => k !== O.id && !e.hechas[k] && tipoSecundaria(k)?.id === tipo);
+      if (id) {
+        const D = detalle(e, id);
+        L.push({ ...D, sub: tipoSecundaria(id).beneficio });
+      }
+    }
+    // O líderes ya listos para retar
+    for (const b of Object.keys(BANDAS).sort((a, q) => REQUISITO_LIDER[a] - REQUISITO_LIDER[q])) {
+      if (L.length >= 3) break;
+      if (dueloListo(e, b) && retoDe(e, b) !== O.id) {
+        const id = retoDe(e, b);
+        L.push({ ...detalle(e, id), icono: b, titulo: `Desafiar a ${BANDAS[b].jefe}`, sub: `Ya tienes los ${REQUISITO_LIDER[b]} de Respeto` });
+      }
+    }
+  } else {
+    const r = proximaRonda(e);
+    if (r && r.id !== O.id) L.push({ ...detalle(e, r.id), sub: `Ronda ${r.ronda} de 10 en Ciudad Circuito` });
   }
   return L.slice(0, 3);
 }

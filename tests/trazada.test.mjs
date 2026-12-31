@@ -96,11 +96,11 @@ test('la dificultad crece de forma continua a lo largo de las seis bandas, Ciuda
     resolver(e, prueba(e, 'duelo:' + b), { puesto: 1, gana: true });
     e.racha = 0;
   }
-  const hFinal = habil(prueba(e, 'final.alisios').elenco[0].destreza);
-  const hPolvo = habil(prueba(e, 'vuelta').elenco[0].destreza);
+  const hFinal = habil(prueba(e, 'camp.5').elenco[0].destreza);
+  const hVargas = habil(prueba(e, 'camp.10').elenco[0].destreza);
   for (let i = 1; i < tropa.length; i++) assert.ok(tropa[i] > tropa[i - 1], `tropa no sube: ${tropa.map(v => v.toFixed(2))}`);
   for (let i = 1; i < jefes.length; i++) assert.ok(jefes[i] > jefes[i - 1], `jefes no suben: ${jefes.map(v => v.toFixed(2))}`);
   assert.ok(hFinal > jefes.at(-1), `final ${hFinal.toFixed(3)} vs último jefe ${jefes.at(-1).toFixed(3)}`);
-  assert.ok(hPolvo > hFinal && Math.abs(hPolvo - 1) < 1e-9, `Polvo ${hPolvo.toFixed(3)} vs final ${hFinal.toFixed(3)}`);
+  assert.ok(hVargas > hFinal && Math.abs(hVargas - 1) < 1e-9, `Vargas ${hVargas.toFixed(3)} vs final ${hFinal.toFixed(3)}`);
   assert.ok(tropa[0] < .40 && tropa.at(-1) > .85, `rango tropa ${tropa[0].toFixed(2)}..${tropa.at(-1).toFixed(2)}`);
 });

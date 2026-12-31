@@ -15,10 +15,14 @@ import { CONDUCE } from '../js/jefes.js';
 import { nuevosMandos, perseguir } from '../js/perseguir.js';
 import { nuevaHistoria, pendientes } from '../js/historia.js';
 
+import { ficharPiloto } from '../js/banda.js';
+
 const tomar = (e, z, trato) => { for (const q of ZONAS_MAPA[z].pruebas) e.hechas[q.id] = 1; e.mias.push(z); if (trato) tratar(e, z, trato); }, conquistar = e => { for (const z in ZONAS_MAPA) tomar(e, z, 'perdon'); for (const b in BANDAS) { e.caras.push(b); e.rendidas.push(b); e.hechas['final.' + b] = 1; } e.hechas.vuelta = 1; };
 
-test('un teniente perdonado puede correr contigo, y si le cobras, no', () => {
-  const e = nueva(); tomar(e, 'flores', 'perdon'); tomar(e, 'mirador', 'cobro'); const a = tenienteDe('flores').id, b = tenienteDe('mirador').id, L = aliadosDe(e); assert.ok(L.includes('guaci') && L.includes(a) && !L.includes(b));
+test('un piloto fichado para tu banda puede correr contigo y se guarda en la partida', () => {
+  const e = nueva(); const a = tenienteDe('flores').id, b = tenienteDe('mirador').id;
+  ficharPiloto(e, a);
+  const L = aliadosDe(e); assert.ok(L.includes('polvo') && L.includes(a) && !L.includes(b));
   e.aliado = a; const P = prueba(e, ZONAS_MAPA.cristal.pruebas.find(q => q.modo === 'circuito')?.id || 'cristal.1'); if (P.aliado) assert.equal(P.aliado.nombre, PELDANOS[a].nombre); assert.equal(revisar(JSON.parse(JSON.stringify(e))).aliado, a);
   for (const z in ZONAS_MAPA) { const S = socio(tenienteDe(z).id); assert.ok(ROLES[S.rol] && S.destreza < 1 && S.coche !== S.otro, z); } assert.equal(new Set(Object.keys(ZONAS_MAPA).map(z => socio(tenienteDe(z).id).rol)).size, Object.keys(ROLES).length);
 });

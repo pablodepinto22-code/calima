@@ -1,91 +1,198 @@
-// Los nueve capítulos: la noche del hilo, el taller, la carta, la verja, la última Vuelta y la mañana después. Solo texto: cuándo sale lo decide historia.js.
-// Una línea es [quién, gesto, qué dice, cuándo]. Con 'acto' se cuenta lo que se ve. «cuándo» es opcional: (e, h) => si esa línea toca en esta partida.
-import { cobrados, perdonados, terminada } from './conquista.js';
-import { NOCHE } from './recuerdos.js';
+// Historia de Rebufo: el accidente provocado en Ciudad Circuito, tu regreso desde cero con Polvo,
+// la creación de tu banda, los 6 líderes de distrito y el Campeonato de Calima de 10 carreras contra Darío Vargas.
+import { terminada } from './conquista.js';
 
-const X = 'tu', C = 'candelaria', G = 'guaci', Y = 'yaiza', D = 'doramas', T = 'tino', N = 'nira', U = 'ubay', A = 'arminda', P = 'polvo', B = 'bentor', V = 'acto';
-const antes = (titulo, ...lineas) => ({ titulo, cuando: 'antes', lineas }), despues = (titulo, ...lineas) => ({ titulo, cuando: 'despues', lineas }), llaves = n => e => e.rendidas.length >= n;
-// Con lo que acaban las dos versiones de la primera carrera
-const COBRAN = [
-  [Y, 'burla', 'Las cuatro ruedas. ¿Quién tiene un gato?'], [T, 'risa', '¡Yo! ¡Motor de repuesto y caja de herramientas!'], [D, 'serio', 'El dinero está contado.'], [U, 'serio', 'Me llevo el turbo.'],
-  [A, 'furia', 'Para mí, el volante. Y fuera ese nombre. Seis cerrojos, seis llaves. Que cada banda guarde la suya.'], [X, 'furia', 'Volveré a buscarlo todo.'], [P, 'normal', 'El ferri sale a las seis. Toma.'], [X, 'pena', 'La carta también te la has ganado.'], [P, 'serio', 'Guárdala.'],
-  [V, 'normal', 'El Alisio se aleja. Nira frena, y el asiento se le corre hacia delante.'], [G, 'pena', '¿Y ahora a quién le pedimos trabajo?'], [V, 'normal', 'Ubay, ya de espaldas, deja caer una tarjeta: «Taller de Candelaria».'],
-];
+const X = 'tu', P = 'polvo', VG = 'vargas', M = 'mateo', D = 'doramas', T = 'tino', N = 'nira', U = 'ubay', BR = 'bruno', V = 'acto';
+const antes = (titulo, ...lineas) => ({ titulo, cuando: 'antes', lineas });
+const despues = (titulo, ...lineas) => ({ titulo, cuando: 'despues', lineas });
+const lideres = n => e => e.rendidas.length >= n;
 
 export const ESCENAS_CAPITULOS = {
-  prologo: { titulo: 'La noche del hilo', capitulo: 1, cuando: 'cine', lineas: [
-    [G, 'normal', '¿Tienes un boli que apriete? En la copia de abajo no sale nada.'], [X, 'normal', 'Coge el mío.'], [A, 'serio', 'La lista está cerrada.'], [X, 'normal', 'Me llamo {n}. Tengo esto.'], [A, 'sorpresa', '¿Una carta?'], [Y, 'risa', '¡Léela, anda! Igual le ha tocado un viaje.'],
-    [X, 'serio', '«Se busca a alguien que corra y que sepa parar».'], [U, 'serio', 'Esa frase se decía aquí.'], [A, 'serio', 'Se decían muchas tonterías. Doramas, abre para que salga el Alisio.'], [G, 'serio', 'Oye. Hay sitio debajo de tu nombre.'], [X, 'normal', 'En cuanto nos dejen correr, lo rellenamos.'] ] },
-  'prologo:apuesta': { titulo: 'La apuesta', cuando: 'cine', lineas: [
-    [P, 'serio', '¿Cuánto tardaste en venir?'], [X, 'normal', 'Dos días de barco.'], [P, 'serio', 'Desde que la abriste.'], [X, 'normal', 'Diez minutos.'], [P, 'furia', 'Yo pongo el hilo entero. Tú, el Alisio, el dinero y tu nombre en esa hoja.'],
-    [G, 'serio', 'Un momento. Déjanos hablarlo fuera.'], [X, 'normal', 'Hecho.'], [G, 'pena', 'Pues ya lo hemos hablado.'], [N, 'burla', 'Deja la llave puesta cuando bajes.'], [T, 'risa', '¡Y el motor encendido! ¡Que quiero oír una cosa!'] ] },
-  'prologo:cae': { titulo: 'Quien llega detrás', cuando: 'cine', lineas: [
-    [P, 'normal', '¿Has llegado bien?'], [X, 'furia', '¿Eso qué cambia?'], [P, 'serio', 'Nada. Cobrad.'], [N, 'burla', 'El Alisio. ¿Dónde se regula el asiento?'], [G, 'normal', 'Debajo. Tira fuerte, que se atasca.'], [X, 'sorpresa', '¿Por qué le contestas?'], [G, 'pena', 'Porque me ha preguntado.'], ...COBRAN ] },
-  'prologo:embiste': { titulo: 'A doscientos metros', cuando: 'cine', lineas: [
-    [G, 'serio', '{n}. Apriétame la mano.'], [X, 'pena', '¿Iba delante?'], [G, 'serio', 'Aprieta.'], [G, 'pena', 'Sí. Ibas delante. Ha venido a por ti.'], [A, 'serio', 'Desde aquí no se ha visto.'], [X, 'furia', 'Pues escribe eso. «Desde aquí no se ha visto». Y firma debajo.'], [P, 'serio', 'El Alisio es de Nira. Cobrad.'], ...COBRAN ] },
-  'prologo:taller': { titulo: 'El coche de la lona', cuando: 'cine', lineas: [
-    [C, 'normal', '¿Quién conduce?'], [X, 'pena', 'Conducía.'], [G, 'serio', 'Le han quitado hasta el volante. Y ha traído esto.'], [C, 'sorpresa', '«Que sepa parar». ¿Quién te mandó la carta?'], [X, 'serio', 'Si lo averiguo, le voy a cobrar el barco.'], [C, 'normal', 'Pues apunta también un embrague. Tira de esa esquina.'],
-    [V, 'normal', 'Debajo de la lona hay un Cernícalo. Candelaria coge una hoja azul de la guantera y se la guarda en el mono.'], [G, 'sorpresa', 'Ese es el coche que iba ganando la última Vuelta.'], [C, 'normal', 'Y este es el pie con el que lo estropeé. Hay que pisar el embrague hasta la alfombra.'], [X, 'normal', '¿Cuánto quieres?'], [C, 'normal', 'Que me lo traigas mañana. Pierde agua por algún sitio.'],
-    [X, 'serio', 'Para mañana pensaba estar otra vez en Ciudad Circuito.'], [C, 'serio', 'Pues madruga. Tres territorios por banda. Seis jefes, seis llaves. Cada llave lleva un trozo del hilo de meta.'], [G, 'normal', '¿Y por dónde empezamos?'], [C, 'risa', 'Cuesta de las Flores. Busca a Fayna. Si te dice que acaba de sacar pan, espera. Si te dice que está cansada, ni caso.'] ] },
+  // --- Prólogo en Ciudad Circuito: en la cima del campeonato, antes del sabotaje de Vargas ---
+  prologo: {
+    titulo: 'Campeonato de Calima',
+    capitulo: 1,
+    cuando: 'cine',
+    lineas: [
+      [V, 'normal', 'Ciudad Circuito. Última cita del Campeonato de Calima. Los seis mejores pilotos de la isla están en parrilla.'],
+      [P, 'serio', 'Has llegado hasta aquí a base de manos, {n}. Hoy el título se decide en esta salida.'],
+      [VG, 'burla', 'Qué bonito discurso, Polvo. Lástima que los trofeos no se ganen hablando en boxes.'],
+      [X, 'serio', 'Llevo tres décimas de ventaja en tu mejor sector, Vargas. En dos vueltas se acaba tu reinado.'],
+      [VG, 'furia', 'En este circuito solo cabe un campeón. Si metes el morro por dentro, atente a las consecuencias.'],
+      [M, 'risa', '¡Esto huele a goma quemada y ego roto! Arrancad de una vez.'],
+    ],
+  },
+  'prologo:apuesta': {
+    titulo: 'Luz verde',
+    cuando: 'cine',
+    lineas: [
+      [BR, 'serio', 'Vargas, recuerda el reglamento. Limpio hasta la meta.'],
+      [VG, 'serio', 'El reglamento lo escribe quien cruza primero.'],
+      [P, 'serio', 'Ojo con él al final de la recta, {n}. No va a dejarte sitio.'],
+      [X, 'furia', 'No necesito que me deje sitio. Voy a pasarle por encima.'],
+    ],
+  },
+  'prologo:cae': {
+    titulo: 'Contra el muro',
+    cuando: 'cine',
+    lineas: [
+      [V, 'normal', 'Chispas contra el hormigón. El chasis cede y el campeonato termina entre humo y hierro retorcido.'],
+      [VG, 'burla', 'Un error de cálculo, comisarios. Se pasó de frenada.'],
+      [P, 'furia', '¡Lo cerraste a propósito, Vargas! ¡Todos lo hemos visto!'],
+      [VG, 'serio', 'Sin pruebas solo hay un coche siniestro y un piloto acabado. Retirad la chatarra de mi pista.'],
+      [X, 'furia', 'Esto no se queda así, Vargas.'],
+      [VG, 'burla', 'Tu carrera acaba de terminar hoy, {n}. Nadie va a volver a darte un asiento.'],
+    ],
+  },
+  'prologo:embiste': {
+    titulo: 'Sabotaje a doscientos',
+    cuando: 'cine',
+    lineas: [
+      [V, 'normal', 'Vargas gira el volante en plena recta. El golpe seco te lanza contra el muro de boxes.'],
+      [P, 'furia', '¡Lo sacaste de la pista aposta, Vargas! ¡Iba delante de ti!'],
+      [VG, 'serio', 'Lances de carrera. Si no aguanta el ritmo de Ciudad Circuito, que se retire.'],
+      [BR, 'serio', 'El coche está partido en dos. Los patrocinadores acaban de cancelar su licencia.'],
+      [X, 'furia', 'Recuerda bien esta noche, Vargas. Volveré a esa parrilla.'],
+      [VG, 'burla', 'Sin coche, sin nombre y sin respeto. Buena suerte con eso.'],
+    ],
+  },
+  'prologo:taller': {
+    titulo: 'Cinco años después',
+    cuando: 'cine',
+    lineas: [
+      [V, 'normal', 'Cinco años después. Vuelves a Calima ya retirado, sin licencia y sin nadie esperándote en el muelle.'],
+      [P, 'normal', 'Pensaba que te quedarías fuera para siempre, {n}.'],
+      [X, 'serio', 'Cinco años viendo a Vargas levantar mi copa en la tele. Ya basta.'],
+      [P, 'serio', 'En Ciudad Circuito nadie pronuncia tu nombre. Los seis líderes cierran la parrilla y Vargas manda en todo.'],
+      [P, 'normal', 'Aquí tienes este Cernícalo viejo. No corre nada, pero arranca. Si quieres volver, empiezas desde cero.'],
+      [X, 'furia', '¿Cómo vuelvo a Ciudad Circuito?'],
+      [P, 'serio', 'Toda la isla está abierta. Corre pruebas callejeras, gana Respeto, monta tu propia banda y derrota a los seis líderes.'],
+      [P, 'risa', 'Cuando los seis caigan, Ciudad Circuito tendrá que abrirte sus diez carreras del campeonato. Y allí te espera Vargas.'],
+    ],
+  },
 
-  hilos1: { titulo: 'El recibo', capitulo: 2, cuando: 'menu', si: llaves(1), lineas: [
-    [C, 'normal', 'Una. Quedan cinco. Firma aquí, que te has llevado el coche sin dejarme ni el teléfono.'], [X, 'normal', '¿Hay que apretar mucho?'], [C, 'normal', 'Hasta que salga en la azul. Esa te la llevas tú.'], [G, 'normal', 'Ponme también. Guaci. Con i.'], [C, 'normal', '¿Qué pongo en concepto?'], [G, 'risa', 'Copiloto.'], [X, 'normal', 'Es un recibo de taller, Guaci.'], [G, 'risa', 'Pues mira qué fácil ha sido.'],
-    [C, 'risa', 'El coche de Yaiza ya es tuyo. Ven, que te enseño a sacar del taller el que quieras llevar.', (e, h) => e.rendidas.includes('risco') && !h.coche] ] },
-  luces: { titulo: 'El trabajo', capitulo: 3, cuando: 'menu', si: llaves(2), lineas: [
-    [V, 'normal', 'De noche. Al otro lado de la verja, dos faros dan una vuelta. Y otra.'], [G, 'serio', 'Un minuto y cuarenta y dos. La anterior, lo mismo.'], [X, 'burla', '¿Estamos cronometrando al vigilante?'], [G, 'serio', 'Si es el vigilante, que me fiche. Mira dónde levanta el pie. Siempre ahí.'], [X, 'normal', 'La verja sigue cerrada.'], [G, 'serio', 'Se ve que a Polvo le han dado otra llave.'],
-    [V, 'normal', 'Suena el teléfono de Guaci. Se aparta para contestar. Al volver, se lo guarda en el bolsillo.'], [G, 'normal', 'Me han ofrecido un asiento para la próxima temporada. Para cantar curvas. Pagan hasta los reconocimientos.'], [X, 'normal', '¿Les has dicho que ya tienes coche?'], [G, 'normal', 'Me han preguntado si tenía contrato.'], [X, 'normal', '¿Y qué has dicho?'], [G, 'pena', 'La verdad.'] ] },
-  hilos3: { titulo: 'La segunda casilla', capitulo: 4, cuando: 'menu', si: llaves(3), lineas: [
-    [G, 'normal', 'Mira el reverso de la carta. Tiempo de paso, dorsal, conductor… Y aquí, mi casilla.'], [C, 'sorpresa', 'Hace veinticinco años que no se imprime ese papel. ¿Qué tendría que ver contigo quien lo guardó?'], [X, 'serio', 'El año pasado, al otro lado del mar, íbamos ganando. Había un coche en la cuneta. Luces puestas. Bajé a ayudar.'], [G, 'serio', '¿Y cómo supiste que había un coche?'],
-    [X, 'normal', 'Porque me gritaste que parara.'], [G, 'burla', 'Ah. En esta versión salgo.'], [X, 'pena', 'Guaci…'], [G, 'serio', 'Cuando nos preguntaron quién había mandado parar, ¿qué dijiste?'], [X, 'pena', 'Que había sido yo. Dejé tu casilla en blanco. Te iban a echar también.'], [G, 'furia', 'Ya. Y cuando preguntaron para qué me pagaban, ¿qué dijiste?'], [X, 'pena', 'No me lo preguntaron.'], [G, 'pena', 'A mí sí.'],
-    [V, 'normal', 'Guaci se lleva la copia azul del recibo y sale.'], [C, 'normal', '¿Te arrepientes de haber parado?'], [X, 'serio', 'Todas las noches. Y volvería a hacerlo.'], [C, 'normal', 'Te he preguntado por parar. Lo otro se lo tendrás que preguntar a Guaci.'] ] },
-  visita: { titulo: 'El cliente de las seis', cuando: 'menu', si: llaves(3), lineas: [
-    [V, 'normal', 'Un coche color arena se para delante del taller, con el motor en marcha.'], [P, 'serio', 'Ya tienes para el pasaje. A las seis sale el ferri.'], [X, 'serio', 'Tres llaves. Te estás quedando sin tiempo.'], [P, 'normal', 'Todavía tira un poco a la izquierda al frenar.'], [C, 'sorpresa', '¿Cómo sabes tú hacia dónde tiraba?'], [V, 'normal', 'Polvo da marcha atrás antes de cerrar la ventanilla.'],
-    [G, 'serio', '¿Quieres que le siga?'], [X, 'normal', '¿Tú quieres?'], [G, 'burla', 'Ahora mismo me apetece dejarle toda esa arena en el asiento. Pero no. Mañana madrugamos.'] ] },
-  arena: { titulo: 'La factura del barco', capitulo: 5, cuando: 'menu', si: llaves(4), lineas: [
-    [V, 'normal', 'Guaci sacude la alfombrilla del coche sobre un cartón. Cae arena fina.'], [X, 'serio', 'El de la cuneta llevaba un pañuelo hasta los ojos. Lo senté en mi coche para que entrara en calor.'], [G, 'burla', 'Y me tuviste una hora sacando arena del carril del asiento.'], [X, 'sorpresa', 'Igual que esta.'], [G, 'serio', 'En una isla hay arena en todas partes. Lo raro es que ese hombre supiera a qué hora pasábamos.'], [X, 'serio', '¿Crees que nos estaba esperando?'], [G, 'serio', 'Quiero preguntárselo.'],
-    [X, 'normal', 'He llamado al equipo. Les he dicho quién vio el coche y quién me mandó parar. Van a corregir el parte.'], [G, 'serio', '¿Has vuelto a llamar en mi nombre?'], [X, 'pena', 'Sí. Otra vez.'], [G, 'pena', 'Madre mía, {n}.'], [X, 'pena', 'Perdona. Quería oírles decir que me equivoqué y que podías volver. Ni siquiera te he preguntado si quieres.'], [G, 'normal', '¿Tienes el número directo?'], [X, 'normal', 'Toma.'], [G, 'normal', 'Mañana llamo yo. Hoy me debes una hora de aspiradora.'],
-    [V, 'normal', 'En la calle, con las dos puertas abiertas. Guaci apaga la aspiradora.'], [G, 'normal', 'Aquel día en la cuneta, ¿sabes lo primero que hice después de gritarte que pararas?'], [X, 'normal', 'Bajarte.'], [G, 'risa', 'Parar el crono. Una parte de mí pensó que si le daba al botón no nos iban a adelantar.'] ] },
-  hilos5: { titulo: 'Lo que firmé', capitulo: 6, cuando: 'menu', si: llaves(5), lineas: [
-    [V, 'normal', 'Candelaria saca la hoja azul del mono. Hay una sola palabra, en mayúsculas.'], [C, 'pena', '«Abandono». Lo escribí yo. El hombre de la mesa me dejó su silla porque no podía doblar las rodillas.'], [X, 'normal', 'Estabas a doscientos metros.'], [C, 'serio', 'Podía haber puesto «auxilio». Habrían preguntado quién siguió corriendo cuando mandaron parar por el polvo.'],
-    [X, 'normal', 'Arminda me ha dicho que te dejó sola.', e => e.rendidas.includes('cero')], [C, 'pena', 'Yo le pedí que callara hasta que se le pasara el susto. Después estuvimos las dos esperando a que hablara la otra.', e => e.rendidas.includes('cero')],
-    [X, 'normal', '¿Y a ti quién te preguntó?'], [C, 'pena', 'Al principio, todo el mundo. Luego les gustó más la historia de que me había entrado miedo.'], [X, 'normal', '¿Te entró?'], [C, 'risa', 'Claro. Bajé por esas piedras a oscuras y con unos zapatos de suela lisa. ¡Mira qué pregunta!'], [C, 'pena', 'Lo peor fue oír el otro motor. Sabía hasta en qué marcha venía. Era mi mejor amigo.'], [X, 'serio', '¿Qué esperabas que hiciera?'], [C, 'pena', 'Que me alumbrara. Con los faros me bastaba.'] ] },
-  isla: { titulo: 'La línea del puerto', capitulo: 7, cuando: 'menu', si: e => terminada(e), recuerdos: NOCHE.map(n => n[1]), lineas: [
-    [V, 'normal', 'Radio del puerto. Solo hay una silla, y Arminda se la deja a Candelaria.'], [D, 'normal', 'Te oyen en la isla entera.'], [A, 'serio', 'En relación con los hechos ocurridos durante la última…'], [V, 'normal', 'Arminda deja en la mesa el sobre que traía escrito.'], [A, 'pena', 'Soy Arminda. Mandaron parar por el polvo. Seguí corriendo. El coche blanco que se fue abajo era el mío.'], [A, 'pena', 'Candelaria perdió la Vuelta por sacarme de allí. Cuando la llamaron cobarde, me senté a su lado a oírlo.'],
-    [C, 'normal', 'Yo te pedí que te callaras aquella noche.'], [A, 'pena', 'Y al día siguiente te vi entrar en la tienda. Salí por el almacén.'], [C, 'normal', 'Sí. Te sujeté la puerta.'], [C, 'serio', 'Espera, que yo tengo una cosa que decir.'], [D, 'normal', 'Sigues en el aire.'], [C, 'risa', 'El Cernícalo es el de la foto. Para los tres que habéis llamado esta mañana, no está en venta.'] ] },
-  verja: { titulo: 'Entre los barrotes', cuando: 'menu', si: (e, q) => q.terminada, lineas: [
-    [V, 'normal', 'Los seis cerrojos ceden. La verja de Ciudad Circuito está abierta, y hay una nota entre los barrotes.'], [G, 'serio', '«Has vuelto. Nadie vuelve. Entra».'], [X, 'furia', 'Trescientas veintisiete veces, Polvo. Y una a lápiz.', (e, h) => h.vistas.includes('barco:plaza')], [X, 'serio', 'La misma letra que en mi carta. Polvo nos trajo aquí.'], [Y, 'furia', '¿Vamos a dejar que se lleve el mérito de lo que has sudado tú?'],
-    [N, 'serio', 'Antes hay seis pruebas. Cada cual ha elegido la suya. Si te dejo ganar, lo vas a notar.'], [X, 'normal', '¿Tú qué dices, Guaci?'], [G, 'normal', 'Que he llamado. Al equipo de antes les he dicho lo que pasó. A los de la oferta les he pedido hasta mañana.'], [X, 'normal', '¿Y para esta noche?'], [G, 'risa', 'Para esta noche me sé las curvas de memoria. ¿Vienes o te espero dentro?'] ] },
-  calima: { titulo: 'El último reconocimiento', capitulo: 8, cuando: 'menu', si: (e, q) => q.polvo, lineas: [
-    [V, 'normal', 'Se levanta la calima. Guaci dibuja la última curva con un dedo, en el polvo del capó.'], [G, 'serio', 'Han revisado la salida. La curva está libre. Hay gente al otro lado de la valla y la radio funciona.'], [X, 'normal', '¿Y si pasa algo?'], [G, 'normal', 'Te lo canto. Si te digo que sigas, ¿vas a seguir?'], [X, 'normal', 'Si me dices que siga, sigo.'],
-    [C, 'serio', 'Dos vueltas a los tres circuitos. Guarda algo para la segunda.'], [X, 'normal', '¿Quieres que le diga algo?'], [C, 'pena', 'Que el café sigue en el mismo sitio.'] ] },
-
-  'vuelta:antes': antes('Al otro lado de la línea', [P, 'normal', 'Cuando bajaste del barco, ¿qué fue lo primero que pensaste?'], [X, 'serio', 'Que si tu carta era una broma, me iba a costar cara.'], [P, 'serio', 'Cada año escribo una. Vienen, pierden y se van. ¿Por qué has vuelto tú?'], [X, 'serio', 'La primera vez vine a que me dieran trabajo. Hoy he venido a ganarte.'], [P, 'normal', 'Si te dejo pasar, ¿lo sabrías?'], [X, 'burla', 'Lo sabría hasta la del quinto.'], [P, 'normal', 'Bien.'],
-    [X, 'normal', 'Candelaria dice que el café sigue en el mismo sitio.'], [V, 'normal', 'La mano de Polvo busca el cierre del casco. Aprieta una muesca más.'], [P, 'serio', 'En la segunda vuelta no vas a verme venir.']),
-  'vuelta:pierde': despues('La radio abierta', [P, 'normal', '¿Cuánto te he sacado?'], [X, 'furia', '¿Qué más te da?'], [P, 'pena', 'Quiero saber si me puedes coger.'], [G, 'serio', 'No le digas dónde le hemos visto fallar.'], [X, 'sorpresa', '¿Dónde?'], [G, 'risa', 'Te lo enseño dando otra vuelta.']),
-  'vuelta:pierde2': despues('Los dos coches', [C, 'serio', '¿Quién va mirando a quién?'], [X, 'pena', 'Yo a él.'], [C, 'normal', 'Pues va conduciendo los dos coches. Quítale uno.']),
-  'vuelta:gana': despues('El reverso', [V, 'normal', 'El hilo se rompe. Un extremo se queda un instante en el parabrisas y se escapa por arriba.'], [G, 'normal', '¿Me recibes?'], [X, 'normal', 'Te tengo aquí al lado.'], [G, 'risa', 'Ya lo sé. Acaba de ganar {n}. Quería decirlo yo.'], [N, 'pena', 'Déjame, papá. Lo has apretado de más.'], [B, 'pena', '¿Hasta dónde se oye esto?'], [D, 'normal', 'Hasta el puerto. En el puerto lo tenemos puesto por fuera.'],
-    [B, 'pena', 'Soy Bentor. Gané la última Vuelta de Calima. Vi las luces de Arminda entre las rocas. Reduje.'], [B, 'pena', 'Vi el Cernícalo parado en el arcén. Pensé «ya está atendida». Y aceleré.'], [C, 'serio', 'Cuando pasaste te estaba haciendo señas con los dos brazos.'], [B, 'pena', 'Te vi.'], [C, 'serio', '¿Y qué pensaste de verdad?'], [B, 'pena', 'Que por fin te iba a ganar.'],
-    [X, 'serio', '¿Y el coche de la cuneta?'], [B, 'pena', 'El mío. Cada año cruzaba en el ferri, lo dejaba con las luces puestas y esperaba. A quien paraba le mandaba la carta.'], [G, 'serio', 'Ese coche arrancaba, entonces.'], [B, 'pena', 'A la primera.'], [G, 'furia', 'Te empujamos cuesta arriba.'],
-    [B, 'pena', 'Pensé que si me ganaba alguien que hubiese parado, ya sabría cómo contar lo de aquella noche.'], [X, 'serio', '¿Y cuando llegábamos?'], [B, 'pena', 'Me daba miedo. Os quitaba lo que llevabais para que no volvierais a correr aquí. Lo siento.'],
-    [X, 'serio', 'La primera noche ya te iba a ganar.', (e, h) => h.echado], [B, 'pena', 'Sí. Moví el volante para echarte. Cabíamos los dos. Lo sabía cuando lo hice.', (e, h) => h.echado], [G, 'serio', 'Que quede grabado eso también.', (e, h) => h.echado],
-    [N, 'serio', 'Hay una cosa que sí puedes hacer ahora. Diles que no esperen otra carta.'], [B, 'normal', 'Se acabaron las cartas. Y si me está oyendo alguien que vino antes, mañana estaré en el puerto. Desde las seis.'], [V, 'normal', 'Bentor deja una llave en la chapa. Después, muy despacio, saca otra del forro del guante.'],
-    [B, 'pena', 'La del coche. Y la que le dan a quien gana la Vuelta. Con la séptima he entrado aquí todas las noches de calima.'], [X, 'normal', '¿Qué hacías cuando llegabas a la curva?'], [B, 'pena', 'Otra vuelta.'], [C, 'normal', 'Yo me voy al taller. Si vienes, trae leche.'], [B, 'pena', '¿Todavía lo tomas solo?'], [C, 'normal', 'Yo sí. Aquí hay un montón de gente, Bentor.']),
-  ronda: { titulo: 'Otra calima', cuando: 'menu', si: e => e.ronda > 1, lineas: [
-    [G, 'normal', 'Elio ha devuelto los dos cronómetros.', (e, h) => h.barco?.estreno === 'solo'], [X, 'normal', '¿Y ahora cómo van a medirse?', (e, h) => h.barco?.estreno === 'solo'], [G, 'risa', 'Dice que por las veces que le pide otra vuelta.', (e, h) => h.barco?.estreno === 'solo'],
-    [G, 'normal', 'Pino pide dos nombres por coche en la nueva hoja.', (e, h) => h.barco?.estreno === 'parejas'], [X, 'normal', '¿A quién quiere subir?', (e, h) => h.barco?.estreno === 'parejas'], [G, 'risa', 'A su hermana. Lleva años cantándole las maniobras.', (e, h) => h.barco?.estreno === 'parejas'],
-    [G, 'normal', 'El primer barco sigue saliendo. El papel lo llevo yo.', (e, h) => h.barco?.muestra && !h.barco.estreno],
-    [G, 'serio', 'Han cambiado los equipos. Me he pasado la mañana tachando nombres.'], [C, 'normal', '¿El nuestro también?'], [G, 'risa', 'Ese está a boli. Y bien apretado.'], [X, 'normal', '¿Quién tiene ahora la Cuesta?'], [C, 'risa', 'Ve a pedir pan y lo averiguas.'] ] },
-  // El puerto se cuenta antes que el desayuno, y solo a quien conoció a Inés
-  'barco:puerto': { titulo: 'El puerto a las seis', cuando: 'menu', sinCoches: true, si: (e, q, h) => q.campeon && h.vistas.includes('barco:plaza'), lineas: [
-    [V, 'normal', 'Seis de la mañana. Bentor espera junto a la rampa del ferri con una lista de nombres.'], [B, 'pena', 'Inés. Me acuerdo del amarillo.'], ['ines', 'serio', '¿Y de él?'], [B, 'pena', 'Perdona. ¿Tú venías en el coche?'], ['elio', 'serio', 'Vine en el coche. Volví en la escalera de un barco. Hice el viaje entero sentado en el tercer escalón.'], [B, 'pena', 'Dime qué os debo.'], ['ines', 'serio', 'De momento, once años de decir que nadie volvió.'],
-    ['elio', 'normal', 'Lo del coche lo hablamos el lunes. Hoy tengo que pintar cuarenta plazas antes de que salga el sol.'], [B, 'normal', '¿Tienes otra brocha?'], ['elio', 'normal', 'El seis lleva el rabo corto. Si lo haces largo, desde el barco parece un ocho.'] ] },
-  epilogo: { titulo: 'La mañana después', capitulo: 9, cuando: 'menu', si: (e, q) => q.campeon, lineas: [
-    [V, 'normal', 'Seis y diez. En el taller hay dos hojas de inscripción: una vieja y una nueva.'], [A, 'normal', 'Puedo pedir que te pongan primera.'], [C, 'normal', 'No crucé la meta.'], [A, 'normal', 'Entonces, ¿qué pongo?'], [C, 'normal', '«Se detuvo a auxiliar a Arminda». Y la hora. Estuve allí un buen rato.'], [A, 'normal', '¿Dejo lo de «abandono»?'], [C, 'normal', 'Táchalo una vez. Que se pueda leer lo que ponía.'],
-    [N, 'normal', 'Se ha quedado en el puerto. Había dos personas esperando antes de que llegáramos.'], [C, 'normal', '¿Y tú?'], [N, 'pena', 'Quería desayunar contigo. Si puedo.'], [C, 'risa', 'El pan de arriba es de ayer. Coge de abajo.'],
-    [C, 'normal', 'Y sobra una linterna. La pequeña es de Ubay. Déjala junto a la puerta, que le da vergüenza pedirla.', e => perdonados(e) > 9], [X, 'normal', 'Doramas, esta cuenta la pago yo.', e => cobrados(e) > 9], [D, 'risa', 'Es la lista de quienes vienen a desayunar. Has hablado muy rápido.', e => cobrados(e) > 9],
-    [V, 'normal', 'Se ha vuelto a caer el cartón de la mesa. Te sientas en la esquina de la pata corta sin que nadie lo pida.', e => perdonados(e) === 9 && cobrados(e) === 9] ] },
-  hoja: { titulo: 'La hoja nueva', cuando: 'menu', si: (e, q, h) => q.campeon && h.vistas.includes('epilogo'), lineas: [
-    [V, 'normal', 'Unas semanas después. En la copa de Bentor crece un geranio de la Cuesta de las Flores.'], [C, 'normal', 'Cuarenta coches apuntados. El de color arena lleva a Nira al volante.'], [G, 'risa', 'Y el padre al lado. Ha preguntado si se puede leer el tramo con el estómago vacío.'], [X, 'normal', '¿Qué hiciste con la oferta?'], [G, 'normal', 'Les hice otra. Me pagan por reconocer la carretera y escribir las notas de la próxima Vuelta. El asiento lo elijo yo.'],
-    [X, 'normal', '¿Y con quién corres?'], [G, 'burla', 'Depende. ¿Qué ofreces?'], [X, 'normal', 'La mitad de los premios. La mitad de las averías.'], [G, 'burla', 'Las averías que las pague quien toque el bordillo.'], [X, 'risa', 'La mitad de los premios y el desayuno.'], [G, 'risa', 'Ponlo por escrito.'], [V, 'normal', 'Escribes tu nombre y dejas el bolígrafo en el asiento de al lado.'], [G, 'normal', '¿Aprieto?'], [X, 'risa', 'Que se lea abajo.'],
-    [X, 'normal', '¿Y dónde aparco?'], [C, 'normal', 'En la calle. Sácame el Cernícalo, que voy a dar una vuelta.'], [C, 'risa', 'Guaci, ¿me cantas la última?'], [G, 'risa', 'Desde la salida, si quieres.'] ] },
+  // --- Progresión por hitos y capítulos (estilo Rush: tensión creciente) ---
+  hilos1: {
+    titulo: 'El rumor en la calle',
+    capitulo: 2,
+    cuando: 'menu',
+    si: lideres(1),
+    lineas: [
+      [P, 'serio', 'Uno menos. La calle ya empieza a preguntar quién ha vuelto al asfalto.'],
+      [X, 'serio', 'Que pregunten. Aún quedan cinco líderes antes de volver a mi pista.'],
+      [P, 'normal', 'Ficha bien a tu gente tras las carreras y mejora sus coches. En las pruebas duras te van a hacer falta.'],
+    ],
+  },
+  luces: {
+    titulo: 'Nervios en el paddock',
+    capitulo: 3,
+    cuando: 'menu',
+    si: lideres(2),
+    lineas: [
+      [V, 'normal', 'Dos líderes han caído. En los boxes de Ciudad Circuito alguien revisa tus tiempos por vuelta.'],
+      [P, 'burla', 'Vargas acaba de preguntar por ti a los comisarios. Dice que solo ganas carreras de barrio.'],
+      [X, 'risa', 'Si pregunta por mí, es que ya me ve en el retrovisor.'],
+      [P, 'serio', 'No te confíes. Los líderes que quedan corren mucho más fino y no regalan ni un vértice.'],
+    ],
+  },
+  hilos3: {
+    titulo: 'La grabación borrada',
+    capitulo: 4,
+    cuando: 'menu',
+    si: lideres(3),
+    lineas: [
+      [P, 'serio', 'Tres líderes fuera. Y ha salido algo que llevaba cinco años enterrado.'],
+      [X, 'sorpresa', '¿Las cámaras de la recta de meta?'],
+      [P, 'serio', 'Alguien pagó para borrar la telemetría de tu accidente. Bruno era el probador de Vargas esa noche.'],
+      [X, 'furia', 'Entonces Bruno va a tener que mirarme a la cara cuando llegue a Kilómetro Cero.'],
+    ],
+  },
+  arena: {
+    titulo: 'Tu nombre vuelve a sonar',
+    capitulo: 5,
+    cuando: 'menu',
+    si: lideres(4),
+    lineas: [
+      [P, 'normal', 'Cuatro líderes derrotados. Tu banda ya manda respeto en toda la isla, {n}.'],
+      [X, 'serio', 'No quiero respeto de la calle, Polvo. Quiero las diez carreras de Ciudad Circuito.'],
+      [P, 'risa', 'Pues acaba con los dos que faltan y prepárate para la guerra.'],
+    ],
+  },
+  hilos5: {
+    titulo: 'A un paso del campeonato',
+    capitulo: 6,
+    cuando: 'menu',
+    si: lideres(5),
+    lineas: [
+      [P, 'serio', 'Solo queda un líder en pie. Vargas ha movido hilos para subir el nivel de las diez rondas finales.'],
+      [X, 'burla', 'Mejor. Así cuando le gane no podrá poner excusas.'],
+      [P, 'normal', 'Pon el coche al máximo en el taller antes de abrir las puertas de Ciudad Circuito.'],
+    ],
+  },
+  isla: {
+    titulo: 'De vuelta a Ciudad Circuito',
+    capitulo: 7,
+    cuando: 'menu',
+    si: e => terminada(e),
+    lineas: [
+      [V, 'normal', 'Las puertas de Ciudad Circuito se abren de par en par. Tu nombre vuelve a aparecer en la lista oficial.'],
+      [VG, 'furia', 'Así que lo has conseguido. Cinco años haciendo ruido por las cunetas para volver aquí.'],
+      [X, 'serio', 'Diez carreras, Vargas. Sin trucos, sin comisarios comprados. Puntos sobre la mesa.'],
+      [VG, 'burla', 'Diez pruebas donde no vas a sobrevivir ni a la mitad. Te espero en la parrilla.'],
+      [P, 'serio', 'Clasificación, lluvia, eliminación, radares, copa de bandas y el duelo final. Todo empieza ahora, {n}.'],
+    ],
+  },
+  calima: {
+    titulo: 'Última ronda',
+    capitulo: 8,
+    cuando: 'menu',
+    si: (e, q) => q.polvo,
+    lineas: [
+      [V, 'normal', 'La calima cubre Ciudad Circuito. Solo queda la Gran Final de Calima.'],
+      [P, 'serio', 'Has aguantado nueve rondas al límite. Vargas sale con todo y va a defender cada metro.'],
+      [X, 'furia', 'Dos vueltas por toda la isla y meta en el circuito donde me rompió el coche. Es mía.'],
+      [P, 'risa', 'Demuéstrale por qué nunca debió sacarte de la pista.'],
+    ],
+  },
+  'vuelta:antes': antes(
+    'La Gran Final',
+    [VG, 'serio', 'Dos vueltas bajo la calima. Aquí te saqué hace cinco años y aquí te entierro hoy.'],
+    [X, 'furia', 'Esta vez no vas a poder cerrarme, Vargas. Porque voy a ir por delante desde la primera curva.'],
+    [P, 'serio', 'Gas limpio, cabeza fría y sin mirar atrás. A por el título, {n}.'],
+  ),
+  'vuelta:pierde': despues(
+    'Aún no ha terminado',
+    [VG, 'burla', 'Casi, {n}. Pero el segundo puesto no aparece en las copas.'],
+    [P, 'serio', 'Le has visto frenar al límite. Vuelve a salir y quítale esas dos décimas.'],
+  ),
+  'vuelta:gana': despues(
+    'Campeón de Calima',
+    [V, 'normal', 'Bandera a cuadros entre la calima. La grada estalla y Darío Vargas golpea el volante en silencio.'],
+    [P, 'risa', '¡Lo has hecho, {n}! ¡Cinco años después, el campeonato vuelve a ser tuyo!'],
+    [VG, 'pena', 'Me has ganado en mi propia pista. Sin trucos, sin excusas.'],
+    [X, 'serio', 'Me rompiste el coche y me obligaste a empezar de cero. Solo me hiciste más rápido.'],
+    [BR, 'normal', 'La telemetría de aquella noche ya está en manos de la prensa. Todo el mundo sabe la verdad.'],
+    [P, 'normal', 'Tu banda, tus coches y la corona de Calima. Hoy la isla entera recuerda tu nombre.'],
+  ),
+  epilogo: {
+    titulo: 'El trono recuperado',
+    capitulo: 9,
+    cuando: 'menu',
+    si: (e, q) => q.campeon,
+    lineas: [
+      [V, 'normal', 'Amanece sobre Ciudad Circuito. Tu coche descansa en la línea de meta con el trofeo en el techo.'],
+      [P, 'risa', 'De retirado y olvidado a campeón absoluto con tu propia banda.'],
+      [X, 'normal', 'Y todavía quedan récords por romper en cada carretera de la isla.'],
+      [P, 'normal', 'Cuando quieras, puedes correr otra temporada del campeonato con la parrilla aún más dura.'],
+    ],
+  },
+  ronda: {
+    titulo: 'Nueva temporada',
+    cuando: 'menu',
+    si: e => e.ronda > 1,
+    lineas: [
+      [P, 'serio', 'Nueva temporada en Calima. Todos los rivales han afinado sus coches para venir a por tu título.'],
+      [X, 'risa', 'Que vengan. Esta vez salimos defendiendo el número uno.'],
+    ],
+  },
 };

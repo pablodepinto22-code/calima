@@ -763,3 +763,51 @@ input.placa { width: 260px; min-height: 48px; padding: 2px 12px; border: 1px sol
   .pausa-pills { justify-content: flex-start; }
 }
 
+/* --- Nuevo sistema de Respeto, Mi Banda, Campeonato (10 rondas), Guía de Iconos y Tutoriales --- */
+.rango-caja { display: grid; gap: 4px; padding: 9px 12px; background: var(--noche); color: var(--arena); border: 1px solid var(--canto); border-left: 4px solid var(--oro); }
+.rango-tit { font: italic 800 23px/1 var(--letra); color: var(--oro); text-transform: uppercase; }
+.rango-caja small { font-size: 16px; color: rgba(255, 244, 226, .82); }
+.rango-bar { display: block; height: 8px; background: rgba(255, 244, 226, .16); overflow: hidden; margin-top: 2px; }
+.rango-bar u { display: block; height: 100%; background: linear-gradient(90deg, var(--brasa), var(--oro)); transition: width .35s ease-out; }
+.sec-filtros { display: flex; flex-wrap: wrap; gap: 6px; }
+.sec-pill { min-height: 36px; padding: 4px 11px; background: var(--caja); color: var(--noche); border: 1px solid var(--canto); font: 700 17px/1 var(--letra); }
+.sec-pill[aria-pressed="true"] { background: var(--noche); color: var(--oro); border-color: var(--noche); }
+.sec-pill:disabled { opacity: .5; cursor: default; }
+.sec-pill.peligro { border-color: #d6364c; color: #b51f35; }
+.banda-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+.banda-stats span { padding: 3px 10px; background: var(--noche); color: var(--marea); font: 700 17px/1.1 var(--letra); border: 1px solid var(--canto); }
+.banda-lista { display: grid; gap: 8px; }
+.banda-card { display: grid; gap: 8px; padding: 8px 10px; background: var(--caja); border: 1px solid var(--canto); }
+.banda-card.activo { border-left: 5px solid var(--marea); background: #eefcf9; }
+.banda-top { display: grid; grid-template-columns: 54px 1fr; gap: 10px; align-items: center; }
+.banda-top b { display: block; font: 700 20px/1.05 var(--letra); }
+.banda-top small { display: block; font-size: 16px; line-height: 1.15; color: var(--polvo); }
+.banda-acc { display: flex; flex-wrap: wrap; gap: 6px; }
+.camp-tabla { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.camp-tabla li { display: flex; align-items: center; gap: 10px; padding: 4px 10px; background: var(--caja); border: 1px solid var(--canto); font: 700 18px/1.1 var(--letra); }
+.camp-tabla li.yo { background: var(--oro); color: var(--noche); }
+.camp-tabla li.rival { border-left: 4px solid #ff3548; }
+.camp-tabla li em { margin-left: auto; font-style: normal; }
+.guia-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.guia-item { display: grid; grid-template-columns: 36px 1fr; gap: 9px; align-items: center; padding: 7px 9px; background: var(--caja); border: 1px solid var(--canto); }
+.guia-ico { width: 36px; height: 36px; display: grid; place-items: center; background: var(--c, var(--oro)); color: var(--noche); border: 1px solid var(--canto); border-radius: 8px; }
+.guia-ico svg { width: 22px; height: 22px; }
+.guia-item b { display: block; font: 700 18px/1.05 var(--letra); color: var(--noche); }
+.guia-item small { display: block; font-size: 15px; line-height: 1.15; color: var(--polvo); }
+.tutorial-card {
+  position: fixed; z-index: 6; left: 50%; bottom: calc(18px + var(--sb)); transform: translateX(-50%);
+  width: min(560px, calc(100vw - 28px)); display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center;
+  padding: 10px 14px; border-radius: 14px;
+  background: linear-gradient(135deg, rgba(13, 16, 26, .95), rgba(22, 27, 42, .92));
+  color: var(--arena); border: 1.5px solid rgba(255, 201, 46, .55);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .62), inset 0 1px 0 rgba(255, 255, 255, .14);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.tutorial-card .tut-ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; background: var(--c, var(--oro)); color: var(--noche); }
+.tutorial-card .tut-ico svg { width: 26px; height: 26px; }
+.tutorial-card .tut-txt b { display: block; font: italic 800 22px/1 var(--letra); color: var(--oro); text-transform: uppercase; }
+.tutorial-card .tut-txt p { margin: 3px 0 0; font-size: 17px; line-height: 1.18; color: rgba(255, 244, 226, .92); }
+.tutorial-card button { min-height: 40px; padding: 5px 14px; border-radius: 9px; background: var(--brasa); color: var(--noche); font: italic 800 19px/1 var(--letra); text-transform: uppercase; }
+@media (max-width: 680px) { .guia-lista { grid-template-columns: minmax(0, 1fr); } .tutorial-card { grid-template-columns: 38px 1fr; } .tutorial-card button { grid-column: 1 / -1; } }
+
+

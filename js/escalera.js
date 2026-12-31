@@ -88,7 +88,7 @@ export const ESCALERA = {
   plataforma: zona(3, alto('Ancor', 'El Sargento', 'm', 'alisio', .8, 'Arminda aprieta al final. Guarda turbo para ese momento.', 'Si pides refuerzos, voy. Sin dar parte.', 'Queda pagado. La carrera de vuelta es mía.'),
     uno('Hilda', 'Diana Floreada', 'f', 'guirre', .6, V, 'Al sargento le trajeron una bici de dos plazas.', 'Mañana duermo hasta las seis.'),
     uno('Tenesor', 'Manual', 'm', 'mencey', .4, M, 'Le puse dos timbres. Uno para cada orden.', 'Esto no venía en el manual.'),
-    uno('Bruno', 'Remache', 'm', 'malpais', .8, K, 'Me ha tocado ir detrás. Puedo imitarlo sin que me vea.', 'He acertado. En el muro.')),
+    uno('Mauro', 'Remache', 'm', 'malpais', .8, K, 'Me ha tocado ir detrás. Puedo imitarlo sin que me vea.', 'He acertado. En el muro.')),
   aero: zona(3, alto('Bentejuí', 'Pista Larga', 'm', 'mencey', .6, 'Arminda no soporta tener a alguien al lado. Quédate ahí.', 'Hoy dejo una luz encendida por ti.', 'Alumbro igual. Luego salgo a buscarte.'),
     uno('Fátima', 'Viento Cruzado', 'f', 'cernicalo', .6, M, 'Bentejuí revisa cada bombilla antes de irse.', 'Turbulencias. Han sido turbulencias.'),
     uno('Guayre', 'Mach Uno', 'm', 'alisio', .7, V, 'Desde arriba las luces parecen una cremallera.', 'Has pasado tú. Y no he oído nada.'),

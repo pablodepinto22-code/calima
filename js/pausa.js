@@ -1,4 +1,5 @@
 // Menú de pausa claro y organizado por pestañas: acciones directas, controles, pantalla/sonido y partida/ayuda.
+import { svg as icono } from './iconos.js';
 const nodo = (et, clase, txt) => {
   const n = document.createElement(et);
   if (clase) n.className = clase;
@@ -112,6 +113,24 @@ export function crearPausa(caja, { alSonar = () => {} } = {}) {
     return sec;
   }
 
+  function bloqueIconos(bloque) {
+    const sec = nodo('section', 'pausa-sec');
+    if (bloque.titulo) sec.append(nodo('h3', 'pausa-h3', bloque.titulo));
+    const lista = nodo('div', 'guia-lista');
+    for (const it of bloque.items) {
+      const row = nodo('div', 'guia-item');
+      const ic = nodo('i', 'guia-ico');
+      ic.style.setProperty('--c', it.color);
+      ic.innerHTML = icono(it.icono);
+      const tx = nodo('div');
+      tx.append(nodo('b', '', it.nombre), nodo('small', '', it.texto));
+      row.append(ic, tx);
+      lista.append(row);
+    }
+    sec.append(lista);
+    return sec;
+  }
+
   function pintar() {
     if (!D) return;
     const tabs = D.hacer();
@@ -125,6 +144,7 @@ export function crearPausa(caja, { alSonar = () => {} } = {}) {
     cuerpo.replaceChildren(...tab.bloques.map(b =>
       b.tipo === 'acciones' ? bloqueAcciones(b)
       : b.tipo === 'ajustes' ? bloqueAjustes(b)
+      : b.tipo === 'iconos' ? bloqueIconos(b)
       : bloqueGuia(b)
     ));
     cuerpo.scrollTop = scroll;
