@@ -33,6 +33,7 @@
   <button id="botonPausa" class="redondo" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
   <canvas id="plano" aria-hidden="true"></canvas>
   <p id="fps" class="fps" aria-hidden="true" hidden></p>
+  <div id="retrovisor" class="retrovisor" hidden><div class="espejo" hidden><i class="cristal"></i></div><div id="sensorAtras" class="sensor" hidden><div class="arcos"><i class="izq"></i><i class="cen"></i><i class="der"></i></div><span id="sensorTxt"></span></div></div>
   <div id="hilo" class="hilo" hidden><span id="hiloRival">Rival</span><i><b id="hiloNudo"></b></i><span id="hiloYo">Tú</span></div>
   <div id="socio" class="socio" hidden><b>Guaci</b><i></i><span class="teclas">F</span></div>
   <button id="guia" class="guia" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 21 12 16.500 4 21z"/></svg><span class="cual"></span><b></b><i class="puntos"></i><p></p></button>
@@ -53,6 +54,10 @@
   </div>
   <div id="tactil">
     <div id="palanca" role="img" aria-label="Joystick de dirección"><i id="pomo"></i></div>
+    <div id="cruceta" role="group" aria-label="Flechas de dirección">
+      <button type="button" data-giro="-1" class="izq" aria-label="Girar a la izquierda"><svg viewBox="0 0 24 24"><path d="M15.5 4.5 7 12l8.5 7.5V15h3v-6h-3z"/></svg></button>
+      <button type="button" data-giro="1" class="der" aria-label="Girar a la derecha"><svg viewBox="0 0 24 24"><path d="M8.5 4.5 17 12l-8.5 7.5V15h-3v-6h3z"/></svg></button>
+    </div>
     <div id="pedales">
       <button data-mando="equipo" class="equipo" aria-label="Llamar al compañero" hidden><svg viewBox="0 0 24 24"><path d="M8 11a3.500 3.500 0 1 0-.01 0zM16.500 11a3 3 0 1 0-.01 0zM2 19c0-4 3-6 6-6s6 2 6 6zM15.500 19h6.500c0-3.500-2.500-5.500-5.500-5.500-.8 0-1.500.1-2.200.4 1 1.300 1.200 3 1.200 5.100z"/></svg><span>Equipo</span></button>
       <button data-mando="nitro" class="turbo" aria-label="Turbo"><svg viewBox="0 0 24 24"><path d="M13.6 2 5 13.4h5.2L8.6 22 19 9.6h-6z"/></svg><span>Turbo</span></button>
@@ -67,6 +72,7 @@
 <aside id="parte" class="parte" aria-live="polite" hidden><h2 id="parteTitulo"></h2><div id="parteCuerpo"></div></aside>
 <button id="saltar" type="button" hidden>Saltar escena</button>
 <section id="mostrador" class="mostrador" aria-label="Elegir con el coche" hidden></section>
+<section id="pausa" class="pausa" aria-label="Pausa" hidden></section>
 <section id="gps" aria-label="Mapa de la isla" hidden><header><h2>Mapa</h2><div id="gpsPestanas" role="group" aria-label="Qué enseña el mapa"></div><button type="button" id="gpsCerrar">Volver al coche</button></header><div id="gpsMapa"></div></section>
 <section id="editor" aria-label="Tu personaje" hidden></section>
 <main id="telon" class="portada">

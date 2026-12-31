@@ -25,20 +25,41 @@ function dibujarEsfera(svg) {
 
 export function crearMarcador() {
   dibujarEsfera($('#esfera'));
-  const el = Object.fromEntries(['puesto', 'total', 'vuelta', 'crono', 'vel', 'marcha', 'rpm', 'nitro', 'puntos', 'cadena', 'aviso', 'plano', 'cajaPuesto', 'cajaVuelta', 'cajaPuntos', 'cajaCorte', 'corte', 'hilo', 'hiloNudo', 'hiloRival', 'socio', 'cuenta', 'cajaBarrio', 'barrio', 'cajaBolsa', 'bolsa', 'cajaFalta', 'falta', 'trato', 'guia', 'dano', 'cajaTramo', 'tramo', 'tramoQue', 'lance'].map(k => [k, $('#' + k)]));
+  const el = Object.fromEntries(['puesto', 'total', 'vuelta', 'crono', 'vel', 'marcha', 'rpm', 'nitro', 'puntos', 'cadena', 'aviso', 'plano', 'cajaPuesto', 'cajaVuelta', 'cajaPuntos', 'cajaCorte', 'corte', 'hilo', 'hiloNudo', 'hiloRival', 'socio', 'cuenta', 'cajaBarrio', 'barrio', 'cajaBolsa', 'bolsa', 'cajaFalta', 'falta', 'trato', 'guia', 'dano', 'cajaTramo', 'tramo', 'tramoQue', 'lance', 'retrovisor', 'sensorAtras', 'sensorTxt'].map(k => [k, $('#' + k)]));
+  const espejo = el.retrovisor.querySelector('.espejo'), arcos = [...el.sensorAtras.querySelectorAll('.arcos i')];
   const rodaje = $('#rodaje'), distancia = rodaje.querySelector('b'), progreso = rodaje.querySelector('i');
   const turbo = $('#pedales .turbo'), previo = {}; const texto = (k, v) => { if (previo[k] !== v) { previo[k] = v; el[k].textContent = v; } };
   const zonas = [...el.dano.querySelectorAll('[data-zona]')], TONO = z => z < .04 ? 'rgba(255,244,226,.55)' : z < .3 ? '#ffd166' : z < .65 ? '#ff8a3c' : '#ff4a5f';
   const mini = crearMinimapa(el.plano), socio = $('#pedales .equipo'); let fin = 0, cada = 0, junto = null, tMini = 0, tCifras = 1, hace = '';
+  const tramoSensor = v => v >= .75 ? '3' : v >= .42 ? '2' : v >= .12 ? '1' : '0';
   return {
     preparar(e) {
-      rodaje.hidden = true;
+      rodaje.hidden = true; el.retrovisor.hidden = true; espejo.hidden = true; el.sensorAtras.hidden = true; document.body.classList.remove('con-retro');
       mini.preparar(e); const M = e.modo, libre = M === 'paseo'; $('#botonGps').hidden = !libre; el.cajaBarrio.hidden = el.cajaBolsa.hidden = !libre; el.cajaFalta.hidden = true; el.trato.hidden = true; el.lance.hidden = true; $('#crono').parentElement.hidden = libre; el.cajaPuesto.hidden = !['circuito', 'eliminacion', 'travesia', 'radares', 'tropel'].includes(M); el.cajaVuelta.hidden = M !== 'circuito'; el.cajaTramo.hidden = !['travesia', 'radares', 'puertas', 'tropel', 'caza'].includes(M); texto('tramoQue', { travesia: 'Faltan', tropel: 'Faltan', caza: 'Te lleva', radares: 'Radares', puertas: 'Te quedan' }[M] || ''); el.cajaTramo.classList.toggle('corte', M === 'puertas'); el.cajaPuntos.hidden = M !== 'libre'; el.cajaCorte.hidden = M !== 'eliminacion'; el.hilo.hidden = M !== 'duelo';
       el.socio.hidden = socio.hidden = !e.apoyo; if (e.apoyo) { el.socio.querySelector('b').textContent = e.apoyo.nombre; socio.querySelector('span').textContent = e.apoyo.nombre; } if (M === 'duelo') el.hiloRival.textContent = e.coches.find(c => !c.esJugador).nombre;
-      for (const k of Object.keys(previo)) delete previo[k]; junto = null; cada = 19; previo.tramoQue = el.tramoQue.textContent; el.total.textContent = e.coches.length; el.aviso.textContent = ''; el.cuenta.textContent = '';
+      for (const k of Object.keys(previo)) delete previo[k]; junto = null; cada = 19; previo.tramoQue = el.tramoQue.textContent; el.total.textContent = e.coches.length; el.aviso.textContent = ''; el.cuenta.textContent = ''; el.dano.hidden = true;
     },
     avisar(txt, clase = '', ms = 1700) { el.aviso.textContent = txt; el.aviso.className = 'aviso ver ' + clase; clearTimeout(fin); fin = setTimeout(() => el.aviso.classList.remove('ver'), ms); },
     dinero(n) { texto('bolsa', miles(n)); },
+    /** Actualiza el marco del retrovisor superior y las barras de proximidad trasera */
+    retrovisor(verEspejo, s) {
+      const verSensor = !!s && (s.atrasando || s.nivel >= .12);
+      const ver = !!(verEspejo || verSensor);
+      if (previo.retroVer !== ver) { previo.retroVer = ver; el.retrovisor.hidden = !ver; }
+      if (previo.retroEsp !== !!verEspejo) { previo.retroEsp = !!verEspejo; espejo.hidden = !verEspejo; document.body.classList.toggle('con-retro', !!verEspejo); }
+      if (previo.retroSen !== verSensor) { previo.retroSen = verSensor; el.sensorAtras.hidden = !verSensor; }
+      if (!verSensor) return;
+      const n0 = tramoSensor(s.izq), n1 = tramoSensor(s.centro), n2 = tramoSensor(s.der);
+      const clave = n0 + n1 + n2;
+      if (previo.retroArc !== clave) {
+        previo.retroArc = clave;
+        arcos[0].dataset.nivel = n0; arcos[1].dataset.nivel = n1; arcos[2].dataset.nivel = n2;
+        el.sensorAtras.classList.toggle('alerta', s.nivel >= .75);
+      }
+      const m = Number.isFinite(s.dist) ? Math.max(1, Math.round(s.dist)) : 0;
+      const txt = s.nivel >= .12 && m ? (s.coche ? `Coche detrás · ${m} m` : `Obstáculo · ${m} m`) : 'Libre detrás';
+      texto('sensorTxt', txt);
+    },
     /** Las estrellas. partes: cuánto lleva llena cada una */
     /** Lo que está pasando en la calle: { titulo, txt, f, mal, bien } o null */
     lance(L) { const n = el.lance, k = L ? L.titulo + '|' + L.txt + '|' + !!L.mal + !!L.bien : ''; if (previo.lance !== k) { previo.lance = k; n.hidden = !L; if (L) { n.className = `lance${L.mal ? ' mal' : ''}${L.bien ? ' bien' : ''}`; n.querySelector('b').textContent = L.titulo; n.querySelector('span').textContent = L.txt; } } if (L) { const f = Math.max(0, Math.min(1, L.f || 0)).toFixed(2); if (previo.lanceF !== f) { previo.lanceF = f; n.style.setProperty('--f', f); } } },
@@ -65,7 +86,7 @@ export function crearMarcador() {
       }
       const cad = D.cadena > 40 ? `+${miles(D.cadena)}${D.mult > 1 ? '  ×' + D.mult : ''}` : ''; if (previo.cadena !== cad) { texto('cadena', cad); el.cadena.classList.toggle('ver', !!cad); }
       { const q = Math.round(giroDe(c.rpm)); if (previo.gira !== q) { previo.gira = q; el.rpm.style.transform = `rotate(${q}deg)`; } } { const q = c.rpm > CORTE; if (previo.corta !== q) { previo.corta = q; el.rpm.classList.toggle('corte', q); } } { const q = c.nitro.toFixed(2); if (previo.carga !== q) { previo.carga = q; el.nitro.style.transform = `scaleX(${q})`; turbo.style.setProperty('--n', q); } } if (previo.seco !== c.nitroSeco) { previo.seco = c.nitroSeco; turbo.classList.toggle('seco', c.nitroSeco); el.nitro.classList.toggle('seco', c.nitroSeco); }
-      const Da = c.dano; if (previo.dano !== Da.version + '|' + (Da.roto > 0)) { previo.dano = Da.version + '|' + (Da.roto > 0); zonas.forEach((n, i) => { n.style.fill = TONO(Da.zonas[i]); }); el.dano.style.setProperty('--d', Da.total.toFixed(2)); el.dano.classList.toggle('grave', Da.total > .7 && !c.soloChapa); el.dano.setAttribute('aria-label', `Daños: ${Math.round(Da.total * 100)} %`); }
+      const Da = c.dano; if (previo.dano !== Da.version + '|' + (Da.roto > 0)) { previo.dano = Da.version + '|' + (Da.roto > 0); el.dano.hidden = Da.total < .03 && !(Da.roto > 0); zonas.forEach((n, i) => { n.style.fill = TONO(Da.zonas[i]); }); el.dano.style.setProperty('--d', Da.total.toFixed(2)); el.dano.classList.toggle('grave', Da.total > .7 && !c.soloChapa); el.dano.setAttribute('aria-label', `Daños: ${Math.round(Da.total * 100)} %`); }
       if (e.modo === 'paseo') {
         if (!((cada = (cada + 1) % 20))) texto('barrio', e.barrio()); el.cajaFalta.hidden = !e.destino; if (e.destino) texto('falta', e.falta > 950 ? `${(e.falta / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(e.falta / 10) * 10} m`);
         // El sitio que tienes delante: qué es, qué hay que hacer y cuánto llevas hecho

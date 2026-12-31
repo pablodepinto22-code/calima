@@ -8,6 +8,14 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.64: música nueva, flechas fijas, retrovisor, pausa ordenada y HUD más limpio
+
+- **Música de carreras** (`scripts/recursos/musica.py`, `js/temas.js`, `js/musica.js`): sustituidos los timples, chácaras y armonías alegres por instrumentos modernos (bombo sub 808, caja electrónica/rock, bajo Reese, guitarras saturadas, arpegios synthwave y leads oscuros) y once temas nuevos en menor (synthwave nocturno, rock industrial, dark phonk y drum & bass en los duelos y finales).
+- **Dirección con flechas fijas** (`js/entrada.js`, `index.html`, `css/juego.css`): nueva opción en ajustes (`Dirección`: `Joystick` o `Flechas fijas`) con dos botones fijos a la izquierda que no se desplazan y usan rampa progresiva de volante.
+- **Marcha atrás, retrovisor 3D y sensor trasero** (`js/camara.js`, `js/retrovisor.js`, `js/marcador.js`): la cámara deja de ladearse al recular (`der` solo actúa hacia delante); nuevo retrovisor superior real en 3D (256×80 a ~20 Hz, volteado como espejo y con coste cero oculto) y sensor trasero de tres zonas (izquierda, centro, derecha) con distancia y pitido suave para coches y obstáculos, configurable (`Al dar marcha atrás`, `Siempre`, `Solo sensor` o `No`).
+- **HUD más despejado y vista más amplia** (`css/juego.css`, `js/camara.js`, `js/marcador.js`): mandos táctiles y velocímetro más compactos y semitransparentes en reposo, icono de daños oculto mientras el coche está sano, cámara cercana algo más abierta para ver mejor las curvas y nuevo ajuste `Marcador` (`Normal` o `Mínimo`).
+- **Menú de pausa claro y cuenta atrás al volver** (`js/pausa.js`, `js/principal.js`): sustituido el carrusel de 14 apartados en pausa por un panel limpio de cuatro pestañas (`Carrera`/`Pausa`, `Controles`, `Pantalla y sonido`, `Partida y ayuda`) con acciones directas y ajustes en botones, más una cuenta atrás `3-2-1` antes de soltar la física al reanudar en marcha.
+
 ### 0.63: se juntan los personajes nuevos y la dificultad por trazada
 
 - **Personajes** (rama `rebufo-personajes`, detalle en [`PERSONAJES.md`](./PERSONAJES.md)): rostros, pelo, barba, ropa con costuras, gestos al hablar y cámara de diálogo a la altura de los ojos. Al mezclar, el material de los actores usaba `uDia`, que aquí ya no existe: ahora es `uNoche`. Las pruebas no lo veían y una nueva lo vigila.

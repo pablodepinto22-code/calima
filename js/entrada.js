@@ -35,8 +35,8 @@ export function botonCercano(x, y, botones, actual = null, alcance = 74) {
 }
 
 export function crearEntrada(alActuar) {
-  const pulsadas = new Set(), tactil = { giro: 0, gas: 0, freno: 0, nitro: 0, equipo: 0 }, previos = {}, deJuego = new Set(Object.values(TECLAS).flat());
-  let activa = false, sensible = 1, ayuda = 0, soltarTodo = () => {}, retomar = () => {}, olvidar = () => {}, medir = () => {};
+  const pulsadas = new Set(), tactil = { giro: 0, gas: 0, freno: 0, nitro: 0, equipo: 0, fijo: false }, previos = {}, deJuego = new Set(Object.values(TECLAS).flat());
+  let activa = false, sensible = 1, ayuda = 0, modoGiro = 'palanca', soltarTodo = () => {}, retomar = () => {}, olvidar = () => {}, medir = () => {};
   const soltar = () => { pulsadas.clear(); soltarTodo(); };
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -49,12 +49,13 @@ export function crearEntrada(alActuar) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) { soltar(); olvidar(); alActuar('desenfoque'); } });
   const hay = k => TECLAS[k].some(c => pulsadas.has(c)) ? 1 : 0;
 
-  // La capa ocupa toda la pantalla y reparte los dedos: a la izquierda, joystick; a la derecha, el botón más cercano.
-  function conectarTactil({ capa, palanca, pomo, botones }) {
-    const dedos = new Map(); let B = [], R = 50, W = 1, X0 = 0, Y0 = 0, mitad = 1, ultimos = [], pintado = '';
+  // La capa ocupa toda la pantalla y reparte los dedos: a la izquierda, joystick o flechas fijas; a la derecha, el botón más cercano.
+  function conectarTactil({ capa, palanca, pomo, botones, flechas = [] }) {
+    const dedos = new Map(); let B = [], F = [], R = 50, W = 1, X0 = 0, Y0 = 0, mitad = 1, ultimos = [], pintado = '';
     medir = () => {
       const c = capa.getBoundingClientRect(); if (!c.width) return;
       B = botones.map(n => { const q = n.getBoundingClientRect(); return { id: n.dataset.mando, x: q.left + q.width / 2, y: q.top + q.height / 2, r: q.width / 2 }; }).filter(b => b.r > 0);
+      F = flechas.map(n => { const q = n.getBoundingClientRect(); return { id: n.dataset.giro, x: q.left + q.width / 2, y: q.top + q.height / 2, r: Math.max(q.width, q.height) / 2 }; }).filter(b => b.r > 0);
       R = Math.max(34, palanca.offsetWidth * .37); W = c.width; X0 = c.left; Y0 = c.top; mitad = Math.min(W * .5, ...B.map(b => b.x - b.r - 14));
     };
     const pintar = () => {
@@ -62,20 +63,36 @@ export function crearEntrada(alActuar) {
       if (sitio !== pintado) { pintado = sitio; palanca.classList.toggle('activa', !!p); palanca.style.left = p ? p.x0 - X0 + 'px' : ''; palanca.style.top = p ? p.y0 - Y0 + 'px' : ''; } pomo.style.transform = p ? `translate3d(${p.dx.toFixed(1)}px, ${p.dy.toFixed(1)}px, 0)` : '';
     };
     const aplicar = () => {
-      let giro = 0; const v = { gas: 0, freno: 0, nitro: 0, equipo: 0 };
-      for (const d of dedos.values()) { if (d.palanca) giro = d.palanca.giro; else if (d.boton) v[d.boton] = 1; }
-      tactil.giro = giro; for (const n of botones) { const k = n.dataset.mando; if (v[k] !== tactil[k]) { if (v[k]) navigator.vibrate?.(10); tactil[k] = v[k]; n.classList.toggle('pulsado', !!v[k]); } }
+      let giro = 0, izq = 0, der = 0; const v = { gas: 0, freno: 0, nitro: 0, equipo: 0 };
+      for (const d of dedos.values()) {
+        if (d.palanca) giro = d.palanca.giro;
+        else if (d.flecha === '-1') izq = 1;
+        else if (d.flecha === '1') der = 1;
+        else if (d.boton) v[d.boton] = 1;
+      }
+      tactil.fijo = modoGiro === 'botones';
+      tactil.giro = tactil.fijo ? der - izq : giro;
+      for (const n of flechas) {
+        const on = tactil.fijo && (n.dataset.giro === '-1' ? !!izq : !!der);
+        if (on !== n.classList.contains('pulsado')) { if (on) navigator.vibrate?.(8); n.classList.toggle('pulsado', on); }
+      }
+      for (const n of botones) { const k = n.dataset.mando; if (v[k] !== tactil[k]) { if (v[k]) navigator.vibrate?.(10); tactil[k] = v[k]; n.classList.toggle('pulsado', !!v[k]); } }
       pintar();
     };
     // `lista`: todos los dedos apoyados ahora mismo. Así un toque perdido por el sistema nunca se queda pegado.
     const atender = lista => {
-      ultimos = lista; if (!activa) return; if (!B.length) medir();
+      ultimos = lista; if (!activa) return; if (!B.length || (modoGiro === 'botones' && flechas.length && !F.length)) medir();
       const vivos = new Set(lista.map(q => q.id)); for (const id of dedos.keys()) if (!vivos.has(id)) dedos.delete(id);
       for (const { id, x, y } of lista) {
         let d = dedos.get(id); if (!d) dedos.set(id, d = x < mitad ? {} : { boton: null, der: true });
-        // Cualquier dedo de la izquierda coge el joystick si está libre: también uno que ya esperaba cuando se levantó el otro
-        if (!d.der && !d.palanca && ![...dedos.values()].some(q => q.palanca)) d.palanca = crearPalanca(x, y, R * sensible, W);
-        if (d.palanca) d.palanca.mover(x, y); else if (d.der) d.boton = botonCercano(x, y, B, d.boton);
+        if (d.der) d.boton = botonCercano(x, y, B, d.boton);
+        else if (modoGiro === 'botones') { d.palanca = null; d.flecha = botonCercano(x, y, F, d.flecha, 88); }
+        else {
+          d.flecha = null;
+          // Cualquier dedo de la izquierda coge el joystick si está libre: también uno que ya esperaba cuando se levantó el otro
+          if (!d.palanca && ![...dedos.values()].some(q => q.palanca)) d.palanca = crearPalanca(x, y, R * sensible, W);
+          if (d.palanca) d.palanca.mover(x, y);
+        }
       }
       aplicar();
     };
@@ -83,7 +100,7 @@ export function crearEntrada(alActuar) {
     for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) capa.addEventListener(ev, deDedos, { passive: false });
     const raton = abajo => e => { if (e.pointerType !== 'mouse') return; if (abajo === 1) capa.setPointerCapture?.(e.pointerId); if (abajo === 2 && !dedos.has('raton')) return; atender(abajo ? [{ id: 'raton', x: e.clientX, y: e.clientY }] : []); };
     capa.addEventListener('pointerdown', raton(1)); capa.addEventListener('pointermove', raton(2)); for (const ev of ['pointerup', 'pointercancel']) capa.addEventListener(ev, raton(0));
-    capa.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('resize', () => { B = []; });
+    capa.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('resize', () => { B = []; F = []; });
     soltarTodo = () => { dedos.clear(); aplicar(); };
     olvidar = () => { ultimos = []; }; // con la página oculta no se sabe si el dedo sigue ahí
     retomar = () => { if (ultimos.length) atender(ultimos); }; // los dedos que ya estaban apoyados al empezar o al volver de una pausa
@@ -92,11 +109,11 @@ export function crearEntrada(alActuar) {
   return {
     conectarTactil, tactil, medir() { medir(); },
     set activa(v) { activa = v; if (v) { medir(); retomar(); } else soltar(); }, get activa() { return activa; },
-    // sensible: tamaño del recorrido del joystick (menor, más rápido). ayuda: el coche acompaña la curva
-    ajustar({ sensible: a = sensible, ayuda: b = ayuda }) { sensible = a; ayuda = b; },
+    // sensible: tamaño del recorrido del joystick (menor, más rápido). ayuda: el coche acompaña la curva. modoGiro: 'palanca' o 'botones'
+    ajustar({ sensible: a = sensible, ayuda: b = ayuda, modoGiro: g = modoGiro }) { sensible = a; ayuda = b; if (g !== modoGiro) { modoGiro = g; soltarTodo(); medir(); } },
     leer() {
       const q = mandosTactiles(tactil), giro = hay('der') - hay('izq');
-      const m = { gas: Math.max(hay('gas'), q.gas), freno: Math.max(hay('freno'), q.freno), giro: giro || q.giro, mano: !!hay('mano'), nitro: !!hay('nitro') || q.nitro, atras: !!hay('atras'), equipo: !!hay('equipo') || !!tactil.equipo, directo: !giro && q.giro !== 0, quema: !!((tactil.gas || tactil.nitro) && tactil.freno), ayuda };
+      const m = { gas: Math.max(hay('gas'), q.gas), freno: Math.max(hay('freno'), q.freno), giro: giro || q.giro, mano: !!hay('mano'), nitro: !!hay('nitro') || q.nitro, atras: !!hay('atras'), equipo: !!hay('equipo') || !!tactil.equipo, directo: !giro && !tactil.fijo && q.giro !== 0, quema: !!((tactil.gas || tactil.nitro) && tactil.freno), ayuda };
       const g = navigator.getGamepads ? [...navigator.getGamepads()].find(p => p && p.connected && p.mapping === 'standard') : null;
       if (g) {
         const b = i => g.buttons[i]?.value || 0, x = ejeAnalogico(g.axes[0] || 0, .10, 1.3);

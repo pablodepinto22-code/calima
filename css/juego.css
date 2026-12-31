@@ -71,6 +71,12 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; -webkit-tap-
 #palanca.activa { opacity: 1; background: rgba(23, 19, 31, .42); }
 #pomo { position: absolute; inset: 27%; border-radius: 50%; background: var(--arena); box-shadow: 0 3px 14px rgba(23, 19, 31, .5); }
 #palanca.activa #pomo { background: var(--brasa); }
+#cruceta { display: none; position: absolute; left: calc(16px + var(--si)); bottom: calc(14px + var(--sb)); gap: calc(var(--p) * .20); align-items: flex-end; }
+.tactil.flechas #palanca { display: none; }
+.tactil.flechas #cruceta { display: flex; }
+#cruceta button { width: calc(var(--p) * 1.24); height: calc(var(--p) * 1.24); display: grid; place-content: center; padding: 0; border-radius: 50%; background: rgba(18, 16, 24, .42); color: var(--arena); box-shadow: inset 0 0 0 1.5px rgba(255, 244, 226, .45); opacity: .8; transition: transform .06s, background-color .08s, opacity .08s; }
+#cruceta svg { width: 46%; min-width: 30px; fill: currentColor; }
+#cruceta .pulsado { transform: scale(.93); opacity: 1; background: var(--brasa); color: var(--noche); box-shadow: inset 0 0 0 1.5px rgba(255, 244, 226, .8); }
 #pedales { position: absolute; right: calc(16px + var(--sd)); bottom: calc(14px + var(--sb)); width: calc(var(--p) * 2.75); height: calc(var(--p) * 2.5); }
 #tactil * { pointer-events: none !important; }
 #pedales button { position: absolute; display: grid; place-content: center; justify-items: center; padding: 0; border-radius: 50%; font-weight: 700; font-size: 17px; line-height: 1; touch-action: none; background: rgba(23, 19, 31, .46); box-shadow: inset 0 0 0 2px rgba(255, 244, 226, .45); text-shadow: none; }
@@ -459,3 +465,129 @@ input.placa { width: 260px; min-height: 48px; padding: 2px 12px; border: 1px sol
 @media (max-height: 560px) { #marcador button.guia.abajo { top: calc(72px + var(--sa)); } }
 /* Los mandos cambian de nombre al elegir; en inglés, también */
 :lang(en) .eligiendo #pedales span::after { content: "Accept"; } :lang(en) .eligiendo #pedales .freno span::after { content: "Exit"; } :lang(en) .eligiendo #pedales .turbo span::after { content: "Next"; }
+
+/* --- Retrovisor superior y sensor trasero de proximidad --- */
+.retrovisor { position: absolute; z-index: 2; top: calc(10px + var(--sa)); left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 5px; pointer-events: none; }
+.retrovisor .espejo { border: 2px solid rgba(255, 244, 226, .62); border-radius: 7px; background: none; box-shadow: 0 0 0 2px rgba(14, 15, 22, .85), 0 6px 20px rgba(0, 0, 0, .55); overflow: hidden; }
+.retrovisor .cristal { display: block; width: clamp(164px, 27vw, 272px); height: clamp(46px, 11vh, 76px); background: none; }
+.retrovisor .sensor { display: grid; justify-items: center; gap: 3px; min-width: 148px; padding: 4px 10px 5px; border-radius: 999px; background: rgba(16, 17, 25, .78); border: 1px solid rgba(255, 244, 226, .28); text-shadow: none; }
+.retrovisor .arcos { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 5px; width: 100%; }
+.retrovisor .arcos i { display: block; height: 6px; border-radius: 999px; background: rgba(255, 244, 226, .18); transition: background-color .1s, box-shadow .1s; }
+.retrovisor .arcos i[data-nivel="1"] { background: #4fd18b; }
+.retrovisor .arcos i[data-nivel="2"] { background: #ff9c38; box-shadow: 0 0 8px rgba(255, 156, 56, .65); }
+.retrovisor .arcos i[data-nivel="3"] { background: #ff3b5c; box-shadow: 0 0 11px rgba(255, 59, 92, .85); }
+.retrovisor .sensor.alerta { border-color: rgba(255, 59, 92, .82); }
+.retrovisor .sensor span { font: 700 14px/1 var(--letra); letter-spacing: .03em; color: var(--arena); text-transform: uppercase; white-space: nowrap; }
+.eligiendo #retrovisor, .cine #retrovisor, .clase #retrovisor, .pausado #retrovisor { display: none !important; }
+.con-retro .hilo { top: calc(102px + var(--sa)); }
+.con-retro .fps { top: auto; bottom: calc(6px + var(--sb)); }
+@media (max-height: 520px) {
+  .retrovisor { top: calc(6px + var(--sa)); gap: 3px; }
+  .retrovisor .cristal { width: clamp(144px, 24vw, 220px); height: clamp(40px, 11.5vh, 62px); }
+  .retrovisor .sensor { padding: 3px 8px 4px; min-width: 132px; }
+  .retrovisor .arcos i { height: 5px; }
+  .retrovisor .sensor span { font-size: 13px; }
+  .con-retro .hilo { top: calc(82px + var(--sa)); }
+}
+@media (max-width: 760px) and (max-aspect-ratio: 1/1) {
+  .retrovisor { top: calc(68px + var(--sa)); }
+  .retrovisor .cristal { width: clamp(150px, 50vw, 220px); height: 54px; }
+}
+
+/* --- HUD táctil más limpio y mayor visibilidad de coche y carretera --- */
+.tactil #tactil { --p: clamp(60px, 18vh, 92px); }
+.tactil #palanca { opacity: .66; }
+.tactil #palanca.activa { opacity: 1; }
+.tactil #pedales button { opacity: .78; }
+.tactil #pedales .pulsado { opacity: 1; }
+.tactil .redondo { width: 46px; height: 46px; padding: 10px; top: calc(10px + var(--sa)); right: calc(14px + var(--sd)); }
+.tactil #plano, .tactil #marcador button.gps { inset: calc(8px + var(--sa)) calc(70px + var(--sd)) auto auto; width: clamp(82px, 23vh, 112px); }
+.tactil .reloj { --d: clamp(78px, 20vh, 108px); right: calc(18px + var(--sd) + clamp(60px, 18vh, 92px) * 2.66); bottom: calc(8px + var(--sb)); }
+.tactil .esfera { background: radial-gradient(circle, rgba(9, 11, 17, .50) 20%, rgba(9, 11, 17, .30) 70%, rgba(9, 11, 17, .18)); }
+.tactil #dano { width: 20px; right: calc(100% + 7px); bottom: 3px; }
+.tactil #rodaje { width: 132px; font-size: 12px; padding: 3px 6px 5px; right: calc(100% + 34px); }
+@media (max-width: 960px) and (min-aspect-ratio: 1/1), (max-height: 520px) {
+  .arriba { top: calc(10px + var(--sa)); left: calc(16px + var(--si)); gap: 15px; }
+  .puesto { font-size: 52px; }
+  .puesto span { font-size: 22px; }
+  .dato span { font-size: 14px; }
+  .dato b { font-size: 23px; }
+  .tactil #marcador button.guia { top: calc(52px + var(--sa)); width: min(30vw, 240px); }
+}
+@media (max-width: 760px) and (max-aspect-ratio: 1/1) {
+  .tactil #tactil { --p: 64px; }
+  .tactil #plano, .tactil #marcador button.gps { width: 92px; top: calc(64px + var(--sa)); right: calc(12px + var(--sd)); }
+  .tactil .reloj { left: calc(14px + var(--si)); bottom: calc(174px + var(--sb)); right: auto; }
+  #cruceta { gap: 10px; }
+  #cruceta button { width: calc(var(--p) * 1.06); height: calc(var(--p) * 1.06); }
+}
+/* Modo marcador mínimo: despeja al máximo la pantalla */
+.hud-minimo #plano, .hud-minimo #dano, .hud-minimo #rodaje { display: none !important; }
+.hud-minimo:not(.cine) #radio { display: none !important; }
+.hud-minimo #marcador button.gps { width: auto; height: 42px; aspect-ratio: auto; border-radius: 999px; inset: calc(10px + var(--sa)) calc(70px + var(--sd)) auto auto; padding: 0 14px; background: var(--oro); color: var(--noche); border: 1px solid var(--canto); box-shadow: var(--tinta); }
+.hud-minimo #botonGps span { position: static; transform: none; border: 0; background: none; padding: 0; font-size: 18px; }
+.hud-minimo .reloj { --d: clamp(70px, 17vh, 96px); }
+
+/* --- Menú de pausa ordenado por pestañas --- */
+.pausado #marcador { visibility: hidden; }
+.pausa { position: fixed; z-index: 5; inset: 0; display: grid; place-items: center; padding: calc(12px + var(--sa)) calc(16px + var(--sd)) calc(12px + var(--sb)) calc(16px + var(--si)); background: rgba(12, 10, 18, .72); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); color: var(--noche); --polvo: #5c5263; }
+.pausa-caja { width: min(760px, 100%); max-height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr); background: var(--papel); border: 2px solid var(--noche); box-shadow: 0 14px 44px rgba(0, 0, 0, .58); overflow: hidden; }
+.pausa-cab { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 16px; background: var(--noche); color: var(--arena); }
+.pausa-titulos { display: grid; gap: 2px; min-width: 0; }
+.pausa-cab h2 { font-size: clamp(28px, 5vw, 40px); line-height: .95; margin: 0; color: var(--oro); text-shadow: none; }
+.pausa-sub { margin: 0; font-size: 17px; line-height: 1.1; color: rgba(255, 244, 226, .78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pausa-reanudar { flex: none; min-height: 44px; padding: 6px 22px; background: var(--brasa); color: var(--noche); font: italic 800 24px/1 var(--letra); text-transform: uppercase; border: 1px solid rgba(255, 244, 226, .45); }
+.pausa-reanudar:active { transform: scale(.97); }
+.pausa-tabs { display: flex; gap: 6px; padding: 8px 12px; background: var(--sobre); border-bottom: 1px solid var(--canto); overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
+.pausa-tab { flex: 1 0 auto; min-height: 40px; padding: 5px 14px; background: var(--caja); color: var(--noche); border: 1px solid var(--canto); font: 700 19px/1 var(--letra); white-space: nowrap; }
+.pausa-tab[aria-selected="true"] { background: var(--noche); color: var(--oro); border-color: var(--noche); }
+.pausa-cuerpo { overflow-y: auto; touch-action: pan-y; padding: 14px 16px 18px; display: grid; align-content: start; gap: 16px; }
+.pausa-sec { display: grid; gap: 8px; }
+.pausa-h3 { margin: 0; font: italic 800 22px/1 var(--letra); text-transform: uppercase; color: var(--noche); letter-spacing: .02em; }
+.pausa-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.pausa-accion { display: grid; gap: 3px; align-content: center; text-align: left; min-height: 54px; padding: 9px 13px; background: var(--caja); color: var(--noche); border: 1px solid var(--canto); box-shadow: 0 2px 8px rgba(8, 6, 14, .12); }
+.pausa-accion:active { transform: translate(1px, 1px); }
+.pausa-accion.primario { grid-column: 1 / -1; background: var(--brasa); color: var(--noche); border-color: var(--noche); }
+.pausa-accion.primario b { font: italic 800 28px/1 var(--letra); text-transform: uppercase; }
+.pausa-accion.peligro { border-left: 5px solid #d6364c; }
+.pausa-accion.hecho { background: #c8f5dd; }
+.pausa-linea { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.pausa-accion b { font: 700 22px/1.05 var(--letra); }
+.pausa-accion em { font-style: normal; font-size: 16px; font-weight: 700; padding: 1px 8px 2px; background: var(--noche); color: var(--oro); white-space: nowrap; }
+.pausa-accion small { font-size: 16px; line-height: 1.15; color: var(--polvo); }
+.pausa-accion.primario small { color: rgba(23, 19, 31, .82); }
+.pausa-ajustes { display: grid; gap: 9px; }
+.pausa-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 14px; padding: 9px 12px; background: var(--caja); border: 1px solid var(--canto); }
+.pausa-fila.atenuado { opacity: .62; }
+.pausa-info { display: grid; gap: 2px; }
+.pausa-info b { font: 700 21px/1.05 var(--letra); }
+.pausa-info small { font-size: 16px; line-height: 1.15; color: var(--polvo); }
+.pausa-pills { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.pausa-pill { min-height: 38px; padding: 4px 12px; background: var(--papel); color: var(--noche); border: 1px solid var(--canto); font: 700 18px/1 var(--letra); white-space: nowrap; }
+.pausa-pill[aria-pressed="true"] { background: var(--noche); color: var(--oro); border-color: var(--noche); }
+.pausa-guia { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pausa-tip { padding: 8px 11px; background: var(--caja); border: 1px solid var(--canto); display: grid; gap: 2px; align-content: start; }
+.pausa-tip b { font: 700 20px/1.05 var(--letra); color: var(--noche); }
+.pausa-tip p { margin: 0; font-size: 16px; line-height: 1.18; color: var(--polvo); }
+@media (max-height: 520px) {
+  .pausa { padding: calc(6px + var(--sa)) calc(12px + var(--sd)) calc(6px + var(--sb)) calc(12px + var(--si)); }
+  .pausa-cab { padding: 7px 12px; }
+  .pausa-cab h2 { font-size: 26px; }
+  .pausa-sub { font-size: 15px; }
+  .pausa-reanudar { min-height: 36px; padding: 4px 16px; font-size: 20px; }
+  .pausa-tabs { padding: 5px 10px; gap: 5px; }
+  .pausa-tab { min-height: 34px; font-size: 17px; padding: 3px 10px; }
+  .pausa-cuerpo { padding: 10px 12px 12px; gap: 11px; }
+  .pausa-accion { min-height: 44px; padding: 6px 10px; }
+  .pausa-accion.primario b { font-size: 23px; }
+  .pausa-accion b { font-size: 19px; }
+  .pausa-accion small, .pausa-info small, .pausa-tip p { font-size: 15px; }
+  .pausa-fila { padding: 7px 10px; }
+  .pausa-pill { min-height: 34px; padding: 3px 10px; font-size: 16px; }
+}
+@media (max-width: 680px) {
+  .pausa-grid, .pausa-guia { grid-template-columns: minmax(0, 1fr); }
+  .pausa-fila { grid-template-columns: minmax(0, 1fr); }
+  .pausa-pills { justify-content: flex-start; }
+}
+
