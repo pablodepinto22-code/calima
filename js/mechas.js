@@ -54,6 +54,30 @@ const sien = [
   [[29,119,-88],[57,106,-99],[69,90,-97],[83,66,-96],[98,39,-99],[102,7,-105],[93,-38,-110],[84,-77,-98],[64,-97,-77]],
 ];
 
+// La raya nace por encima de la sien izquierda. Cada grupo da la dirección de un
+// mechón, de la raíz a la punta, incluido el cambio de dirección junto a las entradas.
+const tupé = [
+  [[-31,54,24],[-27,64,35],[-9,71,42],[13,69,46],[30,61,44],[44,46,33],[50,29,25]],
+  [[-36,57,20],[-28,75,31],[-5,86,39],[22,85,40],[43,73,31],[56,59,15],[64,34,4]],
+  [[-38,64,13],[-24,88,22],[2,104,28],[33,99,23],[58,84,8],[73,69,-6],[78,49,-29]],
+  [[-40,72,3],[-25,102,13],[11,119,15],[46,110,5],[68,90,-15],[81,73,-36],[83,59,-59]],
+  [[-43,82,-12],[-19,121,-8],[13,134,-13],[45,123,-26],[73,95,-38],[84,65,-60],[85,36,-86]],
+  [[-45,89,-28],[-22,124,-32],[8,139,-43],[43,124,-61],[71,97,-81],[81,67,-102],[81,38,-117]],
+];
+const costado = [
+  [[-34,57,15],[-47,62,18],[-57,56,17],[-62,42,10],[-69,30,-6],[-71,12,-16],[-68,-4,-27]],
+  [[-36,59,18],[-47,74,19],[-62,72,11],[-74,60,-2],[-79,43,-17],[-80,20,-28],[-77,-6,-37]],
+  [[-39,67,11],[-54,86,9],[-69,80,-5],[-79,68,-19],[-85,49,-33],[-85,31,-50],[-81,15,-79]],
+  [[-41,74,-2],[-55,96,-7],[-70,89,-24],[-81,72,-41],[-88,53,-56],[-89,38,-76],[-87,23,-98]],
+  [[-46,85,-19],[-56,103,-21],[-72,97,-41],[-85,79,-64],[-90,59,-86],[-86,40,-112],[-79,18,-138]],
+];
+const sienCorta = [
+  [[54,47,5],[61,52,10],[70,48,1],[74,32,-14],[74,7,-24],[67,-9,-34]],
+  [[57,63,-7],[69,69,1],[81,59,-15],[84,42,-30],[82,24,-47],[80,11,-63]],
+  [[64,76,-24],[75,76,-21],[85,63,-31],[88,51,-54],[87,34,-74],[86,18,-94]],
+  [[64,83,-45],[80,81,-49],[90,69,-65],[91,52,-93],[88,33,-115],[78,16,-141]],
+];
+
 export function* peinar(S, G, extra, { ojoY:Y, ojoZ:Z, fin, contorno, nivel }) {
   let semilla = 9209;
   const azar = () => (semilla=semilla*16807%2147483647)/2147483647, ruido = () => azar()*2-1;
@@ -101,8 +125,35 @@ export function* peinar(S, G, extra, { ojoY:Y, ojoZ:Z, fin, contorno, nivel }) {
       }
     }
   }
+  if (id==='bentor' && !gorro) {
+    for(const [grupo,cuenta] of [[tupé,265],[costado,157],[sienCorta,91]]) {
+      const n=cantidad(cuenta);
+      for(let i=0;i<n;i++) {
+        if(!(i%16))yield;
+        const u=(i+azar())/n*(grupo.length-1), j=Math.floor(u);
+        const suelto=azar()<.23, cana=azar()<(grupo===tupé?.075:.21);
+        const h=ruido()*(suelto?5.4:2.2), o=ruido()*3, w=ruido()*4;
+        const guia=grupo[j].map((p,k)=>p.map((x,e)=>mezcla(x,grupo[j+1][k][e],u-j)+ruido()*1.25));
+        const l=.79+azar()*.20;
+        const c = cana ? tinte([.116,.095,.073],.4+azar()*.6) : tinte(pelo,.39+azar()**1.5*.85);
+        linea(nivel===2?16:10,t=>{
+          const [x,y,z]=curva(guia,t*l);
+          const arco=sin(PI*t);
+          // Los extremos entran en la masa de pelo. La parte central se separa
+          // unos milímetros de la guía para que el perfil no quede recortado.
+          const X=x+o*arco+Math.sign(x)*h*.61;
+          const Y=y+h+sin(t*12+w)*arco*1.6+t*t*w+8;
+          const Z=z+w+arco*h*.8+85;
+          const radio=contorno(X,Y,Z)*1000;
+          const d=arco*(suelto?5:3)+h*.6-6*(1-arco)**4;
+          const m=Math.min(1,(radio+d)/hypot(X,Y,Z));
+          return [X*m,Y*m-8,Z*m-85];
+        },suelto||cana?.26+azar()*.28:.54+azar()*.72,c);
+      }
+    }
+  }
   // Peinados recogidos. Las raíces siguen el nacimiento del pelo y convergen hacia la nuca.
-  if((p==='coleta'||p==='corto'||p==='mono') && !gorro){
+  if((p==='coleta'||p==='corto'||p==='mono') && !gorro && id!=='bentor'){
     const corto=p==='corto', n=cantidad(corto?370:440);
     for(let i=0;i<n;i++) {
       if(!(i%16))yield;
@@ -129,6 +180,33 @@ export function* peinar(S, G, extra, { ojoY:Y, ojoZ:Z, fin, contorno, nivel }) {
     }
   }
   yield;
+  if (G.barba?.[0]==='recortada' || id==='tino' || id==='ubay') {
+    // Necesita raíces en el lateral de la mandíbula además del frente de la barbilla.
+    const superficie=piel(S,fin,Y,Z), canoso=id==='bentor';
+    const colorBarba=lin(G.barba[1]);
+    const total=id==='tino'?585:id==='ubay'?1050:2150;
+    for(let i=0;i<cantidad(total);i++) {
+      if(!(i%36))yield;
+      const s=ruido()>0?1:-1, u=azar(), v=azar();
+      const bigote=id==='tino'||i%(id==='ubay'?2:5)===0;
+      const menton=!bigote && (id==='ubay'||i%4===0);
+      const x=bigote?u*29:menton?u*(id==='ubay'?18:30):17+u*52;
+      const borde=-86+21*u+40*u**3;
+      const y=bigote?-57-10*u*u-9*v:menton?-87-30*v-7*(1-u):borde-(28+45*u**3)*v;
+      const a=superficie(s*x,y);
+      if(a.g<0 || a.z < -58 || (x<23 && y>-86 && !bigote))continue;
+      const largo=bigote?(id==='tino'?4:2)+azar()*4:(2+azar()*5)*(canoso?1:1.75);
+      const gris=azar()<(canoso?(menton?.34:.17):.027);
+      const tono=gris?tinte([.14,.128,.116],.55+azar()*.66):tinte(colorBarba,.28+azar()*.95);
+      const dx=bigote?2.1+azar()*3.5:ruido()*2-2*u, onda=ruido();
+      const z=bigote?2.45:.85+azar()*1.6;
+      linea(3,t=>{
+        const arco=sin(t*PI);
+        return [s*(x+dx*t+onda*arco*.8),y-t*largo,a.z+.27+arco*z*.63+t*z*(bigote?1.15:.66)-t*t*(menton?2:0)];
+      },gris?.20+azar()*.16:.29+azar()*.36,tono,a.g,1);
+    }
+    return;
+  }
   if(!G.barba || !['mostacho','bigote','larga','barba','perilla'].includes(G.barba[0]))return;
   const frente=piel(S,fin,Y,Z);
   const barba = tinte(lin(G.barba[1]),.50), bigote=['mostacho','bigote'].includes(G.barba[0]);

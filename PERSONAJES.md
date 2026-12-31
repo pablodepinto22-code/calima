@@ -1,47 +1,50 @@
 # Rebufo · Personajes en 3D
 
-La rama `rebufo-personajes` parte de la versión 0.54 (`1078f69`). Esta segunda revisión amplía el vestuario, el rostro y la animación del reparto sobre `75afa1d`. Se mantienen los cuerpos de MakeHuman, los rasgos del editor, la campaña, la economía, la conducción y el formato de las partidas.
+La rama `rebufo-personajes` parte de la versión 0.54 (`1078f69`). Esta tercera revisión mejora el rostro de los pilotos sobre `f6c8349`. Se mantienen los cuerpos de MakeHuman, los rasgos del editor, la campaña, la economía, la conducción y el formato de las partidas.
 
 ## Comparar en el visor
 
-Las comparativas muestran el mismo modelo con la misma cámara, pose, expresión y resolución. A la izquierda está `75afa1d`. A la derecha está esta revisión. La luz cálida de estudio forma parte del cambio. En pista intervienen además la hora, el sol del circuito y las farolas.
+Las imágenes se han capturado en el visor WebGL del juego. A la izquierda está `f6c8349` y a la derecha la revisión de los rostros. Ambas vistas comparten cámara, pose, expresión y resolución.
 
-![Bentor con las solapas, el pañuelo y la camisa antes y después](docs/personajes/bentor.png)
+![Bentor con la barba larga anterior y el nuevo perfil de mandíbula y barba recortada](docs/personajes/bentor.png)
 
-Bentor lleva abrigo color tabaco, solapas oscuras, camisa vaquera y un pañuelo negro cruzado. El borde gastado, las puntadas y el relieve se mueven con los brazos. El pelo y la barba conservan las canas.
+Bentor sirve de referencia para la piel madura. Al girarlo se pueden ver los cambios en el arco de las cejas, los párpados, el perfil de la nariz, el contorno de las mejillas y la mandíbula. La barba recortada sigue los gestos de la boca. La raya del pelo, las entradas y las patillas tienen guías distintas.
 
-![Yaiza en primer plano con el cuero teñido del color de su banda](docs/personajes/yaiza.png)
+![Perfil de Bentor con el mismo ángulo de giro en el visor](docs/personajes/bentor-perfil.png)
 
-En Yaiza se puede comprobar el relieve de la piel, la sombra de la nariz, el brillo del ojo y la línea del pelo recogido. Las prendas de los equipos conservan sus colores. Al cruzar los brazos puede quedar oculto el parche.
+![Guaci con los nuevos tonos y el relieve de la piel](docs/personajes/guaci.png)
 
-![Nira con el flequillo retirado del ojo y el cuello del mono](docs/personajes/nira.png)
+Las muestras se adaptan al color de cada piloto. Guaci conserva sus pecas y Yaiza mantiene la cicatriz y el maquillaje. En el editor siguen disponibles los ajustes de grosor y color de las cejas.
 
-Nira y Arminda usan guías curvas para la caída de los mechones. El mono lleva paneles de color en las mangas, pespuntes y franjas que se deforman con la tela. El parche se amolda al pecho.
+![Yaiza en la misma postura y con el mismo equipo](docs/personajes/yaiza.png)
 
-![Polvo con el casco integral y el abrigo envejecido](docs/personajes/polvo.png)
+![Nira con el nuevo tratamiento de los ojos, las cejas y la piel](docs/personajes/nira.png)
 
-Polvo comparte el abrigo de Bentor y lleva casco integral. Las gafas de Tino tienen cinta, montura y lente independientes. En la pista, el cristal mezcla el cielo del circuito con un horizonte simulado.
+La cámara de diálogo usa los mismos materiales del rostro que el visor. En la pista también intervienen el sol, las farolas y el tratamiento de la imagen. El casco de Polvo permanece cerrado y se omite la carga de las muestras faciales.
 
-## Resultado en el circuito
+![Primer plano de Bentor en la isla a 1280 × 720 con la cámara de diálogo](docs/personajes/bentor-pista.png)
 
-![Primer plano de Bentor en la isla con luz de día](docs/personajes/bentor-pista.png)
+## Versiones anteriores
 
-Captura del motor en calidad Máxima, a 1280 × 720, con la cámara de diálogo y el fondo desenfocado. Para comparar la iluminación del cuero, fijarse en el hombro iluminado y en el borde de la solapa en sombra.
+La primera revisión de los pilotos está en `75afa1d`. La revisión de vestuario de `f6c8349` incluye el [antes y después del abrigo de Polvo](docs/personajes/polvo.png). Se conservan el cuero, las solapas, la tela vaquera y los colores de los equipos.
 
 ## Probar sin tocar una partida
 
-Con Node, Git y el commit `75afa1d` disponible en el historial local, ejecutar desde la raíz
+Con Node, Git y el commit `f6c8349` disponible en el historial local, ejecutar desde la raíz
 
 ```sh
 node scripts/visor-personajes.mjs /tmp/visor-rebufo.html
 ```
 
-El HTML incluye mallas, texturas, módulos, fuentes y créditos. Abrirlo en un navegador con WebGL 2 e import maps. Elegir un personaje, arrastrar para girar y cambiar de plano y expresión. **Hablar** reproduce una frase de prueba sin sonido. Al detener la animación o el giro, el visor recupera la resolución de inspección. En pantallas estrechas empieza mostrando la versión actual. **Comparar** abre ambos lados con la misma cámara. El visor usa `personas.js`, `gente.js`, `retrato.js`, `equipo-piloto.js` y el archivo de sombras de la referencia para el lado anterior. Los recursos de malla base y Three.js son comunes.
+El HTML incluye mallas, texturas, módulos, fuentes y créditos. Abrirlo en un navegador con WebGL 2 e import maps. Elegir un personaje, arrastrar para girar y cambiar de plano y expresión. **Hablar** reproduce una frase de prueba sin sonido. Al detener la animación o el giro, el visor recupera la resolución de inspección. En pantallas estrechas empieza mostrando la versión actual. **Comparar** abre ambos lados con la misma cámara. El visor recupera de Git los módulos del modelo, los detalles de cara, pelo y vestuario, el material del retrato y el archivo de sombras de la revisión anterior. Los recursos de malla base y Three.js son comunes.
 
 Para generar el juego completo en un solo HTML, ejecutar `npm run portatil`. El empaquetador incluye los módulos de `js/` y los archivos de `recursos/gente/`. El visor y estas capturas quedan fuera.
 
 ## Para continuar con Claude
 
+- **Piel**. `js/tez.js` guarda en `cartas` el centro entre pupilas, la semidistancia entre ellas y la distancia vertical a la boca en píxeles de la lámina de 1254 × 1254. En `formas` las alturas se miden en milímetros respecto a los ojos del cuerpo base. Si cambia un cuerpo, revisar los hitos de los ojos, la nariz, la boca y el arco de las cejas. El mapa se evalúa sobre la posición de reposo y las derivadas aportan el relieve local. El interior de los ojos y de la boca mantiene su propia geometría y material. La cara continúa deformándose con los diez gestos.
+- **Recursos**. `recursos/gente/bentor.png` aporta pigmentación y detalle a Bentor. `recursos/gente/pigmentos.png` contiene cuatro estudios de piel para el resto. Cada lámina se carga una vez por resolución cuando la pide el primer actor, junto con su ropa. El nivel reducido usa 852 × 852. Cuando falta un mapa se mantiene la textura base y las cejas de la malla original. En la variante reducida de la geometría se conserva el color de la barba, sin los pelos individuales.
+- **Comprobación de perfiles**. Elegir Bentor, rotar a tres cuartos y comprobar la unión de la barba y la patilla. Activar **Hablar** y cambiar a **Risa** para revisar el movimiento del bigote y las comisuras. Repetir con Doramas y su barba oscura, Tino y su bigote, Ubay y su perilla, y con el piloto del editor. La referencia frontal tiene menos información de la nuca y los laterales, donde se mezcla con la textura base.
 - **Vestuario**. `recursos/gente/materiales.png` es una lámina generada a partir de la referencia visual aportada. Sus cuatro cuadrantes contienen piel curtida clara, cuero oscuro, tela vaquera y paño. `js/vestuario.js` carga la lámina compartida, selecciona las muestras por prenda e isla UV y calcula la distancia de cada vértice a los bordes del patrón. Si falta la imagen, se conserva la ropa base. Revisar los límites de la camisa si se vuelve a desplegar la malla.
 - **Datos de la malla**. En `js/gente.js`, `aQ.x` guarda el tipo de superficie y `aQ.z` la oclusión. En las prendas, la parte entera de `aQ.y` selecciona el material y la fracción guarda el brillo. `aCanto` mide la distancia al borde en pasos de medio milímetro. `js/equipo-piloto.js` genera las piezas y dibuja cada parche en una zona de 96 × 168 del atlas de 2048. En el atlas de 1024 se escala a la mitad.
 - **Cara y pelo**. `js/rostro.js` ajusta el perfil y subdivide la cara en el nivel más alto. Interpola las normales, los pesos de huesos y los diez gestos. `js/mechas.js` genera cintas estrechas sobre guías curvas y fija los pelos de la barba al movimiento de la piel. Los detalles se incorporan a la malla del actor.
@@ -60,13 +63,13 @@ El nivel de los personajes se elige al cargar el juego. Baja usa la malla base. 
 | Guaci | 30 518 | 34 778 | 62 586 | 11 174 |
 | Candelaria | 32 107 | 32 107 | 52 975 | 12 715 |
 | Yaiza | 29 458 | 35 170 | 65 286 | 11 118 |
-| Doramas | 35 935 | 40 199 | 68 067 | 13 428 |
-| Tino | 31 988 | 32 780 | 54 936 | 12 703 |
+| Doramas | 32 060 | 36 842 | 65 558 | 11 802 |
+| Tino | 31 988 | 33 326 | 56 366 | 12 703 |
 | Nira | 26 039 | 31 287 | 67 499 | 9 646 |
-| Ubay | 28 840 | 30 860 | 54 908 | 10 548 |
+| Ubay | 28 840 | 31 234 | 56 002 | 10 548 |
 | Arminda | 28 352 | 33 600 | 69 812 | 10 461 |
 | Polvo | 27 078 | 27 078 | 27 078 | 13 138 |
-| Bentor | 35 243 | 42 303 | 74 703 | 13 688 |
+| Bentor | 31 368 | 40 040 | 81 150 | 12 062 |
 
 Cifras en triángulos. La malla de cada personaje requiere una llamada de dibujo. La sombra de suelo, el fondo y el tratamiento de la imagen tienen sus propios pases. El límite de 36 000 triángulos de `tests/aspecto.test.mjs` se aplica a la malla base y el de 18 000 a la lejana.
 
@@ -76,4 +79,4 @@ node --test tests/personajes.test.mjs tests/aspecto.test.mjs
 npm test
 ```
 
-La revisión visual se hizo en Chromium con WebGL 2 por software. Queda medir el tiempo de GPU en un Android físico, en especial con varios interlocutores. Las caras conservan la anatomía de las mallas fuente. Las puntas del pelo y de la barba pueden verse dentadas en primer plano. Los poros, el brillo y la difusión de la luz son aproximaciones para tiempo real.
+La revisión visual se hizo en Chromium con WebGL 2 por software. Queda medir el tiempo de GPU en un Android físico, en especial con varios interlocutores. Las caras conservan la anatomía de las mallas fuente. Las puntas del pelo y de la barba pueden verse dentadas en primer plano. Al girar la cámara, la transición del cuello bajo la oreja sigue siendo visible en algunos ángulos. Los poros, el brillo y la difusión de la luz son aproximaciones para tiempo real.

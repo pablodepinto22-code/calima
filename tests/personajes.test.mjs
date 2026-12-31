@@ -5,6 +5,7 @@ import { BORDADO, CALOTA, RIZOS, VISOR } from '../js/equipo-piloto.js';
 import { hacerGente, leerGente, leerSombras, prepararGente } from '../js/gente.js';
 import { crearCharla } from '../js/charla.js';
 import { diccion } from '../js/diccion.js';
+import { medidasCara, cargarTez } from '../js/tez.js';
 import { MECHA } from '../js/mechas.js';
 import { materialPrenda } from '../js/vestuario.js';
 import { microPiel } from '../js/retrato.js';
@@ -14,7 +15,7 @@ import { crearPersona } from '../js/personas.js';
 
 const fichero = nombre => readFileSync(new URL('../recursos/' + nombre, import.meta.url));
 const modelos = new Map();
-for (const id of ['guaci', 'tino', 'polvo', 'nira']) {
+for (const id of ['guaci', 'tino', 'polvo', 'nira', 'bentor', 'doramas']) {
   const actor = crearPersona(id);
   modelos.set(id, actor.K.G);
   actor.soltar();
@@ -177,6 +178,43 @@ test('el primer plano conserva gestos y costuras, de lejos se retiran los mechon
         if (!lejos) { assert.ok(tris>anterior); anterior=tris; }
         g.dispose();
       }
+    }
+  } finally { prepararGente(null,false); }
+});
+
+test('las medidas de la tez respetan la altura de ojos, nariz y boca y el casco no carga piel extra', () => {
+  for (const [id, G] of modelos) {
+    const { carta, hitos, fichero: nombre } = medidasCara(G);
+    const [x,y,radio,alto] = carta, [ojo,nariz,boca] = hitos;
+    const png = fichero('gente/'+nombre);
+    const w=png.readUInt32BE(16), h=png.readUInt32BE(20);
+    assert.equal(w,1254);
+    assert.equal(h,1254);
+    assert.ok(x-radio>0 && x+radio<w && y>0 && y+alto<h, id);
+    assert.ok(ojo>nariz && nariz>boca, id);
+    assert.equal(nombre, G.real.cuerpo==='bentor'?'bentor.png':'pigmentos.png');
+  }
+  assert.equal(cargarTez(modelos.get('polvo'),()=>assert.fail('petición de piel bajo el casco'),true),null);
+});
+
+test('la barba de Bentor y Doramas sigue la cara y desaparece su geometría de lejos', async () => {
+  await leerGente(datos);
+  try {
+    prepararGente(null,true,2);
+    for(const id of ['bentor','doramas']) for(const lejos of [false,true]) {
+      const partes=[], { g, filas, gestos } = hacerGente(modelos.get(id),lejos,partes);
+      const { aQ, aG, position, normal }=g.attributes;
+      assert.ok(!partes.some(p=>p.q==='barba:larga'));
+      let raices=0;
+      for(let i=0;i<position.count;i++) {
+        if(aQ.getX(i)!==MECHA || aG.getX(i)<0)continue;
+        assert.ok(aG.getX(i)<filas*gestos.image.width);
+        raices++;
+      }
+      assert.ok(lejos?raices===0:raices>3000, id);
+      assert.ok(position.array.every(Number.isFinite) && normal.array.every(Number.isFinite));
+      assert.ok(g.index.count/3 < (lejos ? 18000 : 85000));
+      g.dispose();
     }
   } finally { prepararGente(null,false); }
 });

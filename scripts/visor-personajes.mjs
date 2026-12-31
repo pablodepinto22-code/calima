@@ -1,8 +1,8 @@
-// node scripts/visor-personajes.mjs /tmp/visor.html 75afa1d
+// node scripts/visor-personajes.mjs /tmp/visor.html f6c8349
 // Un banco de pruebas separado del juego. Compara los dos módulos de personajes con la misma cámara.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-const [destino = '/tmp/visor-rebufo.html', base = '75afa1d'] = process.argv.slice(2);
+const [destino = '/tmp/visor-rebufo.html', base = 'f6c8349'] = process.argv.slice(2);
 if (!/^[a-f0-9]{7,40}$/.test(base)) throw Error('Se necesita el identificador de un commit de referencia.');
 const texto = ruta => readFileSync(ruta, 'utf8');
 const datos = ruta => readFileSync('recursos/' + ruta).toString('base64');
@@ -13,7 +13,7 @@ function incluir(nombre, anterior = false) {
   modulos[id] = '';
   const src = anterior ? execFileSync('git', ['show', base + ':js/' + nombre], { encoding: 'utf8' }) : texto('js/' + nombre);
   modulos[id] = src.replace(/((?:from\s*|\bimport\()['"])\.\/([\w.-]+\.js)/g, (_, inicio, ruta) =>
-    inicio + incluir(ruta, anterior && ['gente.js','retrato.js','equipo-piloto.js'].includes(ruta)));
+    inicio + incluir(ruta, anterior && ['gente.js','retrato.js','equipo-piloto.js','rostro.js','mechas.js','vestuario.js','tez.js'].includes(ruta)));
   return id;
 }
 incluir('personas.js');

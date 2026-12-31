@@ -8,7 +8,7 @@ const campana = x => Math.exp(-x*x);
 const tallas = { nira: .134, arminda: .117, yaiza: .105, ubay: .069, doramas: .047, guaci: .029, bentor: .029 };
 
 export function modelarCara(id, cy, cz) {
-  const ancho = tallas[id] || .016;
+  const ancho = tallas[id] || .016, bentor = id==='bentor';
   return (x, y, z) => {
     const X = Math.abs(x), Y = y - cy, Z = z - cz;
     const mejilla = suave(.038,.076,X) * campana((Y+.029)/.024) * suave(-.065,.016,Z);
@@ -17,10 +17,20 @@ export function modelarCara(id, cy, cz) {
     const cien = suave(.049,.071,X) * campana((Y-.002)/.018) * suave(-.05,.012,Z);
     const ceño = campana((X-.031)/.023) * campana((Y-.018)/.011) * suave(.012,.030,Z);
     const labio = campana(x/.020) * campana((Y+.064)/.012) * suave(.022,.038,Z);
+    // Perfil del maxilar, bolsas bajo los ojos y arco de las cejas. El borde del
+    // párpado queda libre para cerrarse sobre el ojo con el gesto de parpadeo.
+    const maxilar = suave(.025,.056,X)*campana((Y+.08)/.033)*suave(-.085,-.021,Z);
+    const bolsa = campana((X-.032)/.019)*campana((Y+.015)/.006)*suave(-.006,.010,Z);
+    const lateral = suave(.034,.061,X)*suave(-.057,.001,Z)*campana((Y+.04)/.025);
+    const surco = campana((X-.020+.43*(Y+.05))/.0038)*campana((Y+.056)/.024)*suave(.004,.023,Z);
+    const puente = campana(x/.016)*campana((Y+.040)/.022)*suave(.021,.040,Z);
+    const mandibula = campana((Y+.096)/.024)*suave(-.035,.013,Z);
     return [
-      x * (1 - ancho * mejilla + .021 * cien) + .0007 * nariz,
-      y + .0013 * mejilla + .0011 * ceño + .00064 * Math.sign(x) * labio,
-      z - .0025 * mejilla - .0018 * nariz + .0017 * menton - .0012 * ceño - .0019 * labio,
+      x * (1 - ancho * mejilla + .021 * cien + (bentor?.131:.018)*maxilar + (bentor?.06:.01)*lateral) + .0007 * nariz,
+      y + (bentor?.0028:.0005)*puente + .0013 * mejilla + .0011 * ceño + .00064 * Math.sign(x) * labio,
+      z - .0025 * mejilla - .0018 * nariz + .0017 * menton - .0012 * ceño - .0019 * labio
+        + (bentor?.0015:.0006)*(bolsa-surco) + (bentor?.0058:.0006)*mandibula
+        + (bentor?.0017:.0004)*ceño - (bentor?.0015:0)*puente,
     ];
   };
 }

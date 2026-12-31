@@ -71,7 +71,7 @@ async function iniciar({base,modulos,archivos}){
   for(const [id,nombre] of Object.entries(nombres))modelo.add(new Option(nombre,id));
   for(const g of Object.keys(P.GESTOS3))gesto.add(new Option(g[0].toUpperCase()+g.slice(1),g));
   modelo.value='bentor';
-  let actores={}, modo=innerWidth<700?'actual':'doble', plano='busto', angulo=.26, zoom=1, girar=false, previo=0, turno=0, raf=0;
+  let actores={}, modo=innerWidth<700?'actual':'doble', plano='cara', angulo=.29, zoom=1, girar=false, previo=0, turno=0, raf=0;
   let hablar=false, reloj=0;
   function pintar(t){
     raf=0;
@@ -96,7 +96,7 @@ async function iniciar({base,modulos,archivos}){
       const a=actores[v];
       if(!a?.lista)return;
       const k=a.raiz.scale.x, ojos=a.K.ojosY||1.67;
-      const [m,d,ancho]=plano==='cara'?[ojos-.042,1.15,.84]:plano==='busto'?[ojos-.209,1.79,1.02]:[.93,4.88,.70];
+      const [m,d,ancho]=plano==='cara'?[ojos-.023,.91,.78]:plano==='busto'?[ojos-.209,1.79,1.02]:[.93,4.88,.70];
       const le=k*d/zoom*Math.max(1,ancho/cam.aspect);
       cam.position.set(0,k*m+le*.078,le+.045); cam.lookAt(0,k*m,.045);
       a.raiz.rotation.y=angulo;

@@ -2,6 +2,7 @@
 // Cada pieza (pelo, chaqueta, botas, cejas) guarda a qué puntos del cuerpo va cogida, así que se ajusta sola a cualquier figura y a cualquier gesto.
 import { BufferAttribute, BufferGeometry, CanvasTexture, DataTexture, FloatType, LinearMipmapLinearFilter, NearestFilter, RGBAFormat, SRGBColorSpace } from './three.min.js';
 import { BORDADO, VISOR, CALOTA, RIZOS, cascoIntegral, gafasTaller, coserParche, pintarParche } from './equipo-piloto.js';
+import { cargarTez } from './tez.js';
 import { modelarCara, pulirCara } from './rostro.js';
 import { costuras, materialPrenda } from './vestuario.js';
 import { peinar } from './mechas.js';
@@ -125,7 +126,10 @@ export function* tejerGente(ori, lejos = false, registro = null) {
     yield* pon('ceja:' + ((G.gordaCeja || 1) > 1.2 ? 'gruesa' : (G.gordaCeja || 1) < .9 ? 'fina' : 'media'), { tipo: 2, brillo: .05, gesto: true, color: (c => () => c)(lin(G.cejas || '#2a1a14')) });
     // Pelo: bajo un gorro se recoge
     const p = R.pelo ?? G.pelo?.[0], tapa = G.gorro && !['cinta', 'cascos'].includes(G.gorro[0]), q = PEINADO[p]; if (q && !(tapa && !/coleta|melena|bob|corto|rastas|lado|flequillo|trenzas/.test(q)) && !capucha) { const claro = c => { const m = Math.max(...c); return m > .33 ? c.map(v => v * .33 / m) : c; } /* de noche, el pelo claro no puede brillar más que las farolas */, A = claro(lin(G.pelo[1])), B = claro(lin(G.pelo[2] || G.pelo[1])), mechas = G.pelo[2] && G.pelo[2] !== G.pelo[1] && R.mechas !== 0, linea = ojoY + .030, infla = p === 'afro' ? 1.16 : 1; /* las mechas, de media melena a las puntas */
-      const [d0, h0] = yield* pon('pelo:' + q, { tipo: 2, brillo: .30, color: (z, x, y, l) => { const m = mechas ? p === 'coleta' ? sua(-.095, -.150, l - cz) * .95 : /* en la coleta, solo la cola */ Math.max(sua(cy + .03, cy - .08, y), sua(.105, .150, Math.hypot(x, (y - cy) * .8, l - cz))) * .92 : 0; return A.map((v, k) => v + (B[k] - v) * m); }, mueve: tapa ? (x, y, l) => { const f = sua(linea - .01, linea + .02, y); if (!f) return [x, y, l]; const r = Math.hypot(x, y - cy, l - cz), g = 1 + (Math.min(1, craneoR(x, y - cy, l - cz) * 1.004 / r) - 1) * f; return [x * g, cy + (y - cy) * g, cz + (l - cz) * g]; } : p === 'bob' ? (x, y, l) => {
+      const [d0, h0] = yield* pon('pelo:' + q, { tipo: 2, brillo: .30, color: (z, x, y, l) => { const m = mechas ? p === 'coleta' ? sua(-.095, -.150, l - cz) * .95 : /* en la coleta, solo la cola */ Math.max(sua(cy + .03, cy - .08, y), sua(.105, .150, Math.hypot(x, (y - cy) * .8, l - cz))) * .92 : 0; return A.map((v, k) => v + (B[k] - v) * m); }, mueve: tapa ? (x, y, l) => { const f = sua(linea - .01, linea + .02, y); if (!f) return [x, y, l]; const r = Math.hypot(x, y - cy, l - cz), g = 1 + (Math.min(1, craneoR(x, y - cy, l - cz) * 1.004 / r) - 1) * f; return [x * g, cy + (y - cy) * g, cz + (l - cz) * g]; } : p === 'corto' && R.cuerpo === 'bentor' ? (x,y,l) => {
+        const frontal = sua(ojoZ+.003, ojoZ+.037,l) * sua(ojoY+.092, ojoY+.048,y);
+        return [x, y+frontal*.006, l-frontal*.009];
+      } : p === 'bob' ? (x, y, l) => {
         // Retirar el flequillo del ojo manteniendo la raíz y las puntas en su sitio.
         const m = sua(cz + .06, ojoZ + .006, l) * sua(.063, -.041, x) * Math.exp(-(((y - ojoY) / .068) ** 2));
         return [x - m * .026, y + m * .054, l - m * .015];
@@ -258,7 +262,7 @@ async function pintar(ori, x, k) {
   if (!casco) {
     const p = R.pelo ?? G.pelo?.[0], osc = c => hex(lin(c).map(v => v * .55)); if (p && p !== 'calvo') mancha('cuero', osc(G.pelo[1]), p === 'rapado' ? .86 : p === 'trenzas' ? .55 : .80);
     if (G.rubor) mancha('rubor', '#c8503c', .22 * G.rubor); if (G.labio && G.labio !== '#8a4a3a') mancha('labios', G.labio, G.labios ? .38 : .18, 'multiply'); if (G.labios) mancha('labios', G.labio, .19); if (G.sombraOjos) mancha('parpado', G.sombraOjos, .46); else if (G.pestanas) mancha('parpado', '#2a1a1a', .30);
-    const b = G.barba; if (b) mancha('barba', osc(b[1]), ({ sombra: .50, perilla: .30, bigote: .22, mostacho: .30, barba: .92, larga: .80 }[b[0]] ?? .4) * (lin(b[1])[0] > .3 ? .45 : 1)); for (const m of G.marcas || []) if (M[m]) mancha(m, { pecas: '#6a3420', cicatriz: '#e2a696', tizne: '#1c1a1e', tirita: '#d9b48c' }[m], { pecas: .34, cicatriz: .42, tizne: .52, tirita: 1 }[m]); if (G.pintura) mancha('pintura', G.pintura, .88);
+    const b = G.barba; if (b) mancha('barba', osc(b[1]), ({ sombra: .50, perilla: .30, bigote: .22, mostacho: .30, barba: .92, larga: .80, recortada: .48 }[b[0]] ?? .4) * (lin(b[1])[0] > .3 ? .45 : 1)); for (const m of G.marcas || []) if (M[m]) mancha(m, { pecas: '#6a3420', cicatriz: '#e2a696', tizne: '#1c1a1e', tirita: '#d9b48c' }[m], { pecas: .34, cicatriz: .42, tizne: .52, tirita: 1 }[m]); if (G.pintura) mancha('pintura', G.pintura, .88);
     const o = OJO[R.ojo] ?? 0; await pon('ojos.webp', 'ojo', [168 * o, 0, 168, 168]); if (R.ojo === 'violeta') { const [a, b, w, h] = S.ojo; x.globalCompositeOperation = 'color'; x.globalAlpha = .55; x.fillStyle = '#7a4cff'; x.beginPath(); x.arc((a + w / 2) * k, (b + h / 2) * k, w * .24 * k, 0, 7); x.fill(); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; }
     await pon('dientes.webp', 'dientes'); await pon(`pestana_${G.pestanas ? 'larga' : 'corta'}.webp`, 'pestana'); await pon(`ceja_${(G.gordaCeja || 1) > 1.2 ? 'gruesa' : (G.gordaCeja || 1) < .9 ? 'fina' : 'media'}.webp`, 'ceja'); if (PEINADO[p]) await pon(`pelo_${PEINADO[p]}.webp`, 'pelo');
     if (b?.[0] === 'larga') { const [a, c, w, h] = S.barba; x.drawImage(await imagen('barba_larga.webp'), a * k, c * k, w * .7 * k, h * k); x.drawImage(await imagen('barba_bigote.webp'), (a + w * .7) * k, c * k, w * .3 * k, h * k); } else if (['mostacho', 'bigote'].includes(b?.[0])) await pon('barba_bigote.webp', 'barba');
@@ -269,7 +273,8 @@ async function pintar(ori, x, k) {
 const OJO = { cafe: 0, miel: 1, verde: 2, azul: 3, gris: 4, violeta: 3 };
 /** La lámina de una ficha. listo(textura) se llama cuando está pintada; suelta() cuando ya no hace falta */
 export function pedirLamina(id, G, listo) {
+  const tez = cargarTez(G, traer, lado === 2048);
   let q = laminas.get(id); if (!q) { const c = lienzo(lado, lado); q = { usan: 0, t: null, hecha: pintar(G, c.getContext('2d'), lado / 2048).then(() => { const t = new CanvasTexture(c); t.flipY = false; t.colorSpace = SRGBColorSpace; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = 4; t.onUpdate = () => { c.width = c.height = 1; t.onUpdate = null; }; q.t = t; }) }; laminas.set(id, q); q.hecha.catch(() => { if (laminas.get(id) === q) laminas.delete(id); }); }
-  q.usan++; q.uso = ++uso; let viva = true; q.hecha.then(() => { if (viva) listo(q.t); }, () => {});
+  q.usan++; q.uso = ++uso; let viva = true; Promise.all([q.hecha,tez]).then(([,mapa]) => { if (viva) listo(q.t,mapa); }, () => {});
   return () => { if (!viva) return; viva = false; q.usan--; q.uso = ++uso; const libres = [...laminas].filter(([, v]) => !v.usan && v.t).sort((a, b) => a[1].uso - b[1].uso); while (libres.length > 2) { const [k, v] = libres.shift(); v.t.dispose(); laminas.delete(k); } };
 }
