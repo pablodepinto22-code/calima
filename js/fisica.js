@@ -416,7 +416,7 @@ export function avanzarCoche(c, mandos, dt, t, bloqueado = false) {
 function sufrir(c, nx, nz, dv, w, vn, traia) {
   const s = Math.sin(c.rumbo), q = Math.cos(c.rumbo), lado = Math.abs(-nx * q + nz * s), largo = nx * s + nz * q;
   if (c.volteo) { volcar(c, nz * dv * .3, 0, -nx * dv * .3, dv * .1); return; }
-  if (Math.abs(w) > 1.6) c.trompo = Math.max(c.trompo, Math.min(.95, .10 * Math.abs(w) + (vn - 6) * .035));
+  if (Math.abs(w) > 1.4) c.trompo = Math.max(c.trompo, Math.min(c.esJugador ? .45 : .95, .10 * Math.abs(w) + (vn - 6) * .035)); // quien juega recupera el mando antes
   if (dv * lado > 9.4) rodar(c, nx, nz, Math.min(6.5, (dv * lado - 5.2) * .55), Math.min(3.4, .8 + dv * .15)); // las ruedas se traban y el techo sigue
   else if (dv > 15 && largo < -.7 && traia > 9) rodar(c, -nx, -nz, Math.min(2.6, (dv - 9) * .14), Math.min(2.4, dv * .07));
 }
@@ -465,7 +465,9 @@ export function chocar(a, b) {
   const masa = 2 * B.masa / (A.masa + B.masa), X = a.x + x, Z = a.z + z; danar(a, vn * masa, X, Z, -nx, -nz, .8); danar(b, vn * (2 - masa), X, Z, nx, nz, .8);
   a.vx -= jx * ia; a.vz -= jz * ia; b.vx += jx * ib; b.vz += jz * ib;
   if (vn > 2) { sacudir(a, -jx * ia, -jz * ia); sacudir(b, jx * ib, jz * ib); }
-  const tope = vn > 7 ? 5 : 2.6, wa = (ra * j + ta * jt) * iiA, wb = (rb * j + tb * jt) * iiB; if (!a.volteo) a.giroVel = acotar(a.giroVel - wa, -tope, tope); if (!b.volteo) b.giroVel = acotar(b.giroVel + wb, -tope, tope);
+  // Un toque en una esquina de la cola deja las ruedas de atrás sin agarre: el coche se cruza más de lo que da el golpe por sí solo. Al del jugador no: que te saquen de la carrera de un toque no tiene gracia
+  const cola = (c, r, e, l, w) => { const g = !c.esJugador && vn > 7 && e < -l * .8 && Math.abs(r) > .25 ? 1.9 : 1; return acotar(w * g, -4.5, 4.5); };
+  const tope = vn > 7 ? 5 : 2.6, wa = cola(a, ra, p, la, (ra * j + ta * jt) * iiA), wb = cola(b, rb, q, lb, (rb * j + tb * jt) * iiB); if (!a.volteo) a.giroVel = acotar(a.giroVel - wa, -tope, tope); if (!b.volteo) b.giroVel = acotar(b.giroVel + wb, -tope, tope);
   if (vn > 6) { sufrir(a, -nx, -nz, j * ia, wa, vn, vaA); sufrir(b, nx, nz, j * ib, wb, vn, vaB); }
   return vn;
 }

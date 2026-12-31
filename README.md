@@ -45,6 +45,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/ruedas.js` lleva la suspensión de las cuatro ruedas y el peso que carga cada una.
   - `js/objetivo.js`: qué toca ahora y qué más se puede hacer, en una frase. Lo usan el mapa y la tarjeta de la calle.
   - `js/niveles.js`: la escala de los coches, de D 0 a S 100, y con qué coche y mejoras se presenta cada rival.
+  - `js/vuelco.js`, `js/desguace.js`, `js/pisadas.js`: coches que vuelcan, piezas de carrocería que se sueltan y campo que se queda pisado.
   - `js/fisica.js` contiene las fichas de los coches, la adherencia por eje, saltos, derrape, nitro y choques.
   - `js/piloto.js`: rivales. Conducen con los mismos mandos y la misma física que el jugador.
   - `js/carrera.js`: modos, salida, vueltas, posiciones, eliminación, caza, tropel, duelo del hilo y ayuda del compañero.

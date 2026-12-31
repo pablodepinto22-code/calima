@@ -8,6 +8,17 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.62: choques de verdad y más cosas con cuerpo
+
+- **Vuelcos** (`js/vuelco.js`): mientras `c.volteo` existe, el coche es un cuerpo rígido con catorce puntos de apoyo y no lo conduce nadie. Entra con un golpe lateral fuerte, un frontal a más de 19 m/s, una explosión o de lado contra un bordillo. Sale al caer sobre las ruedas, o se endereza solo al poco de quedar tirado. `c.rumbo` sigue siendo hacia donde mira la cámara. Con «solo chapa» no hay vuelcos.
+- **Trompos** (`c.trompo`): tras un golpe en una esquina las gomas solo resbalan un momento. A quien juega le dura menos, y no se le multiplica el toque en la cola: con ello la primera carrera se perdía 4 de 24 veces.
+- **Piezas que se sueltan** (`js/desguace.js`): capó, paragolpes, puertas y portón salen de la malla del propio coche, sin recursos nuevos. `D.piezas`: 0 en su sitio, 1 colgando, 2 perdida. En el hueco, el sombreador hunde la chapa y la pinta de oscuro. Las zonas están escritas dos veces, en JavaScript y en GLSL, y una prueba vigila que coincidan. Se preparan al cargar (unos 5 ms y 0,4 MB por modelo) para que el primer choque no dé un tirón.
+- **Abolladuras** más hondas, techo que se hunde al rodar, ruedas que se doblan y coches aparcados que se abollan (`aAbo`) y vuelcan.
+- **Edificios**: `destrozar` en `js/kit.js` se lleva el escaparate y el toldo donde se da el golpe, y `marcar` en `js/efectos.js` dibuja la luna rota (-2) o el ladrillo a la vista (-1). Los edificios no se caen ni cambian de forma.
+- **Flores** (`js/pisadas.js`): el campo se pisa, se queda pisado, frena y suelta pétalos. Antes eran bloques macizos de 40 cm que se atravesaban.
+- **Lo que se atravesaba**: rocas grandes lejos de la carretera, norays del muelle, escalones de los monumentos, cúpulas del observatorio y remates de los atajos, que estaban hasta 1,6 m fuera de su sitio. Las piedras pequeñas dan un bote.
+- **Medido**: la gráfica gasta lo mismo que en la 0.61 (de -0,6 a +0,2 % en Media, tres sitios) y JavaScript también. El conductor simulado gana 92 de 402, frente a 82: dentro de lo que baila la medida. Los vuelcos son raros en carrera (unos 6 en 24).
+
 ### 0.61: veinte coches, todo se puede tirar y rivales más duros
 
 - **Veinte coches nuevos** (`scripts/recursos/modelos2.mjs`): del Lapa 5 (4.000) al Tajogaite (130.000), en medio de los diecisiete de antes. Hay utilitario, camioneta, descapotable, clásico, músculo, berlina, dos de tramo, uno de carreras y un prototipo. Todos son diseño propio, con nombres de aquí. Suman unos 18 MB. Los rivales los llevan y cada vez que se abre el juego circula una tanda distinta (`TANDAS` en `js/paseo.js`).
