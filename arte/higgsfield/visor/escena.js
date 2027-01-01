@@ -49,6 +49,8 @@ const subjects=[
   ['Bentor','Piloto · Tierra',.91,.956,2.01],
   ['Polvo','Piloto · Circuito',.91,.956,2.01]
 ];
+const compare=document.body.hasAttribute('data-compare');
+if(compare)subjects.push(['Bentor','V · Higgsfield',.915,1.08,2.025]);
 const buttons=[...document.querySelectorAll('nav button')];
 const views=[...document.querySelectorAll('footer button')];
 let index=0,mode=0,current=null,ticket=0;
@@ -61,11 +63,11 @@ function requestDraw(){
 function frame(next){
   mode=next;
   const car=index<2, [, ,cy,w,h]=subjects[index];
-  views[1].textContent=car?'Habitáculo':index===2?'Rostro':'Casco';
+  views[1].textContent=car?'Habitáculo':index===3?'Casco':'Rostro';
   views.forEach((v,i)=>v.setAttribute('aria-pressed',String(i===mode)));
   const d=Math.max(h,w/camera.aspect)*.5/Math.tan(camera.fov*Math.PI/360);
   const close=car?2.54:.84;
-  const target=mode===1?new T.Vector3(index===2?.04:0,car?.885:1.618,car?-.14:.041):new T.Vector3(0,cy,0);
+  const target=mode===1?new T.Vector3(index===2&&!compare?.04:0,car?.885:1.618,car?-.14:(compare?.08:.041)):new T.Vector3(0,cy,0);
   const front=car?[.724,.242,.844]:[.36,.06,1];
   const direction=mode===1?(car?[-.86,.13,.43]:[.46,.015,1]):mode===2?[1,.037,0]:mode===3?[-.59,.195,-1]:front;
   controls.target.copy(target);
@@ -92,14 +94,47 @@ function release(model) {
   });
   used.forEach(o=>o.dispose());
 }
-async function select(i) {
+const extra=new Map();
+let corrected=true;
+function labels(){
+  const state=compare?[2,4,4]:[0,1,2,3];
+  buttons.forEach((b,j)=>{
+    const i=state[j];
+    if(compare)b.textContent=($('#asset'+i)||extra.has(i))?['IV · Blender','V · Original','V · Corregido'][j]:['Abrir IV','Abrir V','Abrir V corregido'][j];
+    b.setAttribute('aria-pressed',String(index===i&&(!compare||i===2||j===(corrected?2:1))));
+  });
+}
+function toggleEyes(){
+  if(!compare||index!==4)return;
+  const eyes=current.getObjectByName('Ojos');
+  if(eyes)eyes.visible=corrected;
+  $('#kind').textContent=corrected?'V · Mirada corregida':'V · Original de Higgsfield';
+}
+async function select(i,fix=true) {
+  if(compare&&!$('#asset'+i)&&!extra.has(i)){
+    const input=$('input');
+    input.onchange=async()=>{
+      if(!input.files.length)return;
+      extra.set(i,await input.files[0].arrayBuffer());
+      input.value='';
+      select(i,fix);
+    };
+    input.click();return;
+  }
   const id=++ticket;
+  if(compare&&current&&index===i){
+    corrected=fix;toggleEyes();labels();requestDraw();return;
+  }
   $('output').textContent='Cargando modelo…';
   try {
-    const data=$('#asset'+i).textContent.trim();
-    const arr=Uint8Array.fromBase64?Uint8Array.fromBase64(data):Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+    const data=$('#asset'+i)?.textContent.trim();
+    const arr=extra.has(i)?new Uint8Array(extra.get(i)):Uint8Array.fromBase64?Uint8Array.fromBase64(data):Uint8Array.from(atob(data),c=>c.charCodeAt(0));
     const {scene:model}=await loader.parseAsync(arr.buffer,'');
     if(ticket!==id){release(model);return}
+    if(compare&&i===4&&!model.getObjectByName('Ojos')){
+      release(model);throw Error('Usa Bentor-V.glb de la carpeta del ZIP');
+    }
+    const preserve=compare&&current;
     if(current){scene.remove(current);release(current)}
     index=i;current=model;
     scene.add(current);
@@ -111,14 +146,14 @@ async function select(i) {
     });
     $('h1').textContent=subjects[i][0];
     $('#kind').textContent=subjects[i][1];
-    buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
-    frame(0);
+    corrected=fix;toggleEyes();labels();
+    if(preserve)requestDraw();else frame(0);
     $('output').textContent='';
     viewport.dataset.model=String(i);
-  }catch(e){if(id===ticket)$('output').textContent='Error al abrir el modelo';console.error(e)}
+  }catch(e){extra.delete(i);if(id===ticket)$('output').textContent='Revisa el archivo GLB. Para la versión V usa Bentor-V.glb del ZIP.';console.error(e)}
 }
 controls.addEventListener('change',requestDraw);
-buttons.forEach((b,i)=>b.onclick=()=>select(i));
+buttons.forEach((b,i)=>b.onclick=()=>compare?select(i?4:2,i===2):select(i));
 views.forEach((b,i)=>b.onclick=()=>frame(i));
 window.addEventListener('resize',resize);
-resize();select(2);
+resize();labels();select(compare&&$('#asset4')?4:2);

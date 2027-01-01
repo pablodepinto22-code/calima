@@ -1,4 +1,6 @@
-# Rebufo · Modelos de estudio IV
+# Rebufo · Modelos de estudio IV y Bentor V
+
+[**Bentor V** · Ver el nuevo piloto, comparar los ojos y descargar las dos mallas](bentor-v/README.md). La escena inferior conserva la versión IV.
 
 ![Bentor y Polvo entre el Siroco RS y el Nácar R](estudio.png)
 
