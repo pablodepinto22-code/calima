@@ -61,13 +61,13 @@ function requestDraw(){
 function frame(next){
   mode=next;
   const car=index<2, [, ,cy,w,h]=subjects[index];
-  views[1].textContent=car?'Habitáculo':'Rostro';
+  views[1].textContent=car?'Habitáculo':index===2?'Rostro':'Casco';
   views.forEach((v,i)=>v.setAttribute('aria-pressed',String(i===mode)));
   const d=Math.max(h,w/camera.aspect)*.5/Math.tan(camera.fov*Math.PI/360);
-  const close=car?2.54:.81;
-  const target=mode===1?new T.Vector3(0,car?.885:1.602,car?-.14:.041):new T.Vector3(0,cy,0);
-  const front=car?[.724,.242,.844]:[-.41,.089,1];
-  const direction=mode===1?(car?[-.86,.13,.43]:[-.32,.031,1]):mode===2?[1,.037,0]:mode===3?[-.59,.195,-1]:front;
+  const close=car?2.54:.84;
+  const target=mode===1?new T.Vector3(index===2?.04:0,car?.885:1.618,car?-.14:.041):new T.Vector3(0,cy,0);
+  const front=car?[.724,.242,.844]:[.36,.06,1];
+  const direction=mode===1?(car?[-.86,.13,.43]:[.46,.015,1]):mode===2?[1,.037,0]:mode===3?[-.59,.195,-1]:front;
   controls.target.copy(target);
   camera.position.copy(target).addScaledVector(new T.Vector3(...direction).normalize(),mode===1?close*Math.max(1,1/camera.aspect):d*(car?1.09:1));
   controls.minDistance=car?1.46:.32;
@@ -121,4 +121,4 @@ controls.addEventListener('change',requestDraw);
 buttons.forEach((b,i)=>b.onclick=()=>select(i));
 views.forEach((b,i)=>b.onclick=()=>frame(i));
 window.addEventListener('resize',resize);
-resize();select(0);
+resize();select(2);

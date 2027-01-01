@@ -3,6 +3,8 @@ Reproducción para una escena vacía en Blender, escala en metros.
 """
 
 import math, random
+import runpy
+import sys
 from pathlib import Path
 from math import sin, cos, pi, sqrt, exp, atan2
 import bpy
@@ -3413,13 +3415,21 @@ for name, *_ in drivers:
         if kind == "Cinta":
             use_tile(o, 112, 7, (0.5, 0.5), (0.728, 0.548, 0.423))
 
-# Genera cuatro GLB de estudio sin cámaras ni luces, centrados por separado.
+# Versión IV local. Solo se regeneran los pilotos salvo petición explícita.
+anatomy = runpy.run_path(str(out / "anatomia" / "pilotos.py"))
+anatomy["build"]()
+export_models = cars + drivers if "--todos" in sys.argv else drivers
 out = Path(__file__).resolve().parent
 bpy.context.view_layer.update()
 # El exportador glTF interpreta las rampas de ruido de Blender como blanco.
 # Usar el tono medio del tejido en el GLB y conservar los nodos para Cycles.
 ramps = []
+# GlTF combina COLOR_0 y albedo en el motor. Evitar el doble tinte del nodo de Cycles.
+skin_tree = M["Tez de Bentor"].node_tree
+albedo = skin_tree.nodes["Principled BSDF"].inputs["Base Color"]
+pigment = albedo.links[0].from_node
 try:
+    skin_tree.links.new(pigment.inputs[1].links[0].from_socket, albedo)
     for m in (canvas, ox, welts, denim, fire, felt, glove, luggage, stripe3):
         tree = m.node_tree
         color = tree.nodes["Principled BSDF"].inputs["Base Color"]
@@ -3427,7 +3437,7 @@ try:
             if link.from_node.type == "VALTORGB":
                 ramps.append((tree, link.from_socket, color))
                 tree.links.remove(link)
-    for name, *_ in cars + drivers:
+    for name, *_ in export_models:
         root = O[name]
         loc, rot = root.location.copy(), root.rotation_euler.copy()
         try:
@@ -3442,13 +3452,17 @@ try:
                 export_format="GLB",
                 use_selection=True,
                 export_apply=True,
+                export_vertex_color="ACTIVE",
                 export_animations=False,
                 export_yup=True,
             )
+            if name == "Bentor":
+                anatomy["preserve_tints"](out / "Bentor.glb")
         finally:
             root.location, root.rotation_euler = loc, rot
     bpy.ops.object.select_all(action="DESELECT")
     bpy.context.view_layer.update()
 finally:
+    skin_tree.links.new(pigment.outputs[0], albedo)
     for tree, source, color in ramps:
         tree.links.new(source, color)

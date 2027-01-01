@@ -1,6 +1,6 @@
 # Rebufo · Continuidad de la versión 0.54
 
-[Garaje de Higgsfield 3D Jutsu](arte/higgsfield/README.md) recoge la tercera versión de Bentor, Polvo, Siroco RS y Nácar R. Los GLB incluyen ropa con texturas, cristales transparentes y habitáculos. Las imágenes de estudio se reproducen con estudio.py y la reimportación se valida con verificar.py. El visor sin conexión se genera con `node arte/higgsfield/visor/crear.cjs` siguiendo las instrucciones del garaje. Estos modelos siguen separados del juego.
+[Pilotos IV de Rebufo](arte/higgsfield/README.md) contiene el rostro nuevo de Bentor, la postura de Polvo y las manos anatómicas. Son modelos de estudio locales y estáticos. Los coches Siroco RS y Nácar R siguen en la versión III, igual que la escena remota de Higgsfield. `garaje.py` regenera los dos pilotos en Blender, `verificar.py` prueba la reimportación y `visor/crear.cjs` empaqueta el visor sin conexión. El juego no carga estos GLB.
 
 La rama `rebufo-personajes` parte de la 0.54. La tercera revisión incorpora la piel y los rasgos de los rostros en `js/tez.js`, las formas en `js/rostro.js` y las guías de pelo y barba en `js/mechas.js`. Los materiales y las animaciones se usan en la radio, el editor y la pista. El visor compara la revisión `f6c8349` con los archivos del directorio actual. [Personajes en 3D](PERSONAJES.md) reúne comparativas, el visor sin conexión, los cambios de malla y materiales, los presupuestos de triángulos y la regeneración de sombras.
 

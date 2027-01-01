@@ -1,6 +1,8 @@
 """Renders de estudio en Cycles. Ejecutar sobre el archivo .blend generado por garaje.py."""
 
+import sys
 from pathlib import Path
+
 import bpy
 from mathutils import Vector
 
@@ -83,34 +85,55 @@ def vista(archivo, camera, target, lens, w, h, samples, ocultar=()):
     bpy.ops.render.render(write_still=True)
 
 
-vista("estudio.png", (0.518, -13.93, 1.578), (0.216, -0.083, 0.834), 53, 1520, 640, 14)
+bank(
+    "Reflector",
+    (0.26, -3.65, 1.82),
+    38,
+    1.15,
+    0.55,
+    (1, 0.94, 0.88),
+    (0.075, -1.7, 1.60),
+)
+vista(
+    "rostro.png",
+    (0.24, -2.62, 1.637),
+    (0.08, -1.7, 1.617),
+    78,
+    580,
+    600,
+    14,
+    partes[1:],
+)
 vista(
     "pilotos.png",
-    (0.061, -6.069, 1.113),
+    (0.06, -6.069, 1.113),
     (0.43, -1.23, 0.935),
     72,
     900,
     960,
-    12,
+    10,
     partes[2:],
 )
-vista(
-    "siroco.png",
-    (2.218, -6.661, 1.424),
-    (-2.141, -0.15, 0.66),
-    56,
-    1080,
-    560,
-    10,
-    partes[:3],
-)
-vista(
-    "nacar.png",
-    (6.18, -6.84, 1.377),
-    (2.842, 0.424, 0.592),
-    57,
-    1080,
-    560,
-    10,
-    partes[:2] + ["Siroco_RS"],
-)
+vista("estudio.png", (0.518, -13.93, 1.578), (0.216, -0.083, 0.834), 53, 1520, 640, 9)
+# Los dos renders individuales de los coches pertenecen a la versión III.
+if "--todos" in sys.argv:
+    vista(
+        "siroco.png",
+        (2.218, -6.661, 1.424),
+        (-2.141, -0.15, 0.66),
+        56,
+        1080,
+        560,
+        10,
+        partes[:3],
+    )
+    vista(
+        "nacar.png",
+        (6.18, -6.84, 1.377),
+        (2.842, 0.424, 0.592),
+        57,
+        1080,
+        560,
+        10,
+        partes[:2] + ["Siroco_RS"],
+    )
