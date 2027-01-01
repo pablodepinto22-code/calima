@@ -129,6 +129,8 @@ export function crearRetrovisor(renderer) {
 
   return {
     olvidar() { tMide = 0; },
+    /** Durante la carga: la primera vez que asoma no tiene que compilar nada */
+    preparar() { renderer.compile(plano, quadCam); },
     dibujar(escena, hueco, dt, alto) {
       if (!hueco || !escena) return;
       if ((tMide -= dt) <= 0 || !medidas) {

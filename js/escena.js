@@ -134,8 +134,11 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   function reflejar() { const pm = new PMREMGenerator(renderer), antes = reflejos; reflejos = pm.fromScene(env, 0, .1, 100); escena.environment = reflejos.texture; promediar(); antes?.dispose(); pm.dispose(); }
   // Android puede quitar la gráfica mientras se usa otra aplicación. Al volver, three.js repone mallas y texturas, pero no lo que se dibujó una sola vez: los reflejos y la tabla de color, sin la que todo sale negro
   lienzo.addEventListener('webglcontextrestored', () => { pos.rehacer(); if (reflejos) { reflejos = null; reflejar(); } });
+  // Un coche de muestra que nunca se ve: con él se preparan en la carga los sombreadores de la chapa, los cristales, las ruedas y las piezas sueltas, y no al salir a la calle
+  let muestra = null;
+  function ponerMuestra() { const id = APARCADOS[0]; if (muestra || !R.B[id]) return; const m = crearCocheMalla(R, id, {}, { calidad: 1, yo: true }), pieza = m.soltar(0); muestra = new Group(); muestra.add(m.raiz); if (pieza) muestra.add(pieza); muestra.add(sitios.muestra()); muestra.visible = false; escena.add(muestra); }
   async function rematar(avance) {
-    reflejar();
+    ponerMuestra(); reflejar();
     pos.u.uTono.value.set(...A.tono); pos.u.uContraste.value = A.contraste; pos.u.uCine.value = A.cine || 0; pos.u.uExp.value = A.expo; pos.u.uClave.value.set(A.clave || 0, A.clave ? A.abre ?? .55 : 0); efectos.limpiar(); pos.olvidar(); uniformes.uTunel.value = 0;
     avance(.96, 'Calentando motores'); await respiro();
     // Prepara los materiales antes de correr para que no haya tirones al descubrir zonas
@@ -145,7 +148,7 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   // Lo que no se ha visto nunca se sube a la gráfica al aparecer, y eso da un tirón. Se dibuja todo una vez, por tandas y en una esquina de cuatro píxeles
   const rincon = new WebGLRenderTarget(4, 4);
   async function calentar(raices, avance) {
-    urbe?.tapados.olvidar(); const cosas = [], recorre = f => { for (const r of raices) r.traverse(f); }; recorre(o => { if (o.isMesh || o.isPoints || o.isLine) cosas.push(o); }); const tandas = avance ? 14 : 1, antes = [], capas = camara.layers.mask; camara.layers.enable(CAPA_SOMBRA);
+    urbe?.tapados.olvidar(); const cosas = [], recorre = f => { for (const r of raices) r.traverse(f); }; recorre(o => { if (o.isMesh || o.isPoints || o.isLine) cosas.push(o); }); const tandas = avance ? 40 : 1, antes = [], capas = camara.layers.mask; camara.layers.enable(CAPA_SOMBRA);
     const hojas = new Set(cosas); recorre(o => { antes.push([o, o.visible, o.frustumCulled]); o.frustumCulled = false; if (!hojas.has(o)) o.visible = true; }); const sombra = renderer.shadowMap.autoUpdate, previo = renderer.getRenderTarget(), corta = renderer.autoClear;
     try {
       for (let k = 0; k < tandas; k++) {

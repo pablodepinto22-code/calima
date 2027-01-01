@@ -4,6 +4,7 @@ import { alturaEn, bosquejo, crearTrazada, crearTrazado, localizar } from './tra
 import { COCHES, crearCoche, recolocar } from './fisica.js';
 import { crearCarrera, cochesDe, MODOS } from './carrera.js';
 import { crearRodaje, cobrarRodaje, HITOS } from './rodaje.js';
+import { prepararCallejero } from './callejero.js';
 import { cambiarTrafico, crearPaseo, TRAFICO, trazadoPaseo } from './paseo.js';
 import { ganar, iguales, INICIAL, mejorar, NIVELES, nota, nuevaBolsa, premio, respetar, soloPagado } from './economia.js';
 import { CIRCUITOS as MONTE } from './circuitos.js';
@@ -120,7 +121,7 @@ function montarCarrera(modo, { coche = miCoche(), estilo = miEstilo(coche), mejo
   escena.camaraJuego.vista = Math.max(0, VISTAS.indexOf(op.vista));
   escena.ponerCoches(carrera, estilosDe(carrera.coches, estilo)); carrera.avanzar(1 / 120, {}); escena.camaraJuego.saltar(carrera.jugador); escena.camaraJuego.mira = dedo && innerHeight < innerWidth ? .66 : .92;
 }
-async function prepararCircuito(id, hora = null) { const c = trazado(id, hora); if (c.t === t) return; await espera(20); await escena.montar(c.t, avance, c.linea); t = c.t; linea = c.linea; }
+async function prepararCircuito(id, hora = null) { await prepararCallejero(); const c = trazado(id, hora); if (c.t === t) return; await espera(20); await escena.montar(c.t, avance, c.linea); t = c.t; linea = c.linea; }
 function empezar(modo, extra = {}) {
   montarCarrera(modo, extra); document.body.classList.remove('cine'); $('#marcador').hidden = false; $('#leccion').hidden = !escuela; document.body.classList.toggle('clase', !!escuela); marcador.preparar(carrera); marcador.guia(null); marcador.dinero(bolsa.dinero); marcador.ranking(puestoJugador(op.conquista));
   resuelta = null; finEn = 0; if (P?.bandaReal) ojo = crearOjo(carrera); charla.callar(); radio = P ? crearRadio(P, carrera, Math.random, op.conquista.rendidas.map(b => BANDAS[b].jefe.toLowerCase()), soploDe(op.conquista, P)) : null; ritmo.olvidar(); empolvar(0); previo = performance.now(); alVolante();
@@ -134,10 +135,12 @@ function echarTelon(titulo, sub = '') { telon.classList.remove('sale', 'portada'
 const abrirTelon = () => { telon.classList.add('sale'); clearTimeout(abrirTelon.t); abrirTelon.t = setTimeout(() => { if (telon.classList.contains('sale')) telon.hidden = true; }, 260); };
 /** Cambia de escenario con el telón echado. Devuelve false si algo falla */
 const fiesta = crearFiesta($('#fiesta'), { calma }); $('#radio em').textContent = dedo ? 'Toca para seguir' : 'Clic o acelera para seguir';
+/** Espera a que se hayan dibujado n imágenes: la primera de cada sitio es la más cara, y así pasa con el telón echado */
+const cuadros = async n => { for (let i = 0; i <= n; i++) await new Promise(r => { const t = setTimeout(r, 400); requestAnimationFrame(() => { clearTimeout(t); r(); }); }); };
 /** leer: milisegundos que el rótulo se queda como poco, si hay algo que leer en él */
 async function tras(titulo, sub, f, leer = 0) { const t0 = performance.now(); fiesta.acabar(); ocultarTutorial();
   estado = 'carga'; reanuda = 0; entrada.activa = false; mostrador.cerrar(); pausa.cerrar(); charla.callar(); $('#parte').hidden = true; sonido.despertar(); if (dedo) pantallaCompleta(); document.activeElement?.blur(); echarTelon(titulo, sub);
-  try { await espera(180); await f(); await espera(Math.max(0, leer - (performance.now() - t0))); } catch (e) { fallo(e); return false; } abrirTelon(); return true;
+  try { await espera(180); await f(); if (estado !== 'carga') await cuadros(3); await espera(Math.max(0, leer - (performance.now() - t0))); } catch (e) { fallo(e); return false; } abrirTelon(); return true;
 }
 function fallo(e) { averia = true; console.error(e); estado = 'carga'; telon.classList.remove('sale'); telon.classList.add('averia'); telon.hidden = false; $('#cargaTexto').textContent = 'Falta un archivo del juego. Comprueba la conexión y vuelve a abrirlo.'; }
 // En el navegador del móvil, a pantalla completa y tumbado. En la aplicación ya lo está.
@@ -152,7 +155,7 @@ async function inscribirse(primera = false) { estado = 'editor'; entrada.activa 
 const pitar = q => sonido.pitido({ pasa: 620, si: 880, no: 240, sale: 420 }[q], q === 'no' ? .16 : .06, q === 'si' ? .16 : .08);
 function ponerGente() {
   careo = crearCareo(escena.escena, { calma, charla: () => charla.habla, diccion: () => charla.diccion, alCortar: () => escena.pos.olvidar(), suelo: (x, z, y) => { const yo = carrera.jugador; if (t.plano) return t.plano.altura(x, z) + yo.y - t.plano.altura(yo.x, yo.z); localizar(t, x, z, yo.i, LOC); const h = alturaEn(t, LOC.s, LOC.d); return Number.isFinite(h) && Math.abs(h - y) < 4 ? h : y; } });
-  bustos = crearBustos(escena.renderer); retro = crearRetrovisor(escena.renderer); editor = crearEditor($('#editor'), { bustos, alSonar: pitar }); serYo(); careo.reparto.molde(); bustos.preparar();
+  bustos = crearBustos(escena.renderer); retro = crearRetrovisor(escena.renderer); editor = crearEditor($('#editor'), { bustos, alSonar: pitar }); serYo(); careo.reparto.molde(); bustos.preparar(); retro.preparar();
 }
 let polvareda = 0; const empolvar = v => { if (Math.abs(v - polvareda) < .015 && v !== 0) return; if (v === polvareda) return; polvareda = v; $('#polvareda').style.opacity = v.toFixed(2); $('#polvareda').hidden = v <= 0; };
 

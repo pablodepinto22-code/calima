@@ -4,6 +4,7 @@ import { ClampToEdgeWrapping, DataTexture, HalfFloatType, LinearFilter, NoColorS
 import { uniformes } from './materiales.js';
 import { media } from './malla.js';
 import { hipo } from './hipo.js';
+import { apurado, respiro } from './ceder.js';
 
 const PASO = 5, BASE = 100, ALTURAS = [1.5, 9, 22, 60], RUMBOS = [[1, 0], [.707, .707], [0, 1], [-.707, .707], [-1, 0], [-.707, -.707], [0, -1], [.707, -.707]], SALTOS = [1.1, 2, 3.2, 5, 8, 13];
 export const REBOTE = { base: BASE };
@@ -19,12 +20,12 @@ export function crearRebote({ mundo: W, altura }) {
   const api = {
     nx, nz,
     /** Edificios { x, z, c, s, hx, hz, alto }: se levantan sobre el plano y se cuenta el cielo que dejan ver a tres alturas */
-    levantar(cajas) {
+    async levantar(cajas) {
       const cerca = new Uint8Array(N), R0 = 13;
       for (const b of cajas) { const R = hipo(b.hx, b.hz) + 1, i0 = Math.max(0, Math.floor((b.x - R - X0) / PASO)), i1 = Math.min(nx - 1, Math.ceil((b.x + R - X0) / PASO)), j0 = Math.max(0, Math.floor((b.z - R - Z0) / PASO)), j1 = Math.min(nz - 1, Math.ceil((b.z + R - Z0) / PASO)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dx = X0 + i * PASO - b.x, dz = Z0 + j * PASO - b.z; if (Math.abs(dx * b.c - dz * b.s) > b.hx + .4 || Math.abs(dx * b.s + dz * b.c) > b.hz + .4) continue; const q = j * nx + i; dentro[q] = 1; if (b.alto > alto[q]) alto[q] = b.alto; } for (let j = Math.max(0, j0 - R0); j <= Math.min(nz - 1, j1 + R0); j++) cerca.fill(1, j * nx + Math.max(0, i0 - R0), j * nx + Math.min(nx - 1, i1 + R0) + 1); }
       cielos = [0, 1, 2].map(() => new Float32Array(N).fill(1)); const D = RUMBOS.flatMap(([x, z]) => SALTOS.map(s => [Math.round(x * s), Math.round(z * s)])), L = D.map(([x, z]) => 1 / (hipo(x, z) * PASO)), nr = RUMBOS.length, ns = SALTOS.length;
-      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const q = j * nx + i; if (!cerca[q] || dentro[q]) continue; const y = suelo[q]; let a = 0, b = 0, c = 0; for (let r = 0, k = 0; r < nr; r++) { let m0 = 0, m1 = 0, m2 = 0; for (let s = 0; s < ns; s++, k++) { const x = i + D[k][0], z = j + D[k][1]; if (x < 0 || z < 0 || x >= nx || z >= nz) continue; const h = alto[z * nx + x] - y, l = L[k], h0 = (h - ALTURAS[0]) * l; if (h0 <= 0) continue; if (h0 > m0) m0 = h0; const h1 = (h - ALTURAS[1]) * l, h2 = (h - ALTURAS[2]) * l; if (h1 > m1) m1 = h1; if (h2 > m2) m2 = h2; } a += 1 / (1 + m0 * m0); b += 1 / (1 + m1 * m1); c += 1 / (1 + m2 * m2); } cielos[0][q] = a / nr; cielos[1][q] = b / nr; cielos[2][q] = c / nr; }
-      cielos = cielos.map(F => { derramar(F); return Uint8Array.from(F, v => v * 255 + .5); }); // en bytes: ocho megas menos
+      for (let j = 0; j < nz; j++) { if (apurado()) await respiro(); for (let i = 0; i < nx; i++) { const q = j * nx + i; if (!cerca[q] || dentro[q]) continue; const y = suelo[q]; let a = 0, b = 0, c = 0; for (let r = 0, k = 0; r < nr; r++) { let m0 = 0, m1 = 0, m2 = 0; for (let s = 0; s < ns; s++, k++) { const x = i + D[k][0], z = j + D[k][1]; if (x < 0 || z < 0 || x >= nx || z >= nz) continue; const h = alto[z * nx + x] - y, l = L[k], h0 = (h - ALTURAS[0]) * l; if (h0 <= 0) continue; if (h0 > m0) m0 = h0; const h1 = (h - ALTURAS[1]) * l, h2 = (h - ALTURAS[2]) * l; if (h1 > m1) m1 = h1; if (h2 > m2) m2 = h2; } a += 1 / (1 + m0 * m0); b += 1 / (1 + m1 * m1); c += 1 / (1 + m2 * m2); } cielos[0][q] = a / nr; cielos[1][q] = b / nr; cielos[2][q] = c / nr; } }
+      for (let k = 0; k < 3; k++) { await respiro(); derramar(cielos[k]); cielos[k] = Uint8Array.from(cielos[k], v => v * 255 + .5); } // en bytes: ocho megas menos
     },
     /** Parte de cielo que se ve en un punto, de 0 a 1 */
     cielo(x, y, z) { if (!cielos) return 1; const h = y - mira(suelo, x, z), [a, b, c, d] = ALTURAS; if (h <= a) return mira(cielos[0], x, z) / 255; if (h >= d) return 1; const k = h < b ? 0 : h < c ? 1 : 2, u = mira(cielos[k], x, z) / 255, v = k < 2 ? mira(cielos[k + 1], x, z) / 255 : 1, p = ALTURAS[k]; return u + (v - u) * (h - p) / (ALTURAS[k + 1] - p); },

@@ -114,7 +114,7 @@ export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo
   // Tira de tierra a lo largo de un borde: lista de [x, z, nx, nz] con la normal hacia fuera
   const tira = L => { let ant = null, V = null; for (let i = 0; i < L.length; i++) { const [x, z, nx, nz] = L[i], W = deTrozo(x, z); let f = fila(V || W, x, z, nx, nz); if (ant) for (let k = 0; k < f.length - 1; k++) { mete(V, ant[k], ant[k + 1], f[k + 1]); mete(V, ant[k], f[k + 1], f[k]); } if (!V || W !== V && i < L.length - 1) { if (V) f = fila(W, x, z, nx, nz); V = W; } ant = f; } };
   for (const c of A.calles) {
-    const a = c.corte[0], b = c.largo - c.corte[1], n = Math.max(2, Math.ceil((b - a) / 5));
+    if (apurado()) await respiro(); const a = c.corte[0], b = c.largo - c.corte[1], n = Math.max(2, Math.ceil((b - a) / 5));
     for (const l of [-1, 1]) { let L = []; const echa = () => { if (L.length > 1) tira(L); L = []; }; for (let i = 0; i <= n; i++) { const p = plano.puntoCalle(c, a + (b - a) * i / n, l * (c.w / 2 + (c.tierra ? .5 : 0))); if (A.enPuente(c, [p.x, p.z])) { echa(); continue; } L.push([p.x, p.z, -p.tz * l, p.tx * l]); } echa(); }
   }
   await respiro();
@@ -122,14 +122,15 @@ export async function crearMonte({ plano, P, Q, luces, halos, trozo, luzDe, halo
   // --- Cruces: una sola pieza con las esquinas redondeadas ----------------------------------------
   const vert = (V, x, z, h, ruta, dir) => { V.p.push(x, plano.altura(x, z) + h, z); V.n.push(...normal(x, z)); V.ruta.push(...ruta); V.dir.push(...dir); return V.p.length / 3 - 1; };
   for (const N of plano.nodos.values()) {
-    if (!esCruce(N)) continue; const { B, lados, eje: t0 } = N.contorno, V = trozo(N.x, N.z).via, ruta = (x, z) => { const dx = x - N.x, dz = z - N.z; return [-dx * t0.tz + dz * t0.tx + 90, 500 + dx * t0.tx + dz * t0.tz, 1000, 99]; }, negro = -.3 * colada(N.x, N.z);
+    if (!esCruce(N)) continue; if (apurado()) await respiro(); const { B, lados, eje: t0 } = N.contorno, V = trozo(N.x, N.z).via, ruta = (x, z) => { const dx = x - N.x, dz = z - N.z; return [-dx * t0.tz + dz * t0.tx + 90, 500 + dx * t0.tx + dz * t0.tz, 1000, 99]; }, negro = -.3 * colada(N.x, N.z);
     lados.forEach(tira); const { p, T } = rellenarContorno(B), ids = p.map(([x, z]) => vert(V, x, z, -.02, ruta(x, z), [t0.tx, t0.tz, negro])); for (const [a, b, c] of T) mete(V, ids[a], ids[b], ids[c]);
   }
   viaducto();
-  for (const V of cunetas.values()) if (V.k.length) mallas.push(poner(cuajar(V), mats.arcen, { lejos: 620 }));
+  for (const V of cunetas.values()) if (V.k.length) { if (apurado()) await respiro(); mallas.push(poner(cuajar(V), mats.arcen, { lejos: 620 })); }
 
   // --- Pistas de tierra ----------------------------------------------------------------------------
   for (const c of A.calles) if (c.tierra) {
+    if (apurado()) await respiro();
     // Llega hasta el centro del cruce y se borra donde empieza el asfalto: cortada de través, acababa en mitad del carril
     const vias = [c.a, c.b].flatMap(id => plano.nodos.get(id).vecinos.filter(v => !v.calle.tierra).map(v => [v.P.slice(0, 14), v.calle.w / 2])), fuera = (x, z) => { let m = 99; for (const [P, w] of vias) for (let k = 1; k < P.length; k++) { const [ax, az] = P[k - 1], dx = P[k][0] - ax, dz = P[k][1] - az, f = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, hip(x - ax - dx * f, z - az - dz * f) - w); } return m; };
     const n = Math.ceil(c.largo / 3), C = 6, p = [], no = [], ru = [], di = [], bo = [], ix = [];

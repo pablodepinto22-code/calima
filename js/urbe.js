@@ -65,6 +65,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   rebote = crearRebote(plano); ciudadEn = plano.juntoA; const trozo = (x, z) => { const f = !plano.juntoA(x, z), k = f ? 'f' + Math.floor(x / 260) + ',' + Math.floor(z / 260) : Math.floor(x / TROZO) + ',' + Math.floor(z / TROZO); if (!trozos.has(k)) trozos.set(k, { edi: new Malla(), gen: new Malla(), tej: new Malla(), neo: new Malla(), ace: new Malla(), verde: new Malla(), via: { p: [], n: [], ruta: [], dir: [], k: [] } }); return trozos.get(k); };
   const luzDe = (x, y, z, c, f, alcance = 26) => luces.poner(x, y, z, c[0] * f, c[1] * f, c[2] * f, { alcance }), halo = (x, y, z, rad, c, f, cae = 0) => halos.push([x, y, z, rad, c[0] * f, c[1] * f, c[2] * f, cae]);
 
+  await respiro();
   // --- Farolas: la luz se hornea; el poste es de los que se tumban ----------------
   for (const f of plano.farolas) { const br = f.brazo, x = f.x + f.tz * br * f.lado, z = f.z - f.tx * br * f.lado, y = plano.altura(f.x, f.z) + 8.9, k = f.floja ? .5 : 1, C = LUZ[plano.juntoA(f.x, f.z)?.id] || SODIO; luces.poner(x, y, z, C[0] * 640 * k, C[1] * 640 * k, C[2] * 640 * k, { alcance: 46 }); lamparas.push([x, y, z, false, C]); }
 
@@ -72,16 +73,16 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   const vert = (V, x, y, z, ruta, dir) => { V.p.push(x, y, z); V.n.push(...normal(x, z)); V.ruta.push(...ruta); V.dir.push(...dir); return V.p.length / 3 - 1; };
   // Donde un atajo baja al descubierto no hay calle: se ve la zanja
   const abierta = (x, z) => { const q = plano.altos.en(x, z); return !!q && q.y < plano.altura(x, z) - .06 && !q.A.tapado(q.s); };
-  plano.calles.forEach((c, nc) => {
-    if (c.tierra) return; const pista = c.zona === 'circuito' && c.via !== 'dique' && c.via !== 'boxes';
+  for (const [nc, c] of plano.calles.entries()) {
+    if (c.tierra) continue; if (apurado()) await respiro(); const pista = c.zona === 'circuito' && c.via !== 'dique' && c.via !== 'boxes';
     const a = c.callejon ? c.corte[0] - 1 : c.corte[0], b = c.largo - (c.callejon ? c.corte[1] - 1 : c.corte[1]), n = Math.max(2, Math.ceil((b - a) / (c.fuera ? 4 : 3))), C = c.w > 30 ? 12 : c.w > 15 ? 8 : 6, w = c.w / 2 + .1, base = 64 * (nc % 40); let ant = null, V = null;
     for (let i = 0; i <= n; i++) {
       const s = a + (b - a) * i / n, p = plano.puntoCalle(c, s), W = trozo(p.x, p.z).via, fila = V2 => Array.from({ length: C + 1 }, (_, k) => { const d = (k / C * 2 - 1) * w, x = p.x - p.tz * d, z = p.z + p.tx * d; return vert(V2, ...Y(x, z), [d, base + s - c.corte[0], c.w, c.callejon ? 99 : pista ? 8 /* sin raya en medio */ : Math.min(c.corte[0] ? s - a : 99, c.corte[1] ? b - s : 99)], [p.tx, p.tz, c.fuera && !pista ? -.3 * colada(x, z) /* cuneta de picón */ : c.callejon || pista ? 0 : .2 /* con bordillo: lleva rigola */]); });
       const f = fila(V || W), zanja = c.callejon && abierta(p.x, p.z); if (ant && !zanja) for (let k = 0; k < C; k++) V.k.push(ant[k], ant[k + 1], f[k + 1], ant[k], f[k + 1], f[k]); ant = f; if (!V || W !== V && i < n) { if (V) ant = fila(W); V = W; }
     }
-  });
+  }
   for (const N of plano.nodos.values()) {
-    const C = plano.cuadroDe(N); if (!C) continue; const { R, tx, tz } = C, m = 10, V = trozo(N.x, N.z).via, ids = [];
+    if (apurado()) await respiro(); const C = plano.cuadroDe(N); if (!C) continue; const { R, tx, tz } = C, m = 10, V = trozo(N.x, N.z).via, ids = [];
     for (let i = 0; i <= m; i++) for (let k = 0; k <= m; k++) { const e = (i / m * 2 - 1) * R, d = (k / m * 2 - 1) * R, x = N.x + tx * e - tz * d, z = N.z + tz * e + tx * d; ids.push(vert(V, ...Y(x, z, -.035), [d + 90, 500 + e, 1000, 99], [tx, tz, 0])); }
     for (let i = 0; i < m; i++) for (let k = 0; k < m; k++) { const q = i * (m + 1) + k; V.k.push(ids[q], ids[q + 1], ids[q + m + 2], ids[q], ids[q + m + 2], ids[q + m + 1]); }
     // Entre dos calles que se juntan en punta quedaba un triángulo sin suelo más allá del cuadro
@@ -91,7 +92,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   // --- Aceras, plazas, parques y muelles ----------------------------------------
   const TIERRA = [1, 1, 1];
   for (const m of plano.manzanas) {
-    const { P: E, solar: S } = m, n = E.length, D = trozo(m.x, m.z), A = D.ace, fuera = m.orla;
+    if (apurado()) await respiro(); const { P: E, solar: S } = m, n = E.length, D = trozo(m.x, m.z), A = D.ace, fuera = m.orla;
     const plaza = m.uso === 'plaza', radio = Math.max(...S.map(p => hipo(p[0] - m.x, p[1] - m.z))), vtx = (M, q, u, v) => M.vertice(q[0], q[1], q[2], ...normal(q[0], q[2]), u, v, TIERRA, null), uv = (x, z) => [x + 4000, z + 4000], tri = (M, a, b, c) => { const i = M.p.length / 3; for (const q of [a, b, c]) vtx(M, q, ...uv(q[0], q[2])); M.k.push(i, i + 1, i + 2); }, cua = (M, a, b, c, d) => { tri(M, a, b, c); tri(M, a, c, d); };
     // Bordillo de piedra y, en los bordes de la ciudad, el muro de contención
     for (let i = 0; i < n; i++) { const p = E[i], q = E[(i + 1) % n], a = Y(...p, BORDILLO), b = Y(...q, BORDILLO), hondo = fuera ? (m.uso === 'muelle' ? 11 : 4) : .3; D.gen.cara([b[0], b[1] - hondo, b[2]], [a[0], a[1] - hondo, a[2]], a, b, GRANITO); }
@@ -190,7 +191,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   // --- Árboles de plazas, parques y avenidas ----------------------------------------
   const arboles = plano.macizos.filter(m => m.arbol && !m.fuera).map(m => { const parque = plano.manzanas[m.m]?.uso === 'parque', sp = parque ? Math.floor(r() * 3) : 1; return { sp, x: m.x, y: plano.altura(m.x, m.z) + .1, z: m.z, s: (parque ? .8 + r() * .4 : .62 + r() * .14), rot: r() * 6.283, tinte: .82 + r() * .36, sec: 0 }; });
   const zonasA = new Map(), sector = a => { const k = Math.floor(a.x / 300) + ',' + Math.floor(a.z / 300); if (!zonasA.has(k)) zonasA.set(k, zonasA.size); return zonasA.get(k); }; for (const a of arboles) a.sec = sector(a); for (const a of plano.arboles) { const d = pisoDibujado(plano, a.x, a.z) - plano.altura(a.x, a.z); arboles.push({ ...a, y: a.y + (a.sp === 4 ? d : Math.min(0, d)), sec: sector(a) }); } // con el suelo que se dibuja
-  rebote.levantar(macizos); avance(.45); await respiro();
+  await rebote.levantar(macizos); avance(.45); await respiro();
 
   // --- Mallas -------------------------------------------------------------------------
   const M = materialesEntorno(T, Q.ligero), monteM = material({ roughness: 1 }, { clave: 'laderas', luz: false, uniforms: { tA: { value: T.bosque.c }, tAn: { value: T.bosque.n } }, parches: { vPars: 'varying vec2 vU2;', vFin: 'vU2 = uv;', fPars: 'varying vec2 vU2; uniform sampler2D tA, tAn, uRuido; vec3 gTn;', albedo: 'gTn = texture2D(tAn, vU2 / 3.).rgb; diffuseColor.rgb = texture2D(tA, vU2 / 3.).rgb * (.36 + .3 * texture2D(uRuido, vU2 * .02).r);', rugosidad: 'roughnessFactor = gTn.b * (1. - .3 * uMojado);', normal: 'normal = normalize(normal + mat3(viewMatrix) * vec3(gTn.x - .5, 0., gTn.y - .5) * 1.5);' } });
@@ -208,7 +209,7 @@ export async function crearUrbe(plano, P, Q, avance = () => {}) {
   let apagaHalo; { const sod = [1, .62, .30], h = crearResplandores([...halos, ...lamparas.flatMap(([x, y, z, , C = sod]) => [[x, y, z, 2.6, ...C.map(v => v * 1.5), 0], [x, y, z, 4.6, ...C.map(v => v * .30), 8.4]])]); grupo.add(h);
     // Desde lejos, la ciudad y los pueblos son un mar de luces
     const mar = lamparas.map(([x, y, z, , C = sod], k) => [x, y, z, 2.2, ...(k % 7 ? C : [.8, .9, 1]).map(v => v * 1.15), 0]); for (let k = 0; k < 420; k++) { const x = (r() - .5) * 3600, z = 1045 + r() ** 1.6 * 420; mar.push([x, hOrilla(x, z) + 4 + r() ** 3 * 60, z, 2.4, ...(r() < .75 ? sod : [.7, .85, 1]).map(v => v * 1.2), 0]); } const M2 = crearResplandores(mar, 5200, 300); grupo.add(M2, crearResplandores(campoA.lejanas, 6000)); apagaHalo = (k, si) => { h.poner(halos.length + k * 2, si); h.poner(halos.length + k * 2 + 1, si); M2.poner(k, si); }; }
-  const campos = mallasDeCampos(plano, solMonte, M.gen); for (const q of campos) { grupo.add(q.m); partes.push({ ...q, capa: q.m.castShadow ? 'gen' : 'campo' }); }
+  await respiro(); const campos = mallasDeCampos(plano, solMonte, M.gen); for (const q of campos) { grupo.add(q.m); partes.push({ ...q, capa: q.m.castShadow ? 'gen' : 'campo' }); }
   const mar = { altura: (x, z) => plano.enDarsena(x, z) ? -14 : campoA.dibujada(x, z), caja: { X0: plano.mundo.X0 + 70, X1: plano.mundo.X1 - 70, Z0: plano.mundo.Z0 + 70, Z1: plano.mundo.Z1 - 70 } }; grupo.add(crearMar(mar));
   const hilo = hiloDeAfueras(plano), suelo = { altura: plano.altura, caja: mar.caja };
   arboles.forEach((a, k) => { a.dentro = k % 6 && campoA.copas.dentro(a.x, a.z) ? 1 : 0; }); /* los que la manta de copas esconde de lejos; uno de cada seis asoma siempre */ const veg = crearVegetacion(hilo, suelo, solNoche, P, arboles, { luces, NS: zonasA.size, matas: false, alcance: 1500 }), pradera = crearPradera({ sitio: sitioDeHierba(plano), luces }); grupo.add(...veg.mallas); pradera.calidad(Q.hierba, grupo); await respiro();

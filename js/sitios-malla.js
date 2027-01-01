@@ -44,7 +44,10 @@ export function crearSitios(escena) {
   return {
     poner(lista, P) {
       quitar(); ROTULOS.clear(); if (!lista?.length) return; grupo = new Group(); L = lista.map(s => { const g = new Group(), y = P.altura(s.x, s.z), sn = Math.sin(s.rumbo) * 5, c = Math.cos(s.rumbo) * 5; g.position.set(s.x, y, s.z); g.rotation.set(-Math.atan((P.altura(s.x + sn, s.z + c) - P.altura(s.x - sn, s.z - c)) / 10), s.rumbo, 0, 'YXZ'); g.visible = false; grupo.add(g); return { s, g, hecho: false, movil: null, vuela: 0 }; }); escena.add(grupo);
+      for (const { s } of L) celda(s.clase === 'tienda' ? s.nombre : s.que, s.color); // todos los rótulos de una vez: si no, la hoja entera (ocho megas) se volvía a subir cada vez que aparecía uno
     },
+    /** Un poste con rótulo y un haz que nunca se ven: con ellos se preparan los sombreadores durante la carga */
+    muestra() { celda('REBUFO', '#ffffff'); letra ||= new MeshBasicMaterial({ color: 0xffffff }); letra.map = hoja; const m = obra(), g = new Group(); caja(m, 0, 0, 0, 1, 1, 1, BLANCO); g.add(new Mesh(cerrar(m), pinta), new Mesh(rotulo(0, 1, 0, 0, 0), letra), crearFaro('#ffffff')); return g; },
     /** El hilo se suelta al pasar */
     romper(id) { const q = L.find(o => o.s.id === id); if (q?.movil) q.vuela = .001; },
     /** El coche que se está enseñando, o null */
