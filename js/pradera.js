@@ -125,7 +125,7 @@ export function crearPradera({ sitio, luces = null }) {
     /** Cuánta y hasta dónde llega: rehace las mallas dentro del grupo */
     calidad({ hierba, lejos: l }, grupo) {
       if (hierba === parte && l === lejos) return; parte = hierba; lejos = l; for (const K of capas) { for (const { m, g } of K.vistas) { grupo.remove(m); g.dispose(); } K.M.dispose(); } capas.length = mallas.length = 0; if (!parte) return;
-      for (const C of CLASES) { const K = armar(C); capas.push(K); for (const { m } of K.vistas) { mallas.push(m); grupo.add(m); } }
+      for (const C of CLASES) { const K = armar(C); capas.push(K); for (const { m } of K.vistas) { m.userData.menuda = true; mallas.push(m); grupo.add(m); } }
     },
     /** coches: los que pueden pisar la hierba */
     actualizar(camara, coches = []) {

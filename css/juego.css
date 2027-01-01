@@ -897,6 +897,5 @@ input.placa { width: 260px; min-height: 48px; padding: 2px 12px; border: 1px sol
 }
 @keyframes tutPulso { from { transform: scale(1); } to { transform: scale(1.07); } }
 @media (max-width: 680px) { .pir-grid { grid-template-columns: minmax(0, 1fr); } }
-
-
-
+/* Seis pestañas en un móvil apaisado */
+@media (max-width: 900px) and (min-aspect-ratio: 1/1) { #gpsPestanas { gap: 4px; } #gpsPestanas button { padding: 3px 8px 3px 4px !important; font-size: 17px; } #gpsPestanas .ico { width: 21px !important; } }

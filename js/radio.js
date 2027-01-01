@@ -10,7 +10,7 @@ const JEFES = {
   nira: { mania: ['Cerrado. Para ti, siempre cerrado.'], salida: ['{n}. Cinco años tarde.', 'El campeonato no te echaba de menos.'], pasa: ['Frenas dos metros antes de tiempo.'], pasado: ['Error mío. No habrá más.'], golpe: ['¡No me toques el coche!'], final: ['Hora de recordarte tu sitio.'] },
   ubay: { mania: ['Este camino se traga a los de circuito.'], salida: ['Corre, {n}. Aquí no hay escapatorias.'], pasa: ['Ya estaba detrás de ti. Siempre lo estoy.'], pasado: ['Bien. Ahora te persigo yo.'], golpe: ['El barranco está justo ahí.'], final: ['Aquí se acaba tu camino.'] },
   bruno: { mania: ['¡Esta recta la diseñé yo!'], salida: ['Si quieres entrar en Ciudad Circuito, pásame antes.', 'Hoy no hay piedad en el crono.'], pasa: ['¡Demasiado lento para el Top 10!'], pasado: ['¡Eso no te lo consiento!'], golpe: ['¿Queriendo revancha a golpes?'], final: ['¡Últimas curvas! ¡Sin tregua!'] },
-  vargas: { mania: ['Trazada perfecta. Aprende.'], salida: ['Deberías haberte quedado retirado, {n}.', 'Este número uno tiene un solo dueño.'], pasa: ['Sigues frenando donde te saqué hace años.'], pasado: ['¡No te metas por dentro o nos vamos los dos!'], golpe: ['¿Quieres repetir lo del muro?'], final: ['¡El número uno no sale de mis manos!'] },
+  vargas: { mania: ['Trazada perfecta. Aprende.'], salida: ['Deberías haberte quedado fuera, {n}.', 'Este número uno tiene un solo dueño.'], pasa: ['Sigues frenando donde te saqué hace años.'], pasado: ['¡No te metas por dentro o nos vamos los dos!'], golpe: ['¿Quieres repetir lo del muro?'], final: ['¡El número uno no sale de mis manos!'] },
 };
 
 const MIOS = {
@@ -45,7 +45,7 @@ const AMIGOS = {
 
 const FINAL = [
   [.04, 'comentarista', '¡Dos vueltas bajo la calima! El título y el número uno están en juego.'],
-  [.18, 'vargas', 'Cinco años esperando para volver a perder contra mí.'],
+  [.18, 'vargas', 'Cinco años para volver a acabar contra el mismo muro.'],
   [.36, 'comentarista', '¡Qué ritmo endiablado! {n} y Vargas vuelan en cabeza por Ciudad Circuito.'],
   [.54, 'vargas', 'Nadie me quita el número uno. ¡Nadie!'],
   [.74, 'polvo', 'Queda poco, {n}. Clava el último sector sin errores.'],

@@ -1,5 +1,6 @@
 // Tu Propia Banda (pirámide de 4 pisos: Tú como Jefe + 3 por piso = 9 plazas)
 // y la Temporada Profesional de 10 carreras por puntos en Ciudad Circuito. Solo reglas y datos.
+import { revisarMision } from './misiones.js';
 import { CORREDOR_DE, JEFES_IDS, tablaRanking, TOP_BLOQUEADO, TOTAL_RANKING } from './ranking.js';
 
 export const MAX_POR_PISO = 3;
@@ -130,6 +131,7 @@ export function revisarBanda(g) {
         nivel: Math.max(1, Math.min(NIVEL_MIEMBRO_MAX, Math.trunc(Number(m.nivel) || 1))),
         carreras: Math.max(0, Math.trunc(Number(m.carreras) || 0)),
         victorias: Math.max(0, Math.trunc(Number(m.victorias) || 0)),
+        ...(revisarMision(m.mision) ? { mision: revisarMision(m.mision) } : {}),
       });
       if (b.miembros.length >= MAX_MIEMBROS) break;
     }

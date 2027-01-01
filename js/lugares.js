@@ -6,6 +6,8 @@ import {
   terminada,
 } from './conquista.js';
 import { bosquejo } from './trazado.js';
+import { nombreRango } from './ranking.js';
+import { colocarDesafios } from './desafios.js';
 import { hipo } from './hipo.js';
 
 const acotar = (v, a, b) => Math.min(b, Math.max(a, v)), kmh = c => c.vel * 3.6;
@@ -67,10 +69,10 @@ export function sitiosDe(P, e) {
     L.push({ id, clase: 'tienda', tienda: id.replace(/\d$/, ''), gesto: T.gesto, nombre: T.nombre, corto: T.corto, color: T.color, x: p.x - tz * w, z: p.z + tx * w, rumbo: Math.atan2(tx, tz), ancho: 6 });
   }
 
-  const pon = (id, ruta, corre, q) => {
+  const retos = colocarDesafios(P), pon = (id, ruta, corre, q) => {
     const v = bosquejo(ruta);
     let i = Math.round((60 + corre * v.largo) / v.paso) % v.n;
-    for (let n = 0; n < 16 && L.some(s => lejos(s, { x: v.x[i], z: v.z[i] }) < 42 ** 2); n++) i = (i + Math.round(44 / v.paso)) % v.n;
+    for (let n = 0; n < 16 && [...L, ...retos].some(s => lejos(s, { x: v.x[i], z: v.z[i] }) < 42 ** 2); n++) i = (i + Math.round(44 / v.paso)) % v.n;
     L.push({ id, clase: 'prueba', x: v.x[i], z: v.z[i], rumbo: Math.atan2(v.tx[i], v.tz[i]), ancho: v.ancho?.[i] || 12, ...q });
   };
   const deModo = m => ({ modo: m, gesto: DE_MODO[m] });
@@ -109,7 +111,7 @@ export function sitiosDe(P, e) {
     const B = r.banda ? BANDAS[r.banda] : null;
     const piramide = r.reto?.tipo === 'piramide';
     const color = r.piso === 4 ? '#ffffff' : piramide ? '#ffc92e' : B ? B.color : '#3fe6d2';
-    const subBanda = B ? `${B.nombre} · Piso ${r.piso}` : 'Sin banda';
+    const subBanda = B ? `${B.nombre} · ${nombreRango(r.piso)}` : 'Sin banda';
     pon('rival:' + r.id, r.circuito, r.desde || 0, {
       ...deModo(r.modo),
       rivalId: r.id,
@@ -119,7 +121,7 @@ export function sitiosDe(P, e) {
       nombre: `#${r.puesto} ${r.nombre}`,
       donde: subBanda,
       quien: r.id,
-      que: r.piso === 4 ? `Jefe ${B.nombre}` : piramide ? `Salto Piso ${r.piso} · ${MODOS[r.modo].nombre}` : `${subBanda} · ${MODOS[r.modo].nombre}`,
+      que: r.piso === 4 ? `Líder ${B.nombre}` : piramide ? `Salto ${nombreRango(r.piso)} · ${MODOS[r.modo].nombre}` : `${subBanda} · ${MODOS[r.modo].nombre}`,
       hecha: !!r.vencido,
       color: r.vencido ? HECHA : color,
       jefe: r.piso === 4,

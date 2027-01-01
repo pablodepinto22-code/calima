@@ -16,6 +16,7 @@ import { nuevosMandos, perseguir } from '../js/perseguir.js';
 import { nuevaHistoria, pendientes } from '../js/historia.js';
 
 import { ficharPiloto } from '../js/banda.js';
+import { CORREDORES } from '../js/ranking.js';
 
 const tomar = (e, z, trato) => { for (const q of ZONAS_MAPA[z].pruebas) e.hechas[q.id] = 1; e.mias.push(z); if (trato) tratar(e, z, trato); }, conquistar = e => { for (const z in ZONAS_MAPA) tomar(e, z, 'perdon'); for (const b in BANDAS) { e.caras.push(b); e.rendidas.push(b); e.hechas['final.' + b] = 1; } e.respeto = 2200; e.campeonTemporada = true; e.hechas.vuelta = 1; };
 
@@ -55,12 +56,12 @@ function calle(e, x, z) {
   const V = crearVida({ carrera: C, e, plano: P, azar, traer: async (quien, papel, m) => C.aparecer(CONDUCE[quien], papel, m), irse: c => C.echar(c), papel: C.encargar, decir: q => { assert.ok(q.quien && q.txt && !/\{p\}/.test(q.txt), q.txt); }, avisar: x => avisos.push(x), contar: () => {}, rumbo: d => C.ir(d), alCambiar: () => {}, fallo: q => { throw q; } });
   const g = { mandos: nuevosMandos() }, meta = L.find(o => o.clase === 'tienda' && Math.hypot(o.x - q.x, o.z - q.z) > 400); return { C, V, avisos, paso(tope, extra = {}) { const M = { ...perseguir(P, g, C.jugador, C.destino || meta, 1 / 60, { tope }), nitro: false, ...extra }; C.avanzar(1 / 60, M); V.paso(1 / 60, C.sucesos.splice(0), M, false); } };
 }
-const conHistoria = () => { const e = nueva(); tomar(e, 'flores', 'cobro'); tomar(e, 'mirador', 'perdon'); e.rendidas.push('risco'); e.bolsa.dinero = 5000; return e; };
+const conHistoria = () => { const e = nueva(), L = CORREDORES.filter(c => c.piso < 4 && !c.esVargas); e.pruebas = 5; e.ranking.vencidos = { [L.at(-1).id]: 1, [L.at(-2).id]: 1 }; ficharPiloto(e, L.at(-2).id); e.aliado = 'polvo'; e.bolsa.dinero = 5000; return e; };
 test('un reto se acepta con el turbo, se corre hasta un sitio y acaba', async () => {
   const e = conHistoria(), K = calle(e, 200, -150); for (let i = 0; i < 300; i++) K.paso(18); assert.ok(await K.V.empezar('reto')); for (let i = 0; i < 90; i++) K.paso(18); K.paso(18, { nitro: true }); let n = 0; while (K.V.lance && n++ < 60 * 130) K.paso(34); assert.ok(!K.V.lance); assert.notEqual(e.bolsa.dinero, 5000); assert.match(K.avisos.at(-1), /Ganas a|Gana /);
 });
-test('quien cobraste viene a por ti y quien perdonaste te echa una mano', async () => {
-  const e = conHistoria(), K = calle(e, -1100, 60); for (let i = 0; i < 300; i++) K.paso(20); assert.ok(await K.V.empezar('asalto')); assert.equal(K.V.lance.quien, tenienteDe('flores').id); let n = 0; while (K.V.lance && n++ < 60 * 40) K.paso(28); assert.ok(!K.V.lance);
+test('a quien ganaste viene a por ti y tu banda te echa una mano', async () => {
+  const e = conHistoria(), K = calle(e, -1100, 60); for (let i = 0; i < 300; i++) K.paso(20); assert.ok(await K.V.empezar('asalto')); assert.ok(e.ranking.vencidos[K.V.lance.quien] && !e.banda.miembros.some(m => m.id === K.V.lance.quien)); let n = 0; while (K.V.lance && n++ < 60 * 40) K.paso(28); assert.ok(!K.V.lance);
   K.C.jugador.nitro = .1; assert.ok(await K.V.empezar('visita', null, 'turbo')); n = 0; while (K.V.lance && n++ < 60 * 15) K.paso(20); assert.ok(K.C.jugador.nitro > .8); for (const k in DICHOS) assert.ok(DICHOS[k].every(x => x.length < 90), k);
 });
 test('durante la guía no pasa nada de esto', () => { const e = nueva(), K = calle(e, 200, -150); let pide = 0; const V = crearVida({ carrera: K.C, e, plano: P, traer: async () => { pide++; return null; }, irse() {}, decir() {}, avisar() {}, rumbo() {}, alCambiar() {} }); for (let i = 0; i < 9000; i++) V.paso(1 / 60, [{ tipo: 'rompe', coche: K.C.jugador, piezas: 3 }], {}, true); assert.equal(pide, 0); });

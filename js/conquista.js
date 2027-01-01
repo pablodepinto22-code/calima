@@ -1,6 +1,10 @@
 // Motor de campaña de Rebufo: Ranking dinámico de 100 corredores por Respeto (sin territorios),
 // 6 bandas con pirámides de 4 pisos (3 por piso + jefe), Tu Propia Banda de 4 pisos
 // y la Temporada Profesional de 10 carreras por puntos en Ciudad Circuito. Solo reglas.
+import { apoyo } from './caso.js';
+import { nuevaCalle, revisarCalle } from './calle.js';
+import { DESAFIO } from './desafios.js';
+import { avanzarMisiones } from './misiones.js';
 import { BARRIOS, ruta } from './rutas.js';
 import { MARCAS } from './marcas.js';
 import { hallados } from './atajos.js';
@@ -178,6 +182,7 @@ export const nueva = (semilla = 7) => ({
   ronda: 1,
   manias: nuevasManias(),
   bolsa: nuevaBolsa(),
+  calle: nuevaCalle(),
 });
 
 export function revisar(g) {
@@ -223,6 +228,7 @@ export function revisar(g) {
     zonas: Math.max(e.mias.length, Math.floor(e.respeto / 100)),
     coches: [...e.rendidas.map(b => BANDAS[b].coche), ...(e.campeonTemporada ? [VARGAS.coche] : [])],
   });
+  e.calle = revisarCalle(g.calle, Object.keys(DESAFIO));
   if (cochesDe(e).includes(g.coche)) e.coche = g.coche;
   const esValida = id => typeof id === 'string' && (
     (id.startsWith('rival:') && !!CORREDOR_DE[id.slice(6)])
@@ -447,7 +453,7 @@ export function pruebaRival(e, rivalId, extra = null) {
     elenco,
     aliado,
     marcas: modo === 'crono' ? (marcas(pid) || [106, 114, 124]) : null,
-    nombre: R.piso === 4 ? `Jefe ${bandaMeta.nombre} · ${R.nombre}` : `#${fila.puesto} · ${R.nombre}`,
+    nombre: R.piso === 4 ? `Líder ${bandaMeta.nombre} · ${R.nombre}` : `#${fila.puesto} · ${R.nombre}`,
   };
 }
 
@@ -455,7 +461,7 @@ export function pruebaRival(e, rivalId, extra = null) {
 function rondaCampeonato(e, R) {
   const dar = reparto(e), tuyo = tuNivel(e), piso = Math.max(88, tuyo + 2), d = dureza(e);
   const B2 = bonusBanda(e);
-  const vargas = { ...VARGAS, destreza: R.destreza + d, mejoras: preparar(VARGAS.coche, Math.max(94, piso)), implacable: true };
+  const vargas = { ...VARGAS, destreza: R.destreza + d, mejoras: preparar(VARGAS.coche, Math.min(100, Math.max(94, piso)) + apoyo(e)), implacable: true };
   const pros = pilotosTemporada(e).filter(id => id !== 'tu' && id !== 'vargas').map((id, k) => {
     const C = CORREDOR_DE[id];
     const lvl = Math.min(100, Math.max(C?.nivelCoche || 82, piso - k));
@@ -564,8 +570,8 @@ export const observar = (e, b, visto) => visto && b ? apuntar(e.manias, b, visto
 export function otraRonda(e) {
   if (!campeon(e)) return false;
   recuperarTodo(e.bolsa);
-  const { bolsa, atajos, semilla, coche, ronda, pruebas, victorias, banda } = e;
-  Object.assign(e, nueva(semilla), { bolsa, atajos, coche, pruebas, victorias, banda, ronda: ronda + 1 });
+  const { bolsa, atajos, semilla, coche, ronda, pruebas, victorias, banda, calle } = e;
+  Object.assign(e, nueva(semilla), { bolsa, atajos, coche, pruebas, victorias, banda, calle, ronda: ronda + 1 });
   ponerRonda(e.ronda);
   return true;
 }
@@ -581,6 +587,7 @@ export function resolver(e, P, { puesto, gana = superada(P, puesto), puestoAliad
     const m = e.banda.miembros.find(q => q.id === P.socio);
     if (m) { m.carreras++; if (gana) m.victorias++; e.banda.carrerasBanda++; }
   }
+  const vuelven = avanzarMisiones(e);
 
   // 1) Temporada Profesional de 10 carreras en Ciudad Circuito
   if (P.campeonato || P.id === 'vuelta') {
@@ -606,7 +613,7 @@ export function resolver(e, P, { puesto, gana = superada(P, puesto), puestoAliad
         pasa.push({ tipo: 'temporadaPerdida', posTabla, pts: pts?.total || 0, ptsVargas });
       }
     }
-    return pasa;
+    return [...pasa, ...vuelven];
   }
 
   // 2) Carrera oficial del Ranking de 100 corredores
@@ -658,5 +665,5 @@ export function resolver(e, P, { puesto, gana = superada(P, puesto), puestoAliad
   // Si estabas siguiendo a este rival en modo manual y le ganaste, limpiar el objetivo manual
   if (gana && e.objetivoManual === P.id) e.objetivoManual = null;
 
-  return pasa;
+  return [...pasa, ...vuelven];
 }

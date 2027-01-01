@@ -9,15 +9,15 @@ import { material } from './materiales.js';
 import { lienzo, textura } from './texturas.js';
 import { hipo } from './hipo.js';
 
-// Rótulos: todos los nombres en una hoja. Celdas de 512 x 64
+// Rótulos: todos los nombres en una hoja. Celdas de 512 x 64. Caben 64: en la calle hay unos cuarenta y pico distintos
 const ROTULOS = new Map(); let hoja = null, pincel = null;
 function celda(txt, color) {
-  if (!hoja) { const [c, g] = lienzo(1024, 1024); hoja = textura(c, { aniso: 4 }); pincel = g; }
-  const k = txt + color; let n = ROTULOS.get(k); if (n !== undefined) return n; n = ROTULOS.size % 32; ROTULOS.set(k, n); const x = n % 2 * 512, y = Math.floor(n / 2) * 64, g = pincel;
+  if (!hoja) { const [c, g] = lienzo(1024, 2048); hoja = textura(c, { aniso: 4 }); pincel = g; }
+  const k = txt + color; let n = ROTULOS.get(k); if (n !== undefined) return n; n = ROTULOS.size % 64; ROTULOS.set(k, n); const x = n % 2 * 512, y = Math.floor(n / 2) * 64, g = pincel;
   g.fillStyle = '#17131f'; g.fillRect(x, y, 512, 64); g.fillStyle = color; g.fillRect(x, y + 56, 512, 8); g.fillStyle = '#fff4e2'; g.font = 'italic 800 50px "Saira Extra Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt.toUpperCase(), x + 256, y + 30, 490); hoja.needsUpdate = true; return n;
 }
 function rotulo(n, w, x, y, z) {
-  const h = w / 8, u0 = n % 2 * .5 + .002, u1 = u0 + .496, v1 = 1 - Math.floor(n / 2) / 16 - .001, v0 = v1 - .0605, g = new BufferGeometry(), p = [], uv = [], ix = [];
+  const h = w / 8, u0 = n % 2 * .5 + .002, u1 = u0 + .496, v1 = 1 - Math.floor(n / 2) / 32 - .0005, v0 = v1 - .03025, g = new BufferGeometry(), p = [], uv = [], ix = [];
   for (const l of [-1, 1]) { const b = p.length / 3; for (const [a, c] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { p.push(x + a * l * w / 2, y + c * h, z + l * .06); uv.push(a < 0 ? u0 : u1, c ? v1 : v0); } ix.push(b, b + 1, b + 2, b, b + 2, b + 3); }
   g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2)); g.setIndex(ix); return g;
 }
@@ -43,7 +43,7 @@ export function crearSitios(escena) {
   const quitar = () => { if (grupo) { escena.remove(grupo); grupo.traverse(o => o.geometry?.dispose()); } if (faro) { escena.remove(faro); faro.geometry.dispose(); faro.material.dispose(); } grupo = faro = meta = null; L = []; };
   return {
     poner(lista, P) {
-      quitar(); if (!lista?.length) return; grupo = new Group(); L = lista.map(s => { const g = new Group(), y = P.altura(s.x, s.z), sn = Math.sin(s.rumbo) * 5, c = Math.cos(s.rumbo) * 5; g.position.set(s.x, y, s.z); g.rotation.set(-Math.atan((P.altura(s.x + sn, s.z + c) - P.altura(s.x - sn, s.z - c)) / 10), s.rumbo, 0, 'YXZ'); g.visible = false; grupo.add(g); return { s, g, hecho: false, movil: null, vuela: 0 }; }); escena.add(grupo);
+      quitar(); ROTULOS.clear(); if (!lista?.length) return; grupo = new Group(); L = lista.map(s => { const g = new Group(), y = P.altura(s.x, s.z), sn = Math.sin(s.rumbo) * 5, c = Math.cos(s.rumbo) * 5; g.position.set(s.x, y, s.z); g.rotation.set(-Math.atan((P.altura(s.x + sn, s.z + c) - P.altura(s.x - sn, s.z - c)) / 10), s.rumbo, 0, 'YXZ'); g.visible = false; grupo.add(g); return { s, g, hecho: false, movil: null, vuela: 0 }; }); escena.add(grupo);
     },
     /** El hilo se suelta al pasar */
     romper(id) { const q = L.find(o => o.s.id === id); if (q?.movil) q.vuela = .001; },

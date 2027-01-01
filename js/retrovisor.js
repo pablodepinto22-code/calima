@@ -103,23 +103,33 @@ const FS = `uniform sampler2D t; uniform float uExp; varying vec2 vU;
 
 /**
  * Dibuja el retrovisor real en el hueco transparente del DOM (#retrovisor .cristal)
- * en un objetivo compacto (256×80) actualizado a 60 FPS fluidos (30 FPS solo con calor alto),
- * sin sombras ni asignaciones por fotograma para no penalizar el rendimiento.
+ * en un objetivo compacto (256×80). Se pone al día en cada imagen, así que solo lleva lo que se distingue a ese
+ * tamaño: ni molduras, ni hierba, ni trastos (`userData.menuda`), ni nada a más de ALCANCE metros. Sin sombras ni asignaciones por fotograma.
  */
+const ALCANCE = 150;
 export function crearRetrovisor(renderer) {
   const W = 256, H = 80;
   const rt = new WebGLRenderTarget(W, H, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter });
-  const cam = new PerspectiveCamera(62, W / H, .35, 210);
+  const cam = new PerspectiveCamera(62, W / H, .35, ALCANCE);
   const quadCam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const mat = new ShaderMaterial({ uniforms: { t: { value: rt.texture }, uExp: { value: 1 } }, vertexShader: VS, fragmentShader: FS, depthTest: false, depthWrite: false });
   const plano = new Scene(), hoja = new Mesh(new PlaneGeometry(2, 2), mat); hoja.frustumCulled = false; plano.add(hoja);
   const VP = new Vector4();
   const cochesVis = [];
-  let tRefresco = 1, listo = false, medidas = null, tMide = 0, mascaras = new Int32Array(0);
+  let medidas = null, tMide = 0, mascaras = new Int32Array(0), deUrbe = null, fijas = null, eran = -1;
+  const atras = [];
+  /** Lo de la ciudad que puede salir en el espejo: lo fijo sin adornos, y las mallas que quedan detrás y cerca */
+  function detras(urbe, x, z, s, q) {
+    const M = urbe.tapados.mallas, hijos = urbe.grupo.children;
+    if (deUrbe !== urbe || eran !== hijos.length) { deUrbe = urbe; eran = hijos.length; const de = new Set(M.map(m => m.malla)); fijas = hijos.filter(o => !de.has(o) && !o.userData.menuda); }
+    let n = 0; for (const o of fijas) atras[n++] = o;
+    for (let i = 0; i < M.length; i++) { const o = M[i].malla; if (!o.visible) continue; const e = o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere; if (e) { const dx = e.center.x - x, dz = e.center.z - z; if (-(dx * s + dz * q) < -e.radius - 2 || dx * dx + dz * dz > ((o.userData.menuda ? 30 : ALCANCE) + e.radius) ** 2) continue; } atras[n++] = o; }
+    atras.length = n; return atras;
+  }
 
   return {
-    olvidar() { listo = false; tRefresco = 1; tMide = 0; },
-    dibujar(escena, hueco, dt, alto, calor = 0) {
+    olvidar() { tMide = 0; },
+    dibujar(escena, hueco, dt, alto) {
       if (!hueco || !escena) return;
       if ((tMide -= dt) <= 0 || !medidas) {
         tMide = .35;
@@ -130,10 +140,7 @@ export function crearRetrovisor(renderer) {
       const yo = escena.coches.find(k => k.c.esJugador);
       if (!yo) return;
 
-      // Actualiza la captura 3D en cada fotograma (~60 FPS; solo baja a 30 FPS con calor severo >= 3)
-      const intervalo = calor >= 3 ? .032 : .014;
-      if ((tRefresco += dt) >= intervalo || !listo) {
-        tRefresco = 0; listo = true;
+      {
         const p = yo.pos, s = Math.sin(p.rumbo), q = Math.cos(p.rumbo);
         const h = (yo.m.spec?.alto || 1.35) + .26;
         const asp = medidas.width / medidas.height;
@@ -156,9 +163,9 @@ export function crearRetrovisor(renderer) {
           cochesVis[nVis++] = k.m.raiz.visible;
           if (!k.c.fuera) {
             const d = hipo(cam.position.x - k.pos.x, cam.position.y - k.pos.y, cam.position.z - k.pos.z);
-            if (d < 205) {
+            if (d < ALCANCE) {
               k.m.raiz.visible = true;
-              k.m.detalle(d, true, cam.position);
+              k.m.detalle(Math.max(40, d * 3), true, cam.position); // en un dedo de ancho basta el modelo de lejos
             }
           }
         }
@@ -175,7 +182,9 @@ export function crearRetrovisor(renderer) {
         const previo = renderer.getRenderTarget();
         renderer.setRenderTarget(rt);
         renderer.clear(true, true, false);
+        const G = escena.urbe?.grupo, eran2 = G?.vistas; if (G && tap) G.vistas = detras(escena.urbe, cam.position.x, cam.position.z, s, q);
         renderer.render(escena.escena, cam);
+        if (G && tap) G.vistas = eran2;
         renderer.setRenderTarget(previo);
         renderer.shadowMap.enabled = eraSombraOn;
         renderer.shadowMap.autoUpdate = eraSombraAuto;

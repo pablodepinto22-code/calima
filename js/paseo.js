@@ -28,7 +28,7 @@ let base = null;
 export function trazadoPaseo(ambiente = 'noche') { base ||= crearTrazado('flores'); return { ...base, paseo: true, cerca: null, cierre: null, rampas: null, atajos: [], /* sin carrera, las calles están abiertas */ ficha: { ...base.ficha, nombre: 'Calima', ambiente } }; }
 
 /** sitio: { x, z, rumbo } donde aparece; con exacto, justo ahí, y con vel, ya rodando. sitios: los de lugares.js */
-export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = null, sitio = null, sitios = [], trafico = 5, semilla = 3, soloChapa = false } = {}) {
+export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = null, sitio = null, sitios = [], desafios = [], trafico = 5, semilla = 3, soloChapa = false } = {}) {
   const P = t.plano, r = azar(semilla), coches = [], modos = [], calle = {}, fijar = c => { c.xa = c.x; c.ya = c.y; c.za = c.z; c.ra = c.rumbo; };
   const colocar = (c, x, z, rumbo) => { const m = c.modelo, { nitro, nitroSeco, nitroEspera, dano } = c; Object.assign(c, crearCoche(m.id, t, 0, 0), { modelo: m, nitro, nitroSeco, nitroEspera, dano, x, z, y: P.altura(x, z), rumbo }); fijar(c); };
   // Deja un coche en su carril de la calle más cercana
@@ -38,11 +38,11 @@ export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = n
   const S = sitio && P.en(sitio.x, sitio.z) ? sitio : { x: t.x[20], z: t.z[20], rumbo: Math.atan2(t.tx[20], t.tz[20]) }; if (P.en(S.x, S.z) === 1 && S.exacto) colocar(jugador, S.x, S.z, S.rumbo); else enCarril(jugador, S.x, S.z, S.rumbo); if (S.vel) { jugador.vx = Math.sin(jugador.rumbo) * S.vel; jugador.vz = Math.cos(jugador.rumbo) * S.vel; }
   const e = {
     t, linea: null, modo: 'paseo', modoInfo: {}, coches, pilotos: [], jugador, estado: 'carrera', reloj: 99, tiempo: 0, resto: 0, alfa: 0, vueltas: Infinity, sucesos: [], contramano: 0, orden: coches,
-    amigo: null, apoyo: null, hilo: 0, corte: 0, derrape: { total: 0, cadena: 0, mult: 1, activo: false, pausa: 0, mejor: 0, tiempo: 0 }, destrozos: crearDestrozos(t, null), sitios, trato: crearTrato(), abierto: true, destino: null, guia: [], falta: 0,
+    amigo: null, apoyo: null, hilo: 0, corte: 0, derrape: { total: 0, cadena: 0, mult: 1, activo: false, pausa: 0, mejor: 0, tiempo: 0 }, destrozos: crearDestrozos(t, null), sitios, desafios, trato: crearTrato(), abierto: true, destino: null, guia: [], falta: 0,
   };
   const suceso = (tipo, datos) => e.sucesos.push({ tipo, ...datos }); e.trato.olvidar(jugador, sitios);
   // Lo de los sitios también está ahí de verdad: lo ligero se cae y vuelve a su sitio cuando te alejas
-  const obras = obrasDeSitios(P, sitios, caja); t.cerca = obras.macizos.length ? rejilla(obras.macizos) : null; e.destrozos.sumar(obras.grupos.map(o => o.G)); for (const o of tapiasDe(P)) obras.grupos.push({ G: o.grupo, x: o.x, z: o.z }); /* ya las suma obrasDe */ let tObras = 0;
+  const obras = obrasDeSitios(P, desafios.length ? [...sitios, ...desafios] : sitios, caja); t.cerca = obras.macizos.length ? rejilla(obras.macizos) : null; e.destrozos.sumar(obras.grupos.map(o => o.G)); for (const o of tapiasDe(P)) obras.grupos.push({ G: o.grupo, x: o.x, z: o.z }); /* ya las suma obrasDe */ let tObras = 0;
   const levantar = dt => { if ((tObras += dt) < 1) return; tObras = 0; for (const o of obras.grupos) if (o.G.roto && (o.x - jugador.x) ** 2 + (o.z - jugador.z) ** 2 > 230 ** 2) e.destrozos.restaurar(o.G); };
 
   // --- Gente con nombre: quien espera en su sitio ('quieto'), quien va a tu lado mientras habla ('escolta') y quien se marcha ('trafico') ---

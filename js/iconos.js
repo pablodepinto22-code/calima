@@ -50,7 +50,8 @@ const BANDAS = {
   tu: ['M12 1.5l3.2 6.7 7.3 1-5.3 5.1 1.3 7.3L12 18.1l-6.5 3.5 1.3-7.3L1.5 9.2l7.3-1z', ''], // estrella: es tuyo
 };
 export const ICONOS = { tienda: TIENDAS, prueba: PRUEBAS, banda: BANDAS, oficio: OFICIOS };
-const TODOS = { ...TIENDAS, ...PRUEBAS, ...BANDAS, ...OFICIOS, atajo: [bola(5, 19, 2.6) + bola(19, 5, 2.6), 'M7.5 18c5.5-1.5 1.5-6.5 5-9.2 1.6-1.2 2.8-1.6 4-2M10.5 4.5L14 8M4 10.5L7.5 14'] };
+const CALLE = { caja: ['M2.5 7.2L12 2.5l9.5 4.7L12 12zM2.5 9.6l8.3 4.1v8.1l-8.3-4.2zM21.5 9.6v8l-8.3 4.2v-8.1z', ''], lado: ['', 'M5 21c-1-6 1-9 6-10.5S19 7 18 3M11 21c-.6-3.6.6-5.6 4-6.6s5-2.4 5-4.4'] }; // un paquete y las dos marcas de goma de un derrape
+const TODOS = { ...CALLE, ...TIENDAS, ...PRUEBAS, ...BANDAS, ...OFICIOS, atajo: [bola(5, 19, 2.6) + bola(19, 5, 2.6), 'M7.5 18c5.5-1.5 1.5-6.5 5-9.2 1.6-1.2 2.8-1.6 4-2M10.5 4.5L14 8M4 10.5L7.5 14'] };
 
 /** Qué icono le toca a un sitio de la calle */
 export const iconoDe = s => s.clase === 'tienda' ? s.tienda : s.urge ? 'defensa' : s.jefe ? s.gesto === 'hilo' ? 'duelo' : s.id.startsWith('final.') || s.id === 'vuelta' ? 'final' : 'cara' : s.manda ? 'mando' : s.modo;

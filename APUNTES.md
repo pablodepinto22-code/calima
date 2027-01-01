@@ -8,6 +8,20 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.70: cosas que hacer en la calle, historia coherente, el caso Vargas y retrovisor a mitad de coste
+
+Sale de `mejoras-ux-play` (0.69). Los modelos de `rebufo-personajes` (`arte/higgsfield`) **no van dentro**: hay que mejorarlos y que el usuario dé el visto bueno antes de subirlos.
+
+- **Tablón de encargos** (`js/encargos.js`): tres a la vez en Mapa → Calle. Entrega con carga frágil, fuga con gente detrás y persecución a tres toques. El sueldo sale del bote del siguiente rival (`sueldo` en `js/calle.js`) y cada cinco dan un vale.
+- **Desafíos** (`js/desafios.js`): diez radares, diez esprints y diez zonas de derrape fijos en la isla, con tres marcas cada uno. Las marcas se midieron conduciendo con el piloto de los rivales: si cambia la física, vuelve a medirlas. 90 estrellas y seis premios (`HITOS_ESTRELLAS`).
+- **Misiones de la banda** (`js/misiones.js`): quien no corre contigo sale de misión y vuelve al cabo de unas carreras. Tres fuera a la vez como mucho.
+- **Retos, asaltos y visitas** (`js/vida.js`): estaban atados a los territorios, que ya no existen, y no salían nunca. Ahora salen del Ranking.
+- **El caso Vargas** (`js/caso.js`): cada líder que pierde cuenta lo que vio. Con cada testimonio Vargas trae el coche peor preparado. Bajarle la destreza no servía: por encima de 1,14 el piloto ya está al tope (`habil`).
+- **Historia** (`js/capitulos.js`, `js/llaves.js`, `js/historia.js`): en el prólogo se va la imagen justo antes del golpe, así que nadie tiene pruebas y los testimonios hacen falta. Los seis líderes corrían detrás de ti, y cada uno vio una cosa. Lo que dice un líder depende de si has subido por sus rangos o por el Ranking.
+- **Retrovisor** (`js/retrovisor.js`): sigue a 60 imágenes, como pidió el usuario, pero con lista propia. Lleva lo que se distingue a 256 × 80 y a menos de 150 m; lo marcado con `userData.menuda` no va. De 317.000 a 108.000 triángulos y de 126 a 62 órdenes en la ciudad. La imagen completa cuesta un 14 % menos que en la 0.69 en la ciudad y un 8 % menos en el campo, con gráfica simulada.
+- **Fallos**: faltaba importar `nombreRango` en `js/principal.js` y fichar o ir a según qué rival daba error; los rivales no aprendían tus manías porque miraban `P.zona`. Una prueba busca funciones usadas sin importar.
+- **Barrido de físicas**: 47.000 coches soltados al azar por la isla, sin hundimientos ni saltos, y unos 1.900 choques con su causa a la vista. No se ha probado en un móvil de verdad.
+
 ### 0.69: HUD limpio sin solapes, pedales de competición, Ranking 100 más exigente con licencias/rachas/revanchas, renombre a «Rangos» y correcciones 3D
 
 - **HUD despejado y pedales deportivos sin solapes** (`index.html`, `css/juego.css`, `js/marcador.js`, `js/principal.js`, `js/entrada.js`): en calle libre `.arriba` oculta calle y distancia (dejando solo **Ranking** y **Dinero**) con `max-width` que impide tocar `#retrovisor`; `#guia` pasa a una pastilla compacta oscura de una línea con flecha, rival y distancia viva; **Acelerar** y **Freno** se rediseñan como pedales de competición (acelerador vertical perforado con borde naranja y freno ancho acanalado con luz carmesí) separados matemáticamente de **Turbo** y **Equipo**; `botonCercano` soporta ahora áreas rectangulares reales (`hw`, `hh`).

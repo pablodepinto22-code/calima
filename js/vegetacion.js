@@ -179,7 +179,7 @@ export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces 
     },
   });
   const cp = new Float32Array([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0, 0, 0, -.5, 0, 0, .5, 0, 1, .5, 0, 1, -.5]), cu = new Float32Array([0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1]), cn = new Float32Array(24).map((_, i) => i % 3 === 1 ? 1 : 0), hierba = [];
-  for (const l of trozos) if (l.length) { l.sort((a, b) => a.o - b.o); const g = lamina(8, cp, cn, [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7], l, a => [a.c, a.rot, a.tin, a.lu]); g.setAttribute('uv', new BufferAttribute(cu, 2)); const m = new Mesh(g, matM); m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.total = l.length; hierba.push(m); mallas.push(m); }
+  for (const l of trozos) if (l.length) { l.sort((a, b) => a.o - b.o); const g = lamina(8, cp, cn, [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7], l, a => [a.c, a.rot, a.tin, a.lu]); g.setAttribute('uv', new BufferAttribute(cu, 2)); const m = new Mesh(g, matM); m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.total = l.length; m.userData.menuda = true; hierba.push(m); mallas.push(m); }
   return {
     mallas, actualizar, tumbar, laminas: matL, laminas2: [...laminas, ...hierba],
     calidad({ hierba: f, lejos }) { uM.uLejosM.value = lejos; for (const m of hierba) { m.geometry.instanceCount = Math.round(m.userData.total * f); m.visible = f > 0; } },

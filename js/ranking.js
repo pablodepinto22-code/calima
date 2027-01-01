@@ -178,7 +178,7 @@ function construirCorredores() {
       id: B.jefeId,
       nombre: B.jefe,
       corto: B.jefe,
-      apodo: `Jefe de ${B.nombre}`,
+      apodo: `Líder de ${B.nombre}`,
       sexo: B.jefeId === 'nira' ? 'f' : 'm',
       banda: b,
       piso: 4,

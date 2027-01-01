@@ -27,7 +27,7 @@ export const CONDUCE = {
   ...Object.fromEntries(CORREDORES.map(c => [c.id, { nombre: c.nombre, coche: c.coche, pintura: c.pintura }])),
   ...Object.fromEntries(Object.values(BANDAS).map(B => [B.jefe.toLowerCase(), { nombre: B.jefe, coche: B.coche, pintura: B.pintura }])),
   ines: { nombre: 'Inés', coche: 'cardon', pintura: 'retama' },
-  elio: { nombre: 'Inés', coche: 'cardon', pintura: 'retama' },
+  elio: { nombre: 'Elio', coche: 'tabaiba', pintura: 'retama' },
   polvo: { nombre: 'Polvo', coche: POLVO.coche, pintura: POLVO.pintura },
   bentor: { nombre: 'Polvo', coche: POLVO.coche, pintura: POLVO.pintura },
   vargas: { nombre: 'Vargas', coche: VARGAS.coche, pintura: VARGAS.pintura },

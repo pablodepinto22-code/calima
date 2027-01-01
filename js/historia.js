@@ -48,7 +48,6 @@ export const ESCENAS = {
     si: (e, q) => q.gana,
     lineas: [
       [P, 'risa', 'Primera victoria desde tu vuelta, {n}. Tu Respeto empieza a subir en el Ranking.'],
-      [P, 'serio', 'Puedes reclutar a los rivales que vences para construir tu banda de 4 rangos. Y recuerda: ganar a 3 del mismo rango de una banda abre el rango superior.'],
       [X, 'serio', 'A por el Top 100 primero, luego a por el Top 10.'],
     ],
   },
@@ -64,10 +63,28 @@ export const ESCENAS = {
   bandaLista: {
     titulo: 'Monta tu propia banda',
     cuando: 'menu',
-    si: e => (e.victorias || 0) >= 1 && !e.banda?.fundada,
+    si: e => (e.victorias || 0) >= 1,
     lineas: [
-      [P, 'serio', 'Ya has ganado tu primera carrera, {n}. Puedes montar tu propia banda con la misma estructura de 4 rangos que las grandes.'],
+      [P, 'serio', 'A quien ganas le puedes ofrecer un sitio, {n}. Así se monta una banda, y la tuya tendrá 4 rangos, como las grandes.'],
       [P, 'normal', 'Abre Mapa → Mi Banda: eres el Líder y tienes 3 plazas en cada uno de los otros 3 rangos para los pilotos que reclutes.'],
+    ],
+  },
+  calle: {
+    titulo: 'Trabajo en la calle',
+    cuando: 'menu',
+    si: e => e.pruebas >= 2,
+    lineas: [
+      [P, 'normal', 'No todo son carreras, {n}. En Mapa → Calle tienes un tablón de encargos: entregas, fugas y gente a la que hay que parar.'],
+      [P, 'risa', 'Y por toda la isla hay radares, esprints y zonas de derrape. Dan estrellas, y las estrellas mejoran a tu banda.'],
+    ],
+  },
+  misiones: {
+    titulo: 'Que trabajen ellos',
+    cuando: 'menu',
+    si: e => (e.banda?.miembros.length || 0) >= 2,
+    lineas: [
+      [P, 'normal', 'Ya sois unos cuantos. Quien no corra contigo puede salir de misión: Mapa → Mi Banda → Mandar.'],
+      [P, 'serio', 'Vuelve al cabo de unas carreras, con dinero o con las manos vacías. Cuanto más nivel tenga, mejor le irá.'],
     ],
   },
   atajos: {

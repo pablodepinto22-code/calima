@@ -18,7 +18,7 @@ export const VOCES0 = [
   [.16, 'vargas', 'Media vuelta más y te quedas sin título, {n}.'],
   [.28, 'comentarista', '¡Qué apurada de frenada! Ruedan dos segundos bajo el récord del circuito.'],
   [.40, 'polvo', 'Desde boxes: sales mejor de la chicane. Ataca por dentro en la recta.'],
-  [.54, 'comentarista', '¡{n} se empareja con el campeón! ¡Los seis jefes vienen pegados detrás!'],
+  [.54, 'comentarista', '¡{n} se empareja con el campeón! ¡Los seis líderes vienen pegados detrás!'],
   [.68, 'vargas', 'Si metes el coche por mi interior, te vas contra el hormigón.'],
   [.80, 'comentarista', '¡Rueda con rueda a doscientos hacia meta! ¡No cabe ni un papel!'],
 ];

@@ -23,7 +23,7 @@ export const GUIA_MENUS = [
         icono: 'circuito',
         color: '#ffc92e',
         nombre: 'Abrir el Mapa y Centro de Mando',
-        texto: 'En la calle toca el botón «Mapa» (arriba derecha), pulsa la tecla M, o abre Pausa (‖) → «Mapa y Ranking». Contiene 5 pestañas: Ranking, Bandas, Mi Banda, Tiendas y Guía.',
+        texto: 'En la calle toca el botón «Mapa» (arriba derecha), pulsa la tecla M, o abre Pausa (‖) → «Mapa y Ranking». Contiene 6 pestañas: Ranking, Calle, Bandas, Mi Banda, Tiendas y Guía.',
       },
       {
         icono: 'mando',
@@ -72,6 +72,17 @@ export const GUIA_MENUS = [
         nombre: 'Ir a la Temporada Profesional (Ciudad Circuito)',
         texto: 'Requisito: entrar en el Top 10 del Ranking. En cuanto llegas al #10 o mejor, entra en Mapa → «Ranking» → botón «Temporada Ciudad Circuito (X/10)» o toca la isla de Ciudad Circuito en el mapa. Son 10 carreras por puntos; solo al ganar la temporada puedes adelantar a Darío Vargas al #1.',
       },
+    ],
+  },
+  {
+    titulo: 'En la calle: encargos, desafíos y retos',
+    items: [
+      { icono: 'caja', color: '#62e86b', nombre: 'Tablón de encargos', texto: 'Ruta: Mapa → «Calle». Hay tres a la vez: una entrega con carga frágil, una fuga con gente detrás y una persecución. Toca uno para empezarlo. Cada cinco, un vale para tu banda.' },
+      { icono: 'radares', color: '#3fe6d2', nombre: 'Radares, esprints y zonas de derrape', texto: 'Están siempre en la calle y se hacen de paso. Cada uno da hasta tres estrellas, y al juntar estrellas ganas vales y contratos.' },
+      { icono: 'duelo', color: '#ff6a2b', nombre: 'Retos por la calle', texto: 'Un rival del Ranking se pone a tu lado y te reta hasta un sitio. Pulsa el turbo para aceptar o sigue tu camino para rechazarlo.' },
+      { icono: 'caza', color: '#ff4a5f', nombre: 'Revanchas', texto: 'A quien has ganado puede salir a buscarte. Aguanta, escápate o rómpele el coche: las tres valen.' },
+      { icono: 'vigia', color: '#ffc92e', nombre: 'Misiones de tu banda', texto: 'Ruta: Mapa → «Mi Banda» → «Mandar». Quien no corre contigo sale de misión y vuelve al cabo de unas carreras.' },
+      { icono: 'mando', color: '#ffffff', nombre: 'El caso Vargas', texto: 'Ruta: Mapa → «Bandas». Cada líder que vences te cuenta lo que vio la noche del accidente. Con cada testimonio, Vargas corre peor en la temporada.' },
     ],
   },
   {

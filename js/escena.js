@@ -171,8 +171,8 @@ export async function crearEscena(lienzo, { calidad = 'alta', calma = false, red
   async function montarCiudad(P, avance) {
     ambientar(); avance(.58, 'Levantando la ciudad'); await respiro();
     const u = await crearUrbe(t.plano, P, Q, f => avance(.58 + f * .32, 'Levantando la ciudad')); avance(.92, 'Últimos retoques'); await respiro();
-    vegetacion = null; entorno = null; postes = null; lamparas = u.lamparas; mats = {}; trastos = crearDestrozosMalla(t, repartirCiudad(t.plano), u.luces); u.grupo.add(...trastos.mallas, crearCielo());
-    await traerCoches(APARCADOS); aparcados = crearAparcados(R, u.aparcados, (x, z) => t.plano.altura(x, z)); if (aparcados) u.grupo.add(...aparcados.mallas);
+    vegetacion = null; entorno = null; postes = null; lamparas = u.lamparas; mats = {}; trastos = crearDestrozosMalla(t, repartirCiudad(t.plano), u.luces); for (const m of trastos.mallas) m.userData.menuda = true; u.grupo.add(...trastos.mallas, crearCielo());
+    await traerCoches(APARCADOS); aparcados = crearAparcados(R, u.aparcados, (x, z) => t.plano.altura(x, z)); if (aparcados) { for (const m of aparcados.mallas) m.userData.menuda = true; u.grupo.add(...aparcados.mallas); } /* al retrovisor no van: solo se colocan los que tienes delante */
     if (!t.paseo) u.kit.preparar(t.x[0], t.z[0]); u.ponerRuta(t); u.calidad(Q); mundo = aquietar(u.grupo); escena.add(mundo); urbe = u; u.solear(A.noche < 1, A); await rematar(avance);
   }
 

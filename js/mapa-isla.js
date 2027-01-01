@@ -20,6 +20,11 @@ import {
   tablaCampeonato,
 } from './banda.js';
 import { GUIA_ICONOS, GUIA_MENUS } from './tutoriales.js';
+import { CLASES_DESAFIO, dibuja, enCifra, estrellas, estrellasDe, HITOS_ESTRELLAS, TOPE_ESTRELLAS } from './desafios.js';
+import { CADA_VALE, CLASES_ENCARGO, tablon } from './encargos.js';
+import { acierto, fuera, mandar, MAX_FUERA, MISIONES, pega } from './misiones.js';
+import { TIENDAS } from './lugares.js';
+import { TESTIMONIOS, testimonios } from './caso.js';
 import { COCHES } from './fisica.js';
 import { MODOS } from './carrera.js';
 import { ruta } from './rutas.js';
@@ -116,6 +121,7 @@ const plano = () => crearCallejero(), sendaDe = id => hilos[id] ||= lineaDe(plan
 
 const APARTADOS = [
   ['hacer', 'Ranking', 'tu'],
+  ['calle', 'Calle', 'atajo'],
   ['bandas', 'Bandas', 'cara'],
   ['mibanda', 'Mi Banda', 'equipo'],
   ['tiendas', 'Tiendas', 'taller'],
@@ -126,8 +132,8 @@ const metros = d => d < 950 ? `${Math.max(10, Math.round(d / 10) * 10)} m` : `${
 const largoDe = L => { let l = 0; for (let i = 1; i < L.length; i++) l += hipo(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); return l; };
 const nombrePilotoCamp = id => id === 'tu' ? 'Tú' : CORREDOR_DE[id]?.nombre || id;
 
-export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestanas = null, alCambiar = null }) {
-  let aqui = null, sitios = [], tiendas = [], destino = null, h = null, e = null, sel = null, visto = null;
+export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestanas = null, alCambiar = null, alEncargo = null, alDejar = null }) {
+  let aqui = null, sitios = [], tiendas = [], retos = [], faena = null, quien = null, destino = null, h = null, e = null, sel = null, visto = null;
   let apartado = 'hacer', filtroRank = 'disp', bandaSel = 'risco', camino = () => [], caminos = new Map(), meta = null;
   const lam = crearLamina(raiz, {
     alYo: () => aqui && lam.encuadrar([aqui.x - 260, aqui.z - 260, aqui.x + 260, aqui.z + 260]),
@@ -138,7 +144,7 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
   const enFinal = () => sel === 'vuelta' || !!sel?.startsWith('camp.');
   const rivalSelId = () => sel?.startsWith('rival:') ? sel.slice(6) : null;
   const elegir = s => { sel = s; pintar(); };
-  const sitioDe = id => sitios.find(q => q.id === id) || null;
+  const sitioDe = id => id && (sitios.find(q => q.id === id) || retos.find(q => q.id === id) || (destino?.id === id ? destino : null)) || null;
   const viaA = s => { if (!s || !aqui) return []; let q = caminos.get(s.id); if (!q) caminos.set(s.id, q = camino(s)); return q; };
   const alLado = s => !!s && !!aqui && hipo(s.x - aqui.x, s.z - aqui.z) < 45;
   const faltan = s => s && aqui ? metros(largoDe(viaA(s)) || hipo(s.x - aqui.x, s.z - aqui.z)) : '';
@@ -182,8 +188,17 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
       L.push({ n: b, x: ISLOTE.x, z: ISLOTE.z, puesta: true, borde: true });
     }
 
+    // En la pestaña de la calle, los desafíos en vez de los rivales
+    const enCalle = apartado === 'calle' && !sel;
+    if (enCalle) for (const s of retos) {
+      const n = estrellasDe(e, s.id), a = nodo('button', undefined, `cita${n === 3 ? ' hecha' : ''}`);
+      a.type = 'button'; a.style.setProperty('--c', n === 3 ? TUYO : s.color); a.innerHTML = icono(s.modo);
+      a.setAttribute('aria-label', `${s.nombre} · ${n} de 3`); a.onclick = () => irA(s);
+      L.push({ n: a, s: true, x: s.x, z: s.z });
+    }
+
     // Pines de rivales activos sobre el mapa (disponibles ahora mismo)
-    if (!enFinal()) {
+    if (!enFinal() && !enCalle) {
       for (const s of sitios.filter(q => q.clase === 'prueba' && q.rivalId)) {
         const a = nodo('button', undefined, `cita${s.id === sel ? ' puesta' : ''}${s.hecha ? ' hecha' : ''}`);
         a.type = 'button';
@@ -278,6 +293,7 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
   function pintarResumen() {
     lado.style.setProperty('--c', TUYO);
     if (apartado === 'hacer') return pintarRanking();
+    if (apartado === 'calle') return pintarCalle();
     if (apartado === 'bandas') return pintarBandas();
     if (apartado === 'mibanda') return pintarMiBanda();
     if (apartado === 'tiendas') return pintarTiendas();
@@ -464,7 +480,9 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
       wrap.append(sec);
     }
 
-    lado.replaceChildren(cab, pills, nodo('p', `${B.nombre}: «${B.lema}»`, 'como'), wrap);
+    const dicen = testimonios(e), caso = nodo('div', undefined, 'atajos'), av = nodo('span', undefined, 'barra'), i = nodo('i'); i.style.width = `${dicen.length / 6 * 100}%`; av.append(i);
+    caso.append(nodo('b', `El caso Vargas: ${dicen.length} de 6`), av, nodo('p', dicen.includes(bandaSel) ? `${TESTIMONIOS[bandaSel].titulo}. ${TESTIMONIOS[bandaSel].texto}` : `${B.jefe} corría detrás de ti la noche del accidente. Gana y te contará lo que vio. Con cada testimonio, Vargas corre peor en la temporada.`));
+    lado.replaceChildren(cab, pills, nodo('p', `${B.nombre}: «${B.lema}»`, 'como'), caso, wrap);
   }
 
   /** Pestaña 3: Tu Propia Banda con escalafón de 4 rangos (Tú = Líder + 3 por rango = 9 plazas) */
@@ -529,10 +547,10 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
         const top = nodo('div', undefined, 'banda-top');
         if (cara) { const f = nodo('img', undefined, 'cara-p'); f.alt = ''; top.append(f); retrato(f, m.id); }
         const inf = nodo('div');
-        inf.append(nodo('b', `${A.nombre} · Nv. ${m.nivel}`), nodo('small', `${R.nombre} · ${COCHES[A.coche]?.nombre || A.coche}`));
+        inf.append(nodo('b', `${A.nombre} · Nv. ${m.nivel}`), nodo('small', m.mision ? `${MISIONES[m.mision.id].nombre}: vuelve en ${m.mision.faltan} ${m.mision.faltan === 1 ? 'carrera' : 'carreras'}` : `${R.nombre} · ${COCHES[A.coche]?.nombre || A.coche}`));
         top.append(inf);
         const acc = nodo('div', undefined, 'banda-acc');
-        const btnAct = nodo('button', activo ? 'En pista' : 'Elegir', 'sec-pill'); btnAct.type = 'button'; btnAct.disabled = activo;
+        const btnAct = nodo('button', activo ? 'En pista' : m.mision ? 'Fuera' : 'Elegir', 'sec-pill'); btnAct.type = 'button'; btnAct.disabled = activo || !!m.mision;
         btnAct.onclick = () => { e.aliado = m.id; b.activo = m.id; alCambiar?.(); pintarMiBanda(); };
         if (p < 3) {
           const btnUpP = nodo('button', `▲ R${p + 1}`, 'sec-pill'); btnUpP.type = 'button';
@@ -549,8 +567,11 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
         btnUp.onclick = () => { if (mejorarMiembro(e, m.id, e.bolsa).ok) { alCambiar?.(); pintarMiBanda(); } };
         const btnOut = nodo('button', 'Soltar', 'sec-pill peligro'); btnOut.type = 'button';
         btnOut.onclick = () => { despedirPiloto(e, m.id); alCambiar?.(); pintarMiBanda(); };
-        acc.append(btnAct, btnUp, btnOut);
+        const btnMis = nodo('button', 'Mandar', 'sec-pill'); btnMis.type = 'button'; btnMis.disabled = activo || !!m.mision || fuera(e).length >= MAX_FUERA; btnMis.setAttribute('aria-expanded', String(quien === m.id));
+        btnMis.onclick = () => { quien = quien === m.id ? null : m.id; pintar(); };
+        acc.append(btnAct, btnMis, btnUp, btnOut);
         card.append(top, acc);
+        if (quien === m.id && !m.mision) card.append(misionesDe(m));
         lista.append(card);
       }
       for (let huecos = ms.length; huecos < MAX_POR_PISO; huecos++) {
@@ -560,6 +581,36 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
       pir.append(sec);
     }
     lado.append(pir);
+  }
+
+  /** A dónde se puede mandar a alguien de tu banda mientras tú corres */
+  function misionesDe(m) {
+    const l = nodo('div', undefined, 'pruebas');
+    for (const [id, M] of Object.entries(MISIONES)) {
+      const no = pega(e, m, id), b = fila(M.icono, no ? '#9aa4b2' : TUYO, M.nombre, no || `${M.texto} Vuelve en ${M.carreras} carreras. ${premioDe(M)}`, `${Math.round(acierto(m, id) * 100)} %`, () => { if (!mandar(e, m.id, id)) return; quien = null; alCambiar?.(); pintar(); });
+      b.disabled = !!no; l.append(b);
+    }
+    return l;
+  }
+  const premioDe = M => ['Trae dinero', M.respeto && 'Respeto', M.vales && 'un vale', M.contratos && 'un contrato'].filter(Boolean).join(', ') + '.';
+  const irA = s => alIr(s.id);
+
+  /** Pestaña 2: lo que hay para hacer en la calle entre carrera y carrera */
+  function pintarCalle() {
+    const n = estrellas(e), cab = nodo('div', undefined, 'cab'), sigue = HITOS_ESTRELLAS.find(H => H.pide > n);
+    cab.append(nodo('p', 'Para hacer entre carrera y carrera', 'sobre'), nodo('h2', 'En la calle')); lado.replaceChildren(cab);
+    lado.append(nodo('p', 'Tablón de encargos', 'rotulo')); const T = nodo('div', undefined, 'pruebas');
+    for (const W of tablon(e)) {
+      const C = CLASES_ENCARGO[W.clase], suyo = faena?.i === W.i, b = fila(C.icono, C.color, `${C.nombre}: ${W.nombre}`, `${W.nota} De ${TIENDAS[W.de].nombre} a ${TIENDAS[W.a].nombre}. ${C.como}`, suyo ? 'En marcha' : `+${miles(W.paga)}`, () => suyo ? alDejar?.() : alEncargo?.(W), suyo ? 'va' : ''); T.append(b);
+    }
+    lado.append(T, nodo('p', faena ? 'Toca el que está en marcha para dejarlo.' : `Cada ${CADA_VALE} encargos, un vale para mejorar a alguien de tu banda. Llevas ${e.calle.encargos}.`, 'como'));
+    const c = nodo('div', undefined, 'atajos'), av = nodo('span', undefined, 'barra'), i = nodo('i'); i.style.width = `${n / TOPE_ESTRELLAS * 100}%`; av.append(i);
+    c.append(nodo('b', `Desafíos: ${n} de ${TOPE_ESTRELLAS} ★`), av, nodo('p', sigue ? `Con ${sigue.pide} ★: ${sigue.txt}.` : 'Los tienes todos.')); lado.append(c);
+    for (const [k, C] of Object.entries(CLASES_DESAFIO)) {
+      const l = nodo('div', undefined, 'pruebas'), suyos = retos.filter(s => s.D.clase === k); lado.append(nodo('p', C.nombre, 'rotulo'), nodo('p', C.texto, 'como'));
+      for (const s of suyos) { const q = estrellasDe(e, s.id), m = e.calle.mejor[s.id]; l.append(fila(s.modo, q === 3 ? TUYO : s.color, `${s.nombre} ${dibuja(q)}`, `${m === undefined ? 'Sin marca' : `Tu marca: ${enCifra(s.D, m)}`}${q < 3 ? ` · Siguiente: ${enCifra(s.D, s.D.marcas[q])}` : ''}`, faltan(s), () => irA(s), destino?.id === s.id ? 'va' : '')); }
+      lado.append(l);
+    }
   }
 
   function pintarTiendas() {
@@ -703,7 +754,7 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
   return {
     mostrar(estado, pruebaId = null, info = {}) {
       e = estado; sel = pruebaId; visto = null; aqui = info.yo || null; destino = info.destino || null;
-      h = info.h; sitios = info.sitios || []; tiendas = sitios.filter(s => s.clase === 'tienda');
+      h = info.h; retos = info.desafios || []; faena = info.encargo || null; quien = null; sitios = info.sitios || []; tiendas = sitios.filter(s => s.clase === 'tienda');
       camino = info.camino; caminos = new Map();
       if (!pruebaId) apartado = info.tab || 'hacer';
       pintar();
@@ -736,6 +787,10 @@ export function contar(e, pasa) {
       L.push({ bien: true, txt: q.piso === 4 ? `¡Escalafón 3/3 en ${B.nombre}! Ya puedes retar al Líder ${B.jefe} (Top 7).` : `¡Escalafón 3/3 en ${B.nombre}! Desbloqueado ${nombreRango(q.piso)} para subir más rápido.` });
     }
     if (q.tipo === 'isla') L.push({ bien: true, txt: '¡Has entrado en el Top 10 Profesional! Ciudad Circuito abre su Temporada de 10 carreras.' });
+    if (q.tipo === 'mision' && CORREDOR_DE[q.quien]) {
+      const que = [q.dinero && `+${miles(q.dinero)}`, q.respeto && `+${q.respeto} Respeto`, q.vales && 'un vale', q.contratos && 'un contrato'].filter(Boolean).join(' · ');
+      L.push(q.bien ? { bien: true, txt: `${CORREDOR_DE[q.quien].nombre} vuelve de «${MISIONES[q.id].nombre}»: ${que}.` } : { mal: true, txt: `${CORREDOR_DE[q.quien].nombre} vuelve de «${MISIONES[q.id].nombre}» con las manos vacías.` });
+    }
     if (q.tipo === 'fichable' && CORREDOR_DE[q.quien]) L.push({ bien: true, txt: `${CORREDOR_DE[q.quien].nombre} acepta unirse a tu banda de 4 rangos.` });
     if (q.tipo === 'rendida') {
       const B = BANDAS[q.banda];
