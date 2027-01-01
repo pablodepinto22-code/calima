@@ -2050,28 +2050,1405 @@ tube(
 P = None
 
 
+# Tercera revisión de la escena de Higgsfield.
+def value(m, k, v):
+    m.node_tree.nodes.get("Principled BSDF").inputs[k].default_value = v
+
+
+def rgba(m, c):
+    m.diffuse_color = (*c, 1)
+    value(m, "Base Color", (*c, 1))
+
+
+def change(o, m):
+    o.data.materials[0] = m
+
+
+def prefix(o):
+    return o.name.split(".")[0]
+
+
+def discard(o):
+    O.remove(o, do_unlink=True)
+
+
+def binding(n, points, r, m):
+    return line(n, points, r, m, 8)
+
+
+M = bpy.data.materials
+
+import bmesh
+
+rgba(blue, (0.032, 0.094, 0.126))
+rgba(pearl, (0.48, 0.492, 0.502))
+for m in (blue, pearl):
+    value(m, "Metallic", 0.68)
+    value(m, "Roughness", 0.234)
+    value(m, "Coat Weight", 0.81)
+    value(m, "Coat Roughness", 0.092)
+rgba(glass, (0.058, 0.09, 0.102))
+value(glass, "Metallic", 0.18)
+value(glass, "Alpha", 0.364)
+value(glass, "Roughness", 0.106)
+glass.surface_render_method = "BLENDED"
+glass.use_transparency_overlap = False
+rgba(rubber, (0.014, 0.016, 0.018))
+interior = mat("Alcantara", (0.037, 0.038, 0.039), 0.81)
+seat = mat("Piel coñac", (0.172, 0.054, 0.018), 0.51)
+wheelMat = mat("Titanio satinado", (0.255, 0.264, 0.272), 0.23, 0.83)
+iron = mat("Disco ventilado", (0.169, 0.177, 0.181), 0.4, 0.78)
+optic = mat("Reflector de proyector", (0.33, 0.35, 0.37), 0.125, 0.93)
+drl = mat("Luz de posición", (0.86, 0.95, 1), 0.2, 0.1, 1.9)
+for name, _, _, _, L, w, h, wb, r in cars:
+    P = O[name]
+    gt = name == "Nacar_R"
+    paint = pearl if gt else blue
+    for o in list(P.children):
+        if prefix(o) in [
+            "Línea de tensión",
+            "Auxiliar",
+            "Haz ámbar",
+            "Puntales",
+            "Arista",
+            "Línea de freno",
+        ]:
+            discard(o)
+        elif prefix(o) == "Filete del divisor":
+            change(o, steel)
+        elif prefix(o) == "Firma LED":
+            change(o, drl)
+        elif prefix(o) == "Lente":
+            change(o, optic)
+        elif prefix(o) == "Costados y capó":
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            faces = [
+                f
+                for f in bm.faces
+                if -0.725 < f.calc_center_median().y < 1.244
+                and abs(f.calc_center_median().x) < 0.749
+                and f.calc_center_median().z > 0.65
+            ]
+            assert len(faces) > 100
+            bmesh.ops.delete(bm, geom=faces, context="FACES")
+            bm.to_mesh(o.data)
+            bm.free()
+            o.data.update()
+    top = h - 0.166
+    box("Moqueta", (0, 0.286, 0.237), (1.54, 2.117, 0.067), interior, 0.031)
+    box("Consola", (0, -0.013, 0.435), (0.194, 1.125, 0.31), black, 0.058)
+    box("Mamparo", (0, 1.18, 0.567), (1.536, 0.113, 0.616), interior, 0.044)
+    box("Tablero", (0, -0.57, 0.685), (1.557, 0.435, 0.249), interior, 0.071)
+    box(
+        "Visera de instrumentos",
+        (-0.348, -0.501, 0.804),
+        (0.468, 0.241, 0.124),
+        black,
+        0.061,
+    )
+    box("Instrumentos", (-0.348, -0.372, 0.754), (0.379, 0.032, 0.136), steel, 0.015)
+    box("Espejo central", (0, -0.208, h - 0.107), (0.235, 0.039, 0.061), black, 0.015)
+    binding(
+        "Brazo del espejo",
+        [(0, -0.208, h - 0.112), (0, -0.181, h - 0.038)],
+        0.013,
+        black,
+    )
+    binding("Palanca", [(0, -0.165, 0.575), (0, -0.113, 0.694)], 0.015, steel)
+    oval("Pomo", (0, -0.113, 0.698), (0.033, 0.039, 0.032), black)
+    pivot = Vector((-0.353, -0.208, 0.76))
+
+    def steer(u):
+        return pivot + Vector((0.154 * cos(u), -0.046 * sin(u), 0.146 * sin(u)))
+
+    binding("Volante", [steer(u) for u in seq(0, 2 * pi, 68)], 0.0185, black)
+    for t in (0, pi, pi * 1.5):
+        binding("Radio de volante", [pivot, steer(t)], 0.021, steel)
+    oval("Centro volante", pivot, (0.067, 0.044, 0.061), black)
+    for k in [-1, 1]:
+        X = k * 0.359
+        box(
+            "Puerta interior",
+            (0.776 * k, 0.21, 0.56),
+            (0.11, 1.852, 0.55),
+            black,
+            0.036,
+        )
+        box("Butaca", (X, 0.192, 0.362), (0.514, 0.548, 0.161), interior, 0.061)
+        trim = seat if not gt else black
+        box(
+            "Respaldo",
+            (X, 0.404, 0.68),
+            (0.47, 0.146, 0.659),
+            trim,
+            0.071,
+            (-0.186, 0, 0),
+        )
+        box(
+            "Reposacabezas",
+            (X, 0.484, top - 0.078),
+            (0.285, 0.151, 0.208),
+            trim,
+            0.061,
+            (-0.16, 0, 0),
+        )
+        for j in [-1, 1]:
+            oval(
+                "Apoyo lumbar",
+                (X + 0.212 * j, 0.261, 0.703),
+                (0.069, 0.145, 0.263),
+                trim,
+            )
+            binding(
+                "Arnés",
+                [
+                    (X + 0.113 * j, 0.352, top - 0.024),
+                    (X + 0.119 * j, 0.284, 0.852),
+                    (X + 0.106 * j, 0.261, 0.715),
+                    (X + 0.183 * j, 0.139, 0.41),
+                ],
+                0.0275,
+                red if gt else black,
+            )
+            binding(
+                "Tubo de seguridad",
+                [
+                    (X * 1.91, 0.735, 0.388),
+                    (X * 1.62, 0.655, top - 0.022),
+                    (X * 1.346, 0.563, top + 0.036),
+                    (0, 0.563, top + 0.056),
+                ],
+                0.0265,
+                steel,
+            ) if j == 1 else None
+        binding(
+            "Refuerzo diagonal",
+            [(k * 0.66, 1.121, 0.46), (-k * 0.521, 0.757, top - 0.027)],
+            0.024,
+            steel,
+        )
+    # Molduras de las lunas y limpiaparabrisas siguen la malla del vidrio.
+    wind = next(o for o in P.children if prefix(o) == "Cristal panorámico")
+
+    def windscreen(t, u, d=0.009):
+        i = min(87, int(t * 88))
+        j = min(47, int((u + 1) * 24))
+
+        def pair(n):
+            return wind.data.vertices[n * 49 + j].co.lerp(
+                wind.data.vertices[n * 49 + j + 1].co, (u + 1) * 24 - j
+            )
+
+        return pair(i).lerp(pair(i + 1), t * 88 - i) + Vector((0, -0.003, d))
+
+    for f in [0.038, 0.938]:
+        binding(
+            "Burlete",
+            [windscreen(f, u, 0.003) for u in seq(-0.957, 0.957, 52)],
+            0.009,
+            black,
+        )
+    for k in [-1, 1]:
+        binding(
+            "Brazo del limpia",
+            [windscreen(0.046, k * 0.086), windscreen(0.086, k * 0.474)],
+            0.006,
+            black,
+        )
+        binding(
+            "Escobilla",
+            [
+                windscreen(0.063 + 0.052 * v, k * (0.074 + 0.792 * v))
+                for v in seq(0, 1, 26)
+            ],
+            0.008,
+            black,
+        )
+    # Mecanizado de la llanta y flanco. Una malla independiente por eje de giro.
+    body = P
+    for root in [o for o in body.children if o.type == "EMPTY"]:
+        P = root
+        b = r * 0.73
+        for o in list(P.children):
+            if prefix(o) == "Radios":
+                discard(o)
+            elif prefix(o) == "Disco":
+                change(o, iron)
+            elif prefix(o) == "Cierre":
+                change(o, steel)
+        vs = []
+        fs = []
+        for a in angles(5 if gt else 7):
+            for d in [-1, 1]:
+                start = len(vs)
+                for x, y, z, t in [
+                    (0.092, 0.044, 0.021, d * 0.124),
+                    (0.075, 0.105, 0.016, d * 0.168),
+                    (0.079, b * 0.78, 0.011, d * 0.254 + 0.049),
+                    (0.106, b - 0.008, 0.014, d * 0.262 + 0.074),
+                ]:
+                    a1 = a + t
+                    for dx, dy in [(-0.022, -z), (0.006, -z), (0.006, z), (-0.022, z)]:
+                        vs.append(
+                            (
+                                x + dx,
+                                y * sin(a1) + dy * cos(a1),
+                                y * cos(a1) - dy * sin(a1),
+                            )
+                        )
+                for j in range(3):
+                    for i in range(4):
+                        lo = start + j * 4 + i
+                        hi = start + j * 4 + (i + 1) % 4
+                        fs.append((lo, hi, hi + 4, lo + 4))
+                fs.extend(
+                    [
+                        (start + 3, start + 2, start + 1, start),
+                        tuple(range(start + 12, start + 16)),
+                    ]
+                )
+        mesh("Radios forjados", vs, fs, wheelMat if not gt else steel, False, 0.0024)
+        for t in [0.825, 0.956]:
+            binding(
+                "Moldura del flanco",
+                [(0.117, r * t * sin(a), r * t * cos(a)) for a in seq(0, 2 * pi, 72)],
+                0.0014,
+                rubber,
+            )
+        tube(
+            "Laminillas",
+            [
+                [
+                    (0.079, r * sin(t), r * cos(t)),
+                    (0.099, (r - 0.004) * sin(t + 0.014), (r - 0.004) * cos(t + 0.014)),
+                    (0.113, (r - 0.019) * sin(t + 0.035), (r - 0.019) * cos(t + 0.035)),
+                ]
+                for t in angles(72)
+            ],
+            0.0014,
+            void,
+            4,
+        )
+    P = None
+
+
+# Patrones de ropa con pliegues de compresión, bolsillos y remates siguiendo las superficies.
+canvas = mat("Lona cruda", (0.291, 0.236, 0.166), 0.816)
+ox = mat("Cuero granate", (0.109, 0.033, 0.019), 0.529, 0, 0, 0.061)
+welts = mat("Cuero ribete", (0.057, 0.022, 0.011), 0.61)
+denim = mat("Denim encerado", (0.049, 0.046, 0.039), 0.761)
+fire = mat("Nomex noche", (0.027, 0.033, 0.039), 0.774)
+stripe3 = mat("Hombro bermellón", (0.253, 0.041, 0.016), 0.651)
+cream3 = mat("Marfil mate", (0.589, 0.517, 0.421), 0.69)
+flax = mat("Hilo tostado", (0.381, 0.252, 0.132), 0.72)
+brass = mat("Latón viejo", (0.356, 0.234, 0.122), 0.37, 0.68)
+glove = mat("Guantes de piel", (0.046, 0.021, 0.009), 0.56)
+luggage = mat("Correa", (0.058, 0.024, 0.009), 0.548)
+
+
+# Devuelve un punto de la prenda a partir del patrón vertical, el azimut y el margen.
+def panel(name, F, m, start, end, ns=46, na=64, lo=-pi, hi=pi, closed=True):
+    return grid(
+        name,
+        [
+            [F(a, z, 0) for a in seq(lo, hi, na)[: na if closed else na + 1]]
+            for z in seq(start, end, ns)
+        ],
+        m,
+        closed,
+        closed,
+    )
+
+
+def pipe(n, F, m, a, z, end, r=0.0012, d=0.002):
+    line(n, [F(a, t, d) for t in seq(z, end, 56)], r, m, 6)
+
+
+def strap(n, F, m, z, a, b, w, d):
+    grid(n, [[F(t, h, d) for t in seq(a, b, 72)] for h in seq(z, z + w, 6)], m)
+
+
+def band(n, F, m, z, h, d):
+    strap(n, F, m, z, -pi, pi, h, d)
+
+
+def surface(prof, powr, adjust):
+    def F(a, z, d=0):
+        x, y, w, r = interp(prof, z)
+        da, dy, dz = adjust(a, z)
+        return (
+            x + (w + d + da) * signpow(sin(a), powr),
+            y - (r + d + da) * signpow(cos(a), powr) + dy,
+            z + dz,
+        )
+
+    return F
+
+
+def plain(a, z):
+    return (0, 0, 0)
+
+
+for nm, _, _, _ in drivers:
+    P = O[nm]
+    pol = nm == "Polvo"
+    headparts = (
+        [
+            "Calota",
+            "Pivote",
+            "Tornillo",
+            "Tira",
+            "Visera",
+            "Banda casco",
+            "Respiradero",
+            "Toma superior",
+        ]
+        if pol
+        else [
+            "Rostro",
+            "Vello",
+            "Barba corta",
+            "Bigote",
+            "Boca",
+            "Brillo",
+            "Cabello",
+            "Ceja",
+            "Comisura",
+            "Concha",
+            "Fibras de la raya",
+            "Hélix",
+            "Iris",
+            "Mechones",
+            "Narina",
+            "Ojo",
+            "Oreja",
+            "Pestañas",
+            "Párpado",
+        ]
+    )
+    for o in list(P.children):
+        if prefix(o) not in headparts:
+            discard(o)
+            continue
+        if pol:
+            o.location = (0.014, -0.021, 0.001)
+            if prefix(o) == "Banda casco":
+                change(o, black)
+        else:
+            o.location = (-0.018, -0.015, -0.006)
+    core = -0.01 if pol else 0.009
+    col = fire if pol else canvas
+    legmat = fire if pol else denim
+    trim = cream3 if pol else flax
+    boot = black if pol else welts
+    shoulder = 1.493
+    # Corte de la camisa y el mono, con caída desde el pecho hasta la cintura.
+    torso = [
+        (0.868, 0, 0, 0.159, 0.119),
+        (0.969, 0, 0.001, 0.172, 0.127),
+        (1.016, 0, 0, 0.166, 0.127),
+        (1.069, 0, -0.004, 0.182, 0.139),
+        (1.135, core, -0.006, 0.177, 0.135),
+        (1.243, core, -0.013, 0.185, 0.134),
+        (1.326, core, -0.014, 0.197, 0.143),
+        (1.388, core, -0.012, 0.202, 0.139),
+        (1.436, core, -0.011, 0.209, 0.118),
+        (1.462, core, -0.008, 0.176, 0.107),
+        (1.489, core, -0.004, 0.111, 0.094),
+        (1.507, core, -0.002, 0.077, 0.079),
+    ]
+
+    def gather(a, z):
+        waist = bell((z - 1.071) / 0.083)
+        f = 0.0029 * sin(13 * a + 0.61 * sin(37 * z)) + 0.0015 * sin(25 * a + 26 * z)
+        f += waist * (
+            0.005 * sin(z * 95 + 4 * sin(3 * a))
+            + 0.0028 * sin(151 * z + 4 * cos(2 * a))
+        )
+        return f, 0, 0.005 * sin(3 * a + 2.6 * z)
+
+    F = surface(torso, 0.883, gather)
+    panel(
+        "Camisa de pista" if not pol else "Mono ignífugo", F, col, 0.922, 1.506, 97, 96
+    )
+    loft(
+        "Cuello anatómico",
+        [
+            (1.448, core, 0.006, 0.083, 0.073),
+            (1.509, core, 0.004, 0.067, 0.067),
+            (1.587, core, -0.004, 0.062, 0.063),
+            (1.642, core, 0.005, 0.063, 0.071),
+        ],
+        black if pol else M["Piel"],
+        40,
+        28,
+    )
+    panel(
+        "Cuello de punto",
+        surface(
+            [
+                (1.47, core, 0, 0.104, 0.096),
+                (1.502, core, 0.005, 0.087, 0.082),
+                (1.534, core, 0.006, 0.079, 0.077),
+            ],
+            1,
+            lambda a, z: (0.0012 * sin(z * 980), 0, -0.031 * max(0, cos(a)) ** 4),
+        ),
+        fire if pol else ox,
+        1.47,
+        1.534,
+        32,
+        68,
+    )
+    if not pol:
+        # Chaleco con bajos separados y borde rematado. El delantero abre bajo el esternón.
+        def frontgap(t):
+            return (
+                0.055
+                + 0.134 * smooth((1.049 - t) / 0.119)
+                + 0.696 * smooth((t - 1.204) / 0.302)
+            )
+
+        def vest(a, z, d):
+            x, y, t = F(a, z, d + 0.011 + 0.007 * bell((z - 0.977) / 0.122))
+            t += 0.031 * cos(a) * smooth((1.035 - z) / 0.1) * cos(a * 3.1)
+            return x, y, t
+
+        def edge(u, z, d=0):
+            a = frontgap(z)
+            return vest(a + u * (2 * pi - 2 * a), z, d)
+
+        v = grid(
+            "Chaleco de taller",
+            [[edge(u, z) for u in seq(0, 1, 136)] for z in seq(0.945, 1.475, 96)],
+            ox,
+        )
+        v.modifiers.new("Grosor del cuero", "SOLIDIFY").thickness = 0.004
+        for u in [0, 1]:
+            line(
+                "Vivo de cuero",
+                [edge(u, z, 0.001) for z in seq(0.945, 1.475, 71)],
+                0.0037,
+                welts,
+            )
+            k = 1 if u == 0 else -1
+            line(
+                "Costura de vista",
+                [
+                    vest(k * (frontgap(z) + 0.055), z, 0.002)
+                    for z in seq(0.963, 1.46, 71)
+                ],
+                0.00082,
+                flax,
+                5,
+            )
+            pipe(
+                "Costura de talle", vest, welts, k * 1.024, 0.966, 1.438, 0.0018, 0.001
+            )
+            for z in [1.052, 1.289]:
+                w = 0.256 if z > 1.2 else 0.332
+                c = 0.757 if z > 1.2 else 0.582
+                if k < 0 and z > 1.2:
+                    continue
+                grid(
+                    "Bolsillo de ojal",
+                    [
+                        [
+                            vest(k * (c + w * t), z + 0.009 * t + h, 0.004)
+                            for t in seq(-1, 1, 32)
+                        ]
+                        for h in [-0.008, 0.008]
+                    ],
+                    welts,
+                    flip=k < 0,
+                )
+                line(
+                    "Boca cosida",
+                    [
+                        vest(k * (c + w * t), z + 0.009 * t - 0.008, 0.005)
+                        for t in seq(-1, 1, 32)
+                    ],
+                    0.001,
+                    flax,
+                )
+            grid(
+                "Pico de camisa",
+                [
+                    [
+                        F(
+                            k * (0.197 + u * 0.631 + 0.15 * t),
+                            1.407 + 0.065 * t + 0.034 * u * (1 - t),
+                            0.012 + 0.004 * sin(u * pi),
+                        )
+                        for u in seq(0, 1, 22)
+                    ]
+                    for t in seq(0, 1, 21)
+                ],
+                canvas,
+                flip=k < 0,
+            )
+        line(
+            "Bajo cosido", [edge(t, 0.947, 0.001) for t in seq(0, 1, 121)], 0.003, welts
+        )
+        for z in seq(1.038, 1.29, 5):
+            p = vest(0.122 + frontgap(z), z, 0.005)
+            oval("Botón de latón", p, (0.0068, 0.004, 0.0068), brass, 18, 8)
+        line(
+            "Tapeta central",
+            [F(0, t, 0.007) for t in seq(1.01, 1.466, 58)],
+            0.0078,
+            canvas,
+        )
+        for z in [1.311, 1.369, 1.421]:
+            oval("Botón de hilo", F(0, z, 0.016), (0.006, 0.003, 0.006), welts, 16, 8)
+    else:
+        for k in [-1, 1]:
+            for a in [0.77, 0.82]:
+                pipe("Pespunte ignífugo", F, steel, k * a, 1.02, 1.437, 0.0016, 0.003)
+            grid(
+                "Canesú",
+                [
+                    [
+                        F(k * a, 1.354 + 0.051 * cos(a) + t, 0.004)
+                        for a in seq(0.185, 2.966, 62)
+                    ]
+                    for t in seq(0, 0.042, 10)
+                ],
+                stripe3,
+                flip=k < 0,
+            )
+            for j in range(2):
+                line(
+                    "Galón tejido",
+                    [
+                        F(k * (0.329 + 0.254 * u), 1.322 - j * 0.011 + 0.004 * u, 0.004)
+                        for u in seq(0, 1, 14)
+                    ],
+                    0.0031,
+                    cream3,
+                )
+        pipe("Cierre reforzado", F, black, 0, 1.011, 1.486, 0.006, 0.003)
+        pipe("Dientes metálicos", F, steel, 0, 1.011, 1.455, 0.0021, 0.008)
+    hip = surface(
+        [
+            (0.84, 0, 0, 0.169, 0.103),
+            (0.918, 0, 0.003, 0.184, 0.131),
+            (0.982, 0, 0.003, 0.176, 0.128),
+            (1.008, 0, 0.003, 0.174, 0.126),
+        ],
+        0.882,
+        plain,
+    )
+    panel("Cadera", hip, legmat, 0.902, 1.008, 18, 64)
+    band("Cinturón", hip, black if pol else luggage, 0.933, 0.049, 0.01)
+    box(
+        "Hebilla",
+        (0, -0.146, 0.959),
+        (0.091, 0.018, 0.052),
+        steel if pol else brass,
+        0.007,
+    )
+    box(
+        "Lengüeta",
+        (0, -0.156, 0.959),
+        (0.068, 0.005, 0.031),
+        black if pol else luggage,
+        0.002,
+    )
+    for k in [-1, 1]:
+        # Paños de pantalón con pinzas en la ingle, rodilla y tobillo.
+        def center(z):
+            return k * (0.085 + (0.074 if pol else 0.042) * smooth((0.925 - z) / 0.74))
+
+        def step(z):
+            return k * (0.041 if pol else -0.069) * smooth((0.86 - z) / 0.57)
+
+        pants = [
+            (z, center(z), step(z) + y, w, d)
+            for z, y, w, d in [
+                (0.092, -0.002, 0.075, 0.09),
+                (0.15, 0.003, 0.085, 0.098),
+                (0.192, 0.002, 0.081, 0.099),
+                (0.265, 0.002, 0.074, 0.09),
+                (0.373, 0.004, 0.084, 0.093),
+                (0.469, -0.006, 0.081, 0.087),
+                (0.539, -0.028, 0.084, 0.092),
+                (0.617, -0.019, 0.084, 0.096),
+                (0.719, -0.012, 0.097, 0.109),
+                (0.831, 0, 0.103, 0.118),
+                (0.91, 0, 0.099, 0.129),
+                (0.964, 0, 0.087, 0.112),
+            ]
+        ]
+
+        def creases(a, z):
+            c = (
+                0.0059 * bell((z - 0.498) / 0.081)
+                + 0.0065 * bell((z - 0.18) / 0.074)
+                + 0.003 * bell((z - 0.799) / 0.102)
+            )
+            f = (
+                c
+                * (
+                    sin(97 * z + 3.1 * sin(2 * a) + k * 1.61)
+                    + 0.548 * sin(169 * z + 3 * cos(3 * a))
+                )
+                + 0.00277 * cos(8 * a + sin(11 * z))
+                + 0.00136 * sin(13 * a - 6 * z)
+            )
+            return f, 0, 0.006 * sin(2 * a + 0.41 * k)
+
+        G = surface(pants, 0.93, creases)
+        panel("Pernera con pinzas", G, legmat, 0.113, 0.964, 141, 56)
+        for h in [-0.014, 0.053]:
+            pipe(
+                "Costura de pantalón",
+                G,
+                steel if pol else welts,
+                k * (1.55 + h),
+                0.139,
+                0.923,
+                0.0015,
+                0.001,
+            )
+        if pol:
+            strap("Banda de rodilla", G, fire, 0.477, -pi, pi, 0.053, 0.004)
+        X = center(0.113)
+        Y = step(0.113)
+
+        def bootpoint(a, z, d):
+            yy, rx, ry = interp(
+                [
+                    (0, -0.076, 0.071, 0.151),
+                    (0.022, -0.076, 0.072, 0.15),
+                    (0.028, -0.076, 0.072, 0.15),
+                    (0.049, -0.075, 0.069, 0.147),
+                    (0.079, -0.069, 0.066, 0.136),
+                    (0.108, -0.036, 0.063, 0.107),
+                    (0.143, -0.011, 0.063, 0.084),
+                    (0.191, 0, 0.065, 0.082),
+                ],
+                z,
+            )
+            x = (rx + d) * signpow(sin(a), 0.78)
+            y = yy - (ry + d) * signpow(cos(a), 0.806)
+            t = k * (0.157 if pol else 0.113)
+            return (
+                X + x * cos(t) - y * sin(t),
+                Y + x * sin(t) + y * cos(t),
+                z + max(0, -y - 0.172) * 0.223,
+            )
+
+        panel("Suela de goma", bootpoint, rubber, 0, 0.025, 9)
+        panel("Botín", bootpoint, boot, 0.024, 0.183, 35)
+        band("Cerco cosido", bootpoint, welts, 0.025, 0.006, 0.002)
+        for z in seq(0.093, 0.14, 5):
+            line(
+                "Cordón de bota",
+                [bootpoint(a, z, 0.003) for a in seq(-0.641, 0.641, 12)],
+                0.0024,
+                black,
+                6,
+            )
+        # Mangas estrechadas en la muñeca. El puño sigue la caída de la mano.
+        wrist = 0.883 if k == 1 else 0.871
+        arm = [
+            (wrist, k * 0.263, -0.092, 0.047, 0.047),
+            (wrist + 0.043, k * 0.267, -0.081, 0.051, 0.054),
+            (0.949, k * 0.268, -0.067, 0.06, 0.062),
+            (1.023, k * 0.274, -0.033, 0.068, 0.071),
+            (1.113, k * 0.272, 0.004, 0.068, 0.073),
+            (1.152, k * 0.264, 0.007, 0.067, 0.071),
+            (1.235, k * 0.254, -0.003, 0.071, 0.078),
+            (1.335, k * 0.226, -0.005, 0.083, 0.094),
+            (1.388, k * 0.207, -0.009, 0.081, 0.093),
+            (1.429, k * 0.191, -0.009, 0.067, 0.076),
+            (1.457, k * 0.169, -0.008, 0.032, 0.047),
+            (1.465, k * 0.151, -0.006, 0.009, 0.012),
+        ]
+
+        def fold(a, z):
+            f = (
+                0.0037 * bell((z - 1.129) / 0.091) + 0.004 * bell((z - 0.915) / 0.054)
+            ) * (sin(z * 107 + 3 * sin(a) + k) + 0.6 * cos(154 * z + 3.6 * sin(2 * a)))
+            return f + 0.00216 * sin(a * 7 + z * 13), 0, 0.004 * sin(3 * a + z)
+
+        H = surface(arm, 0.984, fold)
+        panel("Manga ajustada", H, col, wrist, 1.464, 114, 52)
+        band("Puño", H, black if pol else canvas, wrist, 0.054, 0.003)
+        if pol:
+            band("Banda de manga", H, stripe3, 1.331, 0.057, 0.0035)
+            band("Ribete de manga", H, cream3, 1.317, 0.007, 0.003)
+        pipe(
+            "Costura de manga",
+            H,
+            steel if pol else flax,
+            k * 1.57,
+            wrist + 0.04,
+            1.426,
+            0.00125,
+            0.002,
+        )
+        hand = black if pol else glove
+        loft(
+            "Palma",
+            [
+                (wrist - 0.101, k * 0.251, -0.113, 0.022, 0.042),
+                (wrist - 0.073, k * 0.254, -0.114, 0.032, 0.048),
+                (wrist - 0.048, k * 0.259, -0.114, 0.032, 0.048),
+                (wrist - 0.012, k * 0.264, -0.098, 0.032, 0.041),
+                (wrist + 0.023, k * 0.265, -0.089, 0.034, 0.039),
+            ],
+            hand,
+            32,
+            23,
+        )
+        for j in range(4):
+            q = -0.149 + 0.023 * j
+            z = wrist - 0.087
+            l = [0.061, 0.071, 0.063, 0.049][j]
+            line(
+                "Falange",
+                [
+                    (k * x, q + y, z - h * l)
+                    for x, y, h in [
+                        (0.255, 0.002, -0.31),
+                        (0.249, 0, 0.322),
+                        (0.238, -0.001, 0.79),
+                        (0.222, -0.002, 1),
+                    ]
+                ],
+                0.01185,
+                hand,
+                10,
+            )
+        line(
+            "Pulgar",
+            [
+                (0.252 * k, -0.117, wrist - 0.023),
+                (0.234 * k, -0.143, wrist - 0.049),
+                (0.219 * k, -0.154, wrist - 0.103),
+            ],
+            0.0155,
+            hand,
+            10,
+        )
+        oval(
+            "Eminencia tenar",
+            (k * 0.242, -0.132, wrist - 0.046),
+            (0.023, 0.026, 0.037),
+            hand,
+            20,
+            10,
+        )
+        for j in range(3):
+            line(
+                "Pespunte del guante",
+                [
+                    (k * x, -0.128 + j * 0.018, z)
+                    for x, z in [
+                        (0.29, wrist - 0.041),
+                        (0.291, wrist - 0.065),
+                        (0.28, wrist - 0.079),
+                    ]
+                ],
+                0.0012,
+                welts,
+            )
+    P = None
+
+
+# Sombrero de campo para la asistencia en los tramos de tierra.
+P = O["Bentor"]
+felt = mat("Fieltro engrasado", (0.078, 0.046, 0.026), 0.84)
+bandmat = mat("Badana", (0.032, 0.014, 0.006), 0.53)
+
+
+def crown(a, t):
+    f = (0.093 - 0.015 * t + 0.0039 * sin(pi * t)) * (
+        1 - 0.063 * bell((a - 0.47) / 0.32) * t - 0.064 * bell((a - 5.8) / 0.29) * t
+    )
+    return (
+        0.008 + f * sin(a),
+        -0.004 - (f + 0.021) * cos(a),
+        1.713 + 0.091 * t - 0.014 * cos(a) + 0.0022 * sin(3 * a) * t,
+    )
+
+
+grid(
+    "Copa de fieltro",
+    [[crown(a, t) for a in angles(100)] for t in seq(0, 1, 31)],
+    felt,
+    True,
+)
+
+
+def peak(a, t):
+    x, y, z = crown(a, 1)
+    return (
+        0.008 + (x - 0.008) * (1 - t),
+        -0.004 + (y + 0.004) * (1 - t),
+        z + 0.003 * sin(5 * t) - 0.013 * smooth(t * 2.35) + 0.01 * cos(a) * t,
+    )
+
+
+grid(
+    "Hendidura de copa",
+    [[peak(a, t) for a in angles(100)] for t in seq(0, 0.997, 23)],
+    felt,
+    True,
+    True,
+)
+
+
+def brim(a, u):
+    x, y, z = crown(a, 0)
+    return (
+        x + u * 0.077 * sin(a),
+        y - u * 0.071 * cos(a),
+        z
+        + 0.024 * u * u * sin(a) ** 2
+        - 0.018 * u * cos(a)
+        + 0.014 * u * sin(2 * a + 0.7),
+    )
+
+
+v = grid(
+    "Ala flexible",
+    [[brim(a, u) for a in angles(128)] for u in seq(-0.031, 1, 26)],
+    felt,
+    True,
+    flip=True,
+)
+v.modifiers.new("Fieltro", "SOLIDIFY").thickness = 0.004
+line("Borde del ala", [brim(a, 0.995) for a in seq(0, pi * 2, 128)], 0.0026, bandmat)
+grid(
+    "Cinta",
+    [
+        [
+            tuple(Vector(crown(a, t)) + Vector((0.002 * sin(a), -0.002 * cos(a), 0)))
+            for a in angles(112)
+        ]
+        for t in seq(0.033, 0.26, 6)
+    ],
+    bandmat,
+    True,
+)
+for t in [0.038, 0.252]:
+    line(
+        "Costura de cinta",
+        [
+            Vector(crown(a, t)) + Vector((0.002 * sin(a), -0.002 * cos(a), 0))
+            for a in seq(0, 2 * pi, 106)
+        ],
+        0.00093,
+        flax,
+    )
+# Aplanar la parte del pelo que queda debajo de la copa.
+for o in list(P.children):
+    if prefix(o) in ["Mechones", "Fibras de la raya"]:
+        discard(o)
+    elif prefix(o) == "Cabello":
+        for v in o.data.vertices:
+            a = smooth((v.co.z - 1.704) / 0.046)
+            v.co.x = 0.026 + (v.co.x - 0.026) * (1 - 0.312 * a)
+            v.co.y *= 1 - 0.261 * a
+            v.co.z -= 0.053 * a
+        o.data.update()
+    elif prefix(o) in ["Vello", "Barba corta", "Bigote"]:
+        discard(o)
+    elif prefix(o) == "Brillo":
+        change(o, cream3)
+face3 = next(o for o in P.children if prefix(o) == "Rostro")
+cv = face3.data.color_attributes["Pigmento"]
+random.seed(59)
+stubs = [[], [], []]
+for v in face3.data.vertices:
+    x, y, z = v.co + face3.location
+    dx = abs(x - 0.012)
+    mouth = bell(dx / 0.034) * bell((z - 1.602) / 0.009)
+    sideburn = smooth((dx - 0.03) / 0.042)
+    f = smooth((1.603 + 0.048 * sideburn - z) / 0.023) * smooth((0.005 - y) / 0.028)
+    must = bell(dx / 0.024) * bell((z - 1.612) / 0.006)
+    factor = max(f, must) * (1 - 0.93 * mouth)
+    if factor > 0.01:
+        c = cv.data[v.index].color
+        cv.data[v.index].color = (
+            c[0] * (1 - 0.452 * factor),
+            c[1] * (1 - 0.351 * factor),
+            c[2] * (1 - 0.298 * factor),
+            1,
+        )
+        if random.random() < 0.54 * factor:
+            n = v.normal
+            end = Vector(
+                (random.uniform(-0.0004, 0.0004), 0, -random.uniform(0.001, 0.0028))
+            )
+            stubs[random.choices([0, 1, 2], weights=[68, 20, 12])[0]].append(
+                [Vector((x, y, z)) - 0.00015 * n, Vector((x, y, z)) + 0.0008 * n + end]
+            )
+for j, m in enumerate(["Castaño", "Castaño claro", "Canas"]):
+    tube("Barba de tres días", stubs[j], 0.000196, M[m], 4)
+rgba(M["Esclerótica"], (0.155, 0.124, 0.096))
+rgba(M["Labios"], (0.232, 0.071, 0.042))
+rgba(M["Casco marfil"], (0.571, 0.554, 0.501))
+rgba(M["Visor polarizado"], (0.021, 0.03, 0.037))
+value(M["Visor polarizado"], "Metallic", 0.791)
+P = None
+# Eliminar los milímetros de solapamiento entre las ranuras y el suelo.
+for root, *_ in cars:
+    for wheel in [o for o in O[root].children if o.type == "EMPTY"]:
+        for o in wheel.children:
+            if prefix(o) == "Laminillas":
+                for v in o.data.vertices:
+                    v.co.y *= 0.996
+                    v.co.z *= 0.996
+                o.data.update()
+
+
+P = O["Bentor"]
+scarf = mat("Pañuelo arcilla", (0.132, 0.023, 0.013), 0.82)
+
+
+def drape(a, z):
+    f = (1 + cos(a)) * 0.5
+    return (
+        0.0038 * sin(323 * z + 4 * cos(2 * a)) + 0.0021 * cos(5 * a),
+        -0.009 * f,
+        -(0.038 + 0.004 * sin(11 * a)) * f * f + 0.011 * sin(2 * a),
+    )
+
+
+panel(
+    "Pañuelo anudado",
+    surface(
+        [
+            (1.475, 0.008, -0.008, 0.102, 0.107),
+            (1.513, 0.007, -0.009, 0.095, 0.105),
+            (1.535, 0.006, -0.007, 0.085, 0.089),
+            (1.55, 0.006, -0.008, 0.08, 0.08),
+        ],
+        0.89,
+        drape,
+    ),
+    scarf,
+    1.475,
+    1.55,
+    42,
+    76,
+)
+oval("Nudo", (-0.036, -0.119, 1.455), (0.025, 0.022, 0.027), scarf)
+for k in [-1, 1]:
+    grid(
+        "Pliegue del pañuelo",
+        [
+            [
+                (
+                    -0.033 + u * 0.021 * (1 - t * 0.58) + k * 0.037 * t,
+                    -0.124 - 0.046 * t + 0.007 * sin(u * 3 + 9 * t),
+                    1.455 - 0.103 * t + 0.016 * k * t + 0.007 * u,
+                )
+                for u in seq(-1, 1, 16)
+            ]
+            for t in seq(0, 1, 24)
+        ],
+        scarf,
+        flip=True,
+    )
+P = None
+for name, _, _, _ in drivers:
+    pol = name == "Polvo"
+    root = O[name]
+    root.rotation_euler.z = -0.49 if pol else -0.32
+    for o in root.children:
+        kind = prefix(o)
+        # Comprimir el torso por encima de los hombros y dar más presencia a la cabeza.
+        facepart = kind in [
+            "Rostro",
+            "Barba de tres días",
+            "Boca",
+            "Brillo",
+            "Cabello",
+            "Ceja",
+            "Comisura",
+            "Concha",
+            "Hélix",
+            "Iris",
+            "Narina",
+            "Ojo",
+            "Oreja",
+            "Pestañas",
+            "Párpado",
+            "Copa de fieltro",
+            "Hendidura de copa",
+            "Ala flexible",
+            "Borde del ala",
+            "Cinta",
+            "Costura de cinta",
+        ]
+        sleeve = kind in [
+            "Manga ajustada",
+            "Puño",
+            "Banda de manga",
+            "Ribete de manga",
+            "Costura de manga",
+            "Palma",
+            "Falange",
+            "Pulgar",
+            "Eminencia tenar",
+            "Pespunte del guante",
+        ]
+        for v in o.data.vertices:
+            x, y, z = v.co + o.location
+            if facepart:
+                x = 0.009 + (x - 0.009) * 1.087
+                y *= 1.048
+                z = 1.647 + 1.068 * (z - 1.647) - 0.014
+            if sleeve:
+                side = 1 if x > 0 else -1
+                elbow = smooth((1.398 - z) / 0.301)
+                wrist = smooth((1.144 - z) / 0.276)
+                x += side * (0.022 * elbow - 0.031 * wrist)
+                y += 0.043 * elbow - (0.085 if (side == 1) != pol else 0.026) * wrist
+                z += 0.018 * wrist
+            if kind in [
+                "Pico de camisa",
+                "Costura de manga",
+                "Manga ajustada",
+                "Camisa de pista",
+                "Chaleco de taller",
+                "Mono ignífugo",
+                "Vivo de cuero",
+                "Costura de talle",
+                "Costura de vista",
+            ]:
+                z -= (
+                    0.023
+                    * smooth((abs(x) - 0.098) / 0.127)
+                    * smooth((z - 1.344) / 0.088)
+                )
+            lean = (0.039 if pol else -0.043) * smooth((z - 0.767) / 0.69)
+            x -= lean * (z - 0.767)
+            x += (0.039 if pol else -0.036) * bell((z - 0.957) / 0.331)
+            z += lean * x
+            v.co = (x, y, z)
+        o.location = (0, 0, 0)
+        o.data.update()
+
+
+# Escala física del grano y de las zonas de desgaste.
+def finish_fabric(m, size, rough, amount, deep):
+    tree = m.node_tree
+    p = tree.nodes.get("Principled BSDF")
+    c = tuple(p.inputs["Base Color"].default_value[:3])
+    p.inputs["Roughness"].default_value = rough
+    coord = tree.nodes.new("ShaderNodeTexCoord")
+    coord.location = (-1180, 121)
+    for i, scale in enumerate([size, 1130]):
+        n = tree.nodes.new("ShaderNodeTexNoise")
+        n.location = (-920, 260 - 456 * i)
+        n.inputs["Scale"].default_value = scale
+        n.inputs["Detail"].default_value = 6 if not i else 3
+        n.inputs["Roughness"].default_value = 0.694
+        tree.links.new(coord.outputs["Object"], n.inputs["Vector"])
+        if i:
+            b = tree.nodes.new("ShaderNodeBump")
+            b.inputs["Distance"].default_value = deep
+            b.inputs["Strength"].default_value = 0.56
+            b.location = (-353, -182)
+            tree.links.new(n.outputs["Fac"], b.inputs["Height"])
+            tree.links.new(b.outputs["Normal"], p.inputs["Normal"])
+        else:
+            ramp = tree.nodes.new("ShaderNodeValToRGB")
+            ramp.location = (-596, 188)
+            for e, h, f in zip(
+                ramp.color_ramp.elements, [0.245, 0.782], [1 - amount, 1 + amount]
+            ):
+                e.position = h
+                e.color = (*[x * f for x in c], 1)
+            tree.links.new(n.outputs["Fac"], ramp.inputs["Fac"])
+            tree.links.new(ramp.outputs["Color"], p.inputs["Base Color"])
+
+
+for m, sc, r, a, dp in [
+    (canvas, 43, 0.846, 0.318, 0.00061),
+    (ox, 24, 0.612, 0.67, 0.00057),
+    (welts, 49, 0.63, 0.604, 0.0005),
+    (denim, 37, 0.805, 0.294, 0.00058),
+    (fire, 46, 0.777, 0.448, 0.00056),
+    (felt, 44, 0.817, 0.45, 0.00052),
+    (glove, 47, 0.569, 0.679, 0.00045),
+    (luggage, 52, 0.564, 0.708, 0.00052),
+    (stripe3, 55, 0.659, 0.42, 0.00043),
+]:
+    finish_fabric(m, sc, r, a, dp)
+
+
+for o in list(s.objects):
+    if o.name.startswith(("ENV_luz", "ENV_carril")):
+        discard(o)
+s.world.color = (0.109, 0.117, 0.127)
+s.camera.location = (0.381, -13.02, 1.53)
+s.camera.data.lens = 47.6
+look(s.camera, (0.226, -0.163, 0.818))
+O["LGT_key"].location = (-4.772, -4.126, 4.412)
+O["LGT_key"].data.energy = 1350
+O["LGT_key"].data.shadow_soft_size = 2.3
+O["LGT_fill"].data.energy = 421
+O["LGT_rim"].data.energy = 1450
+O["Bentor"].location = (0.055, -1.682, 0)
+O["Polvo"].location = (0.823, -1.163, 0)
+O["Nacar_R"].rotation_euler.z = -0.455
+O["Siroco_RS"].rotation_euler.z = -0.532
+value(M["Suelo de pizarra"], "Roughness", 0.689)
+
+# Ajuste de la caída de los guantes, las copas del sombrero y el pañuelo.
+for nm, _, _, _ in drivers:
+    root = O[nm]
+    pol = nm == "Polvo"
+    root.rotation_euler.z = -0.348 if pol else -0.494
+    for o in list(root.children):
+        kind = prefix(o)
+        if kind in ["Pliegue del pañuelo", "Pespunte del guante", "Nudo"]:
+            discard(o)
+            continue
+        if kind in ["Palma", "Falange", "Pulgar", "Eminencia tenar"]:
+            avg = sum((v.co for v in o.data.vertices), Vector()) / len(o.data.vertices)
+            k = 1 if avg.x > 0 else -1
+            if kind == "Falange":
+                for v in o.data.vertices:
+                    v.co.x += k * (0.005 + 0.008 * smooth((avg.z - v.co.z) / 0.034))
+                    v.co.z += 0.006
+            if kind == "Pulgar":
+                for v in o.data.vertices:
+                    v.co.x += k * 0.006
+                    v.co.y += 0.007
+            if kind == "Palma":
+                for v in o.data.vertices:
+                    v.co.x = avg.x + (v.co.x - avg.x) * 1.12
+                    v.co.z = avg.z + (v.co.z - avg.z) * 1.098
+        for v in o.data.vertices:
+            x, y, z = v.co
+            if kind in [
+                "Copa de fieltro",
+                "Hendidura de copa",
+                "Ala flexible",
+                "Borde del ala",
+                "Cinta",
+                "Costura de cinta",
+            ]:
+                z += 0.091 * y - 0.041 * x
+                if kind in ["Copa de fieltro", "Hendidura de copa"]:
+                    z -= 0.009 * bell((x - 0.068) / 0.024) * smooth((z - 1.742) / 0.041)
+            if kind == "Pico de camisa":
+                y += 0.004
+            if pol:
+                x += 0.042 * smooth((z - 0.904) / 0.653)
+            if kind == "Pernera con pinzas":
+                y += 0.0032 * cos(38 * x + 77 * z) * bell((z - 0.564) / 0.113)
+            v.co = (x, y, z)
+        o.data.update()
+rgba(M["Pañuelo arcilla"], (0.077, 0.013, 0.008))
+rgba(M["Esclerótica"], (0.122, 0.094, 0.069))
+value(M["Casco marfil"], "Roughness", 0.323)
+O["LGT_fill"].data.energy = 741
+O["LGT_fill"].location = (2.91, -4.43, 2.38)
+
+
+for m in [blue, pearl]:
+    value(m, "Metallic", 0.552)
+    value(m, "Roughness", 0.279)
+    value(m, "Coat Roughness", 0.117)
+for name, _, _, _, L, w, h, wb, r in cars:
+    P = O[name]
+    center = min(
+        (o for o in P.children if prefix(o) == "Rejilla"), key=lambda o: o.name
+    )
+    pts = [v.co for v in center.data.vertices if abs(v.co.x) < 0.034]
+    y = min(p.y for p in pts) - 0.018
+    z = sum(p.z for p in pts) / len(pts)
+    oval("Escudo", (0, y, z), (0.066, 0.011, 0.044), black)
+    binding(
+        "Esmalte",
+        [
+            (-0.045, y - 0.011, z + 0.018),
+            (0, y - 0.012, z - 0.02),
+            (0.045, y - 0.011, z + 0.018),
+        ],
+        0.0052,
+        alloy,
+    )
+    binding(
+        "Insignia",
+        [
+            (-0.021, y - 0.012, z + 0.018),
+            (0, y - 0.013, z + 0.002),
+            (0.021, y - 0.012, z + 0.018),
+        ],
+        0.0037,
+        gold,
+    )
+    for o in P.children:
+        if prefix(o) == "Rejilla":
+            change(o, black)
+    P = None
+
+
+# Seguir la curvatura de la parrilla para que la base de cada escudo esté encastrada.
+from mathutils.bvhtree import BVHTree
+
+bpy.context.view_layer.update()
+for car in ("Siroco_RS", "Nacar_R"):
+    parts = {
+        o.name.split(".")[0]: o
+        for o in bpy.data.objects[car].children
+        if o.type == "MESH"
+    }
+    grille = parts["Parrilla"]
+    surface = BVHTree.FromPolygons(
+        [grille.matrix_local @ v.co for v in grille.data.vertices],
+        [tuple(f.vertices) for f in grille.data.polygons],
+    )
+    shield = parts["Escudo"]
+    depth = sum((shield.matrix_local @ v.co).y for v in shield.data.vertices) / len(
+        shield.data.vertices
+    )
+    for k in ("Escudo", "Esmalte", "Insignia"):
+        o = parts[k]
+        mi = o.matrix_local.inverted()
+        for v in o.data.vertices:
+            p = o.matrix_local @ v.co
+            hit = surface.ray_cast((p.x, -3, p.z), (0, 1, 0))[0]
+            assert hit is not None, (car, k, p)
+            p.y += hit.y - 0.004 - depth
+            v.co = mi @ p
+        o.data.update()
+
+
+# Segundo acabado para los GLB. La escena gratuita de 3D Jutsu no lee el atlas local del juego.
+# Se utiliza material de cuero y tejido, sin proyectar fotografías sobre los modelos.
+out = Path(__file__).resolve().parent
+atlas_path = out.parents[1] / "recursos/gente/materiales.png"
+if not atlas_path.exists():
+    atlas_path = out / "materiales.png"
+atlas = bpy.data.images.load(str(atlas_path), check_existing=True)
+atlas.pack()
+
+
+def atlas_uv(o, cols, rows, origin):
+    meshdata = o.data
+    if len(meshdata.vertices) != cols * rows:
+        raise ValueError(f"El patrón de {o.name} no coincide con su malla")
+    uv = meshdata.uv_layers.new(name="Prenda")
+    for poly in meshdata.polygons:
+        ci = [meshdata.loops[i].vertex_index % cols for i in poly.loop_indices]
+        seam = max(ci) - min(ci) > cols / 2
+        for loop in poly.loop_indices:
+            j = meshdata.loops[loop].vertex_index
+            row, col = divmod(j, cols)
+            u = col / (cols - 1)
+            if seam and col == 0 and len(ci) == 4:
+                u = 1
+            v = row / (rows - 1)
+            uv.data[loop].uv = (
+                origin[0] + 0.019 + 0.462 * u,
+                origin[1] + 0.019 + 0.462 * v,
+            )
+
+
+def use_tile(o, cols, rows, origin, factor):
+    atlas_uv(o, cols, rows, origin)
+    base = o.data.materials[0]
+    name = base.name + " · UV"
+    if name in M:
+        change(o, M[name])
+        return
+    m = base.copy()
+    m.name = name
+    change(o, m)
+    tree = m.node_tree
+    bs = tree.nodes.get("Principled BSDF")
+    tex = tree.nodes.new("ShaderNodeTexImage")
+    tex.image = atlas
+    tex.location = (-937, 655)
+    mult = tree.nodes.new("ShaderNodeMixRGB")
+    mult.blend_type = "MULTIPLY"
+    mult.inputs[0].default_value = 1
+    mult.inputs[2].default_value = (*factor, 1)
+    mult.location = (-445, 655)
+    tree.links.new(tex.outputs["Color"], mult.inputs[1])
+    tree.links.new(mult.outputs["Color"], bs.inputs["Base Color"])
+    bump = tree.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.44
+    bump.inputs["Distance"].default_value = 0.001
+    bump.location = (-264, -486)
+    tree.links.new(tex.outputs["Color"], bump.inputs["Height"])
+    old = bs.inputs["Normal"].links
+    if old:
+        tree.links.new(old[0].from_socket, bump.inputs["Normal"])
+    tree.links.new(bump.outputs["Normal"], bs.inputs["Normal"])
+
+
+for name, *_ in drivers:
+    pol = name == "Polvo"
+    for o in O[name].children:
+        kind = prefix(o)
+        if kind == "Chaleco de taller":
+            use_tile(o, 137, 97, (0, 0.5), (0.514, 0.326, 0.298))
+        if kind == "Pernera con pinzas":
+            use_tile(
+                o,
+                56,
+                142,
+                (0.5, 0),
+                (0.87, 0.86, 0.89) if pol else (0.992, 0.799, 0.69),
+            )
+        if kind == "Mono ignífugo":
+            use_tile(o, 96, 98, (0.5, 0), (0.91, 0.957, 1))
+        if kind == "Manga ajustada" and pol:
+            use_tile(o, 52, 115, (0.5, 0), (0.91, 0.957, 1))
+        if kind == "Botín" and not pol:
+            use_tile(o, 64, 36, (0.5, 0.5), (0.9, 0.734, 0.596))
+        if kind == "Cinta":
+            use_tile(o, 112, 7, (0.5, 0.5), (0.728, 0.548, 0.423))
+
 # Genera cuatro GLB de estudio sin cámaras ni luces, centrados por separado.
 out = Path(__file__).resolve().parent
 bpy.context.view_layer.update()
-for name, *_ in cars + drivers:
-    root = O[name]
-    loc, rot = root.location.copy(), root.rotation_euler.copy()
-    try:
-        root.location = (0, 0, 0)
-        root.rotation_euler = (0, 0, 0)
-        bpy.ops.object.select_all(action="DESELECT")
-        for o in [root, *root.children_recursive]:
-            o.select_set(True)
-        bpy.context.view_layer.update()
-        bpy.ops.export_scene.gltf(
-            filepath=str(out / (name + ".glb")),
-            export_format="GLB",
-            use_selection=True,
-            export_apply=True,
-            export_animations=False,
-            export_yup=True,
-        )
-    finally:
-        root.location, root.rotation_euler = loc, rot
-bpy.ops.object.select_all(action="DESELECT")
-bpy.context.view_layer.update()
+# El exportador glTF interpreta las rampas de ruido de Blender como blanco.
+# Usar el tono medio del tejido en el GLB y conservar los nodos para Cycles.
+ramps = []
+try:
+    for m in (canvas, ox, welts, denim, fire, felt, glove, luggage, stripe3):
+        tree = m.node_tree
+        color = tree.nodes["Principled BSDF"].inputs["Base Color"]
+        for link in list(color.links):
+            if link.from_node.type == "VALTORGB":
+                ramps.append((tree, link.from_socket, color))
+                tree.links.remove(link)
+    for name, *_ in cars + drivers:
+        root = O[name]
+        loc, rot = root.location.copy(), root.rotation_euler.copy()
+        try:
+            root.location = (0, 0, 0)
+            root.rotation_euler = (0, 0, 0)
+            bpy.ops.object.select_all(action="DESELECT")
+            for o in [root, *root.children_recursive]:
+                o.select_set(True)
+            bpy.context.view_layer.update()
+            bpy.ops.export_scene.gltf(
+                filepath=str(out / (name + ".glb")),
+                export_format="GLB",
+                use_selection=True,
+                export_apply=True,
+                export_animations=False,
+                export_yup=True,
+            )
+        finally:
+            root.location, root.rotation_euler = loc, rot
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.update()
+finally:
+    for tree, source, color in ramps:
+        tree.links.new(source, color)

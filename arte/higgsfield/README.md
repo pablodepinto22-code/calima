@@ -1,33 +1,33 @@
-# Rebufo · Modelos de estudio
+# Rebufo · Modelos de estudio III
 
-![Escena de 3D Jutsu](garaje.jpg)
+![Bentor y Polvo entre el Siroco RS y el Nácar R](estudio.png)
 
-[Proyecto privado de Higgsfield 3D Jutsu](https://higgsfield.ai/3d-jutsu/a522a9ef-4db5-4ca1-a5b1-25f8f10e85d1) · revisión 11. La vista del garaje y el retrato se renderizaron en Higgsfield. El perfil se renderizó en Blender a partir de la misma geometría. Quien tenga acceso al repositorio puede trabajar con los cuatro archivos independientes sin entrar en la cuenta de Higgsfield.
+[Escena privada en Higgsfield 3D Jutsu](https://higgsfield.ai/3d-jutsu/a522a9ef-4db5-4ca1-a5b1-25f8f10e85d1) · revisión 15 · [Render de Higgsfield](garaje.jpg) · [Versión anterior](https://github.com/pablodepinto22-code/calima/tree/7e4d39c/arte/higgsfield)
 
-## Cambios desde la [primera escena](https://github.com/pablodepinto22-code/calima/tree/bfa3df3/arte/higgsfield)
+Los cuatro GLB se abren por separado, con el origen en el suelo. La versión jugable sigue utilizando sus recursos anteriores. La geometría se modeló en 3D Jutsu. La exportación local añade el atlas de materiales de Rebufo a varias prendas. Las vistas de estudio usan iluminación de área y reducción de ruido en Cycles. El visor de Higgsfield utiliza sus propios materiales y luces.
 
-![Perfil del Siroco RS](perfil.png)
-
-Las secciones del capó continúan hasta las aletas y los arcos de rueda. Las ópticas y los conductos siguen la curvatura del frontal. Para ajustar el perfil en `garaje.py`, revisa las funciones `rail`, `hood`, `bumper` y `canopy`. Las dimensiones de las ruedas y los centros de los ejes se mantienen.
-
-En Bentor, la forma del rostro se controla en `face`. La malla lleva pigmentación por vértice, que se conserva en el atributo `COLOR_0` del GLB. Los párpados, las cejas y la barba se ajustan a esa misma superficie. Se reconstruyeron las solapas y el cuello de la chaqueta. Los dos pilotos se apoyan de forma asimétrica y tienen los codos flexionados.
-
-## Qué hay en cada archivo
-
-| Modelo | Altura | Triángulos al reimportar | Elementos editables |
+| Descargar | Altura | Triángulos al reimportar | Elementos editables |
 | --- | ---: | ---: | --- |
-| [Bentor](Bentor.glb) | 1,804 m | 662 558 | Rostro, párpados, iris, cejas, barba, mechones y chaqueta de cuero |
-| [Polvo](Polvo.glb) | 1,818 m | 100 226 | Calota, visor, fijaciones, guantes y mono |
-| [Siroco RS](Siroco_RS.glb) | 1,312 m | 251 626 | Cupé azul, ópticas, entradas, alerón y cuatro ruedas |
-| [Nácar R](Nacar_R.glb) | 1,195 m | 242 654 | GT blanco, capó, difusor, ala y cuatro ruedas |
+| [Bentor](Bentor.glb) | 1,819 m | 429 276 | Sombrero, barba corta, pañuelo, camisa, chaleco de cuero y botas |
+| [Polvo](Polvo.glb) | 1,817 m | 146 472 | Casco, visor, guantes y mono oscuro con bandas en los hombros |
+| [Siroco RS](Siroco_RS.glb) | 1,312 m | 264 324 | Pintura azul petróleo, butacas tapizadas, parabrisas y llantas de radios dobles |
+| [Nácar R](Nacar_R.glb) | 1,195 m | 258 256 | Pintura plata, arneses rojos, techo oscuro y ala trasera |
 
-![Detalle del modelado de Bentor](bentor.jpg)
+## Pilotos
 
-El catálogo gratuito carecía de pilotos y cabezas humanas. Las piezas se modelaron mediante geometría propia en 3D Jutsu. Se usaron como referencias visuales los diseños de Rebufo y las proporciones de los coches de `scripts/recursos/modelos.mjs`. Esta ruta del conector solo importa recursos del catálogo. La versión de estudio de Bentor sigue siendo estilizada.
+[Ver los dos pilotos de cuerpo entero](pilotos.png)
+
+La referencia de Meshy orientó las proporciones, la ropa por capas y el desgaste del cuero. Se conservó la identidad de Bentor y Polvo. El rostro de Bentor sigue siendo estilizado y lleva pigmentación por vértice en el atributo `COLOR_0`. La tela, las costuras y las arrugas tienen relieve geométrico y sombreado procedural. El GLB conserva el color de la piel y los mapas de las prendas con UV. El relieve fino de los materiales de Blender puede variar en otros visores.
+
+## Coches
+
+[Ver el Siroco RS](siroco.png) · [Ver el Nácar R](nacar.png)
+
+Se abrió la carrocería bajo los cristales para alojar dos butacas, volante, palanca, salpicadero, consola y barras de refuerzo. Las llantas, el dibujo de los neumáticos y la parrilla también cambiaron. Las ruedas siguen en los nodos FL, FR, RL y RR y mantienen las batallas de 2,50 m y 2,82 m. Los retrovisores y los elementos aerodinámicos sobresalen de la carrocería.
 
 ## Reproducción
 
-`garaje.py` reúne las operaciones de modelado de la escena y genera los cuatro GLB localmente con Blender. Al ejecutarlo se sustituyen los GLB de esta carpeta. Cada uno tiene un origen propio en el suelo. El script restablece la composición después de exportar. Los siguientes comandos están probados con Blender 4.3.2 desde la raíz del repositorio.
+`garaje.py` reproduce la construcción por etapas de la escena. La tercera revisión incorpora el habitáculo, el nuevo vestuario y las UV al final del script. Al ejecutarlo se sustituyen los cuatro GLB de esta carpeta. El atlas se lee desde `recursos/gente/materiales.png` y también puede estar junto al script. El código de exportación y reimportación se ha probado con Blender 4.3.2. Ejecutar desde la raíz del repositorio.
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 \
@@ -40,12 +40,30 @@ blender -b --factory-startup --python-exit-code 1 \
   -P arte/higgsfield/verificar.py
 ```
 
-La prueba reabre los cuatro archivos y comprueba su raíz, materiales, coordenadas finitas, altura y apoyo. También comprueba el apoyo de cada neumático, los cuatro pivotes, la batalla, el color por vértice del rostro y la ausencia de capas duplicadas de cara y barba. La escena usa metros, Z vertical y frente hacia −Y en Blender. Los GLB usan Y vertical y frente hacia +Z.
+Para reproducir las cuatro vistas PNG, usar una compilación con Cycles y OpenImageDenoise. Los renders de estudio se hicieron con Blender 5.3.1.
+
+```sh
+blender -b Garaje.blend --python-exit-code 1 -P arte/higgsfield/estudio.py
+```
+
+La prueba de reimportación comprueba dimensiones, origen, coordenadas, apoyo, pivotes, batallas, butacas, llantas, volante, transparencia y presencia de texturas. En Bentor verifica también la pigmentación del rostro y que la barba anterior se haya retirado. Blender usa metros, Z vertical y frente hacia −Y. Los GLB usan Y vertical y frente hacia +Z.
+
+## Visor 3D sin conexión
+
+En el ZIP, abrir `Rebufo-Visor-III.html` directamente en un navegador con WebGL 2. El archivo incluye las cuatro mallas y sus texturas. Arrastrar para girar y usar la rueda o dos dedos para acercar. El segundo botón de cámara enfoca el habitáculo o el rostro según el modelo. «General» recupera el encuadre inicial.
+
+Para generar el HTML desde la raíz del repositorio con Node.js, ejecutar lo siguiente. Solo la instalación de dependencias requiere conexión.
+
+```sh
+npm install --prefix /tmp/rebufo-visor3d --ignore-scripts --no-audit --no-fund three@0.180.0 esbuild@0.25.12
+NODE_PATH=/tmp/rebufo-visor3d/node_modules node arte/higgsfield/visor/crear.cjs Rebufo-Visor-III.html
+```
+
+Las rampas procedurales de Blender se desconectan temporalmente al exportar. Así las prendas sin mapa conservan su color medio en glTF. La prueba de reimportación comprueba también que estas prendas no aparezcan blancas.
 
 ## Antes de integrar en carrera
 
-- La versión jugable sigue usando sus modelos actuales. Se conservan las colisiones y la física de `js/fisica.js`. Las batallas son 2,50 m y 2,82 m. Los retrovisores, las molduras y los elementos aerodinámicos sobresalen de la carrocería.
-- Los pilotos son estáticos. Hay que preparar esqueleto, pesos, postura sentada y expresiones. El pelo y la barba concentran mucho detalle. Conviene reducirlos antes de medir el coste de varios pilotos en pantalla.
-- Las ruedas tienen nodos FL, FR, RL y RR como hijos directos del coche. Los discos y las pinzas están juntos en cada conjunto. Separar pinzas antes de animar el giro y verificar el sentido de los ejes locales en ambos lados. Los cristales oscuros cubren una cabina sin interior detallado.
-- Los materiales del GLB conservan los colores y propiedades básicas. El relieve procedural de la piel y la ropa se conserva en Blender. Faltan UV, tangentes y mapas horneados para trasladarlo al motor. Las piezas abiertas de la carrocería y del pelo están pensadas para representación visual.
-- Preparar niveles de detalle, agrupar piezas estáticas por material y comprobar las luces de freno y la carga en móvil antes de sustituir recursos del juego.
+- Preparar esqueletos, pesos, postura sentada y expresiones. Los dos pilotos son estáticos.
+- Reducir polígonos, agrupar piezas por material y preparar niveles de detalle. Los cuatro modelos de estudio juntos superan el millón de triángulos.
+- Separar las pinzas de los discos antes de animar las ruedas. Verificar el giro a ambos lados, las luces de freno y la ordenación de transparencias en el motor.
+- Medir memoria y tiempo por fotograma en móvil. Las colisiones y la física de `js/fisica.js` siguen intactas.

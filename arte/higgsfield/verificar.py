@@ -9,8 +9,8 @@ if not bpy.app.background or len(bpy.context.scene.objects):
     raise RuntimeError("Usa una sesión en segundo plano con escena vacía.")
 
 for name, height, wheelbase in [
-    ("Bentor", 1.804, None),
-    ("Polvo", 1.818, None),
+    ("Bentor", 1.819, None),
+    ("Polvo", 1.817, None),
     ("Siroco_RS", 1.312, 2.5),
     ("Nacar_R", 1.195, 2.82),
 ]:
@@ -46,7 +46,21 @@ for name, height, wheelbase in [
         faces = [o for o in meshes if o.name.startswith("Rostro")]
         assert len(faces) == 1
         assert faces[0].data.color_attributes, "Falta la pigmentación del rostro"
-        assert sum(o.name.startswith("Barba corta") for o in meshes) == 1
-        assert sum(o.name.startswith("Vello") for o in meshes) == 3
+        assert sum(o.name.startswith("Barba de tres días") for o in meshes) == 3
+        assert not any(o.name.startswith(("Barba corta", "Vello")) for o in meshes)
+        assert any(o.name.startswith("Ala flexible") for o in meshes)
+    if wheelbase:
+        assert sum(o.name.startswith("Butaca") for o in meshes) == 2
+        assert sum(o.name.startswith("Radios forjados") for o in meshes) == 4
+        assert any(o.name.startswith("Volante") for o in meshes)
+        wind = next(o for o in meshes if o.name.startswith("Cristal panorámico"))
+        assert 0.1 < wind.data.materials[0].diffuse_color[3] < 0.8
+    else:
+        assert any(o.data.uv_layers for o in meshes)
+        assert any(im.packed_file for im in bpy.data.images)
+        colors = (["Fieltro engrasado", "Lona cruda", "Cuero granate", "Guantes de piel"]
+                  if name == "Bentor" else ["Hombro bermellón", "Nomex noche"])
+        for material in colors:
+            assert max(bpy.data.materials[material].diffuse_color[:3]) < 0.4, material
     triangles = sum(len(o.data.polygons) for o in meshes)
     print(f"{name} OK | {len(meshes)} mallas | {triangles} triángulos | {top:.3f} m")
