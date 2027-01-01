@@ -1,8 +1,8 @@
 // Historia de Rebufo: el sabotaje en Ciudad Circuito, tu regreso desde fuera del Top 100,
 // las 6 pirámides de 4 pisos, tu propia banda y la Temporada Profesional de 10 carreras contra Vargas.
 import {
-  BANDAS, campeon, categoriaDe, CORREDOR_DE, CORREDORES, polvoListo, proxima, puestoJugador,
-  terminada, TOTAL_RANKING,
+  BANDAS, campeon, categoriaDe, CORREDOR_DE, CORREDORES, nombreRango, polvoListo, proxima,
+  puestoJugador, terminada, TOTAL_RANKING,
 } from './conquista.js';
 import { CAMPEONATO, proximaRonda, rondasHechas, temporadaCompleta } from './banda.js';
 import { ESCENAS_CAPITULOS } from './capitulos.js';
@@ -21,11 +21,11 @@ export const GENTE = {
   bentor: { nombre: 'Bentor', oficio: 'Veterano', color: '#e0b07a' },
   ...Object.fromEntries(CORREDORES.map(c => [c.id, {
     nombre: c.nombre,
-    oficio: c.esVargas ? 'Campeón #1 de Calima' : c.banda ? `${BANDAS[c.banda].nombre} · Piso ${c.piso}` : 'Piloto sin banda',
+    oficio: c.esVargas ? 'Campeón #1 de Calima' : c.banda ? `${BANDAS[c.banda].nombre} · ${nombreRango(c.piso)}` : 'Piloto sin banda',
     color: c.esVargas ? '#ff3548' : c.banda ? BANDAS[c.banda].color : '#3fe6d2',
     banda: c.banda,
   }])),
-  ...Object.fromEntries(Object.entries(BANDAS).map(([b, B]) => [B.jefe.toLowerCase(), { nombre: B.jefe, oficio: `Jefe · ${B.nombre}`, color: B.color, banda: b }])),
+  ...Object.fromEntries(Object.entries(BANDAS).map(([b, B]) => [B.jefe.toLowerCase(), { nombre: B.jefe, oficio: `Líder · ${B.nombre}`, color: B.color, banda: b }])),
   ines: { nombre: 'Inés', oficio: 'Jefa de carga del ferri', color: '#f2c230' },
   elio: { nombre: 'Elio', oficio: 'Pinta las plazas del puerto', color: '#f2c230' },
 };
@@ -48,7 +48,7 @@ export const ESCENAS = {
     si: (e, q) => q.gana,
     lineas: [
       [P, 'risa', 'Primera victoria desde tu vuelta, {n}. Tu Respeto empieza a subir en el Ranking.'],
-      [P, 'serio', 'Puedes reclutar a los rivales que vences para construir tu banda de 4 pisos. Y recuerda: ganar a 3 del mismo piso de una banda abre el piso de arriba.'],
+      [P, 'serio', 'Puedes reclutar a los rivales que vences para construir tu banda de 4 rangos. Y recuerda: ganar a 3 del mismo rango de una banda abre el rango superior.'],
       [X, 'serio', 'A por el Top 100 primero, luego a por el Top 10.'],
     ],
   },
@@ -66,8 +66,8 @@ export const ESCENAS = {
     cuando: 'menu',
     si: e => (e.victorias || 0) >= 1 && !e.banda?.fundada,
     lineas: [
-      [P, 'serio', 'Ya has ganado tu primera carrera, {n}. Puedes montar tu propia banda con la misma estructura de 4 pisos que las grandes.'],
-      [P, 'normal', 'Abre Mapa → Mi Banda: eres el Jefe del Piso 4 y tienes 3 plazas en cada uno de los otros 3 pisos para los pilotos que reclutes.'],
+      [P, 'serio', 'Ya has ganado tu primera carrera, {n}. Puedes montar tu propia banda con la misma estructura de 4 rangos que las grandes.'],
+      [P, 'normal', 'Abre Mapa → Mi Banda: eres el Líder y tienes 3 plazas en cada uno de los otros 3 rangos para los pilotos que reclutes.'],
     ],
   },
   atajos: {
@@ -201,7 +201,7 @@ export function siguiente(h, e) {
   const rid = id.startsWith('rival:') ? id.slice(6) : null;
   const R = rid ? CORREDOR_DE[rid] : null;
   if (R) {
-    const donde = R.banda ? `${BANDAS[R.banda].nombre} · Piso ${R.piso}` : 'Piloto sin banda';
+    const donde = R.banda ? `${BANDAS[R.banda].nombre} · ${nombreRango(R.piso)}` : 'Piloto sin banda';
     const estadoRank = p > TOTAL_RANKING ? 'Fuera del Top 100' : `Puesto #${p} (${cat.nombre})`;
     return {
       id,

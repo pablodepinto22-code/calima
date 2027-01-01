@@ -11,13 +11,16 @@ export const TOP_PRO = 10; // Entrar en el Top 10 te convierte en Corredor Profe
 /** Los 6 bandos de Calima, ordenados de entrada a élite */
 export const BANDAS_ORDEN = ['risco', 'bajamar', 'brezo', 'alisios', 'picon', 'cero'];
 
+export const nombreRango = p => ({ 1: 'Rango I', 2: 'Rango II', 3: 'Rango III', 4: 'Líder' }[p] || 'Sin banda');
+export const siglaRango = p => ({ 1: 'R1', 2: 'R2', 3: 'R3', 4: 'Líder' }[p] || '');
+
 export const BANDAS_META = {
-  risco: { id: 'risco', nombre: 'Risco Vivo', jefe: 'Mateo', jefeId: 'mateo', color: '#ff4f6d', coche: 'hubara', pintura: 'tajinaste', duelo: 'mirador', zonas: ['flores', 'mirador', 'costa'], lema: 'El que frena primero, paga', respetoBase: 1860, nivelCoche: 76, destreza: 1.094, bote: 4200 },
-  bajamar: { id: 'bajamar', nombre: 'Bajamar', jefe: 'Doramas', jefeId: 'doramas', color: '#ffd93b', coche: 'atlante', pintura: 'marea', duelo: 'bocana', zonas: ['muelle', 'naves', 'playa'], lema: 'Aquí se aguanta el golpe sin llorar', respetoBase: 1940, nivelCoche: 80, destreza: 1.104, bote: 4800 },
-  brezo: { id: 'brezo', nombre: 'Brezo', jefe: 'Ubay', jefeId: 'ubay', color: '#8fdc5a', coche: 'achaman', pintura: 'laurel', duelo: 'acantilado', zonas: ['campanario', 'lagar', 'cumbre'], lema: 'La niebla no perdona al que duda', respetoBase: 2020, nivelCoche: 83, destreza: 1.114, bote: 5500 },
-  alisios: { id: 'alisios', nombre: 'Los Alisios', jefe: 'Nira', jefeId: 'nira', plural: true, color: '#2fb4ff', coche: 'alisio', pintura: 'salitre', duelo: 'nudo', zonas: ['cristal', 'obsidiana', 'nudo'], lema: 'El crono no entiende de excusas', respetoBase: 2100, nivelCoche: 86, destreza: 1.124, bote: 6400 },
-  picon: { id: 'picon', nombre: 'Picón', jefe: 'Tino', jefeId: 'tino', color: '#ff8a1e', coche: 'tindaya', pintura: 'brasa', duelo: 'cono', zonas: ['colada', 'cono', 'volcan'], lema: 'Hierro caliente y gas a fondo', respetoBase: 2180, nivelCoche: 89, destreza: 1.132, bote: 7200 },
-  cero: { id: 'cero', nombre: 'Kilómetro Cero', jefe: 'Bruno', jefeId: 'bruno', color: '#b592ff', coche: 'garoe', pintura: 'basalto', duelo: 'llanura', zonas: ['terminal', 'plataforma', 'aero'], lema: 'Si vuelves a la parrilla, pásame antes', respetoBase: 2260, nivelCoche: 92, destreza: 1.142, bote: 8200 },
+  risco: { id: 'risco', nombre: 'Risco Vivo', jefe: 'Mateo', jefeId: 'mateo', color: '#ff4f6d', coche: 'hubara', pintura: 'tajinaste', duelo: 'mirador', zonas: ['flores', 'mirador', 'costa'], lema: 'El que frena primero, paga', respetoBase: 3560, nivelCoche: 76, destreza: 1.094, bote: 4200 },
+  bajamar: { id: 'bajamar', nombre: 'Bajamar', jefe: 'Doramas', jefeId: 'doramas', color: '#ffd93b', coche: 'atlante', pintura: 'marea', duelo: 'bocana', zonas: ['muelle', 'naves', 'playa'], lema: 'Aquí se aguanta el golpe sin llorar', respetoBase: 3700, nivelCoche: 80, destreza: 1.104, bote: 4800 },
+  brezo: { id: 'brezo', nombre: 'Brezo', jefe: 'Ubay', jefeId: 'ubay', color: '#8fdc5a', coche: 'achaman', pintura: 'laurel', duelo: 'acantilado', zonas: ['campanario', 'lagar', 'cumbre'], lema: 'La niebla no perdona al que duda', respetoBase: 3840, nivelCoche: 83, destreza: 1.114, bote: 5500 },
+  alisios: { id: 'alisios', nombre: 'Los Alisios', jefe: 'Nira', jefeId: 'nira', plural: true, color: '#2fb4ff', coche: 'alisio', pintura: 'salitre', duelo: 'nudo', zonas: ['cristal', 'obsidiana', 'nudo'], lema: 'El crono no entiende de excusas', respetoBase: 3980, nivelCoche: 86, destreza: 1.124, bote: 6400 },
+  picon: { id: 'picon', nombre: 'Picón', jefe: 'Tino', jefeId: 'tino', color: '#ff8a1e', coche: 'tindaya', pintura: 'brasa', duelo: 'cono', zonas: ['colada', 'cono', 'volcan'], lema: 'Hierro caliente y gas a fondo', respetoBase: 4120, nivelCoche: 89, destreza: 1.132, bote: 7200 },
+  cero: { id: 'cero', nombre: 'Kilómetro Cero', jefe: 'Bruno', jefeId: 'bruno', color: '#b592ff', coche: 'garoe', pintura: 'basalto', duelo: 'llanura', zonas: ['terminal', 'plataforma', 'aero'], lema: 'Si vuelves a la parrilla, pásame antes', respetoBase: 4260, nivelCoche: 92, destreza: 1.142, bote: 8200 },
 };
 
 export const VARGAS_RANK = {
@@ -35,7 +38,7 @@ export const VARGAS_RANK = {
   nivelCoche: 98,
   destreza: 1.158,
   arrojo: 1,
-  respetoBase: 2600,
+  respetoBase: 4750,
   circuito: 'gran',
   modo: 'circuito',
   hora: 'calima',
@@ -232,12 +235,12 @@ function construirCorredores() {
     });
   };
 
-  // Ordenar cada piso de banda de la banda más dura (cero) a la inicial (risco)
+  // Ordenar cada rango de banda de la banda más dura (cero) a la inicial (risco)
   const porDureza = L => [...L].sort((a, b) => (b.bi - a.bi) || (b.zi - a.zi));
-  const fElite = franja([...libresElite.slice(0, 2), ...porDureza(piso3), libresElite[2]], 1680, 1080); // 21 (#8..#28)
-  const fVet = franja([...porDureza(piso2).slice(0, 9), ...libresVet.slice(0, 3), ...porDureza(piso2).slice(9), ...libresVet.slice(3)], 1050, 620); // 24 (#29..#52)
-  const fProm = franja([...porDureza(piso1).slice(0, 9), ...libresProm.slice(0, 3), ...porDureza(piso1).slice(9), ...libresProm.slice(3)], 600, 260); // 24 (#53..#76)
-  const fBase = franja(libresBase, 245, 30); // 24 (#77..#100)
+  const fElite = franja([...libresElite.slice(0, 2), ...porDureza(piso3), libresElite[2]], 3320, 2100); // 21 (#8..#28)
+  const fVet = franja([...porDureza(piso2).slice(0, 9), ...libresVet.slice(0, 3), ...porDureza(piso2).slice(9), ...libresVet.slice(3)], 2040, 1120); // 24 (#29..#52)
+  const fProm = franja([...porDureza(piso1).slice(0, 9), ...libresProm.slice(0, 3), ...porDureza(piso1).slice(9), ...libresProm.slice(3)], 1080, 470); // 24 (#53..#76)
+  const fBase = franja(libresBase, 440, 50); // 24 (#77..#100)
 
   const resto = [...fElite, ...fVet, ...fProm, ...fBase]; // 21 + 24 + 24 + 24 = 93
   const usados = new Map();
@@ -297,18 +300,81 @@ export const CORREDOR_DE = Object.fromEntries(CORREDORES.map(c => [c.id, c]));
 export const TOP7_IDS = CORREDORES.filter(c => c.top7).map(c => c.id);
 export const JEFES_IDS = CORREDORES.filter(c => c.piso === 4).map(c => c.id);
 
-/** 6 categorías de Respeto según tu posición real en el Ranking de 100 */
+/** 6 divisiones de Respeto según tu posición real en el Ranking de 100 */
 export const CATEGORIAS = [
   { id: 'fuera', nombre: 'Sin Ranking', minPuesto: 101, maxPuesto: 999, color: '#9aa4b2', texto: 'Vuelves tras 5 años fuera del Top 100. Gana a pilotos sin banda para entrar.' },
-  { id: 'callejero', nombre: 'Callejero', minPuesto: 77, maxPuesto: 100, color: '#62e86b', texto: 'Ya estás entre los 100. Gana a tus iguales y empieza a reclutar para tu banda.' },
-  { id: 'promesa', nombre: 'Promesa', minPuesto: 53, maxPuesto: 76, color: '#3fe6d2', texto: 'Entras en el Piso 1 de las bandas. Vence a 3 del mismo piso para saltar arriba.' },
-  { id: 'veterano', nombre: 'Veterano', minPuesto: 29, maxPuesto: 52, color: '#ffc92e', texto: 'Rivales de Piso 2 y coches de clase B. Cada error ya se paga caro.' },
-  { id: 'elite', nombre: 'Élite', minPuesto: 11, maxPuesto: 28, color: '#ff8a1e', texto: 'A las puertas del Top 10. Derrumba el Piso 3 o a un jefe para entrar en Ciudad Circuito.' },
+  { id: 'callejero', nombre: 'Callejero', minPuesto: 77, maxPuesto: 100, color: '#62e86b', texto: 'Ya estás entre los 100. Vence a 4 rivales distintos para optar al ascenso a Promesa.' },
+  { id: 'promesa', nombre: 'Promesa', minPuesto: 53, maxPuesto: 76, color: '#3fe6d2', texto: 'Entras en el Rango I de las bandas. Vence a 3 del mismo rango para saltar arriba.' },
+  { id: 'veterano', nombre: 'Veterano', minPuesto: 29, maxPuesto: 52, color: '#ffc92e', texto: 'Rivales de Rango II y coches de clase B. Perder contra iguales ya duele.' },
+  { id: 'elite', nombre: 'Élite', minPuesto: 11, maxPuesto: 28, color: '#ff8a1e', texto: 'A las puertas del Top 10. Derrumba el Rango III o a un líder para entrar en Ciudad Circuito.' },
   { id: 'pro', nombre: 'Profesional', minPuesto: 1, maxPuesto: 10, color: '#ff4a5f', texto: 'Top 10 profesional. Ciudad Circuito está abierto: 10 carreras de temporada por el título.' },
+];
+
+/** Pruebas / requisitos de licencia para cruzar cada división superior */
+export const DIVISIONES_ASCENSO = [
+  { id: 'promesa', nombre: 'Promesa', umbral: 470, techo: 469, req: { distintos: 4 }, texto: '4 rivales distintos vencidos' },
+  { id: 'veterano', nombre: 'Veterano', umbral: 1120, techo: 1119, req: { distintos: 9, rango1: 3 }, texto: '9 distintos y 3 de Rango I' },
+  { id: 'elite', nombre: 'Élite', umbral: 2100, techo: 2099, req: { distintos: 15, rango2: 3 }, texto: '15 distintos y 3 de Rango II' },
+  { id: 'pro', nombre: 'Profesional', umbral: 3160, techo: 3159, req: { distintos: 22, eliteHito: 1 }, texto: '22 distintos y 1 Líder (o 3 de Rango III)' },
 ];
 
 export function categoriaDe(puesto) {
   return CATEGORIAS.find(c => puesto >= c.minPuesto && puesto <= c.maxPuesto) || CATEGORIAS[0];
+}
+
+/** Cuenta los hitos reales acumulados para las puertas de ascenso entre divisiones */
+export function estadoAscenso(e) {
+  const v = e?.ranking?.vencidos || {};
+  const vencidosIds = Object.keys(v).filter(id => v[id] > 0 && CORREDOR_DE[id]);
+  const distintos = vencidosIds.length;
+  const rango1 = vencidosIds.filter(id => CORREDOR_DE[id].banda && CORREDOR_DE[id].piso === 1).length;
+  const rango2 = vencidosIds.filter(id => CORREDOR_DE[id].banda && CORREDOR_DE[id].piso === 2).length;
+  const rango3 = vencidosIds.filter(id => CORREDOR_DE[id].banda && CORREDOR_DE[id].piso === 3).length;
+  const lideres = vencidosIds.filter(id => CORREDOR_DE[id].piso === 4).length;
+  const hechos = new Set(e?.ranking?.ascensos || []);
+  const respeto = Math.max(0, Math.trunc(e?.respeto || 0));
+
+  const cumple = d => {
+    if (d.req.distintos && distintos < d.req.distintos) return false;
+    if (d.req.rango1 && rango1 < d.req.rango1) return false;
+    if (d.req.rango2 && rango2 < d.req.rango2) return false;
+    if (d.req.eliteHito && lideres < 1 && rango3 < 3) return false;
+    return true;
+  };
+  const itemsDe = d => {
+    const L = [];
+    if (d.req.distintos) L.push({ k: 'distintos', lbl: 'Rivales distintos', van: distintos, pide: d.req.distintos, ok: distintos >= d.req.distintos });
+    if (d.req.rango1) L.push({ k: 'rango1', lbl: 'Pilotos Rango I', van: rango1, pide: d.req.rango1, ok: rango1 >= d.req.rango1 });
+    if (d.req.rango2) L.push({ k: 'rango2', lbl: 'Pilotos Rango II', van: rango2, pide: d.req.rango2, ok: rango2 >= d.req.rango2 });
+    if (d.req.eliteHito) L.push({ k: 'eliteHito', lbl: '1 Líder o 3 Rango III', van: lideres >= 1 ? 1 : rango3, pide: lideres >= 1 ? 1 : 3, ok: lideres >= 1 || rango3 >= 3 });
+    return L;
+  };
+
+  const siguiente = DIVISIONES_ASCENSO.find(d => !hechos.has(d.id)) || null;
+  if (!siguiente) {
+    return {
+      siguiente: null, ok: true, bloqueado: false, techo: Infinity, umbral: 0,
+      respeto, pct: 100, items: [], motivo: 'Licencia Profesional completada.',
+      stats: { distintos, rango1, rango2, rango3, lideres },
+    };
+  }
+  const ok = cumple(siguiente);
+  const items = itemsDe(siguiente);
+  const faltan = items.filter(it => !it.ok).map(it => `${it.lbl} (${it.van}/${it.pide})`);
+  const prevUmbral = DIVISIONES_ASCENSO[DIVISIONES_ASCENSO.indexOf(siguiente) - 1]?.umbral || 0;
+  const pct = Math.max(0, Math.min(100, Math.round((respeto - prevUmbral) / Math.max(1, siguiente.umbral - prevUmbral) * 100)));
+  return {
+    siguiente,
+    ok,
+    bloqueado: !ok && respeto >= siguiente.techo,
+    techo: siguiente.techo,
+    umbral: siguiente.umbral,
+    respeto,
+    pct,
+    items,
+    motivo: ok ? `Licencia lista para ${siguiente.nombre}.` : `Para ascender a ${siguiente.nombre}: ${faltan.join(' · ')}.`,
+    stats: { distintos, rango1, rango2, rango3, lideres },
+  };
 }
 
 export const nuevoRanking = () => {
@@ -322,6 +388,10 @@ export const nuevoRanking = () => {
     respeto,
     prev,
     vencidos: {}, // { rivalId: numeroDeVictorias }
+    derrotas: {}, // { rivalId: numeroDeDerrotas }
+    rachas: {},   // { rivalId: -3..+3 } estado de forma vivo
+    revancha: null, // rivalId del último piloto que te venció
+    ascensos: [], // IDs de divisiones desbloqueadas
     tick: 0,
   };
 };
@@ -347,6 +417,25 @@ export function revisarRanking(g) {
       if (Number.isFinite(v) && v > 0) r.vencidos[c.id] = Math.trunc(v);
     }
   }
+  if (g.derrotas && typeof g.derrotas === 'object') {
+    for (const c of CORREDORES) {
+      const v = Number(g.derrotas[c.id]);
+      if (Number.isFinite(v) && v > 0) r.derrotas[c.id] = Math.trunc(v);
+    }
+  }
+  if (g.rachas && typeof g.rachas === 'object') {
+    for (const c of CORREDORES) {
+      const v = Number(g.rachas[c.id]);
+      if (Number.isFinite(v) && v !== 0) r.rachas[c.id] = Math.max(-3, Math.min(3, Math.trunc(v)));
+    }
+  }
+  if (typeof g.revancha === 'string' && CORREDOR_DE[g.revancha] && !CORREDOR_DE[g.revancha].esVargas) {
+    r.revancha = g.revancha;
+  }
+  if (Array.isArray(g.ascensos)) {
+    const valid = new Set(DIVISIONES_ASCENSO.map(d => d.id));
+    r.ascensos = [...new Set(g.ascensos.filter(id => valid.has(id)))];
+  }
   r.tick = Number.isFinite(g.tick) ? Math.max(0, Math.trunc(g.tick)) : 0;
   normalizarInvariantes(r);
   return r;
@@ -354,25 +443,25 @@ export function revisarRanking(g) {
 
 /**
  * Invariantes duros del Ranking dinámico:
- * 1) Los 7 primeros (Vargas + 6 jefes) nunca pueden bajar por debajo de ningún NPC #8-#100.
- * 2) Los 6 jefes (#2-#7) sí pueden adelantarse entre ellos, pero nunca a Vargas.
+ * 1) Los 7 primeros (Vargas + 6 líderes) nunca pueden bajar por debajo de ningún NPC #8-#100.
+ * 2) Los 6 líderes (#2-#7) sí pueden adelantarse entre ellos, pero nunca a Vargas.
  * 3) Vargas conserva siempre el #1 hasta que el protagonista gane la temporada de Ciudad Circuito.
  */
 export function normalizarInvariantes(r) {
   const R = r.respeto;
-  const vargasR = Math.max(2550, R.vargas ?? VARGAS_RANK.respetoBase);
+  const vargasR = Math.max(4650, R.vargas ?? VARGAS_RANK.respetoBase);
   R.vargas = vargasR;
   let minJefe = Infinity;
   for (const id of JEFES_IDS) {
     const base = CORREDOR_DE[id].respetoBase;
-    const v = Math.max(1800, Math.min(vargasR - 30, R[id] ?? base));
+    const v = Math.max(3460, Math.min(vargasR - 50, R[id] ?? base));
     R[id] = v;
     if (v < minJefe) minJefe = v;
   }
-  const techoResto = minJefe - 30;
+  const techoResto = minJefe - 40;
   for (const c of CORREDORES) {
     if (c.top7) continue;
-    R[c.id] = Math.max(15, Math.min(techoResto, R[c.id] ?? c.respetoBase));
+    R[c.id] = Math.max(25, Math.min(techoResto, R[c.id] ?? c.respetoBase));
   }
 }
 
@@ -389,15 +478,23 @@ export function tablaRanking(e) {
   const rTu = Math.max(0, Math.trunc(e?.respeto || 0));
   const enMiBanda = new Set((e?.banda?.miembros || []).map(m => m.id));
 
-  const filas = CORREDORES.map(c => ({
-    ...c,
-    esJugador: false,
-    enMiBanda: enMiBanda.has(c.id),
-    bandaActual: enMiBanda.has(c.id) ? 'tu' : c.banda,
-    respeto: r.respeto[c.id] ?? c.respetoBase,
-    vencido: (r.vencidos[c.id] || 0) > 0,
-    vecesVencido: r.vencidos[c.id] || 0,
-  }));
+  const filas = CORREDORES.map(c => {
+    const racha = r.rachas?.[c.id] || 0;
+    const forma = racha >= 2 ? 'fuego' : racha === 1 ? 'alza' : racha <= -2 ? 'baja' : '';
+    return {
+      ...c,
+      esJugador: false,
+      enMiBanda: enMiBanda.has(c.id),
+      bandaActual: enMiBanda.has(c.id) ? 'tu' : c.banda,
+      respeto: r.respeto[c.id] ?? c.respetoBase,
+      vencido: (r.vencidos[c.id] || 0) > 0,
+      vecesVencido: r.vencidos[c.id] || 0,
+      derrotas: r.derrotas?.[c.id] || 0,
+      racha,
+      forma,
+      esRevancha: r.revancha === c.id,
+    };
+  });
 
   filas.push({
     id: 'tu',
@@ -415,6 +512,10 @@ export function tablaRanking(e) {
     respeto: rTu,
     vencido: false,
     vecesVencido: 0,
+    derrotas: 0,
+    racha: e?.racha || 0,
+    forma: (e?.racha || 0) >= 2 ? 'fuego' : '',
+    esRevancha: false,
   });
 
   // Ordenar por respeto con bloqueo estricto de Vargas #1 (antes de acabar la campaña) y Top 7 sobre NPCs #8-#100
@@ -461,22 +562,22 @@ export function corredorEn(e, id) {
   return tablaRanking(e).find(f => f.id === id) || null;
 }
 
-/** Cuántos pilotos distintos del piso `piso` de la banda `banda` has derrotado */
+/** Cuántos pilotos distintos del rango `piso` de la banda `banda` has derrotado */
 export function ganadosEnPiso(e, banda, piso) {
   const v = e?.ranking?.vencidos || {};
   return CORREDORES.filter(c => c.banda === banda && c.piso === piso && (v[c.id] || 0) > 0).length;
 }
 
 /**
- * Un piso superior `piso` (2, 3 o 4=Jefe) de una banda se abre en cuanto vences
- * a los 3 corredores del piso inmediatamente inferior (`piso - 1`) de esa misma banda.
+ * Un rango superior `piso` (2, 3 o 4=Líder) de una banda se abre en cuanto vences
+ * a los 3 corredores del rango inmediatamente inferior (`piso - 1`) de esa misma banda.
  */
 export function pisoDesbloqueadoPorPiramide(e, banda, piso) {
   if (!banda || piso <= 1) return false;
   return ganadosEnPiso(e, banda, piso - 1) >= 3;
 }
 
-/** Devuelve la pirámide de 4 pisos de una banda con el estado vivo de cada corredor */
+/** Devuelve el escalafón de 4 rangos de una banda con el estado vivo de cada corredor */
 export function piramideBanda(e, banda) {
   const tabla = tablaRanking(e);
   const deBanda = tabla.filter(f => f.banda === banda && !f.esJugador);
@@ -495,7 +596,7 @@ export function piramideBanda(e, banda) {
 }
 
 /**
- * Reglas de desafío por categoría de Respeto + salto de pirámide (3 de la misma banda y piso -> abre el siguiente piso):
+ * Reglas de desafío por categoría de Respeto (±12 puestos) + salto de escalafón (3 del mismo rango -> abre el rango superior) + revancha activa:
  */
 export function puedeRetar(e, id, tablaCache = null) {
   const tabla = tablaCache || tablaRanking(e);
@@ -511,43 +612,53 @@ export function puedeRetar(e, id, tablaCache = null) {
     };
   }
 
-  // 1. Jefe de Banda (Piso 4, #2-#7): se abre venciendo a los 3 del Piso 3 de esa banda O siendo Top 10 Pro
+  // 1. Líder de Banda (Top 7, #2-#7): se abre venciendo a los 3 del Rango III de esa banda O siendo Top 10 Pro
   if (r.piso === 4) {
     const g3 = ganadosEnPiso(e, r.banda, 3);
-    if (g3 >= 3) return { ok: true, tipo: 'piramide', motivo: 'Desbloqueado por pirámide (3/3 del Piso 3). ¡Gran salto de Respeto!', bonoRespeto: 1.9 };
-    if (yo.puesto <= TOP_PRO) return { ok: true, tipo: 'pro', motivo: 'Duelo de Top 10 Profesional.', bonoRespeto: 1.4 };
-    return { ok: false, tipo: 'bloqueado', motivo: `Gana a los 3 pilotos del Piso 3 de ${BANDAS_META[r.banda].nombre} (${g3}/3) o entra en el Top 10.`, bonoRespeto: 0 };
+    if (g3 >= 3) return { ok: true, tipo: 'piramide', motivo: 'Escalafón abierto (3/3 de Rango III). ¡Gran prima de Respeto!', bonoRespeto: 1.45 };
+    if (yo.puesto <= TOP_PRO) return { ok: true, tipo: 'pro', motivo: 'Duelo de Top 10 Profesional.', bonoRespeto: 1.25 };
+    return { ok: false, tipo: 'bloqueado', motivo: `Gana a los 3 pilotos de Rango III de ${BANDAS_META[r.banda].nombre} (${g3}/3) o entra en el Top 10.`, bonoRespeto: 0 };
   }
 
-  // 2. Salto rápido por pirámide de banda (Piso 2 o Piso 3)
+  // 2. Salto rápido por escalafón de banda (Rango II o Rango III)
   if (r.banda && r.piso >= 2 && pisoDesbloqueadoPorPiramide(e, r.banda, r.piso)) {
-    const arriba = r.puesto < yo.puesto - 14;
+    const arriba = r.puesto < yo.puesto - 10;
     return {
       ok: true,
       tipo: 'piramide',
-      motivo: arriba ? `Pirámide abierta (3/3 del Piso ${r.piso - 1}). Ganar te dispara en el Ranking.` : `Disponible en ${BANDAS_META[r.banda].nombre} (Piso ${r.piso}).`,
-      bonoRespeto: arriba ? 1.8 : 1.25,
+      motivo: arriba ? `Escalafón abierto (3/3 de ${nombreRango(r.piso - 1)}). Ganar te impulsa en el Ranking.` : `Disponible en ${BANDAS_META[r.banda].nombre} (${nombreRango(r.piso)}).`,
+      bonoRespeto: arriba ? 1.35 : 1.15,
     };
   }
 
-  // 3. Rivales dentro de tu categoría de Respeto (iguales: hasta 18 puestos por encima, o base Sin Banda #83-#100 al empezar)
-  const ventanaArriba = yo.puesto > TOTAL_RANKING ? 83 : Math.max(8, yo.puesto - 18);
+  // 3. Revancha activa: siempre puedes volver a retar al rival que te venció
+  if (r.esRevancha) {
+    return {
+      ok: true,
+      tipo: 'igual',
+      motivo: 'Revancha pendiente: ganar devuelve +35 % de Respeto.',
+      bonoRespeto: 1,
+    };
+  }
+
+  // 4. Rivales dentro de tu categoría de Respeto (iguales: hasta 12 puestos por encima, o base Sin Banda #85-#100 al empezar)
+  const ventanaArriba = yo.puesto > TOTAL_RANKING ? 85 : Math.max(8, yo.puesto - 12);
   if (r.puesto >= ventanaArriba) {
-    const inferior = yo.puesto <= TOTAL_RANKING && r.puesto > yo.puesto + 18;
+    const inferior = yo.puesto <= TOTAL_RANKING && r.puesto > yo.puesto + 12;
     return {
       ok: true,
       tipo: inferior ? 'inferior' : 'igual',
-      motivo: inferior ? 'Muy por debajo de tu categoría: paga dinero, pero 0 Respeto.' : 'Igual de tu categoría de Respeto.',
+      motivo: inferior ? 'Muy por debajo de tu categoría: paga dinero, pero 0 Respeto.' : r.forma === 'fuego' ? 'Igual en racha (🔥): cortarla da +20 % de Respeto.' : 'Igual de tu categoría de Respeto.',
       bonoRespeto: inferior ? 0 : 1,
     };
   }
 
-  // 4. Bloqueado: explicar exactamente cómo abrirlo (subiendo puesto O ganando a 3 del piso inferior)
+  // 5. Bloqueado: explicar exactamente cómo abrirlo (subiendo puesto O ganando a 3 del rango inferior)
   if (r.banda && r.piso >= 2) {
     const gAnt = ganadosEnPiso(e, r.banda, r.piso - 1);
-    return { ok: false, tipo: 'bloqueado', motivo: `Gana a 3 del Piso ${r.piso - 1} de ${BANDAS_META[r.banda].nombre} (${gAnt}/3) o sube al #${r.puesto + 18}.`, bonoRespeto: 0 };
+    return { ok: false, tipo: 'bloqueado', motivo: `Gana a 3 de ${nombreRango(r.piso - 1)} de ${BANDAS_META[r.banda].nombre} (${gAnt}/3) o sube al #${r.puesto + 12}.`, bonoRespeto: 0 };
   }
-  return { ok: false, tipo: 'bloqueado', motivo: `Sube hasta el puesto #${Math.min(TOTAL_RANKING, r.puesto + 18)} para desafiarlo.`, bonoRespeto: 0 };
+  return { ok: false, tipo: 'bloqueado', motivo: `Sube hasta el puesto #${Math.min(TOTAL_RANKING, r.puesto + 12)} para desafiarlo.`, bonoRespeto: 0 };
 }
 
 /** Todos los corredores que el jugador puede retar ahora mismo, ordenados del más interesante al menor */
@@ -561,9 +672,10 @@ export function rivalesDisponibles(e, tablaCache = null) {
 
 /**
  * Calcula cuánto Respeto se gana (o pierde) frente a un rival:
- * - Ganar a alguien muy por debajo de tu categoría (>18 puestos debajo) da 0 Respeto.
- * - Ganar a iguales da Respeto sólido; ganar a alguien de un piso superior por pirámide da un gran salto.
- * - Perder contra un igual o inferior resta algo de Respeto (juego exigente).
+ * - Ganar a alguien muy por debajo de tu categoría (>12 puestos debajo) da 0 Respeto.
+ * - Subir exige variedad (repetir penaliza fuerte), rachas propias (+5 %..+25 %),
+ *   cortar rachas rivales (+20 %) y revanchas (+35 %).
+ * - Perder contra un igual o inferior resta bastante Respeto.
  */
 export function gananciaRespeto(e, rivalId, gana, multBanda = 1) {
   const tabla = tablaRanking(e);
@@ -571,24 +683,29 @@ export function gananciaRespeto(e, rivalId, gana, multBanda = 1) {
   const r = tabla.find(f => f.id === rivalId);
   if (!r) return 0;
   const diff = yo.puesto - r.puesto; // >0 si el rival está por encima de ti
-  const primera = (e?.ranking?.vencidos?.[rivalId] || 0) === 0;
+  const veces = e?.ranking?.vencidos?.[rivalId] || 0;
   const reto = puedeRetar(e, rivalId, tabla);
 
   if (!gana) {
-    // Exigente: perder contra alguien igual o inferior quita algo de Respeto; arriesgar contra un piso muy superior no penaliza
-    return diff > 10 ? 0 : -Math.min(yo.respeto, 18);
+    // Exigente: perder contra alguien igual o inferior resta Respeto; arriesgar mucho arriba no penaliza
+    return diff > 10 ? 0 : -Math.min(yo.respeto, diff < 0 ? 40 : 28);
   }
-  if (diff < -18) return 0; // Muy por debajo de tu categoría: 0 Respeto
+  if (diff < -12 && !r.esRevancha) return 0; // Muy por debajo de tu categoría: 0 Respeto
 
   let base;
-  if (r.piso === 4) base = 175;
-  else if (diff > 15) base = 135 + Math.min(95, (diff - 15) * 3); // Gran salto por pirámide
-  else if (diff >= 0) base = 70 + Math.min(45, diff * 2.5); // Igual o ligeramente superior
-  else base = Math.max(25, 58 + diff * 2); // Ligeramente por debajo dentro de categoría
+  if (r.piso === 4) base = 155;
+  else if (diff > 12) base = 105 + Math.min(60, (diff - 12) * 2.2); // Salto de escalafón
+  else if (diff >= 0) base = 52 + Math.min(34, diff * 2.5); // Igual o ligeramente superior
+  else base = Math.max(18, 44 + diff * 2.2); // Ligeramente por debajo dentro de categoría
 
-  if (!primera) base = Math.round(base * .45);
-  const mult = Math.max(1, reto.bonoRespeto || 1) * multBanda;
-  return Math.max(10, Math.round(base * mult));
+  if (veces === 1) base = Math.round(base * .35);
+  else if (veces >= 2) base = Math.round(base * .12);
+
+  const multRacha = (e?.racha || 0) > 0 ? 1 + Math.min(.25, e.racha * .05) : 1;
+  const multForma = (e?.ranking?.rachas?.[rivalId] || 0) >= 2 ? 1.20 : 1;
+  const multRevancha = e?.ranking?.revancha === rivalId ? 1.35 : 1;
+  const mult = Math.max(1, reto.bonoRespeto || 1) * multBanda * multRacha * multForma * multRevancha;
+  return Math.max(6, Math.round(base * mult));
 }
 
 /** Generador pseudoaleatorio determinista para las jornadas dinámicas del Ranking */
@@ -597,39 +714,73 @@ function rng(semilla) {
   return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
 }
 
+const moverRacha = (rachas, id, gana) => {
+  const act = rachas[id] || 0;
+  rachas[id] = gana ? Math.min(3, Math.max(0, act) + 1) : Math.max(-3, Math.min(0, act) - 1);
+};
+
 /**
  * Ejecuta una jornada completa del Ranking dinámico tras una carrera:
- * - Actualiza tu Respeto y el del rival
- * - Simula carreras entre NPCs (#8-#100 y entre los 6 jefes #2-#7)
+ * - Actualiza tu Respeto, puertas de ascenso de división, historial H2H y revancha
+ * - Simula carreras y rachas de forma entre NPCs (#8-#100 y entre los 6 líderes #2-#7)
  * - Mantiene inviolables los bloqueos del Top 7 y de Vargas #1
  */
 export function simularJornadaRanking(e, rivalId, gana, multBanda = 1) {
   const r = e.ranking ||= nuevoRanking();
+  r.derrotas ||= {};
+  r.rachas ||= {};
+  r.ascensos ||= [];
   const tablaAntes = tablaRanking(e);
   const puestoAntes = tablaAntes.find(f => f.esJugador)?.puesto ?? (TOTAL_RANKING + 1);
-  // Guardar puestos previos de los 101 corredores para flechas ↑/↓
+  // Guardar puestos previos de los 101 corredores para flechas ▲/▼
   for (const f of tablaAntes) r.prev[f.id] = f.puesto;
 
   const rival = rivalId ? CORREDOR_DE[rivalId] : null;
   let respetoDelta = 0;
   let pisoAbierto = null;
+  let revanchaCumplida = false;
+  let ascensoDivision = null;
+  let ascensoBloqueado = null;
+  let motivoAscenso = '';
 
   if (rival) {
+    const respetoAntes = Math.max(0, e.respeto || 0);
     respetoDelta = gananciaRespeto(e, rivalId, gana, multBanda);
-    e.respeto = Math.max(0, (e.respeto || 0) + respetoDelta);
+    e.respeto = Math.max(0, respetoAntes + respetoDelta);
 
     const ganAntes = rival.banda && rival.piso >= 1 && rival.piso <= 3 ? ganadosEnPiso(e, rival.banda, rival.piso) : 0;
     if (gana) {
       r.vencidos[rivalId] = (r.vencidos[rivalId] || 0) + 1;
-      if (!rival.top7) r.respeto[rivalId] = Math.max(15, (r.respeto[rivalId] || rival.respetoBase) - 22);
-      else if (!rival.esVargas) r.respeto[rivalId] = Math.max(1800, (r.respeto[rivalId] || rival.respetoBase) - 25);
+      moverRacha(r.rachas, rivalId, false);
+      if (r.revancha === rivalId) { r.revancha = null; revanchaCumplida = true; }
+      if (!rival.top7) r.respeto[rivalId] = Math.max(25, (r.respeto[rivalId] || rival.respetoBase) - 24);
+      else if (!rival.esVargas) r.respeto[rivalId] = Math.max(3460, (r.respeto[rivalId] || rival.respetoBase) - 30);
 
       if (rival.banda && rival.piso >= 1 && rival.piso <= 3 && ganAntes < 3 && ganadosEnPiso(e, rival.banda, rival.piso) >= 3) {
         pisoAbierto = { banda: rival.banda, piso: rival.piso + 1 };
       }
     } else {
-      if (!rival.top7) r.respeto[rivalId] = (r.respeto[rivalId] || rival.respetoBase) + 26;
-      else if (!rival.esVargas) r.respeto[rivalId] = (r.respeto[rivalId] || rival.respetoBase) + 22;
+      r.derrotas[rivalId] = (r.derrotas[rivalId] || 0) + 1;
+      moverRacha(r.rachas, rivalId, true);
+      if (!rival.esVargas) r.revancha = rivalId;
+      if (!rival.top7) r.respeto[rivalId] = (r.respeto[rivalId] || rival.respetoBase) + 32;
+      else if (!rival.esVargas) r.respeto[rivalId] = (r.respeto[rivalId] || rival.respetoBase) + 28;
+    }
+
+    // Comprobar puertas de ascenso entre divisiones
+    const asc = estadoAscenso(e);
+    if (asc.siguiente) {
+      if (!asc.ok && respetoDelta > 0 && respetoAntes <= asc.techo && e.respeto > asc.techo) {
+        e.respeto = asc.techo;
+        respetoDelta = e.respeto - respetoAntes;
+        ascensoBloqueado = asc.siguiente;
+        motivoAscenso = asc.motivo;
+      } else if (asc.ok && e.respeto >= asc.umbral) {
+        r.ascensos.push(asc.siguiente.id);
+        e.respeto += 90;
+        respetoDelta += 90;
+        ascensoDivision = { id: asc.siguiente.id, nombre: asc.siguiente.nombre };
+      }
     }
   }
 
@@ -643,30 +794,38 @@ export function simularJornadaRanking(e, rivalId, gana, multBanda = 1) {
     const i = Math.floor(az() * (resto.length - 1));
     const salto = 1 + Math.floor(az() * Math.min(6, resto.length - 1 - i));
     const a = resto[i], b = resto[i + salto];
-    const delta = 16 + Math.floor(az() * 28);
+    const delta = 18 + Math.floor(az() * 34);
     const ganaA = az() < .52;
     if (ganaA) {
       r.respeto[a.id] = (r.respeto[a.id] || a.respetoBase) + delta;
-      r.respeto[b.id] = Math.max(15, (r.respeto[b.id] || b.respetoBase) - Math.round(delta * .75));
+      r.respeto[b.id] = Math.max(25, (r.respeto[b.id] || b.respetoBase) - Math.round(delta * .75));
+      moverRacha(r.rachas, a.id, true);
+      moverRacha(r.rachas, b.id, false);
     } else {
       r.respeto[b.id] = (r.respeto[b.id] || b.respetoBase) + delta;
-      r.respeto[a.id] = Math.max(15, (r.respeto[a.id] || a.respetoBase) - Math.round(delta * .75));
+      r.respeto[a.id] = Math.max(25, (r.respeto[a.id] || a.respetoBase) - Math.round(delta * .75));
+      moverRacha(r.rachas, b.id, true);
+      moverRacha(r.rachas, a.id, false);
     }
   }
 
-  // 2) Peleas internas entre los 6 jefes (#2-#7): se adelantan entre ellos sin bajar del Top 7 ni pasar a Vargas
+  // 2) Peleas internas entre los 6 líderes (#2-#7): se adelantan entre ellos sin bajar del Top 7 ni pasar a Vargas
   const jefes = [...JEFES_IDS];
   for (let k = 0; k < 2; k++) {
     const i = Math.floor(az() * jefes.length);
     const j = (i + 1 + Math.floor(az() * (jefes.length - 1))) % jefes.length;
     const a = jefes[i], b = jefes[j];
-    const delta = 25 + Math.floor(az() * 45);
+    const delta = 30 + Math.floor(az() * 55);
     if (az() < .5) {
       r.respeto[a] = (r.respeto[a] || CORREDOR_DE[a].respetoBase) + delta;
       r.respeto[b] = (r.respeto[b] || CORREDOR_DE[b].respetoBase) - Math.round(delta * .7);
+      moverRacha(r.rachas, a, true);
+      moverRacha(r.rachas, b, false);
     } else {
       r.respeto[b] = (r.respeto[b] || CORREDOR_DE[b].respetoBase) + delta;
       r.respeto[a] = (r.respeto[a] || CORREDOR_DE[a].respetoBase) - Math.round(delta * .7);
+      moverRacha(r.rachas, b, true);
+      moverRacha(r.rachas, a, false);
     }
   }
 
@@ -682,13 +841,19 @@ export function simularJornadaRanking(e, rivalId, gana, multBanda = 1) {
     entroTop100: puestoAntes > TOTAL_RANKING && puestoAhora <= TOTAL_RANKING,
     entroTop10: puestoAntes > TOP_PRO && puestoAhora <= TOP_PRO,
     pisoAbierto,
+    revanchaCumplida,
+    ascensoDivision,
+    ascensoBloqueado,
+    motivoAscenso,
   };
 }
 
 /**
  * Selector inteligente del Modo Automático:
  * - Si estás fuera del Top 100 -> elige a los corredores Sin Banda más cercanos (#96-#100)
- * - Si has abierto un piso superior en una banda (3/3 abajo) y tu coche da la talla -> te guía ahí para subir más rápido
+ * - Si te falta un requisito concreto de licencia para ascender de división -> prioriza un rival que lo avance
+ * - Si tienes una revancha activa asumible -> la recomienda para cobrar +35 % Respeto
+ * - Si has abierto un rango superior en una banda (3/3 abajo) y tu coche da la talla -> te guía ahí
  * - Si no -> te guía al siguiente igual no vencido más cercano a tu nivel de coche y puesto
  */
 export function siguienteRivalAuto(e, nivelTuCoche = 4) {
@@ -703,12 +868,37 @@ export function siguienteRivalAuto(e, nivelTuCoche = 4) {
     if (base.length) return base[0].id;
   }
 
-  // Si tienes un salto de pirámide abierto (piso superior sin vencer) cuyo coche está al alcance -> recomiéndalo
+  // Revancha pendiente y asumible
+  const rev = disp.find(r => r.esRevancha && r.nivelCoche <= nivelTuCoche + 16);
+  if (rev) return rev.id;
+
+  // Priorizar hitos de ascenso de división si estás frenado o cerca del umbral
+  const asc = estadoAscenso(e);
+  if (asc.siguiente && !asc.ok && (asc.bloqueado || asc.pct >= 60)) {
+    const sinVencer = disp.filter(r => !r.vencido);
+    if (asc.items.some(it => it.k === 'rango1' && !it.ok)) {
+      const r1 = sinVencer.filter(r => r.banda && r.piso === 1).sort((a, b) => a.nivelCoche - b.nivelCoche);
+      if (r1.length) return r1[0].id;
+    }
+    if (asc.items.some(it => it.k === 'rango2' && !it.ok)) {
+      const r2 = sinVencer.filter(r => r.banda && r.piso === 2).sort((a, b) => a.nivelCoche - b.nivelCoche);
+      if (r2.length) return r2[0].id;
+    }
+    if (asc.items.some(it => it.k === 'eliteHito' && !it.ok)) {
+      const r34 = sinVencer.filter(r => r.banda && (r.piso === 4 || r.piso === 3)).sort((a, b) => a.nivelCoche - b.nivelCoche);
+      if (r34.length) return r34[0].id;
+    }
+    if (sinVencer.length) {
+      return [...sinVencer].sort((a, b) => Math.abs(a.nivelCoche - nivelTuCoche) - Math.abs(b.nivelCoche - nivelTuCoche))[0].id;
+    }
+  }
+
+  // Si tienes un salto de escalafón abierto (rango superior sin vencer) cuyo coche está al alcance -> recomiéndalo
   const piramide = disp.filter(r => r.reto.tipo === 'piramide' && !r.vencido && r.nivelCoche <= nivelTuCoche + 26)
     .sort((a, b) => a.nivelCoche - b.nivelCoche);
   if (piramide.length) return piramide[0].id;
 
-  // Si ya llevas 1 o 2 victorias en un piso de banda, prioriza completar el 3/3 de ese mismo piso
+  // Si ya llevas 1 o 2 victorias en un rango de banda, prioriza completar el 3/3 de ese mismo rango
   const noVencidos = disp.filter(r => !r.vencido);
   const enProgreso = noVencidos.filter(r => r.banda && r.piso >= 1 && r.piso <= 3 && ganadosEnPiso(e, r.banda, r.piso) > 0)
     .sort((a, b) => Math.abs(a.nivelCoche - nivelTuCoche) - Math.abs(b.nivelCoche - nivelTuCoche));

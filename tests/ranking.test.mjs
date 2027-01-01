@@ -276,9 +276,10 @@ test('Tutorial interactivo de primera carrera para la cámara hasta pulsar el bo
 test('Guía exhaustiva de menús e identidad visual completa para comentarista y los 100 corredores', () => {
   assert.ok(GUIA_MENUS.length >= 4);
   const textoGuia = [...GUIA_MENUS, ...GUIA_ICONOS].flatMap(s => s.items.map(i => `${i.nombre} ${i.texto}`)).join(' ');
-  for (const clave of ['Ranking', 'Automático', 'Bandas', '4 pisos', 'Mi Banda', 'Ciudad Circuito', 'Taller', 'Explanada', 'Gasolina', 'Escuela', 'Ferri', 'Pausa']) {
+  for (const clave of ['Ranking', 'Automático', 'Bandas', '4 rangos', 'Mi Banda', 'Ciudad Circuito', 'Taller', 'Explanada', 'Gasolina', 'Escuela', 'Ferri', 'Pausa']) {
     assert.ok(textoGuia.includes(clave), `La guía de menús debe explicar: ${clave}`);
   }
+  assert.ok(!/\bpisos?\b/i.test(textoGuia), 'La guía no debe llamar pisos a la jerarquía');
   assert.ok(GENTE.comentarista);
   assert.ok(aspectoDe('comentarista'));
   for (const c of CORREDORES) {
@@ -288,4 +289,60 @@ test('Guía exhaustiva de menús e identidad visual completa para comentarista y
   }
   assert.equal(Object.keys(BANDAS).length, 6);
   assert.equal(TOP_PRO, 10);
+});
+
+test('Ranking profundo: puertas de ascenso, rachas de NPCs, H2H, revancha (+35 %) y subida laboriosa', async () => {
+  const { CATEGORIAS, estadoAscenso, gananciaRespeto, nombreRango } = await import('../js/ranking.js');
+  const { INFO_PISOS } = await import('../js/banda.js');
+  const { OFRECE } = await import('../js/objetivo.js');
+  const { siguiente } = await import('../js/historia.js');
+
+  // Ningún texto visible usa "piso" / "pisos"
+  for (const p of [1, 2, 3, 4]) assert.ok(!/\bpiso\b/i.test(nombreRango(p)));
+  for (const v of Object.values(INFO_PISOS)) assert.ok(!/\bpisos?\b/i.test(`${v.nombre} ${v.corto} ${v.bono}`));
+  for (const c of CATEGORIAS) assert.ok(!/\bpisos?\b/i.test(`${c.nombre} ${c.texto}`));
+  for (const t of Object.values(OFRECE)) assert.ok(!/\bpisos?\b/i.test(t));
+
+  // Puerta de ascenso a Promesa: 470 R frenado en 469 R si no hay 4 rivales distintos vencidos
+  const e = nueva(123);
+  e.respeto = 460;
+  const pYo = puestoJugador(e);
+  const iguales = tablaRanking(e).filter(f => !f.esJugador && !f.top7 && Math.abs(f.puesto - pYo) <= 6);
+  const r0 = iguales[0];
+  const frenado = simularJornadaRanking(e, r0.id, true, 1);
+  assert.equal(e.respeto, 469);
+  assert.equal(frenado.ascensoBloqueado?.id, 'promesa');
+  assert.equal(estadoAscenso(e).bloqueado, true);
+
+  // Derrota contra un rival crea revancha activa e historial H2H
+  const rival = iguales[1];
+  simularJornadaRanking(e, rival.id, false, 1);
+  assert.equal(e.ranking.derrotas[rival.id], 1);
+  assert.equal(e.ranking.revancha, rival.id);
+  const fRev = tablaRanking(e).find(f => f.id === rival.id);
+  assert.equal(fRev.esRevancha, true);
+  assert.equal(fRev.derrotas, 1);
+
+  // Comparar ganancia con revancha vs sin revancha
+  const conRev = gananciaRespeto(e, rival.id, true, 1);
+  const eSin = revisar(JSON.parse(JSON.stringify(e)));
+  eSin.ranking.revancha = null;
+  const sinRev = gananciaRespeto(eSin, rival.id, true, 1);
+  assert.ok(conRev > sinRev * 1.25, `esperaba prima de revancha +35 % (${conRev} vs ${sinRev})`);
+
+  // Vencerlo limpia la revancha y avisa revanchaCumplida
+  const resRev = simularJornadaRanking(e, rival.id, true, 1);
+  assert.equal(resRev.revanchaCumplida, true);
+  assert.equal(e.ranking.revancha, null);
+
+  // Curva laboriosa: llegar al Top 10 lleva >= 25 y < 90 carreras en campaña automática
+  const c = nueva(3), h = { vistas: [] };
+  let n = 0;
+  while (!terminada(c) && n < 90) {
+    const id = siguiente(h, c).id;
+    resolver(c, prueba(c, id), { puesto: 1, gana: true });
+    n++;
+  }
+  assert.ok(terminada(c), `no llegó al Top 10 en 90 carreras (puesto #${puestoJugador(c)}, ${c.respeto} R)`);
+  assert.ok(n >= 25 && n < 90, `subida demasiado rápida o lenta: ${n} carreras`);
 });

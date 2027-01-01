@@ -9,7 +9,7 @@ def web = tasks.register('copiarJuego', Sync) {
 android {
     namespace 'juego.calima.app'
     compileSdk 36
-    defaultConfig { applicationId 'com.Rebufo.myapp'; minSdk 26; targetSdk 36; versionCode 69; versionName '0.68' }
+    defaultConfig { applicationId 'com.Rebufo.myapp'; minSdk 26; targetSdk 36; versionCode 70; versionName '0.69' }
     // La clave de publicación no está en el repositorio. REBUFO_CLAVES apunta a un archivo con «archivo», «alias» y «clave»; sin él, el paquete sale sin firmar
     def claves = System.getenv('REBUFO_CLAVES')
     if (claves) {

@@ -8,10 +8,10 @@ export const MAX_MIEMBROS = MAX_POR_PISO * PISOS_BANDA; // 9 pilotos reclutables
 export const NIVEL_MIEMBRO_MAX = 5;
 
 export const INFO_PISOS = {
-  4: { piso: 4, nombre: 'Piso 4 · Jefe', corto: 'Jefe', bono: 'Tú diriges la banda y eliges al compañero que sale a pista.' },
-  3: { piso: 3, nombre: 'Piso 3 · Élite', corto: 'Piso 3', bono: '+7 % dinero por piloto (+25 % al llenar 3/3) y apoyo de élite.' },
-  2: { piso: 2, nombre: 'Piso 2 · Taller', corto: 'Piso 2', bono: '−4 % en piezas y coches por piloto (−15 % al llenar 3/3).' },
-  1: { piso: 1, nombre: 'Piso 1 · Calle', corto: 'Piso 1', bono: '+4 % Respeto por piloto (+15 % al llenar 3/3).' },
+  4: { piso: 4, nombre: 'Líder · Cúpula', corto: 'Líder', bono: 'Tú diriges la banda y eliges al compañero que sale a pista.' },
+  3: { piso: 3, nombre: 'Rango III · Élite', corto: 'Rango III', bono: '+7 % dinero por piloto (+25 % al llenar 3/3) y apoyo de élite.' },
+  2: { piso: 2, nombre: 'Rango II · Taller', corto: 'Rango II', bono: '−4 % en piezas y coches por piloto (−15 % al llenar 3/3).' },
+  1: { piso: 1, nombre: 'Rango I · Base', corto: 'Rango I', bono: '+4 % Respeto por piloto (+15 % al llenar 3/3).' },
 };
 
 /** Colores disponibles para tu propia banda y su pintura de coche asociada */
@@ -212,7 +212,7 @@ export function ficharPiloto(e, id, reemplazarId = null, pisoPreferido = 1) {
   let piso = pisoLibreDe(b, pisoPreferido);
   if (!piso) {
     const idx = b.miembros.findIndex(m => m.id === reemplazarId);
-    if (idx < 0) return { ok: false, llena: true, motivo: `Tu banda ya tiene ${MAX_MIEMBROS} pilotos (3 por piso). Elige a quién sustituir.` };
+    if (idx < 0) return { ok: false, llena: true, motivo: `Tu banda ya tiene ${MAX_MIEMBROS} pilotos (3 por rango). Elige a quién sustituir.` };
     piso = b.miembros[idx].piso;
     b.miembros.splice(idx, 1);
   }

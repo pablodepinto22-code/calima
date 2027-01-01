@@ -32,6 +32,17 @@ test('las flechas fijas eligen bien izquierda y derecha sin moverse y mantienen 
   assert.equal(izq.giro, -1);
   assert.equal(der.giro, 1);
   assert.equal(izq.gas, 1);
+
+  // Pedales rectangulares de carreras: acelerador alto (.gas) y freno ancho (.freno)
+  const pedales = [
+    { id: 'gas', x: 790, y: 318, hw: 34, hh: 52, r: 34 },
+    { id: 'freno', x: 690, y: 340, hw: 44, hh: 34, r: 34 },
+    { id: 'turbo', x: 685, y: 268, hw: 30, hh: 30, r: 30 },
+  ];
+  assert.equal(botonCercano(790, 272, pedales, null), 'gas', 'parte alta del pedal de acelerador');
+  assert.equal(botonCercano(652, 340, pedales, null), 'freno', 'borde izquierdo del pedal de freno ancho');
+  assert.equal(botonCercano(685, 268, pedales, null), 'turbo', 'botón turbo sobre el freno');
+  assert.equal(botonCercano(745, 340, pedales, 'gas'), 'gas', 'histéresis ligera al mantener gas');
 });
 
 test('sensorTrasero detecta coches detrás en el sector correcto (izquierda, centro, derecha)', () => {

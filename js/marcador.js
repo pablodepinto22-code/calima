@@ -35,7 +35,8 @@ export function crearMarcador() {
       rodaje.hidden = true; el.retrovisor.hidden = true; espejo.hidden = true; el.sensorAtras.hidden = true; document.body.classList.remove('con-retro');
       mini.preparar(e); const M = e.modo, libre = M === 'paseo';
       $('#botonGps').hidden = !libre;
-      el.cajaBarrio.hidden = el.cajaBolsa.hidden = !libre;
+      el.cajaBarrio.hidden = true;
+      el.cajaBolsa.hidden = !libre;
       if (el.cajaRank) el.cajaRank.hidden = !libre;
       el.cajaFalta.hidden = true; el.trato.hidden = true; el.lance.hidden = true;
       $('#crono').parentElement.hidden = libre;
@@ -88,7 +89,7 @@ export function crearMarcador() {
     },
     lance(L) { const n = el.lance, k = L ? L.titulo + '|' + L.txt + '|' + !!L.mal + !!L.bien : ''; if (previo.lance !== k) { previo.lance = k; n.hidden = !L; if (L) { n.className = `lance${L.mal ? ' mal' : ''}${L.bien ? ' bien' : ''}`; n.querySelector('b').textContent = L.titulo; n.querySelector('span').textContent = L.txt; } } if (L) { const f = Math.max(0, Math.min(1, L.f || 0)).toFixed(2); if (previo.lanceF !== f) { previo.lanceF = f; n.style.setProperty('--f', f); } } },
     guia(G) {
-      const n = el.guia, k = G ? [G.id, G.titulo, G.txt, G.llevas, G.cerca, G.cual].join('|') : ''; if (previo.guia === k) return; previo.guia = k; n.hidden = !G; if (!G) return;
+      const n = el.guia, k = G ? [G.id, G.titulo, G.txt, G.llevas, G.cerca, G.cual].join('|') : ''; if (previo.guia === k) return; previo.guia = k; previo.distGuia = ''; n.hidden = !G; if (!G) return;
       n.classList.toggle('cerca', !!G.cerca); n.classList.toggle('fin', !!G.fin); n.classList.toggle('abajo', !!G.abajo); n.classList.toggle('corta', !!G.corta); n.querySelector('.cual').textContent = G.cual ?? ''; n.querySelector('b').textContent = G.titulo; n.querySelector('p').textContent = G.txt || '';
       n.querySelector('.puntos').replaceChildren(...Array.from({ length: G.pide || 0 }, (_, i) => { const u = document.createElement('u'); if (i < G.llevas) u.className = 'si'; return u; }));
     },
@@ -103,7 +104,14 @@ export function crearMarcador() {
       { const q = Math.round(giroDe(c.rpm)); if (previo.gira !== q) { previo.gira = q; el.rpm.style.transform = `rotate(${q}deg)`; } } { const q = c.rpm > CORTE; if (previo.corta !== q) { previo.corta = q; el.rpm.classList.toggle('corte', q); } } { const q = c.nitro.toFixed(2); if (previo.carga !== q) { previo.carga = q; el.nitro.style.transform = `scaleX(${q})`; turbo.style.setProperty('--n', q); } } if (previo.seco !== c.nitroSeco) { previo.seco = c.nitroSeco; turbo.classList.toggle('seco', c.nitroSeco); el.nitro.classList.toggle('seco', c.nitroSeco); }
       const Da = c.dano; if (previo.dano !== Da.version + '|' + (Da.roto > 0)) { previo.dano = Da.version + '|' + (Da.roto > 0); el.dano.hidden = Da.total < .03 && !(Da.roto > 0); zonas.forEach((n, i) => { n.style.fill = TONO(Da.zonas[i]); }); el.dano.style.setProperty('--d', Da.total.toFixed(2)); el.dano.classList.toggle('grave', Da.total > .7 && !c.soloChapa); el.dano.setAttribute('aria-label', `Daños: ${Math.round(Da.total * 100)} %`); }
       if (e.modo === 'paseo') {
-        if (!((cada = (cada + 1) % 20))) texto('barrio', e.barrio()); el.cajaFalta.hidden = !e.destino; if (e.destino) texto('falta', e.falta > 950 ? `${(e.falta / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(e.falta / 10) * 10} m`);
+        if (!((cada = (cada + 1) % 20))) texto('barrio', e.barrio());
+        el.cajaFalta.hidden = true;
+        if (e.destino && !el.guia.hidden && el.guia.classList.contains('corta')) {
+          const distTxt = e.falta > 950 ? `${(e.falta / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(e.falta / 10) * 10} m`;
+          if (previo.distGuia !== distTxt) { previo.distGuia = distTxt; const cual = el.guia.querySelector('.cual'); if (cual) cual.textContent = distTxt; }
+        } else if (previo.distGuia) {
+          previo.distGuia = '';
+        }
         const s = e.abierto ? e.trato.sitio : null; if (s !== junto) { junto = s; el.trato.hidden = !s; if (s) { el.trato.querySelector('b').textContent = s.clase === 'tienda' ? s.nombre : s.jefe ? `${s.que}: ${s.nombre}` : `${s.nombre} · ${s.donde || s.que}`; el.trato.querySelector('span').textContent = GESTOS[s.gesto].pide; el.trato.style.setProperty('--c', s.color); } } const h = s ? e.trato.avance.toFixed(2) : ''; if (h !== hace) { hace = h; el.trato.style.setProperty('--f', h || 0); if (s?.gesto === 'semaforo') el.trato.querySelector('span').textContent = h >= .6 ? '¡Verde! Sal a fondo' : GESTOS.semaforo.pide; }
       }
       if (e.modo === 'eliminacion') { texto('corte', String(Math.max(0, Math.ceil(e.corte)))); el.cajaCorte.classList.toggle('urge', e.corte < 6 && c.puesto === e.coches.filter(o => !o.fuera).length); texto('total', String(e.coches.filter(o => !o.fuera).length)); }

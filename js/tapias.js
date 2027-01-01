@@ -72,7 +72,7 @@ export function tapiasDe(P) {
     for (const fin of [0, 1]) {
       let s, tx, tz, x, z; if (A) { s = fin ? A.s1 - 3.4 : A.s0 + 3.4; const i = Math.round(s / A.paso); x = A.lee(A.x, s); z = A.lee(A.z, s); tx = A.tx[i]; tz = A.tz[i]; } else { /* cruzada en la pista, pero sin pisar la carretera: donde la pista sale al sesgo hay que meterla más */ const vias = P.nodos.get(fin ? c.b : c.a).vecinos.filter(v => !v.calle.tierra), libre = q => [-1, 0, 1].every(l => { const o = P.puntoCalle(c, q, l * (m + .4)); return vias.every(v => aLinea(v.P, o.x, o.z, 30) > v.calle.w / 2); }), g = fin ? -1 : 1; s = fin ? c.largo - c.corte[1] - 7 : c.corte[0] + 7; for (let k = 0; k < 30 && !libre(s); k++) s += g; ({ x, z, tx, tz } = P.puntoCalle(c, s)); }
       const g = Math.atan2(tx, tz), suelo = (d, v) => A ? A.alto(s + v, Math.max(-4.6, Math.min(4.6, d))) : P.altura(x - tz * d + tx * v, z + tx * d + tz * v), G = grupo(x, suelo(0, 0), z), n = L.length * 3 + 1, S = Math.sin(g / 2), Co = Math.cos(g / 2);
-      const trozos = FORMAS[tipo](m, n).map(q => { const X = x - tz * q.d + tx * q.v, Z = z + tx * q.d + tz * q.v, y = (q.eje ? suelo(0, 0) : suelo(q.d, q.v)) + q.h; return { ...q, x: X, y, z: Z, p: pieza(G, q.tipo, q.T, X, y + q.a / 2, Z, q.eje ? [S * K, S * K, Co * K, Co * K] : [0, S, 0, Co]) }; });
+      const trozos = FORMAS[tipo](m, n).map(q => { const X = x - tz * q.d + tx * q.v, Z = z + tx * q.d + tz * q.v, y = suelo(q.d, q.v) + q.h; return { ...q, x: X, y, z: Z, p: pieza(G, q.tipo, q.T, X, y + q.a / 2, Z, q.eje ? [S * K, S * K, Co * K, Co * K] : [0, S, 0, Co]) }; });
       G.tapia = id; L.push({ id, tipo, x, z, g, tx, tz, grupo: G, trozos });
     }
   }

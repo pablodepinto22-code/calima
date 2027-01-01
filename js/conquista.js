@@ -11,10 +11,11 @@ import { barajar, DE_PRUEBA, ESCALERA, PELDANOS } from './escalera.js';
 import { apuntar, nuevasManias, revisarManias, sabe } from './manias.js';
 import { recuperarTodo } from './apuestas.js';
 import {
-  BANDAS_META, BANDAS_ORDEN, categoriaDe, CORREDOR_DE, CORREDORES, esProfesional, ganadosEnPiso,
-  JEFES_IDS, nuevoRanking, piramideBanda, pisoDesbloqueadoPorPiramide, puedeRetar, puestoJugador,
-  revisarRanking, rivalesDisponibles, siguienteRivalAuto, simularJornadaRanking, tablaRanking,
-  TOP_BLOQUEADO, TOP_PRO, TOTAL_RANKING, VARGAS_RANK,
+  BANDAS_META, BANDAS_ORDEN, categoriaDe, CORREDOR_DE, CORREDORES, DIVISIONES_ASCENSO, esProfesional,
+  estadoAscenso, ganadosEnPiso, JEFES_IDS, nombreRango, nuevoRanking, piramideBanda,
+  pisoDesbloqueadoPorPiramide, puedeRetar, puestoJugador, revisarRanking, rivalesDisponibles,
+  siglaRango, siguienteRivalAuto, simularJornadaRanking, tablaRanking, TOP_BLOQUEADO, TOP_PRO,
+  TOTAL_RANKING, VARGAS_RANK,
 } from './ranking.js';
 import {
   bonusBanda, CAMPEONATO, colorBandaDe, esReclutable, ganaTemporada, nuevaBanda, nuevoCampeonato,
@@ -24,10 +25,11 @@ import {
 
 export {
   BANDAS_META, BANDAS_ORDEN, bonusBanda, CAMPEONATO, categoriaDe, colorBandaDe, CORREDOR_DE, CORREDORES,
-  esProfesional, esReclutable, ganadosEnPiso, ganaTemporada, JEFES_IDS, piramideBanda,
-  pisoDesbloqueadoPorPiramide, proximaRonda, puedeRetar, puestoJugador, rangoDe, reiniciarTemporada,
-  REQUISITO_LIDER, rivalesDisponibles, rondasHechas, siguienteRivalAuto, tablaRanking, temporadaCompleta,
-  tipoSecundaria, TOP_BLOQUEADO, TOP_PRO, TOTAL_RANKING,
+  DIVISIONES_ASCENSO, esProfesional, esReclutable, estadoAscenso, ganadosEnPiso, ganaTemporada,
+  JEFES_IDS, nombreRango, piramideBanda, pisoDesbloqueadoPorPiramide, proximaRonda, puedeRetar,
+  puestoJugador, rangoDe, reiniciarTemporada, REQUISITO_LIDER, rivalesDisponibles, rondasHechas,
+  siglaRango, siguienteRivalAuto, tablaRanking, temporadaCompleta, tipoSecundaria, TOP_BLOQUEADO,
+  TOP_PRO, TOTAL_RANKING,
 };
 
 // Las 6 bandas de Calima (sin posesión de territorios: cada una es una pirámide de 4 pisos con jefe en el Top 7)
@@ -616,6 +618,15 @@ export function resolver(e, P, { puesto, gana = superada(P, puesto), puestoAliad
 
   if (rk.pisoAbierto) {
     pasa.push({ tipo: 'pisoAbierto', banda: rk.pisoAbierto.banda, piso: rk.pisoAbierto.piso });
+  }
+  if (rk.revanchaCumplida) {
+    pasa.push({ tipo: 'revancha', quien: rivalId });
+  }
+  if (rk.ascensoDivision) {
+    pasa.push({ tipo: 'ascenso', ...rk.ascensoDivision });
+  }
+  if (rk.ascensoBloqueado) {
+    pasa.push({ tipo: 'ascensoFreno', motivo: rk.motivoAscenso });
   }
   if (rk.entroTop100) {
     pasa.push({ tipo: 'top100', puesto: rk.puestoAhora });

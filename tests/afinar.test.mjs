@@ -13,7 +13,7 @@ import { crearCamara } from '../js/camara.js';
 import { fichaDe, NUEVA } from '../js/aspecto.js';
 import { hacerGente, leerGente, tejerGente } from '../js/gente.js';
 
-const con = n => { const e = nueva(5); e.respeto = Math.round(n * 115); return e; };
+const con = n => { const e = nueva(5); e.respeto = Math.round(n * 250); return e; };
 test('el avance empieza en cero, no baja nunca y acaba en uno', () => {
   const L = Array.from({ length: 19 }, (_, n) => avance(con(n))); assert.equal(L[0], 0); assert.equal(L[18], 1); for (let i = 1; i < L.length; i++) assert.ok(L[i] >= L[i - 1]); assert.ok(L[3] > 0);
 });

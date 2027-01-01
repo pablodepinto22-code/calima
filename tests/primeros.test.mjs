@@ -30,7 +30,7 @@ test('los 6 jefes del Top 7 se desbloquean al barrer su Piso 3 (3/3) o al entrar
   for (const p of piramideBanda(e, 'risco')[3].miembros) e.ranking.vencidos[p.id] = 1;
   assert.ok(dueloListo(e, 'risco'));
   assert.ok(sitiosDe(P0, e).some(s => s.id === 'rival:mateo'));
-  e.respeto = 1800;
+  e.respeto = 3400;
   for (const b of Object.keys(BANDAS)) assert.ok(dueloListo(e, b), b);
 });
 
@@ -78,7 +78,7 @@ test('el mapa siempre sabe decir adónde ir, y es un sitio abierto al que se pue
   mira('tras primera victoria');
   e.respeto = 700;
   mira('mitad de tabla');
-  e.respeto = 1800;
+  e.respeto = 3400;
   assert.equal(mira('campeonato ronda 1').id, 'camp.1');
   for (let i = 1; i <= 10; i++) gana(e, 'camp.' + i);
   assert.equal(mira('campeón').id, 'camp.10');

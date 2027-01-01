@@ -9,10 +9,10 @@ import { premio } from './economia.js';
 import { clase, rotulo } from './niveles.js';
 import { ISLOTE, LAMINA } from './territorios.js';
 import {
-  BANDAS, BANDAS_ORDEN, bonusBanda, campeon, colorBandaDe, CORREDOR_DE, FINALISIMA,
-  piramideBanda, proxima, proximaRonda, prueba, puedeRetar, puestoJugador, reiniciarTemporada,
-  repetida, rivalesDisponibles, ROLES, rondasHechas, socio, tablaRanking, temporadaCompleta,
-  terminada, TOP_PRO, TOTAL_RANKING,
+  BANDAS, BANDAS_ORDEN, bonusBanda, campeon, colorBandaDe, CORREDOR_DE, estadoAscenso, FINALISIMA,
+  nombreRango, piramideBanda, proxima, proximaRonda, prueba, puedeRetar, puestoJugador,
+  reiniciarTemporada, repetida, rivalesDisponibles, ROLES, rondasHechas, socio, tablaRanking,
+  temporadaCompleta, terminada, TOP_PRO, TOTAL_RANKING,
 } from './conquista.js';
 import {
   COLORES_BANDA, costeMejoraMiembro, despedirPiloto, EMBLEMAS_BANDA, fundarBanda, INFO_PISOS,
@@ -284,24 +284,36 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
     return pintarGuia();
   }
 
-  /** Pestaña 1: Ranking dinámico de 100 corredores + Modo Automático / Elegir rival + acceso a Temporada Pro */
+  /** Pestaña 1: Ranking dinámico de 100 corredores + Licencias de División + Revanchas + Modo Automático / Elegir rival */
   function pintarRanking() {
     const tabla = tablaRanking(e);
     const yo = tabla.find(f => f.esJugador);
     const cat = yo.categoria;
+    const asc = estadoAscenso(e);
     const O = objetivo(h, e);
     lado.style.setProperty('--c', cat.color);
 
-    // Cabecera de tu puesto en el Ranking
-    const cajaRank = nodo('div', undefined, 'rango-caja');
+    // Cabecera de tu puesto en el Ranking + requisitos de ascenso a la siguiente división
+    const cajaRank = nodo('div', undefined, `rango-caja${asc.bloqueado ? ' frenado' : ''}`);
     const puestoTxt = yo.puesto > TOTAL_RANKING ? 'Fuera del Top 100' : `Puesto #${yo.puesto} de ${TOTAL_RANKING}`;
     const deltaTxt = yo.delta > 0 ? ` ▲${yo.delta}` : yo.delta < 0 ? ` ▼${Math.abs(yo.delta)}` : '';
+    const rachaTxt = (e.racha || 0) >= 2 ? ` · 🔥 Racha ×${e.racha} (+${Math.min(25, e.racha * 5)} % R)` : '';
     cajaRank.append(
       nodo('div', `${puestoTxt}${deltaTxt} · ${cat.nombre}`, 'rango-tit'),
-      nodo('small', `${miles(yo.respeto)} Respeto · ${cat.texto}`),
+      nodo('small', `${miles(yo.respeto)} Respeto${rachaTxt}`),
     );
-    const pct = yo.puesto > TOTAL_RANKING ? Math.min(95, Math.round(yo.respeto / 35 * 100)) : Math.max(4, Math.min(100, Math.round((TOTAL_RANKING + 1 - yo.puesto) / TOTAL_RANKING * 100)));
-    const trk = nodo('i', undefined, 'rango-bar'), fill = nodo('u'); fill.style.width = pct + '%'; trk.append(fill); cajaRank.append(trk);
+    if (asc.siguiente) {
+      cajaRank.append(nodo('small', `Ascenso a ${asc.siguiente.nombre}: ${miles(asc.umbral)} R${asc.bloqueado ? ' · ¡Tope alcanzado!' : ''}`, 'rango-sub'));
+      const trk = nodo('i', undefined, 'rango-bar'), fill = nodo('u'); fill.style.width = asc.pct + '%'; trk.append(fill); cajaRank.append(trk);
+      const reqs = nodo('div', undefined, 'rank-reqs');
+      for (const it of asc.items) {
+        reqs.append(nodo('span', `${it.ok ? '✓' : '·'} ${it.lbl}: ${it.van}/${it.pide}`, it.ok ? 'ok' : ''));
+      }
+      cajaRank.append(reqs);
+    } else {
+      cajaRank.append(nodo('small', cat.texto));
+      const trk = nodo('i', undefined, 'rango-bar'), fill = nodo('u'); fill.style.width = '100%'; trk.append(fill); cajaRank.append(trk);
+    }
 
     // Selector Modo Automático vs Elegir rival manualmente
     const modoBar = nodo('div', undefined, 'modo-guia');
@@ -314,6 +326,18 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
     modoBar.append(btnAuto, btnMan);
 
     lado.replaceChildren(cajaRank, modoBar);
+
+    // Revancha activa si un rival te derrotó recientemente
+    const revFila = e.ranking?.revancha ? tabla.find(f => f.id === e.ranking.revancha) : null;
+    if (revFila) {
+      const bRev = nodo('button', undefined, 'rank-revancha'); bRev.type = 'button';
+      bRev.append(
+        nodo('b', `⚔ Revancha pendiente: #${revFila.puesto} ${revFila.nombre}`),
+        nodo('small', 'Vencerlo limpia la derrota y paga +35 % de Respeto extra.'),
+      );
+      bRev.onclick = () => elegir('rival:' + revFila.id);
+      lado.append(bRev);
+    }
 
     // Si ya eres Top 10 Profesional: botón directo a la Temporada de 10 carreras de Ciudad Circuito
     if (terminada(e)) {
@@ -336,7 +360,7 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
 
     // Filtros del Ranking de 100
     const filtros = nodo('div', undefined, 'sec-filtros');
-    for (const [id, nom] of [['disp', 'Disponibles'], ['pro', 'Top 10 Pro'], ['libres', 'Sin banda'], ['todos', 'Top 100']]) {
+    for (const [id, nom] of [['disp', 'Disponibles'], ['saltos', 'Ascenso / Saltos'], ['pro', 'Top 10 Pro'], ['libres', 'Sin banda'], ['todos', 'Top 100']]) {
       const b = nodo('button', nom, 'sec-pill'); b.type = 'button';
       b.setAttribute('aria-pressed', String(filtroRank === id));
       b.onclick = () => { filtroRank = id; pintarRanking(); };
@@ -349,7 +373,11 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
     if (filtroRank === 'disp') {
       filas = rivalesDisponibles(e, tabla)
         .filter(r => r.reto.tipo !== 'inferior')
-        .sort((a, b) => (b.reto.tipo === 'piramide') - (a.reto.tipo === 'piramide') || a.puesto - b.puesto);
+        .sort((a, b) => (b.esRevancha - a.esRevancha) || ((b.reto.tipo === 'piramide') - (a.reto.tipo === 'piramide')) || a.puesto - b.puesto);
+    } else if (filtroRank === 'saltos') {
+      filas = rivalesDisponibles(e, tabla)
+        .filter(r => r.reto.tipo === 'piramide' || r.esRevancha || r.forma === 'fuego' || (r.banda && !r.vencido && r.piso >= 1 && r.piso <= 4))
+        .sort((a, b) => (b.esRevancha - a.esRevancha) || ((b.reto.tipo === 'piramide') - (a.reto.tipo === 'piramide')) || (b.piso - a.piso) || a.puesto - b.puesto);
     } else if (filtroRank === 'pro') {
       filas = tabla.slice(0, TOP_PRO);
     } else if (filtroRank === 'libres') {
@@ -361,22 +389,24 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
     const lista = nodo('div', undefined, 'rank-lista');
     for (const f of filas) {
       const reto = f.esJugador ? null : puedeRetar(e, f.id, tabla);
-      const row = nodo('button', undefined, `rank-row${f.esJugador ? ' yo' : ''}${f.esVargas ? ' vargas' : ''}${f.top7 ? ' top7' : ''}${reto?.tipo === 'piramide' ? ' salto' : ''}${!f.esJugador && !reto?.ok ? ' bloqueado' : ''}`);
+      const row = nodo('button', undefined, `rank-row${f.esJugador ? ' yo' : ''}${f.esVargas ? ' vargas' : ''}${f.top7 ? ' top7' : ''}${reto?.tipo === 'piramide' ? ' salto' : ''}${f.esRevancha ? ' revancha' : ''}${!f.esJugador && !reto?.ok ? ' bloqueado' : ''}`);
       row.type = 'button';
       const num = nodo('b', f.puesto > TOTAL_RANKING ? 'S/R' : `#${f.puesto}`, 'rank-pos');
       const mov = nodo('i', f.delta > 0 ? `▲${f.delta}` : f.delta < 0 ? `▼${Math.abs(f.delta)}` : '·', `rank-mov${f.delta > 0 ? ' up' : f.delta < 0 ? ' dn' : ''}`);
       const info = nodo('span', undefined, 'rank-info');
       const subBanda = f.esJugador
-        ? (e.banda?.fundada ? `${e.banda.nombre} (Jefe)` : 'Sin banda')
+        ? (e.banda?.fundada ? `${e.banda.nombre} (Líder)` : 'Sin banda')
         : f.esVargas
           ? 'Campeón #1 · Ciudad Circuito'
           : f.enMiBanda
             ? `${e.banda.nombre} (Tuyo)`
             : f.banda
-              ? `${BANDAS[f.banda].nombre} · Piso ${f.piso}`
+              ? `${BANDAS[f.banda].nombre} · ${nombreRango(f.piso)}`
               : 'Sin banda';
       const cocheTxt = f.esJugador ? COCHES[e.coche]?.nombre : `${COCHES[f.coche]?.nombre || f.coche} (${rotulo(f.nivelCoche)})`;
-      info.append(nodo('strong', `${f.nombre}${f.vencido ? ' ✓' : ''}`), nodo('small', `${subBanda} · ${cocheTxt}`));
+      const h2h = !f.esJugador && (f.vecesVencido || f.derrotas) ? ` · H2H ${f.vecesVencido}-${f.derrotas}` : '';
+      const marcasTxt = `${f.esRevancha ? ' ⚔' : ''}${f.forma === 'fuego' ? ' 🔥' : f.forma === 'baja' ? ' ❄' : ''}${f.vencido ? ' ✓' : ''}`;
+      info.append(nodo('strong', `${f.nombre}${marcasTxt}`), nodo('small', `${subBanda} · ${cocheTxt}${h2h}`));
       const der = nodo('em', `${miles(f.respeto)} R`);
       row.append(num, mov, info, der);
       if (f.esJugador) {
@@ -391,12 +421,12 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
     lado.append(lista, atajos());
   }
 
-  /** Pestaña 2: Pirámides de 4 pisos de las 6 Bandas */
+  /** Pestaña 2: Escalafones de 4 rangos de las 6 Bandas */
   function pintarBandas() {
     const B = BANDAS[bandaSel] || BANDAS.risco;
     lado.style.setProperty('--c', B.color);
     const cab = nodo('div', undefined, 'cab');
-    cab.append(nodo('p', 'Gana a 3 del mismo piso (3/3) para abrir el piso superior y subir más rápido', 'sobre'), nodo('h2', 'Pirámides de Bandas'));
+    cab.append(nodo('p', 'Vence a 3 del mismo rango (3/3) para abrir el rango superior y saltar puestos', 'sobre'), nodo('h2', 'Escalafón de Bandas'));
 
     const pills = nodo('div', undefined, 'sec-filtros');
     for (const id of BANDAS_ORDEN) {
@@ -414,8 +444,8 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
       const P = pir[p];
       const sec = nodo('div', undefined, `pir-piso p${p}${P.abiertoPorPiramide ? ' abierto' : ''}`);
       const tit = p === 4
-        ? `Piso 4 · Jefe (${B.jefe} · Top 7)`
-        : `Piso ${p} · ${P.ganados}/${P.total} vencidos${P.abiertoPorPiramide ? ' · ¡Abierto por pirámide!' : ''}`;
+        ? `Líder (${B.jefe} · Top 7)`
+        : `${nombreRango(p)} · ${P.ganados}/${P.total} vencidos${P.abiertoPorPiramide ? ' · ¡Escalafón abierto!' : ''}`;
       sec.append(nodo('div', tit, 'pir-tit'));
       const filaM = nodo('div', undefined, 'pir-grid');
       for (const m of P.miembros) {
@@ -423,7 +453,7 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
         const btn = nodo('button', undefined, `pir-card${m.vencido ? ' vencido' : ''}${ok ? '' : ' cerrada'}${m.reto?.tipo === 'piramide' ? ' salto' : ''}`);
         btn.type = 'button';
         btn.append(
-          nodo('b', `#${m.puesto} ${m.nombre}${m.vencido ? ' ✓' : ''}`),
+          nodo('b', `#${m.puesto} ${m.nombre}${m.forma === 'fuego' ? ' 🔥' : ''}${m.vencido ? ' ✓' : ''}`),
           nodo('small', `${COCHES[m.coche]?.nombre || m.coche} · ${rotulo(m.nivelCoche)}`),
           nodo('em', ok ? (m.reto.tipo === 'piramide' ? '¡Salto +Respeto!' : 'Retar') : 'Bloqueado'),
         );
@@ -437,20 +467,20 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
     lado.replaceChildren(cab, pills, nodo('p', `${B.nombre}: «${B.lema}»`, 'como'), wrap);
   }
 
-  /** Pestaña 3: Tu Propia Banda con pirámide de 4 pisos (Tú = Jefe + 3 por piso = 9 plazas) */
+  /** Pestaña 3: Tu Propia Banda con escalafón de 4 rangos (Tú = Líder + 3 por rango = 9 plazas) */
   function pintarMiBanda() {
     const b = e.banda, col = colorBandaDe(e), B2 = bonusBanda(e), porPiso = miembrosPorPiso(e);
     lado.style.setProperty('--c', col.hex);
     const cab = nodo('div', undefined, 'cab');
-    cab.append(nodo('p', `Pirámide de 4 pisos · Tú (Jefe) + ${b.miembros.length}/${MAX_MIEMBROS} pilotos`, 'sobre'), nodo('h2', b.fundada ? b.nombre : 'Tu Banda'));
+    cab.append(nodo('p', `Escalafón de 4 rangos · Tú (Líder) + ${b.miembros.length}/${MAX_MIEMBROS} pilotos`, 'sobre'), nodo('h2', b.fundada ? b.nombre : 'Tu Banda'));
     lado.replaceChildren(cab);
 
     // Bonos activos en directo
     const stats = nodo('div', undefined, 'banda-stats');
     stats.append(
-      nodo('span', `P1 Respeto +${Math.round((B2.multRespeto - 1) * 100)} %`),
-      nodo('span', `P2 Taller −${Math.round(B2.descuentoTaller * 100)} %`),
-      nodo('span', `P3 Dinero +${Math.round((B2.multDinero - 1) * 100)} %`),
+      nodo('span', `R1 Respeto +${Math.round((B2.multRespeto - 1) * 100)} %`),
+      nodo('span', `R2 Taller −${Math.round(B2.descuentoTaller * 100)} %`),
+      nodo('span', `R3 Dinero +${Math.round((B2.multDinero - 1) * 100)} %`),
     );
     lado.append(stats);
 
@@ -480,11 +510,11 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
     }
     lado.append(filaNom, filaCol, filaEmb);
 
-    // Pirámide de 4 pisos de Tu Banda
+    // Escalafón de 4 rangos de Tu Banda
     const pir = nodo('div', undefined, 'piramide');
-    // Piso 4: Jefe (Tú)
+    // Cúpula: Líder (Tú)
     const p4 = nodo('div', undefined, 'pir-piso p4 abierto');
-    p4.append(nodo('div', `Piso 4 · Jefe: Tú (${COCHES[e.coche]?.nombre || e.coche})`, 'pir-tit'));
+    p4.append(nodo('div', `Líder · Tú (${COCHES[e.coche]?.nombre || e.coche})`, 'pir-tit'));
     p4.append(nodo('small', INFO_PISOS[4].bono));
     pir.append(p4);
 
@@ -505,12 +535,12 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
         const btnAct = nodo('button', activo ? 'En pista' : 'Elegir', 'sec-pill'); btnAct.type = 'button'; btnAct.disabled = activo;
         btnAct.onclick = () => { e.aliado = m.id; b.activo = m.id; alCambiar?.(); pintarMiBanda(); };
         if (p < 3) {
-          const btnUpP = nodo('button', `▲ P${p + 1}`, 'sec-pill'); btnUpP.type = 'button';
+          const btnUpP = nodo('button', `▲ R${p + 1}`, 'sec-pill'); btnUpP.type = 'button';
           btnUpP.onclick = () => { moverPisoMiembro(e, m.id, p + 1); alCambiar?.(); pintarMiBanda(); };
           acc.append(btnUpP);
         }
         if (p > 1) {
-          const btnDnP = nodo('button', `▼ P${p - 1}`, 'sec-pill'); btnDnP.type = 'button';
+          const btnDnP = nodo('button', `▼ R${p - 1}`, 'sec-pill'); btnDnP.type = 'button';
           btnDnP.onclick = () => { moverPisoMiembro(e, m.id, p - 1); alCambiar?.(); pintarMiBanda(); };
           acc.append(btnDnP);
         }
@@ -584,8 +614,9 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
     if (arriba) {
       cab.append(nodo('p', `Temporada Profesional · ${rondasHechas(e)}/10 rondas`, 'sobre'), nodo('h2', P.nombre));
     } else if (rFila) {
-      const sub = B ? `${B.nombre} · Piso ${rFila.piso}${rFila.piso === 4 ? ' (Jefe Top 7)' : ''}` : 'Piloto Sin Banda';
-      cab.append(nodo('p', `Puesto #${rFila.puesto} · ${sub} · ${miles(rFila.respeto)} Respeto`, 'sobre'), nodo('h2', rFila.nombre));
+      const sub = B ? `${B.nombre} · ${nombreRango(rFila.piso)}${rFila.piso === 4 ? ' (Top 7)' : ''}` : 'Piloto Sin Banda';
+      const h2h = rFila.vecesVencido || rFila.derrotas ? ` · H2H ${rFila.vecesVencido}-${rFila.derrotas}` : '';
+      cab.append(nodo('p', `Puesto #${rFila.puesto} · ${sub} · ${miles(rFila.respeto)} Respeto${h2h}`, 'sobre'), nodo('h2', `${rFila.nombre}${rFila.esRevancha ? ' ⚔' : ''}${rFila.forma === 'fuego' ? ' 🔥' : ''}`));
     } else {
       cab.append(nodo('p', ruta(P.circuito).nombre, 'sobre'), nodo('h2', P.nombre));
     }
@@ -690,16 +721,25 @@ export function contar(e, pasa) {
       const rTxt = q.respetoDelta > 0 ? `+${q.respetoDelta} Respeto` : q.respetoDelta < 0 ? `${q.respetoDelta} Respeto` : '0 Respeto';
       L.push({ bien: q.gana, mal: !q.gana && q.respetoDelta < 0, txt: `Ranking: ${pTxt}${mov} · ${rTxt} (Total: ${miles(e.respeto || 0)})` });
     }
+    if (q.tipo === 'revancha' && CORREDOR_DE[q.quien]) {
+      L.push({ bien: true, txt: `¡Revancha cobrada ante ${CORREDOR_DE[q.quien].nombre}! (+35 % de Respeto extra).` });
+    }
+    if (q.tipo === 'ascenso') {
+      L.push({ bien: true, txt: `¡Ascenso de división a ${q.nombre}! (+90 Respeto de licencia).` });
+    }
+    if (q.tipo === 'ascensoFreno') {
+      L.push({ mal: true, txt: `Tope de división: ${q.motivo}` });
+    }
     if (q.tipo === 'top100') L.push({ bien: true, txt: `¡Has entrado en el Ranking de los 100 mejores (#${q.puesto})!` });
     if (q.tipo === 'pisoAbierto') {
       const B = BANDAS[q.banda];
-      L.push({ bien: true, txt: q.piso === 4 ? `¡Pirámide 3/3 en ${B.nombre}! Ya puedes retar al Jefe ${B.jefe} (Top 7).` : `¡Pirámide 3/3 en ${B.nombre}! Desbloqueado el Piso ${q.piso} para subir más rápido.` });
+      L.push({ bien: true, txt: q.piso === 4 ? `¡Escalafón 3/3 en ${B.nombre}! Ya puedes retar al Líder ${B.jefe} (Top 7).` : `¡Escalafón 3/3 en ${B.nombre}! Desbloqueado ${nombreRango(q.piso)} para subir más rápido.` });
     }
     if (q.tipo === 'isla') L.push({ bien: true, txt: '¡Has entrado en el Top 10 Profesional! Ciudad Circuito abre su Temporada de 10 carreras.' });
-    if (q.tipo === 'fichable' && CORREDOR_DE[q.quien]) L.push({ bien: true, txt: `${CORREDOR_DE[q.quien].nombre} acepta unirse a tu banda de 4 pisos.` });
+    if (q.tipo === 'fichable' && CORREDOR_DE[q.quien]) L.push({ bien: true, txt: `${CORREDOR_DE[q.quien].nombre} acepta unirse a tu banda de 4 rangos.` });
     if (q.tipo === 'rendida') {
       const B = BANDAS[q.banda];
-      L.push({ bien: true, txt: `Jefe derrotado: ${B.jefe} (${B.nombre}). ${q.dinero ? `Te paga ${miles(q.dinero)}` : `Su ${COCHES[q.coche].nombre} entra en tu garaje`}.` }, ...(q.devuelve ? [{ bien: true, txt: `Recompensa: ${q.devuelve.que} (${q.devuelve.dinero ? `+${miles(q.devuelve.dinero)}` : q.devuelve.txt}).` }] : []));
+      L.push({ bien: true, txt: `Líder derrotado: ${B.jefe} (${B.nombre}). ${q.dinero ? `Te paga ${miles(q.dinero)}` : `Su ${COCHES[q.coche].nombre} entra en tu garaje`}.` }, ...(q.devuelve ? [{ bien: true, txt: `Recompensa: ${q.devuelve.que} (${q.devuelve.dinero ? `+${miles(q.devuelve.dinero)}` : q.devuelve.txt}).` }] : []));
     }
     if (q.tipo === 'campeonato') L.push({ bien: q.gana, txt: `Temporada Ronda ${q.ronda}/10: +${q.pts} pts (Total: ${q.total} pts · ${q.posTabla}º en tabla · ${q.van}/10).` });
     if (q.tipo === 'temporadaPerdida') L.push({ mal: true, txt: `Fin de temporada en puesto ${q.posTabla}º (${q.pts} pts vs Vargas ${q.ptsVargas} pts). Vargas retiene el #1: reinicia la temporada en Ciudad Circuito.` });

@@ -120,7 +120,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol, ligero = false, piez
     const S = sec(q0), m = S.gen;
     if (z === 'puerto' || z === 'ciudad') {
       extruir(S.ace, t, q, f, lado, [[.5, .13], [z === 'puerto' && lado > 0 ? 12.6 : 9.4, .16]], [1, 1, 1]);
-      if (z === 'puerto' && lado > 0) { extruir(m, t, q, f, lado, [[12.6, .16], [12.6, .34], [13.5, .34], [13.5, -5]], por(HORMIGON, 1.1)); extruir(m, t, q, f, -lado, [[-t.ancho[q] - 13.5, .34], [-t.ancho[q] - 13.5, -5]], por(HORMIGON, .8)); }
+      if (z === 'puerto' && lado > 0) { extruir(m, t, q, f, lado, [[12.6, .16], [12.6, .34], [13.5, .34], [13.5, -5]], por(HORMIGON, 1.1)); extruir(m, t, q, f, lado, [[13.5, -5], [13.5, .34]], por(HORMIGON, .8)); }
       else if (!urbe) extruir(m, t, q, f, lado, [[9.4, .16], [9.4, -.5]], HORMIGON);
     } else if (z === 'puente') {
       extruir(m, t, q, f, lado, [[.02, 0], [.04, .7], [.36, .7], [.4, -1.3]], HORMIGON);
@@ -144,7 +144,7 @@ export function crearEntorno(t, suelo, relieve, luces, sol, ligero = false, piez
 
   // Paneles de curva: verde azulado si es rápida, coral si hay que frenar
   cada(11, i => {
-    const c = t.curva[i], z = zonaEn(t, i); if (Math.abs(c) < 1 / 175 || z === 'tunel') return;
+    const c = t.curva[i], z = zonaEn(t, i); if (Math.abs(c) < 1 / 175 || z === 'tunel' || z === 'puente') return;
     const lado = c > 0 ? -1 : 1, col = Math.abs(c) > 1 / 95 ? CORAL : VERDE, m = sec(i).gen, w = t.ancho[i] / 2, a = rumbo(i), P = punto(t, i, lado * (w + .85), 1.0), g = a + lado * -.35; if (enAtajo(P, 1.2)) return;
     m.caja(P[0], P[1] - .1, P[2], 1.5, 1.15, .05, g, BLANCO, { base: true });
     for (const o of [-.5, .5]) { const q = [P[0] + Math.cos(g) * o, 0, P[2] - Math.sin(g) * o]; m.tubo([q[0], P[1] - 1.8, q[2]], [q[0], P[1] + .8, q[2]], .035, .035, 6, ACERO); }
@@ -251,11 +251,11 @@ export function crearEntorno(t, suelo, relieve, luces, sol, ligero = false, piez
     const H = [.46, .44, .41];
     for (const lado of [-1, 1]) for (let q = a; q < b; q += 40) extruir(sec(q).gen, t, q, Math.min(b, q + 40), lado, [[.4, -1.2], [-1.6, -2.6], [-t.ancho[a] / 2, -2.8]], por(H, .8));
     for (let i = a + 14; i < b - 8; i += 26) { const m = sec(i).gen, p = punto(t, i, 0); for (const d of [-4.6, 4.6]) { const q = punto(t, i, d); m.tubo([q[0], Math.max(-16, suelo.altura(q[0], q[2]) - 4), q[2]], [q[0], p[1] - 2.4, q[2]], 1.5, 1.1, 12, H); } m.caja(p[0], p[1] - 3.9, p[2], 13, 1.5, 3, rumbo(i), H, { base: true }); }
-    const c = Math.round((a + b) / 2), m = sec(c).gen, B = [.74, .71, .66];
+    const c = Math.round((a + b) / 2), m = sec(c).gen, B = [.74, .71, .66], maxPaso = Math.floor((Math.min(c - a, b - c) - 2) / 8), pasoC = Math.min(9, maxPaso);
     for (const lado of [-1, 1]) {
-      const pie = punto(t, c, lado * (t.ancho[c] / 2 + 2.2)), cima = punto(t, c, lado * 2.2); pie[1] = Math.max(-16, suelo.altura(pie[0], pie[2]) - 4); const yc = t.y[c] + 48; cima[1] = yc;
+      const pie = punto(t, c, lado * (t.ancho[c] / 2 + 2.2)), cima = punto(t, c, lado * (t.ancho[c] / 2 + 1.1)); pie[1] = Math.max(-16, suelo.altura(pie[0], pie[2]) - 4); const yc = t.y[c] + 48; cima[1] = yc;
       m.tubo(pie, [pie[0], t.y[c] + 4, pie[2]], 2, 1.5, 8, B); m.tubo([pie[0], t.y[c] + 4, pie[2]], cima, 1.5, .8, 8, B);
-      for (let k = 1; k <= 8; k++) for (const s of [-1, 1]) m.tubo(punto(t, c + s * k * 9, lado * (t.ancho[c] / 2 + .45), .6), [cima[0], yc - 2 - (8 - k) * 2.6, cima[2]], .07, .07, 5, [.75, .75, .74]);
+      if (pasoC >= 1) for (let k = 1; k <= 8; k++) for (const s of [-1, 1]) { const idx = c + s * k * pasoC; if (idx <= a + 1 || idx >= b - 1) continue; m.tubo(punto(t, idx, lado * (t.ancho[idx] / 2 + .45), .6), [cima[0], yc - 2 - (8 - k) * 2.6, cima[2]], .07, .07, 5, [.75, .75, .74]); }
     }
     const q = punto(t, c, 0); m.caja(q[0], t.y[c] + 47, q[2], 5.6, 2, 2, rumbo(c), B, { base: true });
   }
@@ -273,13 +273,13 @@ export function crearEntorno(t, suelo, relieve, luces, sol, ligero = false, piez
       for (const z of [-.61, .61]) {
         m.caja(...P(x, 1.3, z), .32, 6.9, .32, a, OSCURO);
         m.tubo(P(x, 4.65, z), P(x - lado * 1.6, 6.1, z), .085, .085, 8, ACERO);
-        m.caja(...P(0, z < 0 ? 5.94 : 7.94, z), 2 * w + .52, .16, .15, a, OSCURO);
       }
       for (let j = 0; j < 6; j++) {
         const z = j % 2 ? -.6 : .6;
         m.tubo(P(x, j + 1.25, z), P(x, j + 2.25, -z), .07, .07, 6, ACERO);
       }
     }
+    for (const z of [-.61, .61]) m.caja(...P(0, z < 0 ? 5.94 : 7.94, z), 2 * w + .52, .16, .15, a, OSCURO);
     m.caja(...P(0, 6.1, 0), 2 * w + .36, 1.84, 1.38, a, OSCURO, { base: true });
     lona.cara(P(-w, 6.1, -.72), P(w, 6.1, -.72), P(w, 7.94, -.72), P(-w, 7.94, -.72), BLANCO);
     m.caja(...P(0, 5.19, -.46), 3.32, .78, .65, a, OSCURO, { base: true });

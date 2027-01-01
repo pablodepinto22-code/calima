@@ -63,8 +63,8 @@ export const ESCENAS_CAPITULOS = {
       [P, 'normal', 'Cinco años fuera del asfalto, {n}. Pensaba que no volverías a pisar la isla.'],
       [X, 'serio', 'Cinco años viendo a Vargas mandar en Ciudad Circuito con mi trofeo. Se acabó.'],
       [P, 'serio', 'Ahora la isla funciona por un Ranking de 100 pilotos ordenado por Respeto. Tú empiezas fuera, sin puesto.'],
-      [P, 'normal', 'Toma este Cernícalo. Empieza ganando a corredores sin banda para entrar entre los 100 y reclutar tu propia banda de 4 pisos.'],
-      [P, 'serio', 'Cada una de las 6 bandas tiene una pirámide de 4 pisos: si vences a los 3 de un mismo piso, desbloqueas el piso superior para subir mucho más rápido.'],
+      [P, 'normal', 'Toma este Cernícalo. Empieza ganando a corredores sin banda para entrar entre los 100 y reclutar tu propia banda de 4 rangos.'],
+      [P, 'serio', 'Cada una de las 6 bandas tiene un escalafón de 4 rangos: si vences a los 3 de un mismo rango, desbloqueas el rango superior para subir más rápido.'],
       [X, 'furia', '¿Y cuándo vuelvo a Ciudad Circuito?'],
       [P, 'risa', 'En cuanto entres en el Top 10 Profesional. Ahí se abren las 10 carreras de temporada por puntos contra la élite y Darío Vargas.'],
     ],
@@ -79,7 +79,7 @@ export const ESCENAS_CAPITULOS = {
     lineas: [
       [P, 'risa', '¡Ya estás dentro del Top 100, {n}! Tu nombre vuelve a aparecer en las listas de la isla.'],
       [X, 'serio', 'Solo es el principio. Necesito un coche más serio y gente en mi banda.'],
-      [P, 'normal', 'Sigue venciendo a iguales de tu categoría y recluta pilotos para llenar los 4 pisos de tu banda: te darán Respeto, descuentos de taller y más dinero.'],
+      [P, 'normal', 'Sigue venciendo a iguales de tu categoría y recluta pilotos para llenar los 4 rangos de tu banda: te darán Respeto, descuentos de taller y más dinero.'],
     ],
   },
   top60: {
@@ -90,8 +90,8 @@ export const ESCENAS_CAPITULOS = {
     lineas: [
       [V, 'normal', 'Entre los sesenta mejores de Calima. Las seis bandas ya vigilan cada carrera que corres.'],
       [P, 'serio', 'A partir de aquí los coches corren de verdad y nadie regala una frenada.'],
-      [P, 'normal', 'Usa las pirámides en el mapa: derrota a 3 pilotos del Piso 1 de una banda para desafiar al Piso 2 y dar saltos grandes en el Ranking.'],
-      [X, 'risa', 'Perfecto. Voy a subir piso a piso hasta la puerta de Ciudad Circuito.'],
+      [P, 'normal', 'Usa los escalafones en el mapa: derrota a 3 pilotos de Rango I de una banda para desafiar al Rango II y dar saltos grandes en el Ranking.'],
+      [X, 'risa', 'Perfecto. Voy a subir rango a rango hasta la puerta de Ciudad Circuito.'],
     ],
   },
   top30: {
@@ -114,7 +114,7 @@ export const ESCENAS_CAPITULOS = {
     lineas: [
       [P, 'serio', 'Top 15 de toda Calima. Aquí arriba los coches son de categoría A y S, y cada trazada tiene que ser limpia.'],
       [X, 'serio', 'Solo unos puestos más para entrar en los 10 Profesionales.'],
-      [P, 'normal', 'Afina tu mejor deportivo en el taller y llena tu Piso 3 de banda: en Ciudad Circuito no te sobrará ni una décima.'],
+      [P, 'normal', 'Afina tu mejor deportivo en el taller y llena tu Rango III de banda: en Ciudad Circuito no te sobrará ni una décima.'],
     ],
   },
   isla: {
@@ -167,7 +167,7 @@ export const ESCENAS_CAPITULOS = {
     si: (e, q) => q.campeon,
     lineas: [
       [V, 'normal', 'Amanece sobre Ciudad Circuito. Tu nombre encabeza el Ranking de 100 por encima de Darío Vargas.'],
-      [P, 'risa', 'De retirado sin puesto a campeón profesional con tu propia banda de cuatro pisos.'],
+      [P, 'risa', 'De retirado sin puesto a campeón profesional con tu propia banda de cuatro rangos.'],
       [X, 'normal', 'Y todavía quedan récords, atajos y carreras por toda la isla.'],
     ],
   },

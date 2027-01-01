@@ -1,6 +1,6 @@
 // Adónde ir en el sistema de Ranking de 100 corredores, pirámides de 4 pisos y Temporada de Ciudad Circuito.
 import {
-  BANDAS, CAMPEONATO, categoriaDe, CORREDOR_DE, proximaRonda, prueba, puestoJugador,
+  BANDAS, CAMPEONATO, categoriaDe, CORREDOR_DE, nombreRango, proximaRonda, prueba, puestoJugador,
   rivalesDisponibles, tablaRanking, terminada, TOTAL_RANKING,
 } from './conquista.js';
 import { puedeFundarBanda } from './banda.js';
@@ -18,7 +18,7 @@ export const OFRECE = {
   piezas: 'Alerón, capó, escape y matrícula',
   luces: 'Luz del suelo, faros y lunas',
   gasolina: 'Llena el turbo y arregla la chapa',
-  equipo: 'Gestionar tu banda de 4 pisos y compañero',
+  equipo: 'Gestionar tu banda de 4 rangos y compañero',
   escuela: 'Practicar las maniobras paso a paso',
   emisora: 'Ajustes y archivo de escenas vistas',
   ferri: 'Carreras libres en otras islas',
@@ -51,8 +51,8 @@ export function detalle(e, id) {
     return {
       id: 'rival:' + r.id,
       titulo: `#${r.puesto} · ${r.nombre}`,
-      donde: B ? `${B.nombre} · Piso ${r.piso} (${ruta(r.circuito).nombre})` : `Sin banda (${ruta(r.circuito).nombre})`,
-      que: r.piso === 4 ? `Jefe del Top 7 · ${que}` : que,
+      donde: B ? `${B.nombre} · ${nombreRango(r.piso)} (${ruta(r.circuito).nombre})` : `Sin banda (${ruta(r.circuito).nombre})`,
+      que: r.piso === 4 ? `Líder del Top 7 · ${que}` : que,
       quien: r.id,
       icono: r.piso === 4 ? 'cara' : r.modo,
       color: B ? B.color : '#3fe6d2',
@@ -89,7 +89,7 @@ export function objetivo(h, e) {
 export function tambien(h, e) {
   const O = objetivo(h, e), L = [];
   if (puedeFundarBanda(e)) {
-    L.push({ ...detalle(e, 'equipo'), titulo: 'Funda tu banda de 4 pisos', sub: 'Elige nombre, color y coloca a tus fichajes', urge: true });
+    L.push({ ...detalle(e, 'equipo'), titulo: 'Funda tu banda de 4 rangos', sub: 'Elige nombre, color y coloca a tus fichajes', urge: true });
   }
   if (!O.tienda && e.pruebas && e.bolsa.dinero >= barata(e)) {
     L.push({ ...detalle(e, 'taller'), titulo: 'Mejorar tu coche', sub: 'Sube piezas en el taller para aguantar a los de arriba' });

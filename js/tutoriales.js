@@ -7,7 +7,7 @@ export const AVISOS_TUTORIAL = {
     icono: 'tu',
     color: '#ffc92e',
     titulo: 'Fuera del Top 100',
-    texto: 'Empiezas sin puesto. Vence a corredores sin banda para entrar en el Ranking de 100 y reclutar tu propia banda de 4 pisos.',
+    texto: 'Empiezas sin puesto. Vence a corredores sin banda para entrar en el Ranking de 100 y reclutar tu propia banda de 4 rangos.',
   },
 };
 
@@ -52,19 +52,19 @@ export const GUIA_MENUS = [
         icono: 'tu',
         color: '#ffc92e',
         nombre: 'Ver tu puesto en el Ranking 100 y tu Respeto',
-        texto: 'Ruta: Mapa → pestaña «Ranking». Arriba ves tu puesto vivo («Sin Ranking» al empezar hasta #1), tu categoría (Callejero, Promesa, Veterano, Élite, Profesional) y tu Respeto. Las flechas ▲/▼ indican quién sube o baja tras cada carrera.',
+        texto: 'Ruta: Mapa → pestaña «Ranking». Arriba ves tu puesto vivo («Sin Ranking» al empezar hasta #1), tu división (Callejero, Promesa, Veterano, Élite, Profesional), los requisitos de ascenso, tu racha y tu Respeto.',
       },
       {
         icono: 'radares',
         color: '#3fe6d2',
         nombre: 'Alternar Modo Automático y Elegir rival',
-        texto: 'Ruta: Mapa → pestaña «Ranking» → botón superior «Modo: Automático / Elegir». En Automático el juego te guía siempre al siguiente rival ideal. En Elegir puedes usar los filtros (Disponibles, Top 10 Pro, Sin banda, Top 100) y escoger manualmente a quién retar.',
+        texto: 'Ruta: Mapa → pestaña «Ranking» → botón superior «Modo: Automático / Elegir». En Automático el juego te guía siempre al siguiente rival ideal o requisito de ascenso. En Elegir puedes filtrar (Disponibles, Ascenso / Saltos, Top 10 Pro, Sin banda, Top 100).',
       },
       {
         icono: 'cara',
         color: '#ff4f6d',
-        nombre: 'Subir rápido con las 6 pirámides de 4 pisos',
-        texto: 'Ruta: Mapa → pestaña «Bandas» → toca una de las 6 bandas (Risco Vivo, Bajamar, Brezo, Picón, Los Alisios, Kilómetro Cero). Verás sus 4 pisos: Piso 1 (3 pilotos), Piso 2 (3), Piso 3 (3) y Piso 4 (Jefe del Top 7). Si ganas a los 3 de un piso (3/3), abres el piso superior para saltar muchos puestos de golpe.',
+        nombre: 'Subir rápido con los 6 escalafones de 4 rangos',
+        texto: 'Ruta: Mapa → pestaña «Bandas» → toca una de las 6 bandas (Risco Vivo, Bajamar, Brezo, Picón, Los Alisios, Kilómetro Cero). Verás sus 4 rangos: Rango I (3 pilotos), Rango II (3), Rango III (3) y Líder (Top 7). Si ganas a los 3 de un rango (3/3), abres el rango superior para saltar puestos.',
       },
       {
         icono: 'final',
@@ -75,7 +75,7 @@ export const GUIA_MENUS = [
     ],
   },
   {
-    titulo: '3. Cómo crear, reclutar y gestionar tu propia banda (4 pisos)',
+    titulo: '3. Cómo crear, reclutar y gestionar tu propia banda (4 rangos)',
     items: [
       {
         icono: 'equipo',
@@ -87,13 +87,13 @@ export const GUIA_MENUS = [
         icono: 'mando',
         color: '#62e86b',
         nombre: 'Cómo reclutar nuevos pilotos',
-        texto: 'Gana a cualquier corredor Sin Banda (los primeros contra los que corres) o de los Pisos 1 a 3 de las 6 bandas. Al terminar la carrera saldrá el selector «¿Fichar para tu banda?» para añadirlo a uno de tus 3 pisos (9 plazas + Tú como Jefe).',
+        texto: 'Gana a cualquier corredor Sin Banda (los primeros contra los que corres) o de los Rangos I a III de las 6 bandas. Al terminar la carrera saldrá el selector «¿Fichar para tu banda?» para añadirlo a uno de tus 3 rangos (9 plazas + Tú como Líder).',
       },
       {
         icono: 'taller',
         color: '#ff8a1e',
-        nombre: 'Colocar miembros por piso y activar ventajas',
-        texto: 'Dentro de Mapa → «Mi Banda» ves tu pirámide de 4 pisos. Usa los botones ▲ y ▼ en cada piloto para moverlo de piso: Piso 1 da +Respeto (hasta +15 %), Piso 2 rebaja Taller y Coches (hasta −15 %), Piso 3 da +Dinero (hasta +25 %) y refuerza a tu compañero en pista.',
+        nombre: 'Colocar miembros por rango y activar ventajas',
+        texto: 'Dentro de Mapa → «Mi Banda» ves tu escalafón de 4 rangos. Usa los botones ▲ y ▼ en cada piloto para moverlo de rango: Rango I da +Respeto (hasta +15 %), Rango II rebaja Taller y Coches (hasta −15 %), Rango III da +Dinero (hasta +25 %) y refuerza a tu compañero en pista.',
       },
       {
         icono: 'duelo',
@@ -158,10 +158,10 @@ export const GUIA_ICONOS = [
     titulo: 'Iconos del Ranking y las Bandas',
     items: [
       { icono: 'tu', color: '#3fe6d2', nombre: 'Piloto Sin Banda', texto: 'Corredores independientes (los primeros que enfrentas en el #77–#100). Vencerlos da Respeto y permite ficharlos.' },
-      { icono: 'cara', color: '#ffffff', nombre: 'Jefe de Banda (Piso 4 · Top 7)', texto: 'Uno de los 6 jefes que bloquean el Top 7. Se abre al vencer a 3/3 de su Piso 3 o al entrar en el Top 10.' },
+      { icono: 'cara', color: '#ffffff', nombre: 'Líder de Banda (Top 7)', texto: 'Uno de los 6 líderes que bloquean el Top 7. Se abre al vencer a 3/3 de su Rango III o al entrar en el Top 10.' },
       { icono: 'final', color: '#ff5a4f', nombre: 'Temporada Ciudad Circuito (10 rondas)', texto: 'Solo para el Top 10 Profesional. Diez pruebas por puntos contra los mejores y Darío Vargas.' },
-      { icono: 'equipo', color: '#ffc92e', nombre: 'Salto de Pirámide (3/3)', texto: 'Al ganar a 3 pilotos de la misma banda y piso, se abre un corredor del piso superior con gran bono de Respeto.' },
-      { icono: 'cierre', color: '#b592ff', nombre: 'Rival bloqueado', texto: 'Aún está demasiado alto para tu puesto actual. Sube en el Ranking o completa 3/3 en el piso inferior de su banda.' },
+      { icono: 'equipo', color: '#ffc92e', nombre: 'Salto de Escalafón (3/3)', texto: 'Al ganar a 3 pilotos de la misma banda y rango, se abre un corredor del rango superior con prima de Respeto.' },
+      { icono: 'cierre', color: '#b592ff', nombre: 'Rival bloqueado', texto: 'Aún está demasiado alto para tu puesto actual. Sube en el Ranking o completa 3/3 en el rango inferior de su banda.' },
       { icono: 'atajo', color: '#ffc21a', nombre: 'Atajos de la isla (43)', texto: 'Se marcan con puntos dorados al descubrirlos. Hallar los 43 te regala el deportivo exclusivo Drago.' },
     ],
   },

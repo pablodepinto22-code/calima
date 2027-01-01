@@ -9,7 +9,7 @@ function caja(o, x, y, z, w, h, l, c) { // centrada en x y z, con base en y
 }
 function forma(ancho, radar, A0) {
   const o = { p: [], c: [], i: [] }, m = ancho / 2 + .9, A = 6.4, S = [], parte = (p, f) => { const a = o.i.length; f(); S.push({ p, a, b: o.i.length }); }, { viga, n, largo } = A0, trozo = x => viga[Math.max(0, Math.min(n - 1, Math.floor((-x + largo / 2) / largo * n)))]; // aquí la x va hacia la izquierda
-  for (const l of [-1, 1]) parte(A0.postes[-l], () => { caja(o, l * m, -.5, 0, .5, A + .5, .5, NEGRO); for (let k = 0; k < 4; k++) caja(o, l * m, .5 + k * 1.45, 0, .62, .7, .62, radar ? (k % 2 ? BLANCO : ROJO) : (k % 2 ? BLANCO : VERDE)); });
+  for (const l of [-1, 1]) parte(A0.postes[-l], () => { caja(o, l * m, -1.2, 0, .5, A + 1.2, .5, NEGRO); for (let k = 0; k < 4; k++) caja(o, l * m, .5 + k * 1.45, 0, .62, .7, .62, radar ? (k % 2 ? BLANCO : ROJO) : (k % 2 ? BLANCO : VERDE)); });
   viga.forEach((p, k) => parte(p, () => { const x = largo / 2 - (k + .5) / n * largo; caja(o, x, A, 0, largo / n, .5, .5, NEGRO); if (!radar) { const h = m * .55, a = Math.max(-h, x - largo / n / 2), b = Math.min(h, x + largo / n / 2); if (b > a) caja(o, (a + b) / 2, A + .5, 0, b - a, 1.3, .4, VERDE); } })); const N = Math.floor(m * 2 / 1.5);
   if (radar) { for (let k = 0; k < N; k++) { const x = (k - (N - 1) / 2) * 1.5; parte(trozo(x), () => caja(o, x, A + .1, 0, .7, .3, .62, k % 2 ? AMBAR : BLANCO)); } for (const l of [-1, 1]) parte(trozo(l * m * .42), () => { caja(o, l * m * .42, A - 1.05, 0, 1.5, 1.0, .9, NEGRO); caja(o, l * m * .42, A - .85, -.5, .62, .62, .2, AMBAR); }); }
   else for (let k = -2; k <= 2; k++) parte(trozo(k * m * .2), () => caja(o, k * m * .2, A + .75, 0, m * .08, .8, .5, BLANCO));

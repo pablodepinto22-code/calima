@@ -31,8 +31,19 @@ export function arcosDeLuz(P) {
   if (P.arcosDeLuz) return P.arcosDeLuz; const L = [];
   for (const c of P.calles) {
     if (c.fuera || c.callejon || c.medio || !CON_ARCOS.has(c.barrio)) continue; const T = c.barrio === 'torres'; if (T ? c.w <= 18 : c.w < 13 || c.largo <= 80) continue;
-    for (const s of T ? [c.largo * .33, c.largo * .67] : [c.largo / 2]) {
-      const p = P.puntoCalle(c, s), y = P.altura(p.x, p.z), w = c.w / 2 + (T ? .6 : .7), en = (d, h) => { const o = P.puntoCalle(c, s, d); return [o.x, y + h, o.z]; };
+    const despejado = (s, w) => [-1, 1].every(l => {
+      const q = P.puntoCalle(c, s, l * w);
+      return !(P.aparcados || []).some(a => hip(a.x - q.x, a.z - q.z) < 3.2)
+        && !(P.farolas || []).some(f => hip(f.x - q.x, f.z - q.z) < 2.2);
+    });
+    for (const s0 of T ? [c.largo * .33, c.largo * .67] : [c.largo / 2]) {
+      const w = c.w / 2 + (T ? .6 : .7), lo = (c.corte?.[0] || 0) + 10, hi = c.largo - (c.corte?.[1] || 0) - 10;
+      let s = s0;
+      for (const off of [0, 4, -4, 8, -8]) {
+        const q = Math.max(lo, Math.min(hi, s0 + off));
+        if (despejado(q, w)) { s = q; break; }
+      }
+      const p = P.puntoCalle(c, s), y = P.altura(p.x, p.z), en = (d, h) => { const o = P.puntoCalle(c, s, d); return [o.x, y + h, o.z]; };
       L.push({ c, s, w, y, en, giro: p.rumbo, x: p.x, z: p.z, grande: T, ...arco(en, p.rumbo, T ? { sep: w, grueso: .4, alto: 7.6, viga: 7.3, canto: .4, fondo: .4 } : { sep: w, grueso: .3, alto: 7, viga: 6.05, canto: 1.2, fondo: .3, masa: .04 }) });
     }
   }

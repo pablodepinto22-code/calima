@@ -104,21 +104,21 @@ export function crearTiendas(J) {
         actual: e.aliado,
         opciones: aliadosDe(e).map(k => {
           const A = socio(k, e), R = ROLES[A.rol];
-          return { id: k, nombre: A.nombre, precio: k === e.aliado ? 'Corre contigo' : A.miembro ? `P${A.piso} · Nv.${A.nivel}` : '', hecho: k === e.aliado, verbo: 'Que venga', nota: `${A.apodo ? `${A.apodo}. ` : ''}${R.nombre}. ${R.texto}.`, dibujo: J.cara(k) };
+          return { id: k, nombre: A.nombre, precio: k === e.aliado ? 'Corre contigo' : A.miembro ? `R${A.piso} · Nv.${A.nivel}` : '', hecho: k === e.aliado, verbo: 'Que venga', nota: `${A.apodo ? `${A.apodo}. ` : ''}${R.nombre}. ${R.texto}.`, dibujo: J.cara(k) };
         }),
         alAceptar: o => { e.aliado = o.id; if (e.banda) e.banda.activo = o.id; J.guardar(); },
       }];
       if (b?.miembros?.length) {
         apartados.push({
-          nombre: 'Pirámide (subir piso)',
+          nombre: 'Escalafón (cambiar rango)',
           opciones: b.miembros.map(m => {
             const A = socio(m.id, e), sig = m.piso === 3 ? 1 : m.piso + 1;
             return {
               id: m.id,
               nombre: `${A.nombre} (${INFO_PISOS[m.piso].corto})`,
-              precio: `Mover a P${sig}`,
-              verbo: 'Cambiar piso',
-              nota: `${INFO_PISOS[m.piso].bono} Pulsa para pasarlo al Piso ${sig}.`,
+              precio: `Mover a R${sig}`,
+              verbo: 'Cambiar rango',
+              nota: `${INFO_PISOS[m.piso].bono} Pulsa para pasarlo al ${INFO_PISOS[sig].corto}.`,
               dibujo: J.cara(m.id),
             };
           }),
@@ -129,7 +129,7 @@ export function crearTiendas(J) {
             const A = socio(m.id, e), p = costeMejoraMiembro(m.nivel);
             return {
               id: m.id,
-              nombre: `${A.nombre} (P${m.piso} · Nv. ${m.nivel})`,
+              nombre: `${A.nombre} (R${m.piso} · Nv. ${m.nivel})`,
               precio: p === null ? 'Al máximo' : b.vales ? 'Gratis (vale)' : miles(p),
               no: p === null || (!b.vales && !tengo(p)),
               verbo: 'Entrenar',

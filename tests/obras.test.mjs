@@ -28,7 +28,8 @@ test('los arcos de luz de cada ciudad se vienen abajo al tocar un poste, y no pa
 });
 
 test('los hitos vuelan sin frenar ni dar turbo', () => {
-  const E = crearDestrozos({ plano: P }, null), h = hitosDe(P)[300], c = embiste(E, h.p, h.rumbo, 30, .8); assert.ok(h.p.g.roto); assert.ok(c.vel > 29); assert.equal(E.cuenta, 0); assert.equal(E.racha.n, 0); assert.ok(hitosDe(P).length > 1500);
+  const E = crearDestrozos({ plano: P }, null), H = hitosDe(P), h = H[300], c = embiste(E, h.p, h.rumbo, 30, .8); assert.ok(h.p.g.roto); assert.ok(c.vel > 29); assert.equal(E.cuenta, 0); assert.equal(E.racha.n, 0); assert.ok(H.length > 1500);
+  assert.ok(H.every(q => P.en(q.x, q.z) === 4), 'todos los hitos deben ir fuera de calzada, acera y atajos');
 });
 
 test('el pórtico de salida, los farolillos y los arcos de radares y puertas caen, y en otra carrera vuelven a estar', () => {

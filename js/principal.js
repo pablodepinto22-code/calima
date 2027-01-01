@@ -404,7 +404,7 @@ function sitioOGenerar(id) {
     id, clase: 'prueba', rivalId: rid, modo: R.modo, gesto: DE_MODO_SITIO[R.modo] || 'parrilla',
     x: v.x[i], z: v.z[i], rumbo: Math.atan2(v.tx[i], v.tz[i]), ancho: v.ancho?.[i] || 12,
     piso: R.piso, banda: R.banda, quien: rid, jefe: R.piso === 4,
-    nombre: R.nombre, donde: B ? `${B.nombre} · Piso ${R.piso}` : 'Sin banda',
+    nombre: R.nombre, donde: B ? `${B.nombre} · ${nombreRango(R.piso)}` : 'Sin banda',
     que: MODOS[R.modo]?.nombre || 'Carrera', color: R.piso === 4 ? '#ffffff' : B ? B.color : '#3fe6d2',
   };
   carrera.sitios.push(s);
@@ -419,7 +419,7 @@ function orientar(dt) {
   marcador.guia({ ...G, txt: !bien && d ? `Vas hacia ${d.nombre}. Toca aquí para volver a la guía.` : s && s.id === G.sitio ? COMO[s.gesto] || G.txt : G.txt, cerca: bien && s?.id === G.sitio });
 }
 /** Tarjeta pequeña con lo que hay al final de la línea. Tocarla abre el mapa */
-function rotuloDe(s) { if (rotulado?.s !== s) { const D = TIENDAS[s.id] || s.clase === 'prueba' ? detalle(op.conquista, s.id) : { titulo: s.nombre || 'Sigue la flecha', donde: '', que: '' }; rotulado = { s, G: { id: 'va:' + s.id, corta: true, cual: D.tienda ? D.que : [D.que?.replace(/\.$/, ''), D.donde.split(',')[0]].filter(Boolean).join('. '), titulo: D.titulo, txt: '' } }; } return rotulado.G; }
+function rotuloDe(s) { if (rotulado?.s !== s) { const D = TIENDAS[s.id] || s.clase === 'prueba' ? detalle(op.conquista, s.id) : { titulo: s.nombre || 'Sigue la flecha', donde: '', que: '' }; rotulado = { s, G: { id: 'va:' + s.id, corta: true, cual: '', titulo: D.titulo, txt: '' } }; } return rotulado.G; }
 let rotulado = null;
 $('#guia').onclick = () => { if (estado !== 'juego' || !enCalle()) return; if (!pasoYa) { charla.callar(); return abrirGps(); } ponerRumbo(sitioOGenerar(pasoYa.sitio)); orientar(0); };
 /** Ciudad Circuito está cerrada hasta que entres en el Top 10 Profesional del Ranking */
@@ -622,7 +622,7 @@ function pausar() {
   marcador.cuenta(''); marcador.retrovisor(false, null);
   const pYo = puestoJugador(op.conquista);
   const sub = primera ? 'Ciudad Circuito · Final del Campeonato' : P ? `${P.nombre} · ${MODOS[P.modo].nombre}` : enCalle() ? `${pYo > TOTAL_RANKING ? 'Fuera del Top 100' : `Ranking #${pYo}`} · ${carrera.barrio?.() || 'Calima'}` : (libre?.nombre || CIRCUITOS[op.circuito]?.nombre || '');
-  const accionGuardar = () => ({ nombre: 'Guardar partida', hecho: !!dicho.guardar?.hecho, estado: dicho.guardar?.precio, nota: dicho.guardar?.nota || 'Dinero, coches, Ranking, tu banda de 4 pisos y el sitio en el que estás.', alElegir: () => guardarPartida() });
+  const accionGuardar = () => ({ nombre: 'Guardar partida', hecho: !!dicho.guardar?.hecho, estado: dicho.guardar?.precio, nota: dicho.guardar?.nota || 'Dinero, coches, Ranking, tu banda de 4 rangos y el sitio en el que estás.', alElegir: () => guardarPartida() });
   const hacer = () => {
     const acciones = [
       { nombre: 'Reanudar', primario: true, nota: necesitaCuenta() ? 'Vuelves con cuenta atrás de 3 segundos para situarte.' : '', alElegir: () => { pausa.salir(); return 'fuera'; } },
@@ -630,8 +630,8 @@ function pausar() {
     if (carrera.reponer && carrera.estado === 'carrera') acciones.push({ nombre: enCalle() ? 'Volver a la calzada' : 'Volver a la pista', nota: 'Te recoloca en el asfalto si te has salido o atascado.', alElegir: () => { pausa.cerrar(); alaPista(); alVolante(); return 'fuera'; } });
     if (enCalle()) {
       acciones.push(
-        { nombre: 'Mapa y Ranking 100', nota: 'Ranking dinámico, Modo Automático o Elegir rival, 6 pirámides y tiendas (tecla M).', alElegir: () => { pausa.cerrar(); abrirGps('hacer'); return 'fuera'; } },
-        { nombre: 'Mi Banda (4 pisos)', nota: 'Personaliza tu banda, mueve miembros entre Pisos 1-3 y mejora sus coches.', alElegir: () => { pausa.cerrar(); abrirGps('mibanda'); return 'fuera'; } },
+        { nombre: 'Mapa y Ranking 100', nota: 'Ranking dinámico, Modo Automático o Elegir rival, 6 escalafones y tiendas (tecla M).', alElegir: () => { pausa.cerrar(); abrirGps('hacer'); return 'fuera'; } },
+        { nombre: 'Mi Banda (4 rangos)', nota: 'Personaliza tu banda, mueve miembros entre Rangos I-III y mejora sus coches.', alElegir: () => { pausa.cerrar(); abrirGps('mibanda'); return 'fuera'; } },
         { nombre: 'Guía completa de menús', nota: 'Explicación exhaustiva de cada menú, cómo ir a cada sitio y todos los iconos.', alElegir: () => { pausa.cerrar(); abrirGps('guia'); return 'fuera'; } },
         { nombre: 'Tu personaje', nota: `${nombreEntero(op.yo || {})}. Cambia tu nombre, tu cara y tu ropa.`, alElegir: () => { pausa.cerrar(); inscribirse().then(alVolante); return 'fuera'; } },
         accionGuardar(),
@@ -770,9 +770,9 @@ function motivo() {
   if (resuelta.top100) return [`¡Dentro del Top 100!`, `Entras en el puesto #${resuelta.top100.puesto} del Ranking`, '#3fe6d2', 2800];
   if (resuelta.pisoAbierto) {
     const BM = BANDAS[resuelta.pisoAbierto.banda];
-    return ['¡Pirámide abierta!', resuelta.pisoAbierto.piso === 4 ? `3/3 en ${BM.nombre} · Jefe ${BM.jefe} desbloqueado` : `3/3 en ${BM.nombre} · Piso ${resuelta.pisoAbierto.piso} abierto`, '#ffc92e', 2800];
+    return ['¡Escalafón abierto!', resuelta.pisoAbierto.piso === 4 ? `3/3 en ${BM.nombre} · Líder ${BM.jefe} desbloqueado` : `3/3 en ${BM.nombre} · ${nombreRango(resuelta.pisoAbierto.piso)} abierto`, '#ffc92e', 2800];
   }
-  if (P.pisoRival === 4 && B) return [`Jefe ${B.jefe} derrotado`, `${B.nombre} · Top 7 superado`, B.color, 2800];
+  if (P.pisoRival === 4 && B) return [`Líder ${B.jefe} derrotado`, `${B.nombre} · Top 7 superado`, B.color, 2800];
   return null;
 }
 async function terminar() {
@@ -793,7 +793,7 @@ async function terminar() {
   mostrador.abrir({ titulo: 'Fin de la prueba', salida: 'A la calle', alSalir: seguir, hacer: () => [{ nombre: 'Fin', opciones: [...(L2?.ensayo ? [{ id: 'prueba', nombre: 'Correr la prueba', verbo: 'Ahora mismo' }] : []), ...(L2?.prima ? [{ id: 'repetir', nombre: 'Segunda pasada', verbo: 'Salir' }] : []), { id: 'seguir', nombre: 'A la calle', verbo: 'Seguir' }, ...(L2?.prima ? [] : [{ id: 'repetir', nombre: 'Repetir', verbo: 'Otra vez' }])], alAceptar: o => { mostrador.cerrar(); if (o.id === 'seguir') seguir(); else { guardarSitio(); correr(o.id === 'prueba' ? L2.ensayo : P?.id); } return 'fuera'; } }] });
 }
 
-/** Al ganar a un corredor Sin Banda o de Pisos 1-3, puedes reclutarlo para tu banda de 4 pisos eligiendo en qué piso entra */
+/** Al ganar a un corredor Sin Banda o de Rangos I-III, puedes reclutarlo para tu banda de 4 rangos eligiendo en qué rango entra */
 function decidirFichaje(id) {
   const C = CORREDOR_DE[id]; if (!C || C.top7 || C.esVargas) return Promise.resolve();
   const s = socio(id, op.conquista), R = ROLES[s.rol], B = op.conquista.banda, llena = B.miembros.length >= MAX_MIEMBROS;
@@ -803,8 +803,8 @@ function decidirFichaje(id) {
       if (reemplazo !== false) {
         const res = ficharPiloto(op.conquista, id, reemplazo, pisoPreferido);
         if (res?.ok) {
-          despedida = { quien: id, gesto: 'risa', txt: `Trato hecho. Ya corro en el Piso ${res.miembro.piso} de ${op.conquista.banda.nombre}.` };
-          resuelta.frases.push({ bien: true, txt: `¡${C.nombre} entra al Piso ${res.miembro.piso} de ${op.conquista.banda.nombre}! (${R.nombre}).` });
+          despedida = { quien: id, gesto: 'risa', txt: `Trato hecho. Ya corro en ${nombreRango(res.miembro.piso)} de ${op.conquista.banda.nombre}.` };
+          resuelta.frases.push({ bien: true, txt: `¡${C.nombre} entra en ${nombreRango(res.miembro.piso)} de ${op.conquista.banda.nombre}! (${R.nombre}).` });
           guardar();
         }
       }
@@ -831,8 +831,8 @@ function decidirFichaje(id) {
       opciones.push({ id: 'no', nombre: 'Ahora no', verbo: 'Seguir', nota: 'Puedes ficharlo la próxima vez que le ganes.' });
     } else {
       opciones = [
-        ...B.miembros.map(m => ({ id: 'swap:' + m.id, nombre: `Sustituir a ${CORREDOR_DE[m.id]?.nombre || m.id} (P${m.piso} · Nv.${m.nivel})`, verbo: 'Cambiar', nota: `Entra ${C.nombre} (${R.nombre}, ${COCHES[C.coche].nombre}) en su plaza del Piso ${m.piso}.` })),
-        { id: 'no', nombre: 'Mantener mi banda (9/9)', verbo: 'Seguir', nota: `Ya tienes los ${MAX_MIEMBROS} huecos llenos (3 por piso).` },
+        ...B.miembros.map(m => ({ id: 'swap:' + m.id, nombre: `Sustituir a ${CORREDOR_DE[m.id]?.nombre || m.id} (R${m.piso} · Nv.${m.nivel})`, verbo: 'Cambiar', nota: `Entra ${C.nombre} (${R.nombre}, ${COCHES[C.coche].nombre}) en su plaza de ${nombreRango(m.piso)}.` })),
+        { id: 'no', nombre: 'Mantener mi banda (9/9)', verbo: 'Seguir', nota: `Ya tienes los ${MAX_MIEMBROS} huecos llenos (3 por rango).` },
       ];
     }
     mostrador.abrir({

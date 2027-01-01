@@ -30,7 +30,13 @@ export function crearPalanca(x, y, R, ancho = Infinity) {
 // Botón que corresponde a un toque: el más cercano. El que ya está pulsado se conserva hasta que otro gana con claridad.
 export function botonCercano(x, y, botones, actual = null, alcance = 74) {
   let m = null, d = Infinity;
-  for (const b of botones) { const q = hipo(x - b.x, y - b.y) - b.r - (b.id === actual ? 9 : 0); if (q < d) { d = q; m = b.id; } }
+  for (const b of botones) {
+    const dist = b.hw != null && b.hh != null
+      ? (() => { const dx = Math.abs(x - b.x) - b.hw, dy = Math.abs(y - b.y) - b.hh; return dx > 0 || dy > 0 ? hipo(Math.max(0, dx), Math.max(0, dy)) : Math.max(dx, dy); })()
+      : hipo(x - b.x, y - b.y) - b.r;
+    const q = dist - (b.id === actual ? 9 : 0);
+    if (q < d) { d = q; m = b.id; }
+  }
   return d <= alcance ? m : actual;
 }
 
@@ -54,9 +60,9 @@ export function crearEntrada(alActuar) {
     const dedos = new Map(); let B = [], F = [], R = 50, W = 1, X0 = 0, Y0 = 0, mitad = 1, ultimos = [], pintado = '';
     medir = () => {
       const c = capa.getBoundingClientRect(); if (!c.width) return;
-      B = botones.map(n => { const q = n.getBoundingClientRect(); return { id: n.dataset.mando, x: q.left + q.width / 2, y: q.top + q.height / 2, r: q.width / 2 }; }).filter(b => b.r > 0);
-      F = flechas.map(n => { const q = n.getBoundingClientRect(); return { id: n.dataset.giro, x: q.left + q.width / 2, y: q.top + q.height / 2, r: Math.max(q.width, q.height) / 2 }; }).filter(b => b.r > 0);
-      R = Math.max(34, palanca.offsetWidth * .37); W = c.width; X0 = c.left; Y0 = c.top; mitad = Math.min(W * .5, ...B.map(b => b.x - b.r - 14));
+      B = botones.map(n => { const q = n.getBoundingClientRect(); return { id: n.dataset.mando, x: q.left + q.width / 2, y: q.top + q.height / 2, hw: q.width / 2, hh: q.height / 2, r: Math.min(q.width, q.height) / 2 }; }).filter(b => b.r > 0);
+      F = flechas.map(n => { const q = n.getBoundingClientRect(); return { id: n.dataset.giro, x: q.left + q.width / 2, y: q.top + q.height / 2, hw: q.width / 2, hh: q.height / 2, r: Math.min(q.width, q.height) / 2 }; }).filter(b => b.r > 0);
+      R = Math.max(34, palanca.offsetWidth * .37); W = c.width; X0 = c.left; Y0 = c.top; mitad = Math.min(W * .5, ...B.map(b => b.x - (b.hw ?? b.r) - 14));
     };
     const pintar = () => {
       const p = [...dedos.values()].find(d => d.palanca)?.palanca, sitio = p ? `${p.x0.toFixed(1)} ${p.y0.toFixed(1)}` : ''; // recolocar el círculo obliga a rehacer la página: solo si se mueve
