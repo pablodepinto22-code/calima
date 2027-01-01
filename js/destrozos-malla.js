@@ -143,7 +143,7 @@ export function crearDestrozosMalla(t, D, luces) {
   const tonos = {}; for (const k in TINTES) tonos[k] = TINTES[k].map(v => { col.set(v); return [col.r, col.g, col.b]; });
   const datos = [...D.piezas, ...restos].map(p => { const T = TINTES[p.tipo]; col.set(T ? T[Math.floor(p.tinte * .999 * T.length)] : '#ffffff'); return { c: [col.r, col.g, col.b], x: NaN, lu: 0, hueco: -1, sello: 0, px: NaN, py: 0, pz: 0, q0: 0, q1: 0, q2: 0, q3: 0, vez: 0 }; });
   const iluminar = (p, d) => { d.x = p.x + p.z; d.lu = luces ? luces.rojo(p.x, p.y + .3, p.z) / 255 * 8 : 0; };
-  const dir = new Vector3(), ant = { E: null, x: 0, z: 0, dx: 0, dz: 0, radio: 0, cuenta: -1, movia: false }, subir = (a, L) => { a.addUpdateRange(L.a * a.itemSize, (L.b - L.a + 1) * a.itemSize); a.needsUpdate = true; }, nuevas = [], RONDA = 30; let sello = 0, cercanas = [], cerco = { E: null, x: 0, z: 0, radio: 0 };
+  const dir = new Vector3(), ant = { E: null, x: 0, z: 0, dx: 0, dz: 0, radio: 0, cuenta: -1, movia: false }, subir = (a, L) => { a.addUpdateRange(L.a * a.itemSize, (L.b - L.a + 1) * a.itemSize); a.needsUpdate = true; }, nuevas = [], RONDA = 30, CUADRO = 64, RUEDA = 90 /* lo más lejos que se cuenta con que ruede una pieza */; let sello = 0, cercanas = [], reja = null, cerco = { E: null, x: 0, z: 0, radio: 0 };
   return {
     mallas,
     actualizar(E, camara, radio) {
@@ -153,7 +153,10 @@ export function crearDestrozosMalla(t, D, luces) {
       // Cada pieza conserva su hueco mientras se vea, y solo se escribe y se sube lo que cambia: con una sola pieza rodando se volvía a subir todo en cada imagen
       sello++; const cx = camara.position.x, cz = camara.position.z, R2 = radio * radio; nuevas.length = 0; for (const k in lotes) { const L = lotes[k]; L.n = 0; L.a = 1e9; L.b = -1; }
       // En la isla hay ocho mil piezas: se apuntan las del contorno, donde están o donde estaban, y solo se repasan todas cada treinta metros
-      if (cerco.E !== E || cerco.radio !== radio || (cx - cerco.x) ** 2 + (cz - cerco.z) ** 2 > RONDA * RONDA) { cerco = { E, x: cx, z: cz, radio }; const M2 = (radio + RONDA * 1.5) ** 2; cercanas = E.piezas.filter(p => !APARTE.has(p.tipo) && ((p.x - cx) ** 2 + (p.z - cz) ** 2 < M2 || (p.x0 - cx) ** 2 + (p.z0 - cz) ** 2 < M2)); }
+      if (cerco.E !== E || cerco.radio !== radio || (cx - cerco.x) ** 2 + (cz - cerco.z) ** 2 > RONDA * RONDA) { if (cerco.E !== E) { reja = new Map(); for (const p of E.piezas) if (!APARTE.has(p.tipo)) { const k = Math.floor(p.x0 / CUADRO) * 4096 + Math.floor(p.z0 / CUADRO), l = reja.get(k); if (l) l.push(p); else reja.set(k, [p]); } } // por cuadros, según dónde nacieron: repasar las ocho mil de golpe era un tirón cada pocos segundos
+        cerco = { E, x: cx, z: cz, radio }; const M1 = radio + RONDA * 1.5, M2 = M1 * M1, a = M1 + RUEDA; cercanas = [];
+        for (let i = Math.floor((cx - a) / CUADRO), i1 = Math.floor((cx + a) / CUADRO); i <= i1; i++) for (let j = Math.floor((cz - a) / CUADRO), j1 = Math.floor((cz + a) / CUADRO); j <= j1; j++) { const l = reja.get(i * 4096 + j); if (l) for (const p of l) if ((p.x - cx) ** 2 + (p.z - cz) ** 2 < M2 || (p.x0 - cx) ** 2 + (p.z0 - cz) ** 2 < M2) cercanas.push(p); }
+        cercanas.sort((p, q) => p.k - q.k); }
       for (const lista of [cercanas, E.restos]) for (const p of lista) {
         if (p.estado === 2) continue; const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz; if (d2 > R2 || dx * dir.x + dz * dir.z < -14 || (d2 > 2500 && (p.resto || p.tipo === 'fruta')) || APARTE.has(p.tipo)) continue;
         const L = lotes[p.tipo]; if (L.n >= L.tope) continue; L.n++; const d = datos[p.k]; d.sello = sello; if (d.hueco < 0) nuevas.push(p); else L.quien[d.hueco] = p;

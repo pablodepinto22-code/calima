@@ -613,28 +613,15 @@ input.placa { width: 260px; min-height: 48px; padding: 2px 12px; border: 1px sol
 }
 #pedales svg { width: 38%; min-width: 24px; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .5)); }
 #pedales span { margin-top: 2px; }
-#pedales .gas {
-  right: 0; bottom: 0; width: calc(var(--p) * 1.10); height: calc(var(--p) * 1.68);
-  border-radius: 16px 16px 10px 10px;
-  gap: 3px; padding: 6px 4px 5px;
-  font-size: 11px; letter-spacing: .08em; color: #ffd9b8;
-  background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, .025) 0 2px, transparent 2px 5px),
-    linear-gradient(175deg, #2d3444 0%, #171b26 55%, #0e1018 100%);
-  box-shadow: inset 0 2.5px 0 rgba(255, 134, 62, .90), inset 0 0 0 1.5px rgba(255, 118, 46, .78), 0 8px 20px rgba(0, 0, 0, .58), 0 0 18px rgba(255, 106, 43, .22);
-}
-#pedales .gas svg { width: 62%; height: 66%; min-width: 0; color: #ffb380; }
-#pedales .freno {
-  right: calc(var(--p) * 1.36); bottom: 0; width: calc(var(--p) * 1.36); height: calc(var(--p) * 1.08);
-  border-radius: 13px 13px 9px 9px;
-  gap: 2px; padding: 5px 6px 4px;
-  font-size: 11px; letter-spacing: .08em; color: #ffd5de;
-  background:
-    repeating-linear-gradient(180deg, rgba(255, 255, 255, .028) 0 2px, transparent 2px 6px),
-    linear-gradient(175deg, #3a1d28 0%, #1c1018 60%, #11090f 100%);
-  box-shadow: inset 0 2.5px 0 rgba(255, 92, 120, .82), inset 0 0 0 1.5px rgba(255, 66, 98, .72), 0 7px 18px rgba(0, 0, 0, .56), 0 0 14px rgba(255, 59, 92, .16);
-}
-#pedales .freno svg { width: 70%; height: 56%; min-width: 0; color: #ff8ea2; }
+/* Dos pedales de verdad: el acelerador, articulado en el suelo, y el freno, colgado de su brazo. El botón no se mueve, que es lo que mide el dedo: cede el pedal de dentro (.pisa) */
+#pedales .gas, #pedales .freno { display: block; padding: 0; background: none; box-shadow: none; border-radius: 16px; opacity: 1; font-size: calc(var(--p) * .172); letter-spacing: .05em; color: #fff4e2; }
+#pedales .gas { right: 0; bottom: 0; width: calc(var(--p) * 1.10); height: calc(var(--p) * 1.80); }
+#pedales .freno { right: calc(var(--p) * 1.30); bottom: 0; width: calc(var(--p) * 1.42); height: calc(var(--p) * 1.2947); }
+#pedales .pisa { position: absolute; inset: 0; display: block; font-style: normal; transition: transform .07s ease-out, filter .08s; will-change: transform; filter: drop-shadow(0 6px 7px rgba(0, 0, 0, .5)); }
+#pedales .gas .pisa { transform-origin: 50% 96%; } #pedales .freno .pisa { transform-origin: 50% 0; }
+#pedales .pisa svg { display: block; width: 100%; height: 100%; min-width: 0; filter: none; }
+#pedales .pisa span { position: absolute; margin: 0; left: 0; right: 0; display: grid; place-content: center; text-align: center; }
+#pedales .gas span { top: 72.8%; height: 13.9%; right: 1.8%; } #pedales .freno span { top: 71%; height: 19.4%; right: 1.5%; }
 #pedales .turbo {
   right: calc(var(--p) * 1.54); bottom: calc(var(--p) * 1.44); width: calc(var(--p) * .94); height: calc(var(--p) * .94); border-radius: 50%;
   font-size: 12px; color: #e8fffd;
@@ -669,18 +656,12 @@ input.placa { width: 260px; min-height: 48px; padding: 2px 12px; border: 1px sol
   box-shadow: 0 0 18px rgba(63, 230, 210, .65);
 }
 #pedales .pulsado { transform: scale(.92); opacity: 1; filter: brightness(1.16); }
-#pedales .gas.pulsado {
-  transform: translateY(3px) scale(.95);
-  background: linear-gradient(175deg, #ff8b42, #d84312); color: #160f16;
-  box-shadow: inset 0 2px 0 rgba(255, 240, 220, .85), inset 0 0 0 2px rgba(255, 224, 188, .9), 0 0 24px rgba(255, 106, 43, .75);
-}
-#pedales .gas.pulsado svg { color: #1a0f12; }
-#pedales .freno.pulsado {
-  transform: translateY(3px) scale(.95);
-  background: linear-gradient(175deg, #ff4b6b, #c4183a); color: #fff;
-  box-shadow: inset 0 2px 0 rgba(255, 220, 228, .75), inset 0 0 0 2px rgba(255, 204, 216, .85), 0 0 24px rgba(255, 59, 92, .75);
-}
-#pedales .freno.pulsado svg { color: #fff; }
+#pedales .gas.pulsado, #pedales .freno.pulsado { transform: none; filter: none; background: none; box-shadow: none; }
+#pedales .gas.pulsado .pisa { transform: perspective(calc(var(--p) * 4)) rotateX(20deg) scaleY(.97); filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)) drop-shadow(0 0 9px rgba(255, 122, 46, .85)) brightness(1.08); }
+#pedales .freno.pulsado .pisa { transform: perspective(calc(var(--p) * 4)) rotateX(-22deg) scaleY(.96); filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)) drop-shadow(0 0 9px rgba(255, 63, 94, .85)) brightness(1.08); }
+:lang(en) #pedales .gas span { font-size: calc(var(--p) * .15); letter-spacing: .02em; }
+#pedales .pulsado .luz { stroke-width: 4.4; }
+.eligiendo #pedales span::after { font-size: calc(var(--p) * .235); letter-spacing: .02em; } .eligiendo #pedales .gas span::after { font-size: calc(var(--p) * .215); } .eligiendo #pedales .turbo span::after { font-size: calc(var(--p) * .205); }
 #pedales .turbo.pulsado {
   background: radial-gradient(circle at 35% 28%, #8afff3, #24d0c0); color: #0c171b;
   box-shadow: inset 0 0 0 2px #d8fffa, 0 0 26px rgba(63, 230, 210, .8);

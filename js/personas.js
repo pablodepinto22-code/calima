@@ -7,6 +7,7 @@ import { medidasCara } from './tez.js';
 import { LUZ, microPiel } from './retrato.js';
 import { CINTURA, CODO, CY, H, hacerMalla, HOMBRO, HUESOS as NOMBRES, lin, NUCA, pieza } from './persona-malla.js';
 import { fichaDe, NUEVA } from './aspecto.js';
+import { respiro } from './ceder.js';
 import { aspectoDe } from './caras.js';
 import { hayGente, tejerGente, leerGente, leerSombras, pedirLamina, prepararGente } from './gente.js';
 
@@ -70,7 +71,7 @@ const molde = (quien, ligera = false) => { quien = vestir(quien); const id = qui
 const telar = new Map();
 /** Pide a alguien. Devuelve true si ya está hecho */
 function encargar(quien) { quien = vestir(quien); if (moldes.has(quien) || !hayGente() || !GENTE3[quien].real) return true; if (!telar.has(quien)) telar.set(quien, tejerGente(GENTE3[quien])); return false; }
-function tejer(ms) { if (!telar.size) return; const [id, g] = telar.entries().next().value, fin = performance.now() + ms; let q; do q = g.next(); while (!q.done && performance.now() < fin); if (q.done) { telar.delete(id); moldes.set(id, q.value); } }
+function tejer(ms, quien) { if (!telar.size) return; const [id, g] = telar.has(quien) ? [quien, telar.get(quien)] : telar.entries().next().value, fin = performance.now() + ms; let q; do q = g.next(); while (!q.done && performance.now() < fin); if (q.done) { telar.delete(id); moldes.set(id, q.value); } }
 /** Trae los cuerpos de verdad. Hasta entonces valen los de siempre. crudo: el archivo ya leído, para las pruebas */
 export async function traerGente(bajar, grande = false, crudo = null, nivel = grande ? 2 : 0) {
   if (hayGente()) return;
@@ -252,8 +253,11 @@ export function crearBustos(renderer) {
     callar(sitio) { const q = M.find(m => m.sitio === sitio); if (q?.a) q.a.habla = false; else if (q) q.espera[3] = false; },
     /** Que vayan preparándose quienes van a hablar enseguida */
     pedir(...L) { for (const q of L) if (q && !actores.has(q)) pedidos.add(q); },
-    dibujar(dt, alto) {
-      for (const q of M) if (q.espera && encargar(q.espera[0])) { this.poner(q.sitio, ...q.espera); break; } if (dt) { for (const q of pedidos) if (actores.has(q) || encargar(q)) { pedidos.delete(q); actor(q); break; } tejer(M.some(q => q.espera) ? 4 : 2); }
+    /** Teje del todo a quienes se le diga, cediendo el paso: para hacerlo con el telón echado y no a media carrera */
+    async tenerListos(L) { for (const q of L) { if (!q || !GENTE3[q] && !aspectoDe(q) || actores.has(q)) continue; while (!encargar(q)) { tejer(6, q); await respiro(); } actor(q); pedidos.delete(q); await respiro(); } },
+    /** corre: en plena carrera solo se teje a quien ya está en pantalla esperando su cara; los demás aguardan */
+    dibujar(dt, alto, corre = false) {
+      for (const q of M) if (q.espera && encargar(q.espera[0])) { this.poner(q.sitio, ...q.espera); break; } const urge = M.some(q => q.espera); if (dt && (urge || !corre)) { if (!corre) for (const q of pedidos) if (actores.has(q) || encargar(q)) { pedidos.delete(q); actor(q); break; } tejer(urge && !corre ? 4 : 2); }
       if (!M.length) return; escala = renderer.domElement.height / renderer.getPixelRatio() / alto; const auto = renderer.autoClear; renderer.autoClear = false; renderer.setRenderTarget(null);
       for (const q of M) { if (!q.a) continue; q.t += dt; if ((q.mide -= dt) <= 0 || !dt) { /* en pausa la página cambia de sitio las tarjetas */ const r = q.sitio.getBoundingClientRect(); q.r = r; q.mide = !dt || q.t < .6 ? 0 : .3; q.ve = r.width > 8 && r.bottom > 0 && r.top < alto && getComputedStyle(q.sitio).visibility !== 'hidden'; } if (!q.ve) continue; q.a.paso(Math.min(dt, .05)); for (let i = 0; i < 6; i++) q.v[i] += (q.plano[i] - q.v[i]) * (dt ? 1 - Math.exp(-dt * 6) : 1); retratar(q.a, q.r.left, alto - q.r.bottom, q.r.width, q.r.height, q.color, q.v, q.grande); }
       renderer.autoClear = auto;

@@ -71,10 +71,15 @@ export const FRASES = { JEFES, MIOS, AMIGOS, FINAL, TRUCOS, GREMIO };
 // Espaciado amplio (24 s) para mantener el HUD limpio sin mensajes constantes
 const CADA = 24, DURA = 3.2;
 
+const jefeDe = P => P && P.id !== 'vuelta' && P.id !== 'camp.10' ? (P.contraVargas ? 'vargas' : P.rivalId || P.quien || (P.banda && BANDAS[P.banda]?.jefe.toLowerCase()) || null) : null;
+/** Quiénes pueden hablar en esa prueba, para tener hecha su cara antes de salir. De los amigos elige uno, que es el que se le pasa luego a crearRadio */
+export function vocesDe(P, amigos = [], azar = Math.random) {
+  const jefe = jefeDe(P), L = amigos.filter(q => q !== jefe && AMIGOS[q]), amigo = L[Math.floor(azar() * L.length)], final = P && (P.id === 'vuelta' || P.id === 'camp.10');
+  return { amigo: amigo || null, lista: [...new Set(final ? FINAL.map(q => q[1]) : ['polvo', jefe, amigo])].filter(Boolean) };
+}
+
 export function crearRadio(P, carrera, azar = Math.random, amigos = [], soplo = null) {
-  const jefe = P && P.id !== 'vuelta' && P.id !== 'camp.10'
-    ? (P.contraVargas ? 'vargas' : P.rivalId || P.quien || (P.banda && BANDAS[P.banda]?.jefe.toLowerCase()) || null)
-    : null;
+  const jefe = jefeDe(P);
   const esJefe = jefe && !!JEFES[jefe];
   const BANCO = esJefe ? JEFES : (jefe ? { [jefe]: bancoDe(jefe) } : JEFES);
   const nombreRival = P?.contraVargas ? 'Vargas' : CORREDOR_DE[jefe]?.nombre || PELDANOS[jefe]?.nombre || (P?.banda && BANDAS[P.banda]?.jefe);

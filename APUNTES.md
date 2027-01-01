@@ -16,7 +16,15 @@ Todas son de diciembre de 2026.
 - **Dificultad de la historia**: los rivales aflojan un poco tras varias derrotas seguidas (`alivio`). Con destreza .5, el piloto simulado pasa cada paso entre el primer y el quinto intento.
 - **Carga**: `prepararCallejero` reparte el trazado de la isla en trozos (generadores en `js/callejero.js` y `js/afueras.js`) y el resto cede con `apurado`/`respiro`. Un coche de muestra escondido (`ponerMuestra`) hace que sus sombreadores se compilen durante la carga. Después de cargar ya no se compila nada al salir a la calle.
 - **Lo que aparecía de golpe**: la hierba cercana lleva dentro la lejana y se pasa de una a otra por el ancho de las briznas (`aV` en `js/pradera.js`). Las piezas de fachada crecen desde nada (`CRECE` en `js/kit.js`). Medido dibujando dos veces cada imagen, antes y después de repasar las listas: en la ciudad saltan unos dos tercios menos de puntos y en el monte, la mitad.
-- **Fluidez**, con gráfica simulada: en carrera, las imágenes de más de 24 ms bajan de 11 a 6 en medio minuto. Cada imagen cuesta lo mismo que en la 0.70 (entre un 2 % menos y un 0,1 % más). Queda algún tirón por la limpieza de memoria. No se ha probado en un móvil de verdad.
+- **Fluidez**, con gráfica simulada: en carrera, las imágenes de más de 24 ms bajan de 11 a 6 en medio minuto. Cada imagen cuesta lo mismo que en la 0.70 (entre un 2 % menos y un 0,1 % más). No se ha probado en un móvil de verdad.
+- **Segunda compilación (código 73)**, con los tirones que quedaban en carrera y pedales nuevos:
+  - Las caras de quienes hablan por la radio (`vocesDe` en `js/radio.js`) se tejen con el telón echado (`tenerListos`). En carrera `bustos.dibujar(…, true)` solo teje a quien ya está en pantalla.
+  - `barrer` (`js/principal.js`) pide y suelta 128 MB sin escribir en ellos al acabar la carga: el navegador limpia entonces y no a los pocos segundos de la salida. No llegan a ocupar memoria real.
+  - Los árboles van en listas de números (`AP` en `js/vegetacion.js`, `enListas` en `js/afueras.js`), no en objetos. `plano.arboles` se recorre con `for…of`; no es un array.
+  - `js/destrozos-malla.js` guarda las piezas por cuadros de 64 m: repasar las ocho mil cada treinta metros costaba más de 10 ms.
+  - La física no gasta memoria con el código caliente (10 a 19 KB por imagen): no hace falta tocarla. Ojo, el perfilador de memoria de Chrome la infla mucho.
+  - Medido sin pintar, para dejar libres los núcleos como en un móvil: pasada la salida, en medio minuto de carrera ninguna tarea llega a 24 ms.
+  - Los pedales están dibujados en `index.html`. El botón no se mueve (es lo que mide el dedo) y lo que cede es `.pisa`.
 
 ### 0.70: cosas que hacer en la calle, historia coherente, el caso Vargas y retrovisor a mitad de coste
 

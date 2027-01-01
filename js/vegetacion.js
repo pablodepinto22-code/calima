@@ -130,29 +130,37 @@ export function crearVegetacion(t, suelo, sol, R, arboles, { copias = 36, luces 
     const lu = new InstancedBufferAttribute(new Float32Array(copias), 1), pone = (d, m) => { if (!d.ni) return null; const g = aGeometria(pieza(B, d, 24, 8)); g.setAttribute('aLu', lu); const q = new InstancedMesh(g, m, copias); q.frustumCulled = false; q.receiveShadow = true; q.instanceMatrix.setUsage(DynamicDrawUsage); q.count = 0; mallas.push(q); return q; };
     const b = pone(e.copa, matC[sp]), a = pone(e.tronco, matT[e.corteza]); if (a) a.instanceMatrix = b.instanceMatrix; return { a, b, lu };
   });
-  const rej = new Map(); for (const a of arboles) { const k = Math.floor(a.x / 24) * 4096 + Math.floor(a.z / 24); if (rej.has(k)) rej.get(k).push(a); else rej.set(k, [a]); }
+  // Los árboles se guardan en listas de números, por casillas de 24 m, y no como objetos: son decenas de miles, y el navegador los recorría todos cada vez que limpiaba la memoria a media carrera
+  const NA = arboles.length, AP = new Float32Array(NA * 6), AS = new Uint8Array(NA), AC = new Uint8Array(NA), AL = new Int16Array(NA).fill(-1), AI = new Int32Array(NA), rej = new Map(); // AP: x, y, z, talla, giro, luz. AS: especie. AC: 1 si se lo ha llevado un coche. AL y AI: su lámina y su puesto en ella
+  const ciudad = sectoresN !== NS, hayCaidos = ciudad || arboles.some(a => a.cae); {
+    const C = new Map(); for (const a of arboles) { const k = Math.floor(a.x / 24) * 4096 + Math.floor(a.z / 24), l = C.get(k); if (l) l.push(a); else C.set(k, [a]); }
+    let n = 0; const num = new Map(); for (const [k, l] of C) { rej.set(k, n * 1024 + l.length); /* dónde empieza y cuántos hay */ for (const a of l) { num.set(a, n); AP.set([a.x, a.y, a.z, a.s, a.rot, a.lu], n * 6); AS[n++] = a.sp; } }
+    if (hayCaidos) sectores.filter(l => l.length).forEach((l, k) => l.forEach((a, i) => { if (ciudad ? a.sp !== 4 : a.cae) { const q = num.get(a); AL[q] = k; AI[q] = i; } }));
+    for (const l of sectores) l.length = 0; // ya está todo en las listas
+  }
   const M4 = new Matrix4(), ult = new Vector3(1e9, 0, 0);
   // --- Los que se lleva un coche: desaparecen de su sitio y se dibujan caídos, siguiendo a su pieza ---
-  const CAIDOS = 14, sitio = new Map(), quita = new Set(), Q1 = new Quaternion(), Q2 = new Quaternion(), V1 = new Vector3(), V2 = new Vector3(), EJE = new Vector3(0, 1, 0), clave = (x, z) => Math.round(x * 10) + ',' + Math.round(z * 10); let caidos = null, previos = null, cuantos = 0;
-  const ciudad = sectoresN !== NS;
-  if (ciudad || arboles.some(a => a.cae)) { sectores.filter(l => l.length).forEach((l, k) => l.forEach((a, i) => { if (ciudad ? a.sp !== 4 : a.cae) sitio.set(clave(a.x, a.z), [laminas[k], i, a]); }));
+  const CAIDOS = 14, quita = new Set(), Q1 = new Quaternion(), Q2 = new Quaternion(), V1 = new Vector3(), V2 = new Vector3(), EJE = new Vector3(0, 1, 0);
+  /** El árbol que estaba en ese sitio, o -1 */
+  const cual = (x, z) => { const a = Math.floor(x / 24), b = Math.floor(z / 24); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) { const h = rej.get(i * 4096 + j) || 0, de = Math.floor(h / 1024); for (let q = de + h % 1024; q-- > de;) if (AL[q] >= 0 && Math.abs(AP[q * 6] - x) < .06 && Math.abs(AP[q * 6 + 2] - z) < .06) return q; } return -1; }; let caidos = null, previos = null, cuantos = 0;
+  if (hayCaidos) {
     // Copa y tronco van juntos: comparten sitio y luz. Sin trama de distancia, que es para dar paso a la lámina
     const echado = (sp, copa) => { const T = R.T, quieto = { ...cerca(copa ? 'uT * (.26 + .86 * vO2)' : 'uT', copa ? VERDE + EN_FLOR : ''), vFin: 'vO2 = aO; vLu = aLu; vQ = -1000.;' }; return copa ? material({ map: T.ramas, alphaTest: E[sp].entero ? .2 : .34, alphaToCoverage: true, side: DoubleSide }, { tipo: 'lam', sol: false, trasluz: .3, clave: 'copaCaida', faros: false, uniforms: { ...uL, uT: { value: new Vector3(...TI[sp]) } }, parches: { ...quieto, normal: 'normal = normalize(vNormal);' } }) : material({ map: [T.pino, T.palma][E[sp].corteza], side: FrontSide }, { tipo: 'lam', sol: false, clave: 'troncoCaido', faros: false, uniforms: { ...uL, uT: { value: new Vector3(.62, .64, .66) } }, parches: quieto }); };
     caidos = cercanos.map(({ a, b }, sp) => { const lu = new InstancedBufferAttribute(new Float32Array(CAIDOS), 1); let im = null; return [[b, 1], [a, 0]].filter(q => q[0]).map(([o, copa]) => { const g = o.geometry.clone(); g.setAttribute('aLu', lu); const m = new InstancedMesh(g, echado(sp, copa), CAIDOS); if (im) m.instanceMatrix = im; else im = m.instanceMatrix; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.count = 0; m.visible = false; mallas.push(m); return m; }); }); }
-  const ver = (q, si) => { const [m, i, a] = q; a.caido = !si; m.geometry.attributes.aP.setW(i, si ? a.s : 0); m.geometry.attributes.aP.needsUpdate = true; m.geometry.quieta = 1; ult.x = 1e9; };
+  const ver = (q, si) => { const m = laminas[AL[q]], i = AI[q]; AC[q] = si ? 0 : 1; m.geometry.attributes.aP.setW(i, si ? AP[q * 6 + 3] : 0); m.geometry.attributes.aP.needsUpdate = true; m.geometry.quieta = 1; ult.x = 1e9; };
   function tumbar(E, lista) {
     if (!caidos || !lista) return; if (lista !== previos || lista.length < cuantos) { for (const q of quita) ver(q, true); quita.clear(); previos = lista; cuantos = 0; }
-    for (; cuantos < lista.length; cuantos++) { const q = sitio.get(clave(lista[cuantos].x, lista[cuantos].z)); if (q) { quita.add(q); ver(q, false); } }
-    for (const l of caidos) for (const m of l) m.count = 0; if (lista.length) for (const p of E.restos) if (p.tipo === 'arbol' && p.estado !== 2) { const q = sitio.get(clave(p.caja.x, p.caja.z)); if (!q) continue; const a = q[2], m = caidos[a.sp][0], i = m.count; for (const o of caidos[a.sp]) o.count = i + 1; Q1.set(p.q[0], p.q[1], p.q[2], p.q[3]); V1.set(0, -p.T.hy, 0).applyQuaternion(Q1); M4.compose(V1.set(p.x + V1.x, p.y + V1.y, p.z + V1.z), Q1.multiply(Q2.setFromAxisAngle(EJE, a.rot)), V2.set(a.s, a.s, a.s)); m.setMatrixAt(i, M4); m.geometry.attributes.aLu.array[i] = a.lu; m.geometry.attributes.aLu.needsUpdate = m.instanceMatrix.needsUpdate = true; }
+    for (; cuantos < lista.length; cuantos++) { const q = cual(lista[cuantos].x, lista[cuantos].z); if (q >= 0) { quita.add(q); ver(q, false); } }
+    for (const l of caidos) for (const m of l) m.count = 0; if (lista.length) for (const p of E.restos) if (p.tipo === 'arbol' && p.estado !== 2) { const q = cual(p.caja.x, p.caja.z); if (q < 0) continue; const s = AP[q * 6 + 3], sp = AS[q], m = caidos[sp][0], i = m.count; for (const o of caidos[sp]) o.count = i + 1; Q1.set(p.q[0], p.q[1], p.q[2], p.q[3]); V1.set(0, -p.T.hy, 0).applyQuaternion(Q1); M4.compose(V1.set(p.x + V1.x, p.y + V1.y, p.z + V1.z), Q1.multiply(Q2.setFromAxisAngle(EJE, AP[q * 6 + 4])), V2.set(s, s, s)); m.setMatrixAt(i, M4); m.geometry.attributes.aLu.array[i] = AP[q * 6 + 5]; m.geometry.attributes.aLu.needsUpdate = m.instanceMatrix.needsUpdate = true; }
     for (const l of caidos) for (const m of l) m.visible = m.count > 0;
   }
   function actualizar(cam, radio) {
     if (ult.distanceToSquared(cam.position) < 9) return; ult.copy(cam.position);
     const R1 = radio + 8, n = Math.ceil(R1 / 24), a = Math.floor(cam.position.x / 24), b = Math.floor(cam.position.z / 24), sel = E.map(() => []);
-    if (radio > 0) for (let i = a - n; i <= a + n; i++) for (let j = b - n; j <= b + n; j++) for (const q of rej.get(i * 4096 + j) || []) { const d = (q.x - cam.position.x) ** 2 + (q.y - cam.position.y) ** 2 + (q.z - cam.position.z) ** 2; if (d < R1 * R1 && !q.caido) sel[q.sp].push([d, q]); }
+    if (radio > 0) for (let i = a - n; i <= a + n; i++) for (let j = b - n; j <= b + n; j++) { const h = rej.get(i * 4096 + j) || 0, de = Math.floor(h / 1024), fin = de + h % 1024; for (let q = de; q < fin; q++) { const d = (AP[q * 6] - cam.position.x) ** 2 + (AP[q * 6 + 1] - cam.position.y) ** 2 + (AP[q * 6 + 2] - cam.position.z) ** 2; if (d < R1 * R1 && !AC[q]) sel[AS[q]].push([d, q]); } }
     // Si hay más árboles que copias, se acorta la distancia: la lámina solo se retira donde hay malla
     let tope = radio; for (const l of sel) { l.sort((x, y) => x[0] - y[0]); if (l.length > copias) tope = Math.min(tope, Math.sqrt(l[copias][0]) - 8); } uL.uCerca.value = tope;
-    cercanos.forEach((c, sp) => { const l = sel[sp].slice(0, copias); l.forEach(([, q], i) => { M4.makeRotationY(q.rot); M4.scale({ x: q.s, y: q.s, z: q.s }); M4.setPosition(q.x, q.y, q.z); c.b.setMatrixAt(i, M4); c.lu.array[i] = q.lu; }); for (const m of [c.a, c.b]) if (m) { m.count = l.length; m.visible = l.length > 0; } c.b.instanceMatrix.needsUpdate = c.lu.needsUpdate = true; });
+    cercanos.forEach((c, sp) => { const l = sel[sp].slice(0, copias); l.forEach(([, q], i) => { q *= 6; M4.makeRotationY(AP[q + 4]); const s = AP[q + 3]; M4.scale(V2.set(s, s, s)); M4.setPosition(AP[q], AP[q + 1], AP[q + 2]); c.b.setMatrixAt(i, M4); c.lu.array[i] = AP[q + 5]; }); for (const m of [c.a, c.b]) if (m) { m.count = l.length; m.visible = l.length > 0; } c.b.instanceMatrix.needsUpdate = c.lu.needsUpdate = true; });
   }
 
   // --- Hierba y matas junto a la carretera ---

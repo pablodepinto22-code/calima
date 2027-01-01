@@ -8,9 +8,10 @@ export function colgar(malla, tramos = malla.geometry.userData.sueltas) { for (c
 
 // Copia de unas caras, con los atributos que hagan falta y sin luces encendidas
 function recorte(g, a, b) {
-  const ix = g.index.array, de = new Map(), nx = []; for (let i = a; i < b; i++) { const v = ix[i]; let n = de.get(v); if (n === undefined) de.set(v, n = de.size); nx.push(n); }
-  const o = new BufferGeometry(); for (const [k, at] of Object.entries(g.attributes)) { const N = at.itemSize, d = new at.array.constructor(de.size * N); for (const [v, n] of de) for (let q = 0; q < N; q++) d[n * N + q] = k === 'aEmi' && q < 3 ? 0 : at.array[v * N + q]; const c = new BufferAttribute(d, N, at.normalized); if (at.isFloat16BufferAttribute) c.isFloat16BufferAttribute = true; o.setAttribute(k, c); }
-  o.setIndex(nx); return o;
+  const ix = g.index.array; let lo = Infinity, hi = -1; for (let i = a; i < b; i++) { const v = ix[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+  const de = new Int32Array(hi - lo + 1).fill(-1), orden = new Uint32Array(b - a), nx = new (b - a < 65536 ? Uint16Array : Uint32Array)(b - a); let n = 0; for (let i = a; i < b; i++) { const v = ix[i] - lo; if (de[v] < 0) { orden[n] = v + lo; de[v] = n++; } nx[i - a] = de[v]; }
+  const o = new BufferGeometry(); for (const k in g.attributes) { const at = g.attributes[k], N = at.itemSize, de2 = at.array, d = new de2.constructor(n * N), cero = k === 'aEmi'; for (let i = 0, w = 0; i < n; i++) { const r = orden[i] * N; for (let q = 0; q < N; q++, w++) if (!cero || q > 2) d[w] = de2[r + q]; } const c = new BufferAttribute(d, N, at.normalized); if (at.isFloat16BufferAttribute) c.isFloat16BufferAttribute = true; o.setAttribute(k, c); }
+  o.setIndex(new BufferAttribute(nx, 1)); return o;
 }
 
 export function crearSueltas(escena) {

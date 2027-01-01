@@ -185,6 +185,12 @@ export const colada = (x, z) => {
 const pinares = (x, z) => x > 700 || z > -480 || z < -2400 || x < -2480 ? -99 : Math.min(560 - x, -640 - z, z + 2215, x + 2320, hip(x - 440, z + 990) - 620) + 230 * (ruido(x / 150 + 2, z / 150) - .5) + 90 * (ruido(x / 48, z / 48 + 3) - .5);
 /** Cuánto se cierra el pinar en un punto, de 0 a 1 */
 export const espesura = (x, z) => { const d = pinares(x, z); return d <= 0 ? 0 : suave(.36, .56, ruido(x / 210 + 9, z / 210 + 4) * .72 + ruido(x / 70, z / 70 + 8) * .28 + .10) * suave(0, 120, d); };
+/** Los árboles del campo son más de veinte mil. En listas de números y no en objetos, el navegador no tiene que recorrerlos cada vez que limpia la memoria. Se leen con `for (const a of arboles)` */
+function enListas(L) {
+  const n = L.length, F = new Float64Array(n * 6), S = new Uint8Array(n); L.forEach((a, i) => { F.set([a.x, a.y, a.z, a.s, a.rot, a.tinte], i * 6); S[i] = a.sp + (a.flor ? 128 : 0); });
+  return { length: n, *[Symbol.iterator]() { for (let i = 0; i < n; i++) { const k = i * 6, a = { sp: S[i] & 127, x: F[k], y: F[k + 1], z: F[k + 2], s: F[k + 3], rot: F[k + 4], tinte: F[k + 5] }; if (S[i] & 128) a.flor = true; yield a; } } };
+}
+
 export function* poblar(P, A, { caja, pisa, guardar, cerca, lejano }) {
   const r = azar(8128), edificios = [], farolas = [], macizos = [], arboles = [], hitos = [], C = id => A.calles.filter(c => c.via === id), largo = id => C(id).reduce((a, c) => a + c.largo, 0);
   const punto = (id, s, d = 0) => { for (const c of C(id)) { if (s <= c.largo || c === C(id).at(-1)) return P.puntoCalle(c, Math.min(s, c.largo), d); s -= c.largo; } }, libre = (b, m) => { for (const o of new Set([[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].flatMap(([u, v]) => cerca(b.x + u * b.hx * b.c + v * b.hz * b.s, b.z - u * b.hx * b.s + v * b.hz * b.c) || []))) if (pisa(b, o, m)) return false; return true; };
@@ -228,5 +234,6 @@ export function* poblar(P, A, { caja, pisa, guardar, cerca, lejano }) {
     const e = 3.4 + t2() ** 1.2 * 66, q = t2(), u = t2(), v = t2(), g = t2(), w = t2(), { x, z } = P.puntoCalle(c, s, l * (c.w / 2 + c.llano + e)), y = P.altura(x, z); if (y < 8 || y > 230) continue; const pe = hip(P.altura(x + 2, z) - y, P.altura(x, z + 2) - y) / 2; if (pe < .72 || pe > 1.75) continue;
     const sp = pe < 1.3 && e > 5.5 && q < .62 ? (u < .6 ? 0 : 1) : 4; if (!vale(x, z, 2.2) || hay(x, z, sp === 4 ? 1.9 : 3.6)) continue; arraigar({ sp, x, y: y - .15 - pe * .22, z, s: sp === 4 ? .6 + v * .7 : .62 + v * .46, rot: g * 6.283, tinte: .82 + w * .36 }, e);
   }
-  return { edificios, farolas, macizos, arboles, hitos, baranda, marcas, autodromo, campos, tendido };
+  const plantados = enListas(arboles); celdas.clear(); arboles.length = 0; // otras cuentas de aquí dentro se quedan con la lista entera
+  return { edificios, farolas, macizos, arboles: plantados, hitos, baranda, marcas, autodromo, campos, tendido };
 }

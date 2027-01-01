@@ -48,7 +48,7 @@ import { danar } from './danos.js';
 import { crearNoche, ELENCO0, RUTA0, SALE0, VOCES0 } from './noche.js';
 import { crearCareo } from './careo.js';
 import { crearBustos, triangulos } from './personas.js';
-import { crearRadio } from './radio.js';
+import { crearRadio, vocesDe } from './radio.js';
 import { crearMusica, VOLUMENES } from './musica.js';
 import { crearEscuela } from './escuela.js';
 import { crearEditor } from './editor.js';
@@ -124,7 +124,7 @@ function montarCarrera(modo, { coche = miCoche(), estilo = miEstilo(coche), mejo
 async function prepararCircuito(id, hora = null) { await prepararCallejero(); const c = trazado(id, hora); if (c.t === t) return; await espera(20); await escena.montar(c.t, avance, c.linea); t = c.t; linea = c.linea; }
 function empezar(modo, extra = {}) {
   montarCarrera(modo, extra); document.body.classList.remove('cine'); $('#marcador').hidden = false; $('#leccion').hidden = !escuela; document.body.classList.toggle('clase', !!escuela); marcador.preparar(carrera); marcador.guia(null); marcador.dinero(bolsa.dinero); marcador.ranking(puestoJugador(op.conquista));
-  resuelta = null; finEn = 0; if (P?.bandaReal) ojo = crearOjo(carrera); charla.callar(); radio = P ? crearRadio(P, carrera, Math.random, op.conquista.rendidas.map(b => BANDAS[b].jefe.toLowerCase()), soploDe(op.conquista, P)) : null; ritmo.olvidar(); empolvar(0); previo = performance.now(); alVolante();
+  resuelta = null; finEn = 0; if (P?.bandaReal) ojo = crearOjo(carrera); charla.callar(); radio = P ? crearRadio(P, carrera, Math.random, [amigoRadio], soploDe(op.conquista, P)) : null; ritmo.olvidar(); empolvar(0); previo = performance.now(); alVolante();
   sonido.iniciar(carrera.coches, carrera.jugador).then(() => { if (carrera.estado === 'cuenta' || enCalle()) sonido.arrancar(); }).catch(() => { /* sin sonido se corre igual */ });
 }
 const alVolante = () => { estado = 'juego'; reanuda = 0; entrada.activa = true; entrada.medir(); escena.pos.olvidar(); ritmo.olvidar(); };
@@ -137,10 +137,12 @@ const abrirTelon = () => { telon.classList.add('sale'); clearTimeout(abrirTelon.
 const fiesta = crearFiesta($('#fiesta'), { calma }); $('#radio em').textContent = dedo ? 'Toca para seguir' : 'Clic o acelera para seguir';
 /** Espera a que se hayan dibujado n imágenes: la primera de cada sitio es la más cara, y así pasa con el telón echado */
 const cuadros = async n => { for (let i = 0; i <= n; i++) await new Promise(r => { const t = setTimeout(r, 400); requestAnimationFrame(() => { clearTimeout(t); r(); }); }); };
+/** Tras cargar queda memoria por limpiar, y el navegador lo hacía a los pocos segundos de la salida: un tirón. Al pedirle sitio de golpe lo hace ya, con el telón echado. Nadie escribe en ese sitio, así que no llega a ocuparse */
+function barrer() { try { for (let i = 0; i < 8; i++) new ArrayBuffer(2 ** 24); } catch { /* sin sitio: que limpie cuando quiera */ } }
 /** leer: milisegundos que el rótulo se queda como poco, si hay algo que leer en él */
 async function tras(titulo, sub, f, leer = 0) { const t0 = performance.now(); fiesta.acabar(); ocultarTutorial();
   estado = 'carga'; reanuda = 0; entrada.activa = false; mostrador.cerrar(); pausa.cerrar(); charla.callar(); $('#parte').hidden = true; sonido.despertar(); if (dedo) pantallaCompleta(); document.activeElement?.blur(); echarTelon(titulo, sub);
-  try { await espera(180); await f(); if (estado !== 'carga') await cuadros(3); await espera(Math.max(0, leer - (performance.now() - t0))); } catch (e) { fallo(e); return false; } abrirTelon(); return true;
+  try { await espera(180); await f(); barrer(); if (estado !== 'carga') await cuadros(3); await espera(Math.max(0, leer - (performance.now() - t0))); } catch (e) { fallo(e); return false; } abrirTelon(); return true;
 }
 function fallo(e) { averia = true; console.error(e); estado = 'carga'; telon.classList.remove('sale'); telon.classList.add('averia'); telon.hidden = false; $('#cargaTexto').textContent = 'Falta un archivo del juego. Comprueba la conexión y vuelve a abrirlo.'; }
 // En el navegador del móvil, a pantalla completa y tumbado. En la aplicación ya lo está.
@@ -160,7 +162,7 @@ function ponerGente() {
 let polvareda = 0; const empolvar = v => { if (Math.abs(v - polvareda) < .015 && v !== 0) return; if (v === polvareda) return; polvareda = v; $('#polvareda').style.opacity = v.toFixed(2); $('#polvareda').hidden = v <= 0; };
 
 // --- Carreras -------------------------------------------------------------------
-let posado = null, ultima = null, horaCalle = 'claros', escuela = null, radio = null, libre = null; // posado: dónde está mi coche en la isla. libre: carrera suelta del ferri { circuito, modo }
+let posado = null, ultima = null, horaCalle = 'claros', escuela = null, radio = null, amigoRadio = null, libre = null; // posado: dónde está mi coche en la isla. libre: carrera suelta del ferri { circuito, modo }
 const guardarSitio = () => { const c = carrera?.jugador; if (c && t?.plano && t.plano.en(c.x, c.z)) posado = { x: c.x, z: c.z, rumbo: c.rumbo }; };
 /** Apunta dónde estás, para seguir ahí al volver a abrir el juego. id: la prueba que empieza, por si se cierra a medias */
 const apuntarSitio = (id = null) => { const s = sitioDeCoche(enCalle() ? t.plano : null, carrera?.jugador, id), o = op.sitio; if (s ? o && !o.id && !o.en && !id && lejos(o, s) < 12 : !o || (o.id || null) === id) return; op.sitio = s || revisarSitio({ ...o, id }); guardar(); };
@@ -170,7 +172,8 @@ async function correr(id = null, juega = null) {
   const subP = P ? `${MODOS[P.modo].nombre} · ${P.campeonato ? 'Ciudad Circuito' : P.bandaReal ? BANDAS[P.bandaReal].nombre : 'Sin banda'}` : Q.ensayo ? 'Reconocimiento' : MODOS[Q.modo].nombre;
   const ok = await tras(P ? P.nombre : Q.nombre || CIRCUITOS[Q.circuito].nombre, subP, async () => {
     await prepararCircuito(Q.circuito, Q.hora); await escena.traerCoches([miCoche(), ...(P ? [...P.elenco.map(q => q.coche), ...(P.aliado ? [P.aliado.coche] : [])] : Q.elenco ? [...Q.elenco, Q.aliado].filter(Boolean).map(q => q.coche) : cochesDe(Q.modo, miCoche(), nota(modeloMio())))]);
-    empezar(Q.modo, P ? { elenco: P.elenco, aliado: P.aliado, vueltas: P.vueltas, desde: P.desde, holgura: P.holgura, ronda: P.ronda, avance: P.avance } : { avance: cuantaIsla(op.conquista), ...(Q.elenco && { elenco: Q.elenco, aliado: Q.aliado, vueltas: Q.vueltas }) }); if (P && op.voces === 'si') { bustos.pedir(P.quien); }
+    if (P && op.voces === 'si') { const V = vocesDe(P, op.conquista.rendidas.map(b => BANDAS[b].jefe.toLowerCase())); amigoRadio = V.amigo; await bustos.tenerListos(V.lista); } // sus caras, hechas con el telón echado
+    empezar(Q.modo, P ? { elenco: P.elenco, aliado: P.aliado, vueltas: P.vueltas, desde: P.desde, holgura: P.holgura, ronda: P.ronda, avance: P.avance } : { avance: cuantaIsla(op.conquista), ...(Q.elenco && { elenco: Q.elenco, aliado: Q.aliado, vueltas: Q.vueltas }) });
   }); if (ok && (P?.id === 'camp.10' || P?.id === 'vuelta')) empolvar(.18);
 }
 const caja = $('#radio'), charla = crearCharla(caja, { avisar: L => bustos?.pedir(...L), retratar: (sitio, quien, gesto, color, voz) => { const solo = !!quien && !!careo?.reparto.de(quien === 'bentor' && careo.reparto.de('polvo') ? 'polvo' : quien); caja.classList.toggle('solo', solo); bustos?.poner(sitio, solo ? null : quien, gesto, color, true, 'cara', false, voz); }, decirlo: x => conNombre(x, op.yo || {}), alHablar: q => { document.body.classList.toggle('hablan', !!q); if (q) sonido.pitido(q.quien ? 1240 : 480, .05, .04); } });
@@ -1028,7 +1031,7 @@ function bucle(ahora) {
   if (mostrador.abierto) mostrador.paso(dt, m); else if (estado === 'habla' || estado === 'cine' || estado === 'final') { const g = m.gas > .5; if (g && !gasAntes) charla.saltar(); gasAntes = g; } if (!quieto) charla.paso(dt); if (estado === 'carga' || estado === 'gps') return;
   if (!quieto) careo.paso(dt); const posa = estado === 'tienda' || estado === 'habla' || estado === 'final'; if (estado === 'tienda' && (HUECO.t -= dt) < 0) { HUECO.t = .25; HUECO.meta = mostrador.hueco(); } HUECO.y += ((HUECO.meta ?? .3) - HUECO.y) * Math.min(1, dt * 5); escena.dibujar(carrera, anda, { presentacion: posa, movimiento: !quieto && !(estado === 'cine' && !primera?.llevar), foco: estado === 'tienda' ? null : posa ? foco() : null, guia: op.guia === 'si' && (estado === 'juego' || estado === 'reanuda') ? enCalle() ? carrera.destino && carrera.falta > 16 && !carrera.trato.sitio ? carrera.guia : null : linea : null, hueco: estado === 'tienda' ? HUECO : estado === 'final' && !$('#parte').hidden ? HUECO_FIN : CENTRO });
   if (estado === 'juego' && verEspejo && !escuela && !tutPausa) retro?.dibujar(escena, cristalRetro, dt, innerHeight);
-  bustos.dibujar(quieto ? 0 : dt, innerHeight); sonido.actualizar((estado === 'juego' && !tutPausa) || estado === 'final' || !!primera?.llevar, carrera.zona(), escena.camaraJuego); musica.actualizar({ habla: 'relato', cine: 'relato', tienda: 'menu', reanuda: 'juego' }[estado] || estado, carrera, P); procesador += (performance.now() - t0 - procesador) * .04;
+  bustos.dibujar(quieto ? 0 : dt, innerHeight, estado === 'juego' && !t.paseo); sonido.actualizar((estado === 'juego' && !tutPausa) || estado === 'final' || !!primera?.llevar, carrera.zona(), escena.camaraJuego); musica.actualizar({ habla: 'relato', cine: 'relato', tienda: 'menu', reanuda: 'juego' }[estado] || estado, carrera, P); procesador += (performance.now() - t0 - procesador) * .04;
 }
 
 // Botón Atrás de Android: devuelve true si el juego lo ha usado
