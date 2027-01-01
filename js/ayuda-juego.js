@@ -1,14 +1,14 @@
-// Cómo se juega, para leerlo con calma desde la pausa. Lo de conducir sale de las lecciones de la escuela, para no contarlo de dos maneras
+// Cómo se juega, para leerlo con calma desde la pausa. Lo de conducir sale de las lecciones de la escuela.
 import { LECCIONES } from './escuela.js';
 
 const DE_LA_ESCUELA = { gas: 'Acelerar', giro: 'Girar', freno: 'Frenar', derrape: 'Derrapar', turbo: 'Turbo', equipo: 'Llamar a tu compañero', rebufo: 'Ir a rebufo', atajo: 'Atajos', romper: 'Romper cosas' };
 const DE_LA_ISLA = [
-  { id: 'correr', nombre: 'Empezar una carrera', nota: 'Toda la isla está abierta desde el minuto 1. Abre el mapa, elige cualquier prueba y sigue la línea del suelo.' },
-  { id: 'respeto', nombre: 'Respeto, líderes y campeonato', nota: 'Ganar sube tu Respeto y abre tu banda y los 6 líderes en el orden que quieras. Al vencerlos se abre el Campeonato de 10 carreras contra Vargas.' },
-  { id: 'banda', nombre: 'Tu banda y fichajes', nota: 'Las 48 secundarias dan fichajes tras ganar, descuentos permanentes de taller, doble Respeto o vales gratis para entrenar a tu equipo.' },
-  { id: 'mejorar', nombre: 'Mejorar el coche', nota: 'Con lo que ganas, pasa por el taller o La Explanada. Los contratos de taller rebajan piezas y coches para siempre.' },
-  { id: 'rodaje', nombre: 'Rodaje limpio', nota: 'En la calle, rueda a 50 km/h o más sin chocar. Cada coche gana 150, 300 y 600 al recorrer 500, 1.000 y 2.000 m en una salida.' },
-  { id: 'perder', nombre: 'Si algo sale mal', nota: 'Si te sales, elige Volver a la pista en la pausa. Si se rompe el coche, en unos segundos vuelves a correr.' },
+  { id: 'ranking', nombre: 'Ranking dinámico de 100', nota: 'Empiezas fuera del Top 100. Gana a rivales de tu categoría para subir Respeto; el resto de pilotos también suben y bajan tras cada jornada.' },
+  { id: 'piramides', nombre: 'Pirámides de 4 pisos', nota: 'Cada una de las 6 bandas tiene 3 pisos de 3 pilotos + su Jefe (Top 7). Vence a 3 del mismo piso para desbloquear el piso superior y escalar mucho más rápido.' },
+  { id: 'guia', nombre: 'Modo Automático o Elegir', nota: 'En Mapa → Ranking puedes dejar el Modo Automático para que el juego te guíe, o elegir rival manualmente con Ir en coche o Correr ya.' },
+  { id: 'banda', nombre: 'Tu banda de 4 pisos', nota: 'Recluta pilotos sin banda y de otras bandas tras ganarles. Colócalos en Pisos 1, 2 y 3 (3 por piso) para sumar +Respeto, −Taller y +Dinero.' },
+  { id: 'temporada', nombre: 'Temporada Profesional (Top 10)', nota: 'Al entrar en el Top 10 se abre Ciudad Circuito: 10 carreras por puntos. Solo ganando la temporada puedes adelantar a Vargas al puesto #1.' },
+  { id: 'perder', nombre: 'Si algo sale mal', nota: 'Si te sales, elige Volver a la pista en la pausa. Si un rival corre demasiado, mejora piezas en el Taller o compra un coche de clase superior en La Explanada.' },
 ];
 /** dedo: se juega tocando la pantalla. Si no, se explican las teclas */
 export const comoSeJuega = dedo => [...LECCIONES.filter(l => DE_LA_ESCUELA[l.id]).map(l => ({ id: l.id, nombre: DE_LA_ESCUELA[l.id], nota: [dedo ? l.dedo : l.teclas, l.id === 'turbo' || l.id === 'rebufo' || l.id === 'atajo' || l.id === 'equipo' ? l.txt : ''].filter(Boolean).join(' ') })), ...DE_LA_ISLA];

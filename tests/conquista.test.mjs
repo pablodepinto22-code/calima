@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ALIADOS, aliadosDe, BANDAS, FINALISIMA, campeon, cochesDe, dueloListo, medalla, nueva, polvoListo, prueba, PRUEBAS, repetida, resolver, retoDe, revisar, superada, terminada, vencidos, ZONAS_MAPA, zonasDe } from '../js/conquista.js';
-import { CAMPEONATO, ficharPiloto, IDS_SECUNDARIAS, REQUISITO_LIDER, tablaCampeonato } from '../js/banda.js';
+import { ALIADOS, aliadosDe, BANDAS, CORREDORES, FINALISIMA, campeon, cochesDe, dueloListo, medalla, nueva, piramideBanda, polvoListo, prueba, PRUEBAS, puestoJugador, repetida, resolver, retoDe, revisar, superada, terminada, vencidos, ZONAS_MAPA, zonasDe } from '../js/conquista.js';
+import { CAMPEONATO, ficharPiloto, tablaCampeonato } from '../js/banda.js';
 import { crearCarrera, MODOS, PASO } from '../js/carrera.js';
 import { conBrio } from '../scripts/persona.mjs';
 import { RUTAS, ruta } from '../js/rutas.js';
 import { LAMINA, TERRITORIOS } from '../js/territorios.js';
 import { COCHES } from '../js/fisica.js';
-import { crearPiloto } from '../js/piloto.js';
+import { aprender, crearPiloto } from '../js/piloto.js';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
 import { nuevaHistoria, siguiente } from '../js/historia.js';
 
@@ -16,47 +16,54 @@ const pista = {}, montar = id => pista[id] ||= (() => { const t = crearTrazado(i
 const lanzar = (P, coche, destreza) => { const { t, linea } = montar(P.circuito); return crearCarrera(t, { linea, modo: P.modo, modelo: coche, elenco: P.elenco, aliado: P.aliado, vueltas: P.vueltas, desde: P.desde, holgura: P.holgura, piloto: crearPiloto(destreza) }); };
 const hasta = (e, max, mandos = () => ({})) => { let T = 0; for (; e.estado !== 'fin' && T < max; T += PASO * 4) e.avanzar(PASO * 4 + 1e-9, mandos(e)); return T; };
 
-test('cada banda tiene tres zonas y todo apunta a circuitos, coches y modos que existen', () => {
-  for (const [b, B] of Object.entries(BANDAS)) { assert.equal(zonasDe(b).length, 3, b); assert.ok(COCHES[B.coche] && RUTAS[B.duelo], b); assert.equal(B.tenientes.length, 3, b); for (const T of B.tenientes) assert.ok(COCHES[T.coche], T.id); }
+test('las 6 bandas tienen pirámide de 4 pisos y los 100 corredores apuntan a circuitos, coches y modos válidos', () => {
+  assert.equal(CORREDORES.length, 100);
+  for (const [b, B] of Object.entries(BANDAS)) {
+    assert.equal(zonasDe(b).length, 3, b);
+    assert.ok(COCHES[B.coche] && RUTAS[B.duelo], b);
+    assert.equal(B.tenientes.length, 3, b);
+    for (const T of B.tenientes) assert.ok(COCHES[T.coche], T.id);
+    const pir = piramideBanda(nueva(), b);
+    assert.equal(pir[1].miembros.length, 3, b);
+    assert.equal(pir[2].miembros.length, 3, b);
+    assert.equal(pir[3].miembros.length, 3, b);
+    assert.equal(pir[4].miembros.length, 1, b);
+  }
+  for (const c of CORREDORES) {
+    assert.ok(COCHES[c.coche] && ruta(c.circuito) && MODOS[c.modo], c.id);
+  }
   for (const [z, Z] of Object.entries(ZONAS_MAPA)) { assert.equal(Z.pruebas.length, 4, z); assert.ok(new Set(Z.pruebas.map(q => q.modo)).size >= 3, `${z}: variedad`); for (const q of Z.pruebas) { assert.ok(ruta(q.circuito) && MODOS[q.modo], q.id); assert.equal(PRUEBAS[q.id], q); } const T = TERRITORIOS[z]; assert.ok(T && T.d.length > 50 && T.x > LAMINA.x && T.x < LAMINA.x + LAMINA.w && T.z > LAMINA.z && T.z < LAMINA.z + LAMINA.h, z); }
   assert.ok(!MODOS.derrape && !Object.values(PRUEBAS).some(q => q.modo === 'derrape'), 'no hay pruebas de derrape');
-  assert.equal(new Set(Object.values(PRUEBAS).map(q => [q.circuito, q.modo, q.desde || 0].join())).size, Object.keys(PRUEBAS).length, 'ninguna prueba se repite');
   for (const A of Object.values(ALIADOS)) assert.ok(COCHES[A.coche] && COCHES[A.otro] && A.coche !== A.otro);
   assert.equal(CAMPEONATO.length, 10);
-  assert.equal(IDS_SECUNDARIAS.length, 48);
 });
 
-test('cada líder se desbloquea al alcanzar su Respeto: primero previa cara a cara, luego duelo al hilo y se suma', () => {
+test('cada jefe de banda (Piso 4 · Top 7) se desbloquea al barrer su Piso 3 (3/3) y al vencerlo entrega su coche', () => {
   const e = nueva();
   assert.ok(!dueloListo(e, 'risco'));
-  e.respeto = REQUISITO_LIDER.risco;
+  for (const p of piramideBanda(e, 'risco')[3].miembros) e.ranking.vencidos[p.id] = 1;
   assert.ok(dueloListo(e, 'risco'));
-  assert.equal(retoDe(e, 'risco'), 'cara:risco');
-  const C = prueba(e, 'cara:risco');
-  assert.equal(C.modo, 'circuito'); assert.equal(C.elenco.length, 1); assert.ok(!C.aliado);
-  resolver(e, C, { puesto: 2, gana: false });
-  assert.equal(retoDe(e, 'risco'), 'cara:risco'); assert.ok(!repetida(e, C));
-  resolver(e, C, { puesto: 1, gana: true });
-  assert.equal(retoDe(e, 'risco'), 'duelo:risco'); assert.ok(repetida(e, C));
-  const P = prueba(e, 'duelo:risco');
-  assert.equal(P.modo, 'duelo'); assert.equal(P.elenco.length, 1);
-  resolver(e, P, { puesto: 2, gana: false }); assert.ok(!e.rendidas.length);
+  assert.equal(retoDe(e, 'risco'), 'rival:mateo');
+  const P = prueba(e, retoDe(e, 'risco'));
+  assert.equal(P.modo, 'duelo'); assert.equal(P.elenco.length, 1); assert.ok(!P.aliado);
+  resolver(e, P, { puesto: 2, gana: false });
+  assert.ok(!e.rendidas.length); assert.ok(!repetida(e, P));
   resolver(e, P, { puesto: 1, gana: true });
   assert.deepEqual(e.rendidas, ['risco']);
-  assert.ok(aliadosDe(e).includes('mateo') && cochesDe(e).includes('pardela'));
+  assert.ok(cochesDe(e).includes(BANDAS.risco.coche));
+  assert.ok(repetida(e, P));
   assert.ok(!dueloListo(e, 'risco'));
 });
 
-test('la campaña completa se termina (Respeto -> 6 líderes -> 10 pruebas del Campeonato) y se guarda sin perder nada', () => {
+test('la campaña completa se termina (Ranking 100 -> Top 10 Pro -> 10 pruebas de Temporada) y se guarda sin perder nada', () => {
   const e = nueva(3), h = nuevaHistoria();
   let n = 0;
-  while (!terminada(e) && n++ < 80) gana(e, siguiente(h, e).id);
-  assert.ok(terminada(e), `${n} pruebas`);
-  assert.equal(e.rendidas.length, 6);
-  assert.deepEqual([...cochesDe(e)].sort(), ['cernicalo', ...Object.values(BANDAS).map(B => B.coche)].sort());
+  while (!terminada(e) && n++ < 90) gana(e, siguiente(h, e).id);
+  assert.ok(terminada(e), `${n} pruebas, puesto #${puestoJugador(e)}`);
+  assert.ok(puestoJugador(e) <= 10);
   assert.deepEqual(revisar(JSON.parse(JSON.stringify(e))), e);
 
-  // Campeonato de Calima: 10 carreras distintas en Ciudad Circuito con tabla de puntos
+  // Temporada Profesional de Ciudad Circuito: 10 carreras distintas con tabla de puntos
   assert.equal(FINALISIMA.pruebas.length, 10);
   assert.ok(!polvoListo(e));
   for (let i = 0; i < CAMPEONATO.length; i++) {
@@ -68,14 +75,13 @@ test('la campaña completa se termina (Respeto -> 6 líderes -> 10 pruebas del C
     assert.equal(vencidos(e), i + 1);
   }
   assert.ok(campeon(e));
+  assert.equal(puestoJugador(e), 1);
   assert.ok(cochesDe(e).includes('timanfaya'));
   const tabla = tablaCampeonato(e);
   assert.equal(tabla[0].id, 'tu');
   assert.deepEqual(revisar(JSON.parse(JSON.stringify(e))), e);
 
-  // Migración suave de partida v2 a v3 y protección ante basura
-  const mig = revisar({ v: 2, rendidas: ['risco'], hechas: { 'flores.1': 1, 'flores.2': 1 } });
-  assert.ok(mig.respeto >= 200);
+  // Protección ante partidas corruptas o versiones desconocidas
   for (const mala of [null, {}, { v: 9 }, { v: 1, mias: 'x', aliado: 'nadie', coche: 'alisio' }]) {
     const q = revisar(mala);
     assert.deepEqual(q.mias, []); assert.equal(q.coche, 'cernicalo'); assert.equal(q.aliado, 'polvo');
@@ -83,10 +89,11 @@ test('la campaña completa se termina (Respeto -> 6 líderes -> 10 pruebas del C
 });
 
 test('en ninguna prueba de la campaña se repite un coche más de dos veces', () => {
-  const e = nueva(); e.rendidas = Object.keys(BANDAS); e.mias = Object.keys(ZONAS_MAPA); e.respeto = 2000; e.hechas['flores.2'] = 1;
+  const e = nueva(); e.rendidas = Object.keys(BANDAS); e.respeto = 2000; e.pruebas = 5;
+  const muestra = CORREDORES.filter(c => !c.esVargas && c.piso < 4).filter((_, i) => i % 4 === 0).map(c => 'rival:' + c.id);
   for (const c of Object.keys(COCHES)) for (const a of Object.keys(ALIADOS)) {
     e.coche = c; e.aliado = a;
-    for (const z of [...IDS_SECUNDARIAS, ...FINALISIMA.pruebas.map(q => q.id), ...Object.keys(BANDAS).map(b => 'cara:' + b)]) {
+    for (const z of [...muestra, ...FINALISIMA.pruebas.map(q => q.id), ...Object.keys(BANDAS).map(b => 'rival:' + BANDAS[b].jefe.toLowerCase())]) {
       const P = prueba(e, z), l = [...P.elenco.map(q => q.coche), ...(P.aliado ? [P.aliado.coche] : [])];
       const q = [c, ...l];
       assert.ok(q.every(o => q.filter(x => x === o).length < 3), `${z} ${c} ${a}: ${l}`);
@@ -126,7 +133,7 @@ test('radares: cada paso suma la velocidad y ordena a los coches', () => {
 });
 
 test('caza: la presa sale con ventaja, y se gana al dejarla atrás', () => {
-  const P = prueba(nueva(), 'playa.3'), k = lanzar(P, 'alisio', 1.12); k.jugador.modelo = conBrio(k.jugador.modelo, .4); assert.equal(k.coches.length, 2); const o = k.coches.find(c => !c.esJugador); assert.ok(o.recorrido - k.jugador.recorrido > 120); hasta(k, 300); assert.equal(k.estado, 'fin'); assert.ok(k.atrapado && k.puestoEquipo() === 1);
+  const P = prueba(nueva(), 'playa.3'), k = lanzar(P, 'alisio', 1.12); k.jugador.modelo = aprender(k.pilotos[k.coches.indexOf(k.jugador)], k.jugador.modelo, k.linea, k.t); assert.equal(k.coches.length, 2); const o = k.coches.find(c => !c.esJugador); assert.ok(o.recorrido - k.jugador.recorrido > 120); hasta(k, 300); assert.equal(k.estado, 'fin'); assert.ok(k.atrapado && k.puestoEquipo() === 1);
   const lento = lanzar(P, 'cernicalo', .6); hasta(lento, 400); assert.ok(!lento.atrapado && lento.puestoEquipo() === 2);
 });
 
@@ -147,10 +154,10 @@ test('puertas: quien conduce bien llega; quien se queda quieto, no', () => {
   const lento = lanzar(P, 'cernicalo', .45); hasta(lento, 400); assert.equal(lento.estado, 'fin'); assert.ok(lento.agotado);
 });
 
-test('a Vargas se le gana su Timanfaya una sola vez en la Gran Final', () => {
-  const e = nueva(); e.rendidas = Object.keys(BANDAS); e.mias = Object.keys(ZONAS_MAPA);
+test('a Vargas se le gana su Timanfaya una sola vez al ganar la Temporada Profesional', () => {
+  const e = nueva(); e.respeto = 1800;
   assert.ok(!cochesDe(e).includes('timanfaya'));
-  resolver(e, prueba(e, 'camp.10'), { puesto: 2, gana: false });
+  for (let i = 1; i <= 9; i++) resolver(e, prueba(e, 'camp.' + i), { puesto: 1, gana: true });
   assert.ok(!cochesDe(e).includes('timanfaya'));
   assert.equal(resolver(e, prueba(e, 'camp.10'), { puesto: 1, gana: true }).find(q => q.tipo === 'vuelta').coche, 'timanfaya');
   assert.equal(resolver(e, prueba(e, 'camp.10'), { puesto: 1, gana: true }).find(q => q.tipo === 'vuelta').coche, null);

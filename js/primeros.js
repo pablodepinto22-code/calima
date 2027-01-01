@@ -1,10 +1,9 @@
-// Nuevo arranque abierto: sin encerrar al jugador en un solo distrito. Toda la isla está libre desde el minuto 1.
-import { BANDAS, dueloListo, proxima, retoDe, ZONAS_MAPA } from './conquista.js';
+// Arranque abierto en Calima: sin encierros ni territorios. Empiezas fuera del Top 100 y toda la isla está libre.
+import { proxima, ZONAS_MAPA } from './conquista.js';
 import { MEJORAS, precioMejora } from './economia.js';
 import { hipo } from './hipo.js';
 
 export const PRIMERA = 'risco', PASOS = 5;
-/** En el nuevo sistema el mundo entero está abierto desde el principio */
 export const guiando = () => false;
 export const estrena = () => false;
 export const alcance = sitios => sitios;
@@ -40,7 +39,7 @@ export const enGuia = () => 'flores';
 export const toca = (e, z) => ZONAS_MAPA[z]?.pruebas.find(q => !e.hechas[q.id]) || ZONAS_MAPA.flores.pruebas[0];
 export const ayudan = () => '';
 export const paso = () => null;
-export const LIBRE = { titulo: 'Toda la isla es tuya', txt: 'Abre el mapa: elige secundarias para subir Respeto, funda tu banda y reta a los 6 líderes.' };
+export const LIBRE = { titulo: 'Ranking de 100 abierto', txt: 'Abre el mapa: sigue el Modo Automático o elige rival y pirámide de banda.' };
 
 export function flecha(camino, c, lejos = 32) {
   if (!camino?.length) return null;
@@ -57,7 +56,4 @@ export function flecha(camino, c, lejos = 32) {
   return Math.atan2(-dx * k2 + dz * s, dx * s + dz * k2);
 }
 
-export const siguienteAbierto = e => {
-  const b = Object.keys(BANDAS).find(q => dueloListo(e, q));
-  return b ? retoDe(e, b) : proxima(e);
-};
+export const siguienteAbierto = e => proxima(e);

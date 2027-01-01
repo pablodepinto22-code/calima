@@ -1,23 +1,31 @@
-// La historia de Rebufo: el sabotaje en Ciudad Circuito, tu regreso desde cero con Polvo,
-// la creación de tu banda, los 6 líderes y el Campeonato de Calima de 10 carreras contra Vargas.
-import { BANDAS, campeon, dueloListo, polvoListo, proxima, PRUEBAS, retoDe, terminada, ZONAS_MAPA } from './conquista.js';
-import { CAMPEONATO, proximaRonda, rangoDe, REQUISITO_LIDER, rondasHechas } from './banda.js';
+// Historia de Rebufo: el sabotaje en Ciudad Circuito, tu regreso desde fuera del Top 100,
+// las 6 pirámides de 4 pisos, tu propia banda y la Temporada Profesional de 10 carreras contra Vargas.
+import {
+  BANDAS, campeon, categoriaDe, CORREDOR_DE, CORREDORES, polvoListo, proxima, puestoJugador,
+  terminada, TOTAL_RANKING,
+} from './conquista.js';
+import { CAMPEONATO, proximaRonda, rondasHechas, temporadaCompleta } from './banda.js';
 import { ESCENAS_CAPITULOS } from './capitulos.js';
 import { ESCENAS_LLAVES } from './llaves.js';
 import { CUANTOS } from './atajos.js';
-import { PELDANOS } from './escalera.js';
 
 export const GENTE = {
   tu: { nombre: 'Tú', oficio: 'Ex aspirante al título', color: '#ffc92e', casa: true },
   polvo: { nombre: 'Polvo', oficio: 'Leyenda retirada', color: '#e0b07a', casa: true },
-  vargas: { nombre: 'Vargas', oficio: 'Campeón de Calima', color: '#ff3548' },
+  vargas: { nombre: 'Vargas', oficio: 'Campeón #1 de Calima', color: '#ff3548' },
+  comentarista: { nombre: 'Comentarista', oficio: 'Cabina de Ciudad Circuito', color: '#3fe6d2' },
   candelaria: { nombre: 'Candelaria', oficio: 'Jefa de taller', color: '#ff6a2b', casa: true },
   guaci: { nombre: 'Guaci', oficio: 'Copiloto', color: '#3fe6d2', casa: true },
   yaiza: { nombre: 'Yaiza', oficio: 'Risco Vivo', color: '#ff4f93' },
   arminda: { nombre: 'Arminda', oficio: 'Kilómetro Cero', color: '#b592ff' },
   bentor: { nombre: 'Bentor', oficio: 'Veterano', color: '#e0b07a' },
-  ...Object.fromEntries(Object.entries(BANDAS).map(([b, B]) => [B.jefe.toLowerCase(), { nombre: B.jefe, oficio: B.nombre, color: B.color, banda: b }])),
-  ...Object.fromEntries(Object.values(PELDANOS).map(Q => [Q.id, { nombre: Q.nombre, oficio: Q.apodo, color: BANDAS[ZONAS_MAPA[Q.casa].banda].color, banda: ZONAS_MAPA[Q.casa].banda }])),
+  ...Object.fromEntries(CORREDORES.map(c => [c.id, {
+    nombre: c.nombre,
+    oficio: c.esVargas ? 'Campeón #1 de Calima' : c.banda ? `${BANDAS[c.banda].nombre} · Piso ${c.piso}` : 'Piloto sin banda',
+    color: c.esVargas ? '#ff3548' : c.banda ? BANDAS[c.banda].color : '#3fe6d2',
+    banda: c.banda,
+  }])),
+  ...Object.fromEntries(Object.entries(BANDAS).map(([b, B]) => [B.jefe.toLowerCase(), { nombre: B.jefe, oficio: `Jefe · ${B.nombre}`, color: B.color, banda: b }])),
   ines: { nombre: 'Inés', oficio: 'Jefa de carga del ferri', color: '#f2c230' },
   elio: { nombre: 'Elio', oficio: 'Pinta las plazas del puerto', color: '#f2c230' },
 };
@@ -31,7 +39,7 @@ export const ESCENAS = {
     titulo: 'Calentamiento listo',
     cuando: 'escuela',
     lineas: [
-      [P, 'risa', 'Las manos siguen ahí, {n}. Ahora sal a la calle, gana Respeto y haz ruido.'],
+      [P, 'risa', 'Las manos siguen ahí, {n}. Ahora sal a por los corredores sin banda y entra en el Top 100.'],
     ],
   },
   victoria: {
@@ -39,9 +47,9 @@ export const ESCENAS = {
     cuando: 'despues',
     si: (e, q) => q.gana,
     lineas: [
-      [P, 'risa', 'Primera victoria desde tu vuelta, {n}. El Respeto empieza a subir.'],
-      [P, 'serio', 'Las secundarias no son relleno: te dan Respeto, descuentos de taller, vales y pilotos para fichar en tu banda.'],
-      [X, 'serio', 'En cuanto junte equipo y motor, voy directo a por los líderes.'],
+      [P, 'risa', 'Primera victoria desde tu vuelta, {n}. Tu Respeto empieza a subir en el Ranking.'],
+      [P, 'serio', 'Puedes reclutar a los rivales que vences para construir tu banda de 4 pisos. Y recuerda: ganar a 3 del mismo piso de una banda abre el piso de arriba.'],
+      [X, 'serio', 'A por el Top 100 primero, luego a por el Top 10.'],
     ],
   },
   derrota: {
@@ -49,18 +57,17 @@ export const ESCENAS = {
     cuando: 'despues',
     si: (e, q) => !q.gana,
     lineas: [
-      [X, 'pena', 'Me ha faltado punta al salir de las lentas.'],
-      [P, 'normal', 'Pasa por el taller, mete piezas nuevas o entrena a tu banda. En la siguiente los pasas.'],
+      [X, 'pena', 'Me ha faltado tracción y punta al salir de las curvas.'],
+      [P, 'normal', 'Los rivales de arriba traen mejores coches y trazan más fino. Pasa por el taller o compra un coche superior antes de volver a retarlo.'],
     ],
   },
   bandaLista: {
-    titulo: 'Tu propia banda',
+    titulo: 'Monta tu propia banda',
     cuando: 'menu',
-    si: e => (e.respeto || 0) >= 80 && !e.banda?.fundada,
+    si: e => (e.victorias || 0) >= 1 && !e.banda?.fundada,
     lineas: [
-      [P, 'serio', 'Tu nombre ya vuelve a sonar en la calle, {n}. Es hora de montar tu propia banda.'],
-      [P, 'normal', 'Abre Mi Banda en el mapa o pasa por el Bar El Rebufo: elige nombre, color y empieza a fichar rivales tras ganarles.'],
-      [X, 'risa', 'Si Vargas tiene un equipo entero detrás, nosotros tendremos el nuestro.'],
+      [P, 'serio', 'Ya has ganado tu primera carrera, {n}. Puedes montar tu propia banda con la misma estructura de 4 pisos que las grandes.'],
+      [P, 'normal', 'Abre Mapa → Mi Banda: eres el Jefe del Piso 4 y tienes 3 plazas en cada uno de los otros 3 pisos para los pilotos que reclutes.'],
     ],
   },
   atajos: {
@@ -85,7 +92,7 @@ export const ESCENAS = {
     cuando: 'menu',
     si: e => e.bolsa.coches.length > 1,
     lineas: [
-      [P, 'normal', 'Buen coche nuevo. Recuerda que cada coche guarda sus propias mejoras en el taller.'],
+      [P, 'normal', 'Buen coche nuevo. Conforme subas en el Ranking necesitarás clases superiores para aguantar el ritmo en recta y curva.'],
     ],
   },
   'modo:eliminacion': { titulo: 'Último fuera', cuando: 'antes', lineas: [[P, 'serio', 'Último fuera: cada pocos segundos cae quien va en cola. No te quedes atrás.']] },
@@ -112,7 +119,7 @@ export const nuevaHistoria = () => ({
   echado: false,
   notas: [],
   dejadas: [],
-  tutoriales: [], // avisos contextuales ya mostrados
+  tutoriales: [],
   barco: { opcion: null, muestra: null, estreno: null, veces: 0, mejor: 0 },
 });
 
@@ -145,14 +152,12 @@ export function pendientes(h, e, momento, P = null, q = {}) {
   }
   if (momento === 'menu') {
     for (const [k, S] of Object.entries(ESCENAS)) if (S.cuando === 'menu' && S.si?.(e, va, h)) pon(k);
-    return L.slice(0, 2);
+    return L.slice(0, 1); // Máximo 1 escena por regreso a calle: cero saturación
   }
   if (momento === 'antes' && P) {
     if (P.id === 'vuelta' || P.id === 'camp.10') { pon('vuelta:antes'); return L; }
-    const jefazo = /^(cara|duelo):/.test(P.id);
-    if (jefazo) {
-      pon('banda:' + P.banda);
-      pon((P.modo === 'duelo' ? 'tirar:' : 'reto:') + P.banda);
+    if (P.pisoRival === 4 && P.bandaReal) {
+      pon('banda:' + P.bandaReal);
       if (P.modo === 'duelo') pon('modo:duelo');
     } else if (P.modo && P.modo !== 'circuito') {
       pon('modo:' + P.modo);
@@ -160,13 +165,13 @@ export function pendientes(h, e, momento, P = null, q = {}) {
     return L;
   }
   if (momento === 'despues' && P) {
-    if (P.id === 'vuelta' || P.id === 'camp.10') {
-      pon(q.gana ? 'vuelta:gana' : 'vuelta:pierde');
+    if (P.campeonato || P.id === 'vuelta') {
+      if (campeon(e)) pon('vuelta:gana');
+      else if (temporadaCompleta(e)) pon('vuelta:pierde');
       return L;
     }
-    if (/^(cara|duelo):/.test(P.id)) {
-      if (!q.gana) pon('pierde:' + P.banda);
-      else if (P.modo === 'duelo') pon('hilo:' + P.banda);
+    if (P.pisoRival === 4 && P.bandaReal) {
+      pon((q.gana ? 'hilo:' : 'pierde:') + P.bandaReal);
       return L;
     }
     pon(q.gana ? 'victoria' : 'derrota');
@@ -176,29 +181,33 @@ export function pendientes(h, e, momento, P = null, q = {}) {
 
 export const soploDe = () => null;
 export function capitulo(e) {
-  const n = campeon(e) ? 9 : polvoListo(e) ? 8 : terminada(e) ? 7 : Math.min(6, e.rendidas.length + 1);
-  return { n, de: 9, titulo: Object.values(ESCENAS).find(S => S.capitulo === n)?.titulo || 'Tu regreso' };
+  const p = puestoJugador(e);
+  const n = campeon(e) ? 8 : polvoListo(e) ? 7 : terminada(e) ? 6 : p <= 15 ? 5 : p <= 30 ? 4 : p <= 60 ? 3 : p <= TOTAL_RANKING ? 2 : 1;
+  return { n, de: 8, titulo: Object.values(ESCENAS).find(S => S.capitulo === n)?.titulo || 'Tu regreso' };
 }
 export const vista = (h, k) => { if (!h.vistas.includes(k)) h.vistas.push(k); };
 
 export function siguiente(h, e) {
-  if (campeon(e)) return { id: 'camp.10', accion: 'Campeón de Calima', txt: 'Has recuperado el título frente a Vargas. Puedes repetir la Gran Final o empezar una nueva temporada.' };
+  if (campeon(e)) {
+    return { id: 'camp.10', accion: 'Número 1 de Calima', txt: 'Has ganado la Temporada Profesional y superado a Vargas en el Ranking.' };
+  }
   if (terminada(e)) {
     const r = proximaRonda(e);
-    return { id: r.id, accion: `Ronda ${r.ronda} de ${CAMPEONATO.length}`, txt: `Campeonato de Ciudad Circuito (${rondasHechas(e)}/10). Toca ${r.nombre}: ${r.sub}` };
+    return { id: r.id, accion: `Temporada · Ronda ${r.ronda}/10`, txt: `Ciudad Circuito (${rondasHechas(e)}/10). ${r.nombre}: ${r.sub}` };
   }
-  const listo = Object.keys(BANDAS).sort((a, b) => BANDAS[a].respeto - BANDAS[b].respeto).find(b => dueloListo(e, b));
-  if (listo) {
-    const id = retoDe(e, listo), cara = id.startsWith('cara:'), B = BANDAS[listo];
-    return { id, accion: cara ? `Retar a ${B.jefe}` : `Duelo contra ${B.jefe}`, txt: cara ? `Ya tienes Respeto suficiente para desafiar a ${B.jefe} (${B.nombre}).` : `Has superado la previa. Vence a ${B.jefe} en el duelo directo.` };
-  }
-  const proxLider = Object.keys(BANDAS).sort((a, b) => BANDAS[a].respeto - BANDAS[b].respeto).find(b => !e.rendidas.includes(b));
-  const falta = proxLider ? Math.max(0, REQUISITO_LIDER[proxLider] - (e.respeto || 0)) : 0;
   const id = proxima(e);
-  const R = rangoDe(e);
-  return {
-    id,
-    accion: 'Ganar Respeto',
-    txt: `Rango ${R.nombre} (${e.respeto || 0} Respeto). Te faltan ${falta} puntos para desafiar a ${BANDAS[proxLider].jefe}. Corre secundarias por toda la isla.`,
-  };
+  const p = puestoJugador(e);
+  const cat = categoriaDe(p);
+  const rid = id.startsWith('rival:') ? id.slice(6) : null;
+  const R = rid ? CORREDOR_DE[rid] : null;
+  if (R) {
+    const donde = R.banda ? `${BANDAS[R.banda].nombre} · Piso ${R.piso}` : 'Piloto sin banda';
+    const estadoRank = p > TOTAL_RANKING ? 'Fuera del Top 100' : `Puesto #${p} (${cat.nombre})`;
+    return {
+      id,
+      accion: e.modoGuia === 'manual' ? `Objetivo elegido: ${R.nombre}` : `Retar a ${R.nombre}`,
+      txt: `${estadoRank} · ${e.respeto || 0} Respeto. Siguiente rival: ${R.nombre} (${donde}).`,
+    };
+  }
+  return { id, accion: 'Subir en el Ranking', txt: `Puesto #${p} · ${e.respeto || 0} Respeto.` };
 }

@@ -49,53 +49,44 @@ test('todos tienen su cara, siempre la misma, y con piezas que existen', () => {
   assert.ok(CAMPOS.peinado);
 });
 
-test('hay 48 carreras secundarias abiertas desde el inicio y cada tipo da una recompensa real', () => {
-  assert.equal(IDS_SECUNDARIAS.length, 48);
+test('las 99 carreras de rivales del Ranking dan Respeto, fichajes y bonos reales en tu pirámide de banda', () => {
   const e = nueva();
-  for (const id of IDS_SECUNDARIAS) assert.ok(abierta(e, id), id);
-  const porTipo = { fichaje: 0, taller: 0, respeto: 0, velocidad: 0 };
-  for (const id of IDS_SECUNDARIAS) porTipo[tipoSecundaria(id).id]++;
-  assert.deepEqual(porTipo, { fichaje: 18, taller: 12, respeto: 12, velocidad: 6 });
+  const libres = Object.values(PELDANOS).filter(q => !q.manda).slice(0, 9);
+  for (let i = 0; i < 3; i++) assert.equal(ficharPiloto(e, libres[i].id, null, 1).ok, true);
+  for (let i = 3; i < 6; i++) assert.equal(ficharPiloto(e, libres[i].id, null, 2).ok, true);
+  for (let i = 6; i < 9; i++) assert.equal(ficharPiloto(e, libres[i].id, null, 3).ok, true);
+  const b = bonusBanda(e);
+  assert.equal(b.multRespeto, 1.15);
+  assert.ok(b.descuentoTaller >= .15);
+  assert.equal(b.multDinero, 1.25);
 
-  const idFich = IDS_SECUNDARIAS.find(id => tipoSecundaria(id).id === 'fichaje');
-  const idTall = IDS_SECUNDARIAS.find(id => tipoSecundaria(id).id === 'taller');
-  const idResp = IDS_SECUNDARIAS.find(id => tipoSecundaria(id).id === 'respeto');
-  const idVel = IDS_SECUNDARIAS.find(id => tipoSecundaria(id).id === 'velocidad');
-
-  const pFich = gana(e, idFich);
-  assert.ok(pFich.some(q => q.tipo === 'fichable'));
-  const pTall = gana(e, idTall);
-  assert.ok(pTall.some(q => q.tipo === 'contrato'));
-  assert.ok(bonusBanda(e).descuentoTaller >= .03);
-  const rAntes = e.respeto;
-  gana(e, idResp);
-  assert.ok(e.respeto - rAntes >= 90, 'pique de respeto da doble Respeto');
-  const pVel = gana(e, idVel);
-  assert.ok(pVel.some(q => q.tipo === 'vale') && e.banda.vales === 1);
+  const e2 = nueva(), rAntes = e2.respeto;
+  const pasa = gana(e2, 'rival:nieves');
+  assert.ok(e2.respeto > rAntes, 'vencer a un rival de tu categoría suma Respeto');
+  assert.ok(pasa.some(q => q.tipo === 'fichable' && q.quien === 'nieves'));
 });
 
-test('tu propia banda: fundar, fichar rivales tras ganar, sustituir con 4 plazas y mejorar con vales o dinero', () => {
+test('tu propia banda: fundar, fichar 9 pilotos en 3 pisos (3 por piso), sustituir y mejorar con vales o dinero', () => {
   const e = nueva();
   e.respeto = 120;
-  assert.ok(fundarBanda(e, { nombre: 'Furia Volcánica', color: 'cian', emblema: 'rayo' }));
+  assert.ok(fundarBanda(e, { nombre: 'Furia Volcánica', color: 'marea', emblema: 'duelo' }));
   assert.equal(e.banda.fundada, true);
   assert.equal(e.banda.nombre, 'Furia Volcánica');
 
-  const fichajes = IDS_SECUNDARIAS.filter(id => tipoSecundaria(id).id === 'fichaje').slice(0, 5);
-  const pilotos = fichajes.map(id => PRUEBAS[id].quien);
+  const pilotos = Object.keys(PELDANOS).slice(0, MAX_MIEMBROS + 1);
   for (let i = 0; i < MAX_MIEMBROS; i++) {
     assert.equal(ficharPiloto(e, pilotos[i]).ok, true);
     assert.ok(aliadosDe(e).includes(pilotos[i]));
   }
   assert.equal(e.banda.miembros.length, MAX_MIEMBROS);
-  // Con la banda llena, sin reemplazo no entra; con reemplazo sustituye limpiamente
-  const lleno = ficharPiloto(e, pilotos[4]);
+  // Con la banda llena (9/9), sin reemplazo no entra; con reemplazo sustituye limpiamente
+  const lleno = ficharPiloto(e, pilotos[MAX_MIEMBROS]);
   assert.equal(lleno.ok, false);
   assert.equal(lleno.llena, true);
-  assert.equal(ficharPiloto(e, pilotos[4], pilotos[0]).ok, true);
-  assert.ok(e.banda.miembros.some(m => m.id === pilotos[4]) && !e.banda.miembros.some(m => m.id === pilotos[0]));
+  assert.equal(ficharPiloto(e, pilotos[MAX_MIEMBROS], pilotos[0]).ok, true);
+  assert.ok(e.banda.miembros.some(m => m.id === pilotos[MAX_MIEMBROS]) && !e.banda.miembros.some(m => m.id === pilotos[0]));
 
-  // Mejora gratis con vale de velocidad y luego pagando con dinero
+  // Mejora gratis con vale y luego pagando con dinero
   e.banda.vales = 1;
   assert.equal(mejorarMiembro(e, pilotos[1]).ok, true);
   assert.equal(e.banda.vales, 0);
@@ -107,21 +98,19 @@ test('tu propia banda: fundar, fichar rivales tras ganar, sustituir con 4 plazas
   assert.equal(e.banda.miembros.length, MAX_MIEMBROS - 1);
 });
 
-test('quien te espera en la calle es un piloto callejero, habla por radio y las frases de resultado salen limpias', () => {
-  const e = nueva(), P0 = crearCallejero(), S = sitiosDe(P0, e), s = S.find(q => q.id === 'naves.1');
-  assert.equal(anfitrion(s, e), PRUEBAS['naves.1'].quien);
-  for (const id of IDS_SECUNDARIAS) {
-    const P = prueba(nueva(), id), Q = PELDANOS[P.quien];
-    const yo = { esJugador: true, z: 0, s: 0, vuelta: 1, puesto: 2 }, r = { nombre: Q.nombre, puesto: 1, s: 0, vuelta: 1 };
-    assert.ok(crearRadio(P, { coches: [yo, r], jugador: yo, vueltas: 1, t: { largo: 1000 }, tiempo: 0, estado: 'carrera', sucesos: [] }, () => 0), id);
-    if (P.elenco.length) assert.equal(P.elenco[0].nombre, Q.nombre, id);
+test('quien te espera en la calle es un piloto del Ranking, habla por radio y las frases de resultado salen limpias', () => {
+  const e = nueva(), P0 = crearCallejero(), S = sitiosDe(P0, e), s = S.find(q => q.clase === 'prueba' && q.rivalId);
+  assert.equal(anfitrion(s, e), s.rivalId);
+  for (const sit of S.filter(q => q.clase === 'prueba' && q.rivalId).slice(0, 12)) {
+    const P = prueba(nueva(), sit.id);
+    const yo = { esJugador: true, z: 0, s: 0, vuelta: 1, puesto: 2 }, r = { nombre: P.elenco[0]?.nombre || 'Rival', puesto: 1, s: 0, vuelta: 1 };
+    assert.ok(crearRadio(P, { coches: [yo, r], jugador: yo, vueltas: 1, t: { largo: 1000 }, tiempo: 0, estado: 'carrera', sucesos: [] }, () => 0), sit.id);
   }
   for (const [k, B] of Object.entries(FRASES.GREMIO)) for (const L of Object.values(B)) for (const x of L) assert.ok(x.length <= 60, `${k}: ${x}`);
 
-  e.respeto = REQUISITO_LIDER.risco - 20;
-  const pasa = gana(e, 'flores.1');
+  const pasa = gana(e, 'rival:nieves');
   const txt = contar(e, pasa).map(q => q.txt).join(' ');
-  assert.match(txt, /Respeto/);
+  assert.match(txt, /Respeto|Ranking/);
   assert.ok(!/undefined|\[object/.test(txt));
   assert.ok(rangoDe(e).nombre);
 });

@@ -131,7 +131,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; -webkit-tap-
 /* Historia: diálogos */
 @keyframes entra { from { opacity: 0; translate: 0 34px; } }
 /* La escuela */
-.leccion { position: absolute; top: calc(12px + var(--sa)); left: 50%; transform: translateX(-50%); width: min(52vw, 620px); display: grid; grid-template-columns: 84px 1fr auto; gap: 14px; align-items: center; padding: 10px 14px 10px 10px; background: var(--arena); color: var(--noche); text-shadow: none; box-shadow: 0 0 0 4px var(--noche); }
+.leccion { position: absolute; z-index: 3; pointer-events: auto; top: calc(12px + var(--sa)); left: 50%; transform: translateX(-50%); width: min(52vw, 620px); display: grid; grid-template-columns: 84px 1fr auto; gap: 14px; align-items: center; padding: 10px 14px 10px 10px; background: var(--arena); color: var(--noche); text-shadow: none; box-shadow: 0 0 0 4px var(--noche); }
 .leccion p { margin: 0; line-height: 1.15; }
 .leccion .cara { width: 84px; height: 84px; overflow: hidden; background: #ff6a2b; }
 .leccion .cara svg { display: block; width: 116%; margin: -4px 0 0 -8%; }
@@ -810,5 +810,64 @@ input.placa { width: 260px; min-height: 48px; padding: 2px 12px; border: 1px sol
 .tutorial-card .tut-txt p { margin: 2px 0 0; font-size: 16px; line-height: 1.16; color: rgba(255, 244, 226, .92); }
 .tutorial-card button { min-height: 36px; padding: 4px 12px; border-radius: 9px; background: var(--brasa); color: var(--noche); font: italic 800 18px/1 var(--letra); text-transform: uppercase; }
 @media (max-width: 680px) { .guia-lista { grid-template-columns: minmax(0, 1fr); } .tutorial-card { grid-template-columns: 36px 1fr auto; top: calc(50px + var(--sa)); } }
+
+/* --- Ranking dinámico de 100, Pirámides de 4 pisos y Tutorial interactivo con pausa de cámara --- */
+.modo-guia { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.rank-acc { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; align-items: stretch; }
+.rank-acc .correr { margin: 0; }
+.rank-lista { display: grid; gap: 5px; }
+.rank-row {
+  display: grid; grid-template-columns: 44px 34px 1fr auto; gap: 6px; align-items: center;
+  padding: 6px 9px; text-align: left; background: var(--caja); color: var(--noche);
+  border: 1px solid var(--canto); border-left: 4px solid transparent;
+}
+.rank-row.yo { background: var(--oro); border-left-color: var(--noche); }
+.rank-row.vargas { background: #1e1622; color: var(--arena); border-left-color: #ff3548; }
+.rank-row.vargas small { color: rgba(255, 244, 226, .76); }
+.rank-row.top7:not(.vargas) { border-left-color: #ff6a2b; }
+.rank-row.salto { border-left-color: #ffc92e; background: #fff9e6; }
+.rank-row.bloqueado { opacity: .62; }
+.rank-pos { font: italic 800 19px/1 var(--letra); font-variant-numeric: tabular-nums; }
+.rank-mov { font-style: normal; font: 700 14px/1 var(--letra); text-align: center; color: var(--polvo); }
+.rank-mov.up { color: #198754; }
+.rank-mov.dn { color: #c92a3f; }
+.rank-info { min-width: 0; display: grid; gap: 1px; }
+.rank-info strong { font: 700 18px/1.05 var(--letra); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rank-info small { font-size: 14px; line-height: 1.1; color: var(--polvo); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rank-row em { font-style: normal; font: 700 15px/1 var(--letra); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.piramide { display: grid; gap: 9px; }
+.pir-piso { display: grid; gap: 6px; padding: 8px 9px; background: var(--caja); border: 1px solid var(--canto); border-left: 4px solid var(--c, var(--oro)); }
+.pir-piso.abierto { background: #fff9e6; border-left-color: #ffc92e; }
+.pir-piso.p4 { border-left-width: 6px; }
+.pir-tit { font: italic 800 18px/1.05 var(--letra); text-transform: uppercase; color: var(--noche); }
+.pir-piso > small { font-size: 14px; line-height: 1.15; color: var(--polvo); }
+.pir-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.pir-piso.p4 .pir-grid { grid-template-columns: minmax(0, 1fr); }
+.pir-card {
+  display: grid; gap: 2px; padding: 6px 7px; text-align: left;
+  background: var(--papel); color: var(--noche); border: 1px solid var(--canto);
+}
+.pir-card.vencido { background: #dcf9ec; border-color: #209e75; }
+.pir-card.salto { background: var(--oro); }
+.pir-card.cerrada { opacity: .62; }
+.pir-card b { font: 700 16px/1.05 var(--letra); }
+.pir-card small { font-size: 13px; line-height: 1.1; color: var(--polvo); }
+.pir-card em { font-style: normal; font: 700 13px/1 var(--letra); color: var(--noche); margin-top: 2px; }
+.pir-vacio { padding: 7px 9px; border: 1px dashed var(--canto); font-size: 15px; color: var(--polvo); text-align: center; background: rgba(255, 255, 255, .38); }
+.ficha .como.mal { color: #b51f35; font-weight: 700; }
+
+/* Tutorial interactivo con pausa de cámara: halo pulsante sobre el botón pedido */
+.tut-pausa #lienzo { filter: brightness(.72); transition: filter .14s ease-out; }
+#leccion.esperando { border-left: 8px solid var(--oro); box-shadow: 0 0 0 3px rgba(255, 201, 46, .6), 0 12px 32px rgba(0, 0, 0, .55); }
+.tut-foco {
+  z-index: 6 !important;
+  outline: 3.5px solid #ffc92e !important; outline-offset: 4px;
+  box-shadow: 0 0 0 8px rgba(255, 201, 46, .35), 0 0 28px rgba(255, 201, 46, .95) !important;
+  animation: tutPulso .85s ease-in-out infinite alternate !important;
+}
+@keyframes tutPulso { from { transform: scale(1); } to { transform: scale(1.07); } }
+@media (max-width: 680px) { .pir-grid { grid-template-columns: minmax(0, 1fr); } }
+
 
 

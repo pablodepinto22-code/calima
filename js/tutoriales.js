@@ -1,101 +1,172 @@
-// Tutoriales contextuales de cada función y enciclopedia visual de todos los iconos y acciones de Rebufo.
+// Guía exhaustiva de TODOS los menús, cómo ir a cada sitio paso a paso y enciclopedia de iconos de Rebufo.
 
-/** Avisos que salen una sola vez al encontrarte por primera vez con cada sistema */
+/** Avisos de consulta (ya no saltan solos invadiendo el HUD: se consultan en Mapa → Guía o Pausa → Guía) */
 export const AVISOS_TUTORIAL = {
   bienvenida: {
     id: 'bienvenida',
     icono: 'tu',
     color: '#ffc92e',
-    titulo: 'Vuelves desde cero',
-    texto: 'Toda la isla está abierta. Corre pruebas secundarias para ganar Respeto, dinero y fichajes hasta poder retar a los 6 líderes.',
-  },
-  mapa_gps: {
-    id: 'mapa_gps',
-    icono: 'circuito',
-    color: '#3fe6d2',
-    titulo: 'El Mapa de Calima',
-    texto: 'Aquí ves tu rango de Respeto, tu banda, las carreras principales y las 48 secundarias. Toca cualquiera y sigue la línea en el suelo.',
-  },
-  respeto: {
-    id: 'respeto',
-    icono: 'cara',
-    color: '#ffc92e',
-    titulo: 'Sistema de Respeto',
-    texto: 'Cada carrera que ganas sube tu Respeto. Al subir de rango se abren tu propia banda, los 6 líderes de distrito y Ciudad Circuito.',
-  },
-  tu_banda: {
-    id: 'tu_banda',
-    icono: 'equipo',
-    color: '#ff6a2b',
-    titulo: 'Funda tu propia banda',
-    texto: 'Ya te conocen en la calle. Entra en Mi Banda en el mapa o en el Bar El Rebufo para elegir nombre, color y emblema.',
-  },
-  fichar: {
-    id: 'fichar',
-    icono: 'mando',
-    color: '#3fe6d2',
-    titulo: 'Fichar rivales tras ganar',
-    texto: 'Cuando vences a un piloto en una prueba de fichaje, puedes reclutarlo en la pantalla final para que corra contigo con tus colores.',
-  },
-  equipo_boton: {
-    id: 'equipo_boton',
-    icono: 'equipo',
-    color: '#ffc92e',
-    titulo: 'Botón de Equipo en carrera',
-    texto: 'Cuando el aro dorado de Equipo se llene, púlsalo para activar la habilidad de tu compañero: abrir rebufo, frenar rivales o reparar chapa.',
-  },
-  retrovisor: {
-    id: 'retrovisor',
-    icono: 'radares',
-    color: '#3fe6d2',
-    titulo: 'Retrovisor y sensor trasero',
-    texto: 'El espejo superior te muestra siempre quién viene detrás. Las tres barras LED te avisan si un coche o muro está cerca al frenar o recular.',
-  },
-  turbo_rebufo: {
-    id: 'turbo_rebufo',
-    icono: 'duelo',
-    color: '#3fe6d2',
-    titulo: 'Turbo, rebufo y derrape',
-    texto: 'Pégate detrás de un rival para coger rebufo y llenar el turbo. Suéltalo al salir de curvas lentas o justo antes de los radares.',
-  },
-  atajos: {
-    id: 'atajos',
-    icono: 'atajo',
-    color: '#ffc92e',
-    titulo: 'Atajos y barreras rompibles',
-    texto: 'Busca vallas de madera o entradas laterales: embístelas a velocidad para abrir atajos. Quedan marcados con puntos dorados en tu mapa.',
-  },
-  taller: {
-    id: 'taller',
-    icono: 'taller',
-    color: '#ff6a2b',
-    titulo: 'Taller y contratos',
-    texto: 'En el taller mejoras motor, turbo, frenos y ruedas. Ganar contratos de taller en el mapa te da descuentos permanentes en piezas y coches.',
-  },
-  campeonato: {
-    id: 'campeonato',
-    icono: 'final',
-    color: '#ff6a5a',
-    titulo: 'Campeonato de Ciudad Circuito',
-    texto: 'Son 10 carreras distintas con tabla de puntos contra los mejores pilotos y Darío Vargas. Quien sume más puntos se lleva el título.',
+    titulo: 'Fuera del Top 100',
+    texto: 'Empiezas sin puesto. Vence a corredores sin banda para entrar en el Ranking de 100 y reclutar tu propia banda de 4 pisos.',
   },
 };
 
-/** Guía completa de TODOS los iconos y mecánicas: visible en Pausa y en el Mapa */
-export const GUIA_ICONOS = [
+/**
+ * Explicación exhaustiva de TODOS los menús y ruta exacta para ir a cada sitio del juego.
+ * Visible en Mapa → Guía y en Pausa → Guía y Partida.
+ */
+export const GUIA_MENUS = [
   {
-    titulo: 'Carreras principales y secundarias',
+    titulo: '1. Cómo abrir y moverte por los menús principales',
     items: [
-      { icono: 'cara', color: '#ffffff', nombre: 'Líder de distrito (Principal)', texto: 'Prueba previa y duelo directo contra uno de los 6 líderes. Se desbloquean subiendo tu Respeto.' },
-      { icono: 'final', color: '#ff6a5a', nombre: 'Campeonato de Calima (10 pruebas)', texto: 'Las 10 carreras finales en Ciudad Circuito por puntos contra la élite y Darío Vargas.' },
-      { icono: 'mando', color: '#3fe6d2', nombre: 'Prueba de fichaje (Secundaria)', texto: 'Vence a un piloto callejero con nombre propio y podrás ficharlo para tu banda al terminar.' },
-      { icono: 'taller', color: '#ff8a1e', nombre: 'Contrato de taller (Secundaria)', texto: 'Paga un 35 % más de dinero y suma un -3 % de descuento permanente en taller y concesionario.' },
-      { icono: 'tu', color: '#ffc92e', nombre: 'Pique de respeto (Secundaria)', texto: 'Da el doble de Respeto para subir rápido de rango y desbloquear a los líderes.' },
-      { icono: 'radares', color: '#b592ff', nombre: 'Reto de velocidad (Secundaria)', texto: 'Te regala 1 vale gratuito para subir el nivel del coche de un miembro de tu banda.' },
+      {
+        icono: 'circuito',
+        color: '#ffc92e',
+        nombre: 'Abrir el Mapa y Centro de Mando',
+        texto: 'En la calle toca el botón «Mapa» (arriba derecha), pulsa la tecla M, o abre Pausa (‖) → «Mapa y Ranking». Contiene 5 pestañas: Ranking, Bandas, Mi Banda, Tiendas y Guía.',
+      },
+      {
+        icono: 'mando',
+        color: '#3fe6d2',
+        nombre: 'Abrir el Menú de Pausa y Ajustes',
+        texto: 'Toca el botón «‖» (arriba derecha), pulsa Esc / P o el botón Atrás del móvil. Contiene 4 pestañas: Pausa (acciones rápidas), Controles, Pantalla y sonido, y Guía y Partida.',
+      },
+      {
+        icono: 'atajo',
+        color: '#62e86b',
+        nombre: 'Entrar a una carrera o tienda conduciendo',
+        texto: 'Cualquier destino marcado traza una línea verde sobre el asfalto y muestra la flecha arriba izquierda. Al llegar al punto iluminado, haz el gesto indicado (parar en la marca, frenar, derrapar o cruzar el arco).',
+      },
+      {
+        icono: 'duelo',
+        color: '#ff6a2b',
+        nombre: 'Ir en coche o Correr ya al instante',
+        texto: 'Cuando seleccionas un rival disponible en Ranking, Bandas o una ronda de Ciudad Circuito, tienes dos botones: «Ir en coche» (marca ruta GPS para llegar conduciendo) y «Correr ya» (empieza la carrera directamente).',
+      },
     ],
   },
   {
-    titulo: 'Tipos de prueba',
+    titulo: '2. Cómo ir al Ranking 100, Modo Automático y las 6 Bandas',
+    items: [
+      {
+        icono: 'tu',
+        color: '#ffc92e',
+        nombre: 'Ver tu puesto en el Ranking 100 y tu Respeto',
+        texto: 'Ruta: Mapa → pestaña «Ranking». Arriba ves tu puesto vivo («Sin Ranking» al empezar hasta #1), tu categoría (Callejero, Promesa, Veterano, Élite, Profesional) y tu Respeto. Las flechas ▲/▼ indican quién sube o baja tras cada carrera.',
+      },
+      {
+        icono: 'radares',
+        color: '#3fe6d2',
+        nombre: 'Alternar Modo Automático y Elegir rival',
+        texto: 'Ruta: Mapa → pestaña «Ranking» → botón superior «Modo: Automático / Elegir». En Automático el juego te guía siempre al siguiente rival ideal. En Elegir puedes usar los filtros (Disponibles, Top 10 Pro, Sin banda, Top 100) y escoger manualmente a quién retar.',
+      },
+      {
+        icono: 'cara',
+        color: '#ff4f6d',
+        nombre: 'Subir rápido con las 6 pirámides de 4 pisos',
+        texto: 'Ruta: Mapa → pestaña «Bandas» → toca una de las 6 bandas (Risco Vivo, Bajamar, Brezo, Picón, Los Alisios, Kilómetro Cero). Verás sus 4 pisos: Piso 1 (3 pilotos), Piso 2 (3), Piso 3 (3) y Piso 4 (Jefe del Top 7). Si ganas a los 3 de un piso (3/3), abres el piso superior para saltar muchos puestos de golpe.',
+      },
+      {
+        icono: 'final',
+        color: '#ff5a4f',
+        nombre: 'Ir a la Temporada Profesional (Ciudad Circuito)',
+        texto: 'Requisito: entrar en el Top 10 del Ranking. En cuanto llegas al #10 o mejor, entra en Mapa → «Ranking» → botón «Temporada Ciudad Circuito (X/10)» o toca la isla de Ciudad Circuito en el mapa. Son 10 carreras por puntos; solo al ganar la temporada puedes adelantar a Darío Vargas al #1.',
+      },
+    ],
+  },
+  {
+    titulo: '3. Cómo crear, reclutar y gestionar tu propia banda (4 pisos)',
+    items: [
+      {
+        icono: 'equipo',
+        color: '#3fe6d2',
+        nombre: 'Abrir el menú de Mi Banda',
+        texto: 'Ruta rápida: Mapa → pestaña «Mi Banda» (o Pausa → «Mi Banda»). También puedes conducir hasta «Base El Rebufo» desde Mapa → «Tiendas» → «Mi Banda» y frenar en la puerta.',
+      },
+      {
+        icono: 'mando',
+        color: '#62e86b',
+        nombre: 'Cómo reclutar nuevos pilotos',
+        texto: 'Gana a cualquier corredor Sin Banda (los primeros contra los que corres) o de los Pisos 1 a 3 de las 6 bandas. Al terminar la carrera saldrá el selector «¿Fichar para tu banda?» para añadirlo a uno de tus 3 pisos (9 plazas + Tú como Jefe).',
+      },
+      {
+        icono: 'taller',
+        color: '#ff8a1e',
+        nombre: 'Colocar miembros por piso y activar ventajas',
+        texto: 'Dentro de Mapa → «Mi Banda» ves tu pirámide de 4 pisos. Usa los botones ▲ y ▼ en cada piloto para moverlo de piso: Piso 1 da +Respeto (hasta +15 %), Piso 2 rebaja Taller y Coches (hasta −15 %), Piso 3 da +Dinero (hasta +25 %) y refuerza a tu compañero en pista.',
+      },
+      {
+        icono: 'duelo',
+        color: '#ffc92e',
+        nombre: 'Elegir compañero en pista y mejorar su coche',
+        texto: 'En Mapa → «Mi Banda» (o en Base El Rebufo), pulsa «Elegir» en el piloto que quieres que corra contigo y activa su habilidad con el botón «Equipo» (o tecla F) en carrera. Pulsa «Subir» para mejorar su nivel del 1 al 5.',
+      },
+    ],
+  },
+  {
+    titulo: '4. Cómo ir a cada tienda y servicio de la isla',
+    items: [
+      {
+        icono: 'taller',
+        color: '#ff6a2b',
+        nombre: 'Taller (Mejorar piezas, cambiar coche y personalizar)',
+        texto: 'Ruta: Mapa → pestaña «Tiendas» → «Taller» (te marca el más cercano de los 4 de la isla). Entra al foso naranja y frena. Dentro tienes 3 pestañas: «Mejoras» (motor, turbo, frenos, gomas, dirección), «Mis coches» y «Personalizar».',
+      },
+      {
+        icono: 'coches',
+        color: '#ffc21a',
+        nombre: 'La Explanada (Comprar coches mejores)',
+        texto: 'Ruta: Mapa → «Tiendas» → «Coches». Para frente al escaparate. Imprescindible para subir en el Ranking: verás la clase actual (D, C, B, A, S) y el techo máximo de cada coche comparado con el tuyo.',
+      },
+      {
+        icono: 'pintura',
+        color: '#ff4f93',
+        nombre: 'Pintura, Llantas, Carrocería y Luces',
+        texto: 'Puedes personalizar todo desde cualquier Taller → «Personalizar», o ir directo desde Mapa → «Tiendas» a Pinturas Buganvilla (color/vinilos), Llantas Rueda Loca (llantas/altura/pinzas), Chapa y Viento (alerón/capó/escape/matrícula) o Neones Marina (faros/neones/lunas).',
+      },
+      {
+        icono: 'gasolina',
+        color: '#f0605a',
+        nombre: 'Gasolineras (Reparar chapa y llenar turbo gratis)',
+        texto: 'Ruta: Mapa → «Tiendas» → «Gasolina». Pasa despacio junto al surtidor para arreglar toda la chapa y llenar el turbo al 100 % sin entrar en ningún menú.',
+      },
+      {
+        icono: 'escuela',
+        color: '#f6e58a',
+        nombre: 'Escuela de Pilotos (Practicar controles)',
+        texto: 'Ruta: Mapa → «Tiendas» → «Escuela». Cruza el arco amarillo para repetir todas las maniobras con lecciones guiadas paso a paso y sin rivales.',
+      },
+      {
+        icono: 'ferri',
+        color: '#e9f2ff',
+        nombre: 'Ferri de Calima (Carreras libres en otras islas)',
+        texto: 'Ruta: Mapa → «Tiendas» → «Otras islas». Sube por la rampa del puerto para elegir cualquier circuito, modo y hora del día sin afectar al Ranking.',
+      },
+      {
+        icono: 'emisora',
+        color: '#b592ff',
+        nombre: 'Radio Rebufo, Escenas, Personaje y Copias de partida',
+        texto: 'Para revivir el prólogo o escenas vistas: Mapa → «Tiendas» → «Ajustes» (Radio Rebufo). Para cambiar nombre/aspecto de tu piloto: Pausa → «Tu personaje». Para controles (joystick/flechas, retrovisor, cámara, FPS, idioma) y copias de seguridad: Pausa → «Controles», «Pantalla y sonido» y «Guía y Partida».',
+      },
+    ],
+  },
+];
+
+/** Enciclopedia visual de todos los iconos, modos y roles: visible en Mapa → Guía y en Pausa */
+export const GUIA_ICONOS = [
+  {
+    titulo: 'Iconos del Ranking y las Bandas',
+    items: [
+      { icono: 'tu', color: '#3fe6d2', nombre: 'Piloto Sin Banda', texto: 'Corredores independientes (los primeros que enfrentas en el #77–#100). Vencerlos da Respeto y permite ficharlos.' },
+      { icono: 'cara', color: '#ffffff', nombre: 'Jefe de Banda (Piso 4 · Top 7)', texto: 'Uno de los 6 jefes que bloquean el Top 7. Se abre al vencer a 3/3 de su Piso 3 o al entrar en el Top 10.' },
+      { icono: 'final', color: '#ff5a4f', nombre: 'Temporada Ciudad Circuito (10 rondas)', texto: 'Solo para el Top 10 Profesional. Diez pruebas por puntos contra los mejores y Darío Vargas.' },
+      { icono: 'equipo', color: '#ffc92e', nombre: 'Salto de Pirámide (3/3)', texto: 'Al ganar a 3 pilotos de la misma banda y piso, se abre un corredor del piso superior con gran bono de Respeto.' },
+      { icono: 'cierre', color: '#b592ff', nombre: 'Rival bloqueado', texto: 'Aún está demasiado alto para tu puesto actual. Sube en el Ranking o completa 3/3 en el piso inferior de su banda.' },
+      { icono: 'atajo', color: '#ffc21a', nombre: 'Atajos de la isla (43)', texto: 'Se marcan con puntos dorados al descubrirlos. Hallar los 43 te regala el deportivo exclusivo Drago.' },
+    ],
+  },
+  {
+    titulo: 'Modos de carrera',
     items: [
       { icono: 'circuito', color: '#ff6a2b', nombre: 'Circuito', texto: 'Carrera a vueltas contra varios rivales: gana quien cruza primero la meta.' },
       { icono: 'travesia', color: '#ff6a2b', nombre: 'Travesía', texto: 'De un punto a otro de la isla sin segunda vuelta: no hay margen para errores.' },
@@ -103,37 +174,19 @@ export const GUIA_ICONOS = [
       { icono: 'crono', color: '#ffc92e', nombre: 'Contrarreloj', texto: 'Tú solo contra el reloj: busca oro o plata clavando frenadas y atajos.' },
       { icono: 'radares', color: '#3fe6d2', nombre: 'Radares', texto: 'Gana quien suma más km/h al pasar bajo los radares. Guarda el turbo para justo antes.' },
       { icono: 'puertas', color: '#3fe6d2', nombre: 'Puertas', texto: 'El reloj baja sin parar; cada arco que cruzas te regala segundos extra.' },
-      { icono: 'caza', color: '#ff4a5f', nombre: 'Caza', texto: 'Tu rival sale con ventaja: acércate con su rebufo, adelántalo y sácalo de distancia.' },
-      { icono: 'tropel', color: '#ff8a1e', nombre: 'Tropel / Copa de Bandas', texto: 'Parrilla masiva de coches a la vez; en Copa de Bandas los puntos de tu compañero también suman.' },
-      { icono: 'duelo', color: '#ffffff', nombre: 'El Hilo (1 contra 1)', texto: 'Duelo a solas contra un líder o Vargas: quien va delante tira del hilo hasta ganarlo.' },
+      { icono: 'caza', color: '#ff4a5f', nombre: 'Caza', texto: 'Tu rival sale con ventaja: acércate con su rebufo, adelántalo y déjalo atrás.' },
+      { icono: 'tropel', color: '#ff8a1e', nombre: 'Tropel / Copa de Bandas', texto: 'Parrilla llena de coches; en Copa de Bandas tu compañero también suma puntos contigo.' },
+      { icono: 'duelo', color: '#ffffff', nombre: 'El Hilo (1 contra 1)', texto: 'Duelo a solas contra un jefe o Vargas: quien va delante tira del hilo hasta ganarlo.' },
     ],
   },
   {
-    titulo: 'Servicios del mapa abierto',
+    titulo: 'Roles de tu compañero en pista',
     items: [
-      { icono: 'taller', color: '#ff6a2b', nombre: 'Taller', texto: 'Compra mejoras mecánicas, cambia de coche, quita el óxido y personaliza tu deportivo.' },
-      { icono: 'coches', color: '#ffc21a', nombre: 'La Explanada (Coches)', texto: 'Concesionario para comprar deportivos de categorías más altas según subes de nivel.' },
-      { icono: 'equipo', color: '#3fe6d2', nombre: 'Base / Bar El Rebufo', texto: 'Gestiona tu banda: nombre, color, emblema, compañero activo y mejoras de sus coches.' },
-      { icono: 'gasolina', color: '#f0605a', nombre: 'Gasolinera', texto: 'Pasa despacio junto al surtidor para rellenar el turbo y reparar toda la chapa al instante.' },
-      { icono: 'pintura', color: '#ff4f93', nombre: 'Pintura y Vinilos', texto: 'Cambia el color, el acabado y los vinilos de tu coche.' },
-      { icono: 'ruedas', color: '#ff8a1e', nombre: 'Llantas y Suspensión', texto: 'Llantas, tamaño, pinzas de freno, altura y caída de ruedas.' },
-      { icono: 'piezas', color: '#8fdc5a', nombre: 'Carrocería', texto: 'Alerón, capó, bajos, escapes y matrícula personalizada.' },
-      { icono: 'luces', color: '#2fb4ff', nombre: 'Luces y Neones', texto: 'Color de faros, neones inferiores y tintado de lunas.' },
-      { icono: 'escuela', color: '#f6e58a', nombre: 'Escuela de Conducción', texto: 'Practica derrapes, rebufo, frenadas, turbo y atajos sin rivales ni presión.' },
-      { icono: 'ferri', color: '#e9f2ff', nombre: 'Ferri de Calima', texto: 'Carreras libres en cualquier trazado y hora, o pruebas rápidas sin afectar a la historia.' },
-      { icono: 'emisora', color: '#b592ff', nombre: 'Radio Rebufo', texto: 'Ajustes de juego y archivo para volver a ver las escenas de la historia.' },
-      { icono: 'atajo', color: '#ffc21a', nombre: 'Atajos de la isla', texto: 'Hay 43 repartidos por Calima. Descubrirlos todos te regala el deportivo exclusivo Drago.' },
-    ],
-  },
-  {
-    titulo: 'Roles de tu banda y controles en pantalla',
-    items: [
-      { icono: 'alisios', color: '#3fe6d2', nombre: 'Rompevientos (Rol)', texto: 'Se coloca delante de ti para darte rebufo constante y disparar tu velocidad punta.' },
-      { icono: 'defensa', color: '#ff4a5f', nombre: 'Cierrapuertas (Rol)', texto: 'Bloquea y frena a los rivales que intentan adelantarte por detrás.' },
-      { icono: 'atajo', color: '#ffc92e', nombre: 'Baquiano (Rol)', texto: 'Conoce la isla al dedillo: cada atajo que tomas te recarga el turbo mucho más rápido.' },
-      { icono: 'picon', color: '#ff8a1e', nombre: 'Abrepuertas (Rol)', texto: 'Lanza un ataque directo contra el rival que llevas delante para abrirte hueco.' },
-      { icono: 'taller', color: '#62e86b', nombre: 'Manitas (Rol)', texto: 'Endereza tu chapa en plena carrera y te transfiere carga de turbo.' },
-      { icono: 'cierre', color: '#b592ff', nombre: 'Candado / Bloqueado', texto: 'Indica un líder o Ciudad Circuito aún cerrados: sube tu Respeto para desbloquearlos.' },
+      { icono: 'alisios', color: '#3fe6d2', nombre: 'Rompevientos', texto: 'Se coloca delante de ti para darte rebufo constante y disparar tu velocidad punta.' },
+      { icono: 'defensa', color: '#ff4a5f', nombre: 'Cierrapuertas', texto: 'Bloquea y frena a los rivales que intentan adelantarte por detrás.' },
+      { icono: 'atajo', color: '#ffc92e', nombre: 'Baquiano', texto: 'Conoce la isla al dedillo: cada atajo que tomas te recarga el turbo mucho más rápido.' },
+      { icono: 'picon', color: '#ff8a1e', nombre: 'Abrepuertas', texto: 'Lanza un ataque directo contra el rival que llevas delante para abrirte hueco.' },
+      { icono: 'taller', color: '#62e86b', nombre: 'Manitas', texto: 'Endereza tu chapa en plena carrera y te transfiere carga de turbo.' },
     ],
   },
 ];

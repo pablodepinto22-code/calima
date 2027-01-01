@@ -1,4 +1,4 @@
-// El prólogo en Ciudad Circuito: peleas por el Campeonato de Calima hasta que Darío Vargas te revienta el coche aposta.
+// El prólogo en Ciudad Circuito: final del campeonato retransmitida en directo hasta que Vargas te saca aposta.
 import { BANDAS, VARGAS } from './conquista.js';
 import { iguales, NIVELES } from './economia.js';
 import { preparar } from './niveles.js';
@@ -6,23 +6,21 @@ import { preparar } from './niveles.js';
 const acotar = (v, a, b) => Math.min(b, Math.max(a, v));
 export const RUTA0 = 'salitre', SALE0 = .06;
 
-/** Vargas sale como vigente campeón y los 6 mejores pilotos del distrito contigo en parrilla */
+/** Vargas sale como vigente campeón y los 6 jefes del Top 7 contigo en la parrilla de Ciudad Circuito */
 export const ELENCO0 = [
   { ...VARGAS, destreza: 1.15, mejoras: iguales(NIVELES), implacable: true },
-  ...Object.values(BANDAS).map((B, k) => ({ nombre: B.jefe, coche: B.coche, pintura: B.pintura, firma: B.jefe.toLowerCase(), destreza: 1.02 - k * .006, arrojo: .95, mejoras: preparar(B.coche, 84) })),
+  ...Object.values(BANDAS).map((B, k) => ({ nombre: B.jefe, coche: B.coche, pintura: B.pintura, firma: B.jefe.toLowerCase(), destreza: 1.04 - k * .006, arrojo: .95, mejoras: preparar(B.coche, 86) })),
 ];
 
-// Voces en el prólogo: ritmo tenso de campeonato (estilo Rush)
+// Narración en directo del comentarista + tensión en radio durante la vuelta del prólogo
 export const VOCES0 = [
-  [.03, 'vargas', 'Media vuelta más y te quedas sin título, {n}.'],
-  [.14, 'mateo', '¡Ojo al muro exterior, que Vargas no deja sitio!'],
-  [.24, 'nira', 'Están rodando dos segundos por debajo del récord.'],
-  [.35, 'polvo', 'Desde boxes: llevas mejor tracción saliendo del ángulo. Ataca ahí.'],
-  [.47, 'vargas', 'No vas a pasarme en mi circuito. Ni hoy ni nunca.'],
-  [.58, 'bruno', 'Vargas, deja de cerrar la trazada o nos matamos todos.'],
-  [.69, 'polvo', '¡Lo tienes a rueda! No levantes el pie ahora.'],
-  [.80, 'vargas', 'Si quieres el interior, te vas contra el hormigón.'],
-  [.88, 'doramas', '¡Van rueda con rueda a doscientos! ¡No cabe ni un papel!'],
+  [.03, 'comentarista', '¡Salida limpia! Vargas defiende el interior y {n} se pega a su rebufo.'],
+  [.16, 'vargas', 'Media vuelta más y te quedas sin título, {n}.'],
+  [.28, 'comentarista', '¡Qué apurada de frenada! Ruedan dos segundos bajo el récord del circuito.'],
+  [.40, 'polvo', 'Desde boxes: sales mejor de la chicane. Ataca por dentro en la recta.'],
+  [.54, 'comentarista', '¡{n} se empareja con el campeón! ¡Los seis jefes vienen pegados detrás!'],
+  [.68, 'vargas', 'Si metes el coche por mi interior, te vas contra el hormigón.'],
+  [.80, 'comentarista', '¡Rueda con rueda a doscientos hacia meta! ¡No cabe ni un papel!'],
 ];
 
 const SACA = [[14, 190], [8, 150], [2, 115], [-5, 80], [-11, 50], [-18, 22]];
@@ -36,7 +34,7 @@ export function crearNoche(carrera, t) {
   const jefes = carrera.coches.map((c, i) => ({ c, p: carrera.pilotos[i] })).filter(q => q.p && q.c !== vargas && q.c !== yo);
   jefes.forEach(q => { q.p.calma = 0; });
   const e = {
-    polvo: vargas, // alias de compatibilidad con la cinemática de embestida
+    polvo: vargas,
     vargas,
     get avance() { return acotar((yo.recorrido - sale) / (carrera.meta - sale), 0, 1); },
     get delante() { return vargas.recorrido - yo.recorrido; },
@@ -44,14 +42,12 @@ export function crearNoche(carrera, t) {
     paso() {
       if (carrera.estado !== 'carrera') return;
       const f = e.avance, va = e.delante;
-      // Mantiene a Vargas visible y tenso delante, y en el último tramo prepara la maniobra de cierre
       p.tope = e.suelto || va < 30 ? Infinity : Math.max(16, yo.vel + 2 + (42 + 56 * f - va) * .35);
       jefes.forEach((q, i) => {
         const [a, z] = SACA[i % SACA.length], falta = a + (z - a) * f * f - (q.c.recorrido - yo.recorrido);
         q.p.empeno = acotar(falta / 40, -1, 1);
         q.p.tope = falta > -25 ? Infinity : Math.max(16, yo.vel + 1 + (falta + 25) * .3);
       });
-      // En el tramo final del prólogo, si vas pegado o delante, Vargas te cierra a propósito contra el muro
       if (carrera.meta - yo.recorrido < EMBISTE && va < 24) echa = true;
     },
     get resultado() {

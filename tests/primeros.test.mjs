@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { crearCallejero } from '../js/callejero.js';
-import { BANDAS, dueloListo, nueva, prueba, PRUEBAS, resolver } from '../js/conquista.js';
-import { IDS_SECUNDARIAS, REQUISITO_LIDER } from '../js/banda.js';
+import { BANDAS, dueloListo, nueva, piramideBanda, prueba, PRUEBAS, resolver } from '../js/conquista.js';
 import { premio, ganar } from '../js/economia.js';
 import { COMO, CONSEJOS, consejo, flecha, guiando, paso, PRIMERA } from '../js/primeros.js';
 import { nuevaHistoria, revisarHistoria } from '../js/historia.js';
@@ -17,22 +16,21 @@ const gana = (e, id, si = true) => {
   return resolver(e, P, { puesto: si ? 1 : 4, gana: si });
 };
 
-test('el mundo abierto empieza sin bloqueos: toda la isla y las 48 secundarias salen desde el minuto 1', () => {
+test('el mundo abierto empieza sin territorios ni bloqueos: tiendas y rivales del Ranking salen desde el minuto 1', () => {
   const e = nueva(5), h = nuevaHistoria(), S = sitiosDe(P0, e);
   assert.equal(guiando(e), false);
   assert.equal(paso(h, e), null);
-  assert.equal(S.filter(s => s.clase === 'prueba' && s.secundaria).length, 48);
-  for (const id of IDS_SECUNDARIAS) assert.ok(S.some(s => s.id === id), `falta ${id}`);
+  assert.ok(S.filter(s => s.clase === 'prueba' && s.rivalId).length >= 10);
   for (const id of Object.keys(TIENDAS)) assert.ok(S.some(s => s.id === id), `falta tienda ${id}`);
 });
 
-test('los 6 líderes se desbloquean en el mapa al alcanzar su Respeto, en cualquier orden', () => {
+test('los 6 jefes del Top 7 se desbloquean al barrer su Piso 3 (3/3) o al entrar en el Top 10 Profesional', () => {
   const e = nueva(5);
   assert.ok(!Object.keys(BANDAS).some(b => dueloListo(e, b)));
-  e.respeto = REQUISITO_LIDER.risco;
+  for (const p of piramideBanda(e, 'risco')[3].miembros) e.ranking.vencidos[p.id] = 1;
   assert.ok(dueloListo(e, 'risco'));
-  assert.ok(sitiosDe(P0, e).some(s => s.id === 'cara:risco'));
-  e.respeto = REQUISITO_LIDER.cero;
+  assert.ok(sitiosDe(P0, e).some(s => s.id === 'rival:mateo'));
+  e.respeto = 1800;
   for (const b of Object.keys(BANDAS)) assert.ok(dueloListo(e, b), b);
 });
 
@@ -75,19 +73,12 @@ test('el mapa siempre sabe decir adónde ir, y es un sitio abierto al que se pue
     for (const s of S) assert.ok(detalle(e, s.id).titulo, s.id);
     return O;
   };
-  mira('al empezar');
-  e.respeto = REQUISITO_LIDER.risco;
-  assert.equal(mira('líder abierto').id, 'cara:risco');
-  gana(e, 'cara:risco');
-  assert.equal(mira('duelo líder').id, 'duelo:risco');
-  gana(e, 'duelo:risco');
-  mira('tras primer líder');
-  e.respeto = 2200;
-  for (const b of Object.keys(BANDAS)) {
-    if (e.rendidas.includes(b)) continue;
-    gana(e, 'cara:' + b);
-    gana(e, 'duelo:' + b);
-  }
+  mira('al empezar (#101)');
+  gana(e, objetivo(h, e).id);
+  mira('tras primera victoria');
+  e.respeto = 700;
+  mira('mitad de tabla');
+  e.respeto = 1800;
   assert.equal(mira('campeonato ronda 1').id, 'camp.1');
   for (let i = 1; i <= 10; i++) gana(e, 'camp.' + i);
   assert.equal(mira('campeón').id, 'camp.10');

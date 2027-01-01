@@ -42,8 +42,8 @@ export const notasDe = (h, b) => h.notas.filter(z => ZONAS_MAPA[z].banda === b);
 export function apuntarNota(h, e, z) { if (!NOTAS[z] || h.notas.includes(z) || caidos(e, z) < 3) return false; h.notas.push(z); return true; }
 /** ¿Se puede reconocer esta prueba? P: la prueba. Devuelve lo que ha apuntado Guaci, o null */
 export function indicacion(h, P) {
-  const jefazo = /^(cara|duelo):/.test(P.id), L = notasDe(h, P.banda); if (!jefazo && !P.final || L.length < (P.final ? 2 : 1)) return null; if (P.final) return ENSAYO[P.banda][2];
-  const parte = P.id.split(':')[0], z = L.filter(q => !NOTAS[q].donde || NOTAS[q].donde === parte).pop(); return z ? NOTAS[z].apunta : 'De esta no tengo página. Dale una vuelta con calma y la escribimos.';
+  const jefazo = /^(cara|duelo):/.test(P.id) || P.pisoRival === 4, L = notasDe(h, P.banda); if (!jefazo && !P.final || L.length < (P.final ? 2 : 1)) return null; if (P.final) return ENSAYO[P.banda][2];
+  const parte = /^(cara|duelo):/.test(P.id) ? P.id.split(':')[0] : 'duelo', z = L.filter(q => !NOTAS[q].donde || NOTAS[q].donde === parte).pop(); return z ? NOTAS[z].apunta : 'De esta no tengo página. Dale una vuelta con calma y la escribimos.';
 }
 /** Quién se acuerda de su barrio al volver por él en otra temporada. Solo si conserva las tres notas de la banda y ese alguien ha cambiado de sitio */
 const RECUERDA = { risco: ['fayna', 'Ahora el pan me sube solo. Lo que no sé es cómo bajar el horno.'], bajamar: ['tanausu', 'Aquí hay cuatro salidas. Me he traído al del puerto para que me ayude a contar.'], brezo: ['belen', 'Me ha dejado Fayna las llaves. ¿Tú sabes a qué hora hay que encender esto?'], picon: ['isora', 'Adivina quién ha encontrado otra arandela junto a la rampa.'], alisios: ['sira', 'Sigo llevando agenda. Ahora, si alguien llega tarde, se le va el barco.'], cero: ['vera', 'Equipaje de mano debajo del asiento. La carretera da unas vueltas tremendas.'] };

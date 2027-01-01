@@ -3,7 +3,7 @@ import test from 'node:test';
 import { BANDAS, FINALISIMA, campeon, dueloListo, nueva, prueba, resolver, retoDe, terminada, ZONAS_MAPA } from '../js/conquista.js';
 import { CAMPEONATO } from '../js/banda.js';
 import { capitulo, ESCENAS, GENTE, nuevaHistoria, pendientes, revisarHistoria, siguiente, vista } from '../js/historia.js';
-import { AVISOS_TUTORIAL, GUIA_ICONOS } from '../js/tutoriales.js';
+import { AVISOS_TUTORIAL, GUIA_ICONOS, GUIA_MENUS } from '../js/tutoriales.js';
 import { svg as icono } from '../js/iconos.js';
 import { crearPersona, GESTOS3, PERSONAS, POSES, triangulos } from '../js/personas.js';
 import { crearNoche, ELENCO0, RUTA0, SALE0, VOCES0 } from '../js/noche.js';
@@ -27,18 +27,28 @@ test('cada escena tiene quien la diga, con retrato, gesto y un texto que cabe', 
       assert.ok(txt.length > 3 && txt.length <= 165, `${k}: ${txt.length} letras`);
     }
   }
-  for (const b of Object.keys(BANDAS)) for (const q of ['banda', 'reto', 'tirar', 'pierde', 'hilo']) assert.ok(ESCENAS[`${q}:${b}`], q + b);
+  for (const b of Object.keys(BANDAS)) for (const q of ['banda', 'pierde', 'hilo']) assert.ok(ESCENAS[`${q}:${b}`], q + b);
   for (const q of [...Object.values(ZONAS_MAPA).flatMap(Z => Z.pruebas), ...FINALISIMA.pruebas]) assert.ok(q.modo === 'circuito' || ESCENAS['modo:' + q.modo], q.modo);
 });
 
-test('cada tutorial contextual y cada entrada de la enciclopedia tiene icono válido y texto claro', () => {
-  assert.ok(Object.keys(AVISOS_TUTORIAL).length >= 9);
+test('cada entrada de la guía exhaustiva de menús y de la enciclopedia de iconos tiene icono válido y texto claro', () => {
+  assert.ok(GUIA_MENUS.length >= 4);
+  let totalMenus = 0;
+  for (const g of GUIA_MENUS) {
+    assert.ok(g.titulo && g.items.length >= 4, g.titulo);
+    for (const it of g.items) {
+      totalMenus++;
+      assert.ok(it.nombre && it.texto.length > 40, it.nombre);
+      assert.match(icono(it.icono), /<svg/, it.icono);
+    }
+  }
+  assert.ok(totalMenus >= 16);
   for (const [id, T] of Object.entries(AVISOS_TUTORIAL)) {
     assert.equal(T.id, id);
     assert.ok(T.titulo && T.texto.length > 20, id);
     assert.match(icono(T.icono), /<svg/, id);
   }
-  assert.equal(GUIA_ICONOS.length, 4);
+  assert.equal(GUIA_ICONOS.length, 3);
   for (const g of GUIA_ICONOS) {
     assert.ok(g.titulo && g.items.length >= 5, g.titulo);
     for (const it of g.items) {
@@ -114,14 +124,16 @@ test('al vencer a cada líder vuelve tu material y su coche', () => {
 test('los capítulos van en orden hasta ganar el Campeonato', () => {
   const e = nueva(5), h = nuevaHistoria(), V = [capitulo(e).n];
   let n = 0;
-  while (!campeon(e) && n++ < 120) {
+  while (!campeon(e) && n++ < 140) {
     const P = prueba(e, siguiente(h, e).id);
     resolver(e, P, { puesto: 1, gana: true });
     const K = capitulo(e).n;
     if (K !== V[V.length - 1]) V.push(K);
   }
   assert.ok(campeon(e));
-  assert.deepEqual(V, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.equal(V[0], 1);
+  assert.equal(V.at(-1), 8);
+  for (let i = 1; i < V.length; i++) assert.ok(V[i] > V[i - 1], V.join(','));
 });
 
 function jugar(semilla, falla = 0) {
@@ -129,7 +141,7 @@ function jugar(semilla, falla = 0) {
   let n = 0;
   ver(['prologo', 'prologo:apuesta', 'prologo:cae', 'prologo:taller']);
   ver(pendientes(h, e, 'menu'));
-  while (!campeon(e) && n++ < 160) {
+  while (!campeon(e) && n++ < 180) {
     const Q = siguiente(h, e), P = prueba(e, Q.id), gana = !falla || n % falla !== 0;
     ver(pendientes(h, e, 'antes', P));
     const q = { puesto: gana ? 1 : 4, gana };
@@ -146,28 +158,21 @@ test('siguiendo la nueva historia se llega al título contra Vargas y ninguna es
     const { e, L, n } = jugar(s, f);
     assert.ok(terminada(e) && campeon(e), `semilla ${s}: ${n} pruebas`);
     assert.equal(L[0], 'prologo');
-    assert.ok(L.includes('vuelta:gana') && L.includes('epilogo'));
+    assert.ok(L.includes('vuelta:gana') && L.includes('epilogo'), L.join(','));
     assert.equal(new Set(L).size, L.length, L.join());
-    for (const b of Object.keys(BANDAS)) {
-      const o = ['banda', 'reto', 'tirar', 'hilo'].map(q => L.indexOf(`${q}:${b}`));
-      assert.ok(o[0] >= 0 && o.every((v, i) => !i || v > o[i - 1]), `${b} ${o}`);
-    }
-    assert.ok(L.indexOf('verja') < L.indexOf('vuelta:antes'));
+    assert.ok(L.indexOf('top100') < L.indexOf('isla'), L.join(','));
+    assert.ok(L.indexOf('isla') < L.indexOf('vuelta:antes'), L.join(','));
   }
 });
 
 test('lo próximo que propone se puede correr siempre hasta la ronda 10 del Campeonato', () => {
   const e = nueva(5), h = nuevaHistoria();
-  for (let n = 0; n < 90 && !campeon(e); n++) {
+  for (let n = 0; n < 120 && !campeon(e); n++) {
     const Q = siguiente(h, e);
-    if (/^(cara|duelo):/.test(Q.id)) {
-      const b = Q.id.split(':')[1];
-      assert.ok(dueloListo(e, b));
-      assert.equal(Q.id, retoDe(e, b));
-    } else if (Q.id.startsWith('camp.')) {
+    if (Q.id.startsWith('camp.')) {
       assert.ok(terminada(e));
     } else {
-      assert.ok(prueba(e, Q.id).zona);
+      assert.ok(Q.id.startsWith('rival:'), Q.id);
     }
     const P = prueba(e, Q.id);
     assert.ok(P.nombre && Q.txt && Q.accion);

@@ -1,6 +1,9 @@
-// Lo que se puede hacer en cada sitio de la calle: apartados y opciones para el mostrador. Aquí no se dibuja nada: se dice qué hay, qué cuesta y qué pasa al aceptarlo.
+// Lo que se puede hacer en cada sitio de la calle: apartados y opciones para el mostrador. Aquí no se dibuja nada.
 import { aliadosDe, bonusBanda, ROLES, socio } from './conquista.js';
-import { COLORES_BANDA, costeMejoraMiembro, EMBLEMAS_BANDA, fundarBanda, mejorarMiembro, NOMBRES_BANDA } from './banda.js';
+import {
+  COLORES_BANDA, costeMejoraMiembro, EMBLEMAS_BANDA, fundarBanda, INFO_PISOS,
+  mejorarMiembro, moverPisoMiembro, NOMBRES_BANDA,
+} from './banda.js';
 import { FORMATOS } from './barco.js';
 import { MODOS } from './carrera.js';
 import { comprarCoche, comprarMejora, comprarPieza, INICIAL, MEJORAS, mejorar, nivel, NIVELES, NO_SE_VENDE, nota, PRECIOS, precioMejora, precioPieza, RESTAURAR, restaurar } from './economia.js';
@@ -9,7 +12,6 @@ import { COCHES } from './fisica.js';
 import { ACABADOS, ALAS, ALTURAS, BAJOS, CAIDAS, CAPOS, COLORES, CON_ALA, ESCAPES, FAROS, limpiarPlaca, sinOxido, alAzar, deSerie, LLANTAS, LUNAS, MANDOS, NEONES, PINZAS, PLACA, SIN_TECHO, TALLAS, TECHOS, TINTES, TOPE, VINILOS } from './garaje.js';
 import { miles } from './marcador.js';
 
-// Desde dónde se mira el coche en cada apartado. a: ángulo desde el morro; h: altura; d: distancia
 export const VISTAS = { tres: { a: .62, h: 1.15, d: 6.6 }, lado: { a: 1.3, h: 1.0, d: 7.0 }, rueda: { a: .95, h: .75, d: 6 }, cola: { a: 2.45, h: 1.25, d: 6.4 }, capo: { a: .42, h: 2.0, d: 5.8 }, ala: { a: 2.6, h: 1.75, d: 6 }, bajo: { a: .95, h: .62, d: 6 }, placa: { a: 2.95, h: .95, d: 5.2 }, techo: { a: .9, h: 2.1, d: 6.2 }, escape: { a: 2.75, h: .75, d: 4.8 }, morro: { a: .25, h: 1.0, d: 5.8 } };
 const LUZ = { no: 'Sin luz', fuego: 'Fuego', ascua: 'Ascua', sol: 'Sol', ambar: 'Ámbar', lima: 'Lima', menta: 'Menta', agua: 'Agua', cielo: 'Cielo', indigo: 'Índigo', violeta: 'Violeta', rosa: 'Rosa', luna: 'Luna' };
 const CIFRAS = { '0 a 100': m => (4.1 - reloj(m).cien) / 2.2, Punta: m => (m.punta - 58) / 48, Agarre: m => (m.agarre - 14.4) / 6.8, Giro: m => (m.giro - 1.3) / 1.05, Frenos: m => (m.frenada - 13) / 8.8 };
@@ -69,7 +71,6 @@ export function crearTiendas(J) {
         alAceptar: o => {
           const p0 = precioMejora(bolsa, id, o.id), p = conDesc(p0);
           if (p === null || bolsa.dinero < p) return false;
-          // Aplicar el descuento real de contratos/banda devolviendo la diferencia
           const ahorro = p0 - p;
           if (!comprarMejora(bolsa, id, o.id)) {
             if (bolsa.dinero < p) return false;
@@ -103,22 +104,36 @@ export function crearTiendas(J) {
         actual: e.aliado,
         opciones: aliadosDe(e).map(k => {
           const A = socio(k, e), R = ROLES[A.rol];
-          return { id: k, nombre: A.nombre, precio: k === e.aliado ? 'Corre contigo' : A.miembro ? `Nv. ${A.nivel}` : '', hecho: k === e.aliado, verbo: 'Que venga', nota: `${A.apodo ? `${A.apodo}. ` : ''}${R.nombre}. ${R.texto}.`, dibujo: J.cara(k) };
+          return { id: k, nombre: A.nombre, precio: k === e.aliado ? 'Corre contigo' : A.miembro ? `P${A.piso} · Nv.${A.nivel}` : '', hecho: k === e.aliado, verbo: 'Que venga', nota: `${A.apodo ? `${A.apodo}. ` : ''}${R.nombre}. ${R.texto}.`, dibujo: J.cara(k) };
         }),
         alAceptar: o => { e.aliado = o.id; if (e.banda) e.banda.activo = o.id; J.guardar(); },
       }];
       if (b?.miembros?.length) {
         apartados.push({
+          nombre: 'Pirámide (subir piso)',
+          opciones: b.miembros.map(m => {
+            const A = socio(m.id, e), sig = m.piso === 3 ? 1 : m.piso + 1;
+            return {
+              id: m.id,
+              nombre: `${A.nombre} (${INFO_PISOS[m.piso].corto})`,
+              precio: `Mover a P${sig}`,
+              verbo: 'Cambiar piso',
+              nota: `${INFO_PISOS[m.piso].bono} Pulsa para pasarlo al Piso ${sig}.`,
+              dibujo: J.cara(m.id),
+            };
+          }),
+          alAceptar: o => { const m = b.miembros.find(q => q.id === o.id); if (m) { moverPisoMiembro(e, m.id, m.piso === 3 ? 1 : m.piso + 1); J.guardar(); } },
+        }, {
           nombre: b.vales ? `Mejorar banda (${b.vales} gratis)` : 'Mejorar banda',
           opciones: b.miembros.map(m => {
             const A = socio(m.id, e), p = costeMejoraMiembro(m.nivel);
             return {
               id: m.id,
-              nombre: `${A.nombre} (Nv. ${m.nivel})`,
+              nombre: `${A.nombre} (P${m.piso} · Nv. ${m.nivel})`,
               precio: p === null ? 'Al máximo' : b.vales ? 'Gratis (vale)' : miles(p),
               no: p === null || (!b.vales && !tengo(p)),
               verbo: 'Entrenar',
-              nota: p === null ? 'Su coche y su trazada están al máximo.' : `Sube su trazada y su coche para las carreras de banda y el Campeonato. ${b.vales ? 'Usa un vale de reto de velocidad.' : falta(p)}`,
+              nota: p === null ? 'Su coche y su trazada están al máximo.' : `Sube su trazada y su coche para las carreras. ${falta(p)}`,
               dibujo: J.cara(m.id),
             };
           }),
@@ -128,12 +143,12 @@ export function crearTiendas(J) {
       apartados.push({
         nombre: 'Nombre de banda',
         actual: b?.nombre,
-        opciones: NOMBRES_BANDA.map(nom => ({ id: nom, nombre: nom, hecho: b?.fundada && b?.nombre === nom, precio: b?.fundada && b?.nombre === nom ? 'Actual' : '', verbo: 'Elegir', nota: 'Nombre oficial de tu banda en la isla y en el campeonato.' })),
+        opciones: NOMBRES_BANDA.map(nom => ({ id: nom, nombre: nom, hecho: b?.fundada && b?.nombre === nom, precio: b?.fundada && b?.nombre === nom ? 'Actual' : '', verbo: 'Elegir', nota: 'Nombre oficial de tu banda en el Ranking y la Temporada.' })),
         alAceptar: o => { fundarBanda(e, { nombre: o.id }); J.guardar(); },
       }, {
         nombre: 'Color de banda',
         actual: b?.color,
-        opciones: COLORES_BANDA.map(c => ({ id: c.id, nombre: c.nombre, color: c.hex, hecho: b?.color === c.id, precio: b?.color === c.id ? 'Puesto' : '', verbo: 'Elegir', nota: 'Color de tus coches de banda y de tu insignia en el mapa.' })),
+        opciones: COLORES_BANDA.map(c => ({ id: c.id, nombre: c.nombre, color: c.hex, hecho: b?.color === c.id, precio: b?.color === c.id ? 'Puesto' : '', verbo: 'Elegir', nota: 'Color de tus coches de banda.' })),
         alAceptar: o => { fundarBanda(e, { color: o.id }); J.guardar(); },
       }, {
         nombre: 'Emblema',
@@ -143,7 +158,7 @@ export function crearTiendas(J) {
       });
       return apartados;
     },
-    ferri: () => { const grupo = (nombre, cual) => { const L = J.circuitos().filter(cual); return { nombre, actual: op.circuito, opciones: L.map(q => ({ id: q.id, nombre: q.nombre, dibujo: J.dibujo(q.id), verbo: 'Zarpar', nota: `${MODOS[op.modo].nombre}. ${q.texto}` })), alMirar: o => { op.circuito = o.id; }, alAceptar: () => { J.zarpar(); return 'fuera'; } }; }; const B = Object.entries(FORMATOS).filter(([id]) => J.barco?.hay(id)); return [...(B.length ? [{ nombre: 'El primer barco', opciones: B.map(([id, F]) => ({ id, nombre: F.nombre, verbo: 'Salir a las 6:06', nota: `${F.nota} Ni paga ni cuenta para la isla.` })), alAceptar: o => { J.fuera(() => J.barco.sale(o.id)); return 'fuera'; } }] : []), grupo('Otras costas', q => q.donde === 'fuera'), grupo('Ciudad', q => q.donde === 'ciudad'), grupo('Isla', q => q.donde === 'isla'), eleccion('Tipo de prueba', 'modo', MODOS), eleccion('Hora', 'hora', J.horas)]; },
+    ferri: () => { const grupo = (nombre, cual) => { const L = J.circuitos().filter(cual); return { nombre, actual: op.circuito, opciones: L.map(q => ({ id: q.id, nombre: q.nombre, dibujo: J.dibujo(q.id), verbo: 'Zarpar', nota: `${MODOS[op.modo].nombre}. ${q.texto}` })), alMirar: o => { op.circuito = o.id; }, alAceptar: () => { J.zarpar(); return 'fuera'; } }; }; const B = Object.entries(FORMATOS).filter(([id]) => J.barco?.hay(id)); return [...(B.length ? [{ nombre: 'El primer barco', opciones: B.map(([id, F]) => ({ id, nombre: F.nombre, verbo: 'Salir a las 6:06', nota: `${F.nota} Ni paga ni cuenta para el Ranking.` })), alAceptar: o => { J.fuera(() => J.barco.sale(o.id)); return 'fuera'; } }] : []), grupo('Otras costas', q => q.donde === 'fuera'), grupo('Ciudad', q => q.donde === 'ciudad'), grupo('Isla', q => q.donde === 'isla'), eleccion('Tipo de prueba', 'modo', MODOS), eleccion('Hora', 'hora', J.horas)]; },
     emisora: () => [...J.ajustes(eleccion), ...J.escenas()],
   };
   const placa = el('input', 'placa'); Object.assign(placa, { type: 'text', maxLength: PLACA, autocomplete: 'off', spellcheck: false, enterKeyHint: 'done' }); placa.setAttribute('aria-label', 'Matrícula'); placa.addEventListener('input', () => { const v = limpiarPlaca(placa.value); if (v !== placa.value) placa.value = v; J.probar({ ...J.estilo(), placa: v }); }); placa.addEventListener('keydown', q => { q.stopPropagation(); if (q.key === 'Enter') { J.quedar({ ...J.estilo(), placa: limpiarPlaca(placa.value) }); placa.blur(); } });

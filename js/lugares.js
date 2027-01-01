@@ -1,9 +1,10 @@
-// Los sitios del mundo abierto: 48 secundarias útiles abiertas desde el minuto 1, los 6 líderes por Respeto,
-// las 10 pruebas del Campeonato en Ciudad Circuito y todas las tiendas y servicios.
+// Los sitios del mundo abierto (sin territorios): tiendas/servicios, rivales disponibles del Ranking de 100
+// y las 10 carreras de la Temporada Profesional en Ciudad Circuito al entrar en el Top 10.
 import { MODOS } from './carrera.js';
-import { BANDAS, FINALISIMA, dueloListo, dueno, prueba, retoDe, terminada, tipoSecundaria, ZONAS_MAPA } from './conquista.js';
-import { IDS_SECUNDARIAS } from './banda.js';
-import { PELDANOS } from './escalera.js';
+import {
+  BANDAS, CORREDOR_DE, FINALISIMA, proxima, puedeRetar, rivalesDisponibles, tablaRanking,
+  terminada,
+} from './conquista.js';
 import { bosquejo } from './trazado.js';
 import { hipo } from './hipo.js';
 
@@ -14,7 +15,7 @@ export const GESTOS = {
   semaforo: { pide: 'Frena en la raya y sal a fondo', hecho: (c, q, m) => { const en = Math.abs(q.a) < 8 && Math.abs(q.l) < 8; if (!en) return -2; if (m.f < .6) return c.vel < 2.5 ? 1.2 : -.5; return m.gas > .8 ? Infinity : 0; } },
   radar: { pide: 'Pasa bajo el radar a más de 90 km/h', hecho: (c, q) => q.cruza && kmh(c) >= 90 ? Infinity : 0 },
   arco: { pide: 'Cruza el arco', hecho: (c, q) => q.cruza ? Infinity : 0 },
-  derrape: { pide: 'Derrapa delante de la banda', hecho: (c, q) => q.r < 30 && c.derrapando && c.vel > 6 && Math.abs(c.angulo) > .1 ? 2.6 : 0 },
+  derrape: { pide: 'Derrapa delante del rival', hecho: (c, q) => q.r < 30 && c.derrapando && c.vel > 6 && Math.abs(c.angulo) > .1 ? 2.6 : 0 },
   barrera: { pide: 'Llévate la barrera por delante', hecho: (c, q) => q.cruza && c.vel > 7 ? Infinity : 0 },
   toque: { pide: 'Dale un toque a su coche', hecho: (c, q) => q.suyo < 5.8 && c.vel > .6 ? Infinity : 0 },
   lado: { pide: 'Párate a su lado', hecho: (c, q) => Math.min(q.suyo, q.r) < 8.5 && c.vel < 3 ? 1.3 : -2 },
@@ -53,7 +54,6 @@ export const TIENDAS = {
 
 export const HECHA = '#3fe6d2', ALARMA = '#ff4a5f', CUMBRE = '#ff5a4f';
 const lejos = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
-const SET_SEC = new Set(IDS_SECUNDARIAS);
 
 export function sitiosDe(P, e) {
   const L = [];
@@ -75,38 +75,59 @@ export function sitiosDe(P, e) {
   };
   const deModo = m => ({ modo: m, gesto: DE_MODO[m] });
 
-  // 48 carreras secundarias abiertas en todo el mapa desde el minuto 1
-  for (const [z, Z] of Object.entries(ZONAS_MAPA)) {
-    const d = dueno(e, z);
-    for (const q of Z.pruebas) {
-      if (!SET_SEC.has(q.id)) continue;
-      const sec = tipoSecundaria(q.id);
-      pon(q.id, q.circuito, q.desde || 0, {
-        ...deModo(q.modo),
-        zona: z,
-        banda: Z.banda,
-        nombre: PELDANOS[q.quien].nombre,
-        donde: Z.nombre,
-        quien: q.quien,
-        secundaria: sec?.id || null,
-        manda: sec?.id === 'fichaje',
-        que: sec ? `${sec.corto} · ${MODOS[q.modo].nombre}` : MODOS[q.modo].nombre,
-        hecha: !!e.hechas[q.id],
-        color: e.hechas[q.id] ? HECHA : (sec ? sec.color : BANDAS[Z.banda].color),
-        dueno: d,
-      });
-    }
+  // Rivales disponibles del Ranking de 100 (filtrados para que la calle esté viva y limpia: objetivo activo + saltos de pirámide + iguales cercanos)
+  const tabla = tablaRanking(e);
+  const yo = tabla.find(f => f.esJugador);
+  const disp = rivalesDisponibles(e, tabla);
+  const claveAuto = proxima(e);
+  const idsExtra = new Set();
+  if (claveAuto?.startsWith('rival:')) idsExtra.add(claveAuto.slice(6));
+  if (e.objetivoManual?.startsWith('rival:') && puedeRetar(e, e.objetivoManual.slice(6), tabla).ok) idsExtra.add(e.objetivoManual.slice(6));
+
+  const elegidos = [];
+  const anadir = r => {
+    if (!r || elegidos.some(x => x.id === r.id)) return;
+    elegidos.push(r);
+  };
+  // 1) Objetivo activo / manual primero
+  for (const id of idsExtra) anadir(disp.find(r => r.id === id) || tabla.find(r => r.id === id && !r.esVargas));
+  // 2) Saltos de pirámide y jefes Piso 4 disponibles
+  for (const r of disp.filter(x => x.reto.tipo === 'piramide' || x.piso === 4)) {
+    if (elegidos.length >= 20) break;
+    anadir(r);
+  }
+  // 3) Iguales de categoría ordenados por cercanía de puesto y no vencidos primero
+  const iguales = disp
+    .filter(x => x.reto.tipo !== 'inferior')
+    .sort((a, b) => (a.vencido - b.vencido) || (Math.abs(a.puesto - yo.puesto) - Math.abs(b.puesto - yo.puesto)));
+  for (const r of iguales) {
+    if (elegidos.length >= 20) break;
+    anadir(r);
   }
 
-  // Líderes de distrito listos por Respeto (principales)
-  for (const b in BANDAS) {
-    if (dueloListo(e, b)) {
-      const p = prueba(e, retoDe(e, b)), hilo = p.modo === 'duelo';
-      pon(p.id, p.circuito, .5, { modo: p.modo, gesto: hilo ? 'hilo' : 'lado', banda: b, nombre: BANDAS[b].jefe, que: hilo ? 'Duelo de líder' : 'Reto de líder', color: '#ffffff', jefe: true });
-    }
+  for (const r of elegidos) {
+    const B = r.banda ? BANDAS[r.banda] : null;
+    const piramide = r.reto?.tipo === 'piramide';
+    const color = r.piso === 4 ? '#ffffff' : piramide ? '#ffc92e' : B ? B.color : '#3fe6d2';
+    const subBanda = B ? `${B.nombre} · Piso ${r.piso}` : 'Sin banda';
+    pon('rival:' + r.id, r.circuito, r.desde || 0, {
+      ...deModo(r.modo),
+      rivalId: r.id,
+      puesto: r.puesto,
+      piso: r.piso,
+      banda: r.banda,
+      nombre: `#${r.puesto} ${r.nombre}`,
+      donde: subBanda,
+      quien: r.id,
+      que: r.piso === 4 ? `Jefe ${B.nombre}` : piramide ? `Salto Piso ${r.piso} · ${MODOS[r.modo].nombre}` : `${subBanda} · ${MODOS[r.modo].nombre}`,
+      hecha: !!r.vencido,
+      color: r.vencido ? HECHA : color,
+      jefe: r.piso === 4,
+      piramide,
+    });
   }
 
-  // Campeonato de Calima: 10 carreras en Ciudad Circuito
+  // Temporada Profesional de Ciudad Circuito: 10 carreras por puntos al entrar en el Top 10
   if (terminada(e)) {
     for (const q of FINALISIMA.pruebas) {
       const hecha = !!(e.campeonato?.rondas?.[q.id] || e.hechas[q.id]);
@@ -125,14 +146,16 @@ export function sitiosDe(P, e) {
   return L;
 }
 
-export const anfitrion = (s, e) => {
+export const anfitrion = (s) => {
   if (!s || s.clase !== 'prueba') return null;
   if (s.id === 'camp.9' || s.id === 'camp.10' || s.id === 'vuelta') return 'vargas';
-  if (s.jefe) return BANDAS[s.banda].jefe.toLowerCase();
-  return s.gesto === 'toque' ? s.quien : s.hecha ? null : s.quien;
+  if (s.rivalId && CORREDOR_DE[s.rivalId]) return s.rivalId;
+  if (s.jefe && s.banda && BANDAS[s.banda]) return BANDAS[s.banda].jefe.toLowerCase();
+  return s.quien || null;
 };
 
 export function plazas(s) {
+  if (!s) return [];
   const l = Math.max(2.2, s.ancho / 2 - 1.5);
   const Q = { parrilla: [[9, -2.7], [9, 2.7]], barrera: [[15, -2.6], [19, 2.4], [24, -2.2]], toque: [[0, -Math.min(2.6, l)]], lado: [[0, -l]], hilo: [[9, -l]], derrape: [[13, -l]], radar: [[7, -l]], cruzado: [[17, -2.2], [17, 2.2]] }[s.gesto] || [];
   const n = Math.sin(s.rumbo), c = Math.cos(s.rumbo);

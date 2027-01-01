@@ -1,23 +1,25 @@
-// El GPS y centro de mando de Calima: Tu Regreso (Respeto + 6 líderes), 48 Secundarias útiles,
-// Mi Banda (personalización y mejoras), Tiendas, Campeonato de 10 rondas y Enciclopedia de Iconos.
-import { ATAJOS, CUANTOS, lineaDe, TROFEO } from './atajos.js';
+// GPS y Centro de Mando de Calima (sin territorios):
+// Ranking dinámico de 100 corredores, 6 Bandas en pirámide de 4 pisos, Mi Banda de 4 pisos,
+// Temporada Profesional de Ciudad Circuito (10 carreras por puntos), Tiendas y Guía Exhaustiva de Menús.
+import { CUANTOS, lineaDe, TROFEO } from './atajos.js';
 import { crearCallejero } from './callejero.js';
-import { objetivo, OFRECE, tambien } from './objetivo.js';
+import { objetivo, OFRECE } from './objetivo.js';
 import { bosquejo } from './trazado.js';
 import { premio } from './economia.js';
 import { clase, rotulo } from './niveles.js';
-import { ISLOTE, LAMINA, TERRITORIOS } from './territorios.js';
+import { ISLOTE, LAMINA } from './territorios.js';
 import {
-  ALIADOS, BANDAS, bonusBanda, CAMPEONATO, campeon, colorBandaDe, dueloListo, dueno, FINALISIMA,
-  medalla, proxima, proximaRonda, prueba, PRUEBAS, rangoDe, repetida, REQUISITO_LIDER, retoDe,
-  ROLES, rondasHechas, socio, terminada, tipoSecundaria, zonaDe, ZONAS_MAPA, zonasDe,
+  BANDAS, BANDAS_ORDEN, bonusBanda, campeon, colorBandaDe, CORREDOR_DE, FINALISIMA,
+  piramideBanda, proxima, proximaRonda, prueba, puedeRetar, puestoJugador, reiniciarTemporada,
+  repetida, rivalesDisponibles, ROLES, rondasHechas, socio, tablaRanking, temporadaCompleta,
+  terminada, TOP_PRO, TOTAL_RANKING,
 } from './conquista.js';
 import {
-  COLORES_BANDA, costeMejoraMiembro, despedirPiloto, EMBLEMAS_BANDA, fundarBanda,
-  IDS_SECUNDARIAS, MAX_MIEMBROS, mejorarMiembro, NOMBRES_BANDA, tablaCampeonato, TIPOS_SECUNDARIA,
+  COLORES_BANDA, costeMejoraMiembro, despedirPiloto, EMBLEMAS_BANDA, fundarBanda, INFO_PISOS,
+  MAX_MIEMBROS, MAX_POR_PISO, mejorarMiembro, miembrosPorPiso, moverPisoMiembro, NOMBRES_BANDA,
+  tablaCampeonato,
 } from './banda.js';
-import { GUIA_ICONOS } from './tutoriales.js';
-import { PELDANOS } from './escalera.js';
+import { GUIA_ICONOS, GUIA_MENUS } from './tutoriales.js';
 import { COCHES } from './fisica.js';
 import { MODOS } from './carrera.js';
 import { ruta } from './rutas.js';
@@ -25,14 +27,11 @@ import { miles, tiempo } from './marcador.js';
 import { iconoDe, svg as icono } from './iconos.js';
 import { hipo } from './hipo.js';
 
-const TUYO = '#3fe6d2', nodo = (et, txt, clase) => { const n = document.createElement(et); if (txt !== undefined) n.textContent = txt; if (clase) n.className = clase; return n; };
+const TUYO = '#3fe6d2', nodo = (et, txt, clase2) => { const n = document.createElement(et); if (txt !== undefined) n.textContent = txt; if (clase2) n.className = clase2; return n; };
 const pistas = {};
-const rutaDe = id => ruta(id).nombre;
 const pista = (id, desde = 0) => pistas[id + desde] ||= (() => { const t = bosquejo(id), k0 = Math.round(((desde || 0) * t.largo + 60) / t.paso) % t.n, n = desde ? t.n - k0 + Math.round(60 / t.paso) : t.n, m = Math.round(60 / t.paso); let d = '', x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let q = 0; q < n; q += 5) { const i = (k0 + q) % t.n; d += `${q ? 'L' : 'M'}${t.x[i].toFixed(0)} ${t.z[i].toFixed(0)}`; x0 = Math.min(x0, t.x[i]); x1 = Math.max(x1, t.x[i]); z0 = Math.min(z0, t.z[i]); z1 = Math.max(z1, t.z[i]); } return { d: d + (desde ? '' : 'Z'), x: t.x[k0], z: t.z[k0], mx: t.x[m], mz: t.z[m], corta: !!desde, km: (t.largo * (1 - (desde || 0)) / 1000).toFixed(1).replace('.', ','), caja: [x0, z0, x1, z1] }; })();
-const colorDe = d => d === 'tu' ? TUYO : BANDAS[d].color;
 const HORA = { noche: 'De noche', lluvia: 'Con lluvia', tarde: 'De día', claros: 'Entre nubes y claros', ocaso: 'Al atardecer', bruma: 'Con niebla', calima: 'Con calima' };
-const vueltasDe = P => P.vueltas === 1 ? 'Una vuelta' : `${P.vueltas} vueltas`, METAL = ['', 'oro', 'plata', 'bronce'];
-const NOMBRE_CAMP = { tu: 'Tú', vargas: 'Vargas', mateo: 'Mateo', doramas: 'Doramas', ubay: 'Ubay', tino: 'Tino', nira: 'Nira', bruno: 'Bruno' };
+const vueltasDe = P => P.vueltas === 1 ? 'Una vuelta' : `${P.vueltas} vueltas`;
 
 function como(P) {
   const n = P.elenco.length;
@@ -43,14 +42,13 @@ function como(P) {
     radares: 'Suma más velocidad que nadie al pasar por los radares.',
     puertas: 'Pasa por todas las puertas antes de que se acabe el tiempo.',
     crono: 'Una vuelta contra el reloj. Vale con la plata.',
-    tropel: P.equipoPuntos ? `Carrera de bandas: tú y tu compañero sumáis puntos juntos.` : `Parrilla masiva contra ${n} rivales. Queda primero.`,
-    caza: `${P.elenco[0]?.nombre} sale con 150 m de ventaja. Adelántalo antes de la meta.`,
+    tropel: P.equipoPuntos ? 'Carrera de bandas: tú y tu compañero sumáis puntos juntos.' : `Parrilla llena contra ${n} rivales. Queda primero.`,
+    caza: `${P.elenco[0]?.nombre || 'Tu rival'} sale con ventaja. Adelántalo antes de la meta.`,
     duelo: 'Uno contra uno. Quien va delante tira del hilo hasta ganarlo.',
   }[P.modo] || '';
 }
 
 const MAR = '#0b2433', TINTA = '#1d1a2b', camino = new Map(), trazo = d => { let q = camino.get(d); if (!q) camino.set(d, q = new Path2D(d)); return q; };
-const DE_CERCA = .15;
 
 function crearLamina(raiz, { alTocar, alYo }) {
   const L = LAMINA, marco = nodo('div', undefined, 'isla'), lienzo = nodo('canvas'), chapas = nodo('div', undefined, 'chapas'), mandos = nodo('div', undefined, 'zoom'), g = lienzo.getContext('2d', { alpha: false }), fondo = new Image(), laminas = [];
@@ -58,7 +56,7 @@ function crearLamina(raiz, { alTocar, alYo }) {
   if (globalThis.calimaRecurso) globalThis.calimaRecurso('mapa.webp').blob().then(b => { fondo.src = URL.createObjectURL(b); }); else fondo.src = 'recursos/mapa.webp';
   marco.append(lienzo, chapas, mandos); raiz.append(marco);
   let k = 0, x = 0, z = 0, marcas = [], dibujo = { tierras: [] }, meta = null, cuadro = 0, reloj = 0, anchoV = 0, altoV = 0;
-  const LADOS = [[0, 0], [2.1, 0], [-2.1, 0], [0, -2.1], [0, 2.1], [2.1, -2.1], [-2.1, -2.1], [2.1, 2.1], [-2.1, 2.1]], HUECOS = [[0, 0], [0, 26], [0, -26], [.6, 14], [-.6, 14], [.6, -18], [-.6, -18], [0, 46], [0, -46], [1, 0], [-1, 0], [.7, -44], [-.7, -44], [.7, 44], [-.7, 44], [0, 66], [0, -66], [1.3, 24], [-1.3, 24], [1.3, -30], [-1.3, -30]], BORDE = [[0, 0], [0, -52], [-.3, -58], [-.6, -58], [-.9, -64], [-.6, -78], [0, 60], [-.5, 64], [-1.3, 0]], LEJOS = [...LADOS, ...[3.4, 4.6, 6].flatMap(r => [0, 1, 2, 3, 4, 5, 6, 7].map(i => [Math.cos(i * .7854) * r, Math.sin(i * .7854) * r]))], calma = matchMedia('(prefers-reduced-motion: reduce)').matches, minimo = () => Math.min(anchoV / (L.w - 260), altoV / (L.h - 260)), MAX = 1.2;
+  const LADOS = [[0, 0], [2.1, 0], [-2.1, 0], [0, -2.1], [0, 2.1], [2.1, -2.1], [-2.1, -2.1], [2.1, 2.1], [-2.1, 2.1]], HUECOS = [[0, 0], [0, 26], [0, -26], [.6, 14], [-.6, 14], [.6, -18], [-.6, -18], [0, 46], [0, -46], [1, 0], [-1, 0], [.7, -44], [-.7, -44], [.7, 44], [-.7, 44]], BORDE = [[0, 0], [0, -52], [-.3, -58], [-.6, -58], [-.9, -64], [-.6, -78], [0, 60], [-.5, 64], [-1.3, 0]], LEJOS = [...LADOS, ...[3.4, 4.6, 6].flatMap(r => [0, 1, 2, 3, 4, 5, 6, 7].map(i => [Math.cos(i * .7854) * r, Math.sin(i * .7854) * r]))], calma = matchMedia('(prefers-reduced-motion: reduce)').matches, minimo = () => Math.min(anchoV / (L.w - 260), altoV / (L.h - 260)), MAX = 1.2;
   const cabe = (v, a, b) => a > b ? (a + b) / 2 : Math.min(b, Math.max(a, v)), pisa = (o, c) => o[0] < c[2] && o[2] > c[0] && o[1] < c[3] && o[3] > c[1];
 
   function pintarLienzo() {
@@ -66,8 +64,18 @@ function crearLamina(raiz, { alTocar, alYo }) {
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = MAR; g.fillRect(0, 0, W, A); const x0 = Math.max(L.x, x - W / 2 / e), z0 = Math.max(L.z, z - A / 2 / e), x1 = Math.min(L.x + L.w, x + W / 2 / e), z1 = Math.min(L.z + L.h, z + A / 2 / e);
     g.setTransform(e, 0, 0, e, W / 2 - x * e, A / 2 - z * e); g.imageSmoothingQuality = 'high'; g.lineJoin = 'round'; g.lineCap = 'butt';
     if (laminas.length) { let q = 0; while (q < laminas.length - 1 && (laminas[q + 1].width) / L.w >= e * .8) q++; const im = laminas[q], n = (im.naturalWidth || im.width) / L.w, m = (im.naturalHeight || im.height) / L.h; if (x1 > x0 && z1 > z0) g.drawImage(im, (x0 - L.x) * n, (z0 - L.z) * m, (x1 - x0) * n, (z1 - z0) * m, x0, z0, x1 - x0, z1 - z0); }
-    const tierra = T => { const p = trazo(T.d); if (!laminas.length) { g.fillStyle = '#8fae62'; g.fill(p); } g.globalAlpha = T.puesta ? cerca ? .04 : .12 : cerca ? .14 : .26; g.fillStyle = T.color; g.fill(p); g.globalAlpha = 1; };
-    for (const T of dibujo.tierras) tierra(T); for (const T of [...dibujo.tierras].sort((a, b) => !!a.puesta - !!b.puesta)) { g.setLineDash(T.cerrada ? [10 * u, 7 * u] : []); if (T.puesta) { g.strokeStyle = TINTA; g.lineWidth = 9 * u; g.stroke(trazo(T.d)); } g.strokeStyle = T.puesta ? '#fff' : TINTA; g.lineWidth = (T.puesta ? 5 : 2.5) * u; g.stroke(trazo(T.d)); } g.setLineDash([]);
+    // Sin territorios coloreados sobre la isla principal: solo destaca el circuito de Ciudad Circuito
+    for (const T of dibujo.tierras) {
+      const p = trazo(T.d);
+      if (!laminas.length) { g.fillStyle = '#8fae62'; g.fill(p); }
+      g.globalAlpha = T.puesta ? .22 : cerca ? .12 : .20;
+      g.fillStyle = T.color; g.fill(p); g.globalAlpha = 1;
+      g.setLineDash(T.cerrada ? [10 * u, 7 * u] : []);
+      g.strokeStyle = T.puesta ? '#fff' : TINTA;
+      g.lineWidth = (T.puesta ? 5 : 2.5) * u;
+      g.stroke(p);
+    }
+    g.setLineDash([]);
     if (dibujo.atajos) { g.lineCap = 'round'; const w = Math.max(5 * u, 7); for (const d of dibujo.atajos) { const p = trazo(d); g.setLineDash([]); g.strokeStyle = TINTA; g.lineWidth = w * 1.7; g.stroke(p); g.setLineDash([.1, w * 1.6]); g.strokeStyle = '#ffc21a'; g.lineWidth = w; g.stroke(p); } g.setLineDash([]); }
     if (dibujo.pista) { const p = trazo(dibujo.pista.d); g.lineCap = 'round'; for (const [c, w] of [[TINTA, 14], ['#fff', 11], ['#ff5a2e', 6]]) { g.strokeStyle = c; g.lineWidth = w * u; g.stroke(p); } g.beginPath(); g.arc(dibujo.pista.mx, dibujo.pista.mz, 8 * u, 0, 7); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = TINTA; g.lineWidth = 4 * u; g.stroke(); }
     if (dibujo.via) { g.lineCap = 'round'; g.beginPath(); for (const [a, b] of dibujo.via) g.lineTo(a, b); for (const [q, w] of [[TINTA, 11], ['#fff', 8], ['#12b9a6', 5]]) { g.strokeStyle = q; g.lineWidth = w * u; g.stroke(); } }
@@ -79,7 +87,7 @@ function crearLamina(raiz, { alTocar, alYo }) {
     const L0 = [[anchoV - 58, altoV - 196, anchoV, altoV]], ocupa = [...L0], tiendas = [], R = k > .30 ? 20 : 15;
     for (const m of marcas) {
       if (m.ver) { const si = m.ver(k); m.n.style.visibility = si ? '' : 'hidden'; if (!si) continue; }
-      const a = (m.x - x) * k + anchoV / 2, b = (m.z - z) * k + altoV / 2; m.n.style.transform = `translate(${a.toFixed(1)}px, ${b.toFixed(1)}px)`; if (m.s) { ocupa.push([a - 22, b - 22, a + 22, b + 22]); continue; }
+      const a = (m.x - x) * k + anchoV / 2, b = (m.z - z) * k + altoV / 2; m.n.style.transform = `translate(${a.toFixed(1)}px, ${b.toFixed(1)}px)`; if (m.s) { ocupa.push([a - 20, b - 20, a + 20, b + 20]); continue; }
       if (m.t) { const caja = (u, v) => [u - R, v - R, u + R, v + R]; if (m.fijo) { ocupa.push(m.yo || m.meta ? [a - 24, b - 24, a + 24, b + 44] : caja(a, b)); continue; } m.junta = 0; let c = null; if (!tiendas.some(t => pisa(t.c, caja(a, b)))) for (const [px, pz] of m.taller ? LEJOS : LADOS) { const q = caja(a + px * R, b + pz * R); if (!ocupa.some(o => pisa(o, q))) { c = q; break; } } m.n.style.visibility = c ? '' : 'hidden'; if (!c) { let o = null, d = 1e9; for (const t of tiendas) { const e = hipo(t.c[0] + R - a, t.c[1] + R - b); if (e < d) { d = e; o = t; } } if (o) o.m.junta++; continue; } m.n.style.transform = `translate(${(c[0] + R).toFixed(1)}px, ${(c[1] + R).toFixed(1)}px)`; tiendas.push({ m, c }); ocupa.push(c); continue; }
       m.w ||= (m.n.firstChild.offsetWidth || 90) / 2 + 3; let c, choca = true; for (const [px, pz] of m.borde ? BORDE : HUECOS) { const u = a + px * m.w, v = b + pz; c = [u - m.w, v - 21, u + m.w, v + 17]; choca = c[0] < 2 || c[2] > anchoV - 2 || c[1] < 2 || c[3] > altoV - 2 || ocupa.some(o => pisa(o, c)); if (!choca) { m.n.style.transform = `translate(${u.toFixed(1)}px, ${v.toFixed(1)}px)`; break; } } m.n.classList.toggle('mini', choca); ocupa.push(choca ? [a - 13, b - 13, a + 13, b + 13] : c);
     }
@@ -105,30 +113,35 @@ function crearLamina(raiz, { alTocar, alYo }) {
 }
 
 const plano = () => crearCallejero(), sendaDe = id => hilos[id] ||= lineaDe(plano(), id).map(([x, z], k) => `${k ? 'L' : 'M'}${x.toFixed(0)} ${z.toFixed(0)}`).join(''), hilos = {};
+
 const APARTADOS = [
-  ['hacer', 'Tu Regreso', 'tu'],
-  ['secundarias', 'Secundarias', 'circuito'],
+  ['hacer', 'Ranking', 'tu'],
+  ['bandas', 'Bandas', 'cara'],
   ['mibanda', 'Mi Banda', 'equipo'],
   ['tiendas', 'Tiendas', 'taller'],
-  ['guia', 'Iconos', 'mando'],
+  ['guia', 'Guía', 'mando'],
 ];
+
 const metros = d => d < 950 ? `${Math.max(10, Math.round(d / 10) * 10)} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`;
 const largoDe = L => { let l = 0; for (let i = 1; i < L.length; i++) l += hipo(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); return l; };
+const nombrePilotoCamp = id => id === 'tu' ? 'Tú' : CORREDOR_DE[id]?.nombre || id;
 
-export function crearMapaIsla(raiz, { alIr, cara = null, pestanas = null, alCambiar = null }) {
-  let aqui = null, sitios = [], tiendas = [], destino = null, h = null, e = null, sel = null, visto = null, apartado = 'hacer', filtroSec = 'todas', camino = () => [], caminos = new Map(), meta = null;
-  const lam = crearLamina(raiz, { alYo: () => aqui && lam.encuadrar([aqui.x - 260, aqui.z - 260, aqui.x + 260, aqui.z + 260]), alTocar: z => { if (z === 'circuito') { if (terminada(e)) subir(); } else entrar(z); } });
+export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestanas = null, alCambiar = null }) {
+  let aqui = null, sitios = [], tiendas = [], destino = null, h = null, e = null, sel = null, visto = null;
+  let apartado = 'hacer', filtroRank = 'disp', bandaSel = 'risco', camino = () => [], caminos = new Map(), meta = null;
+  const lam = crearLamina(raiz, {
+    alYo: () => aqui && lam.encuadrar([aqui.x - 260, aqui.z - 260, aqui.x + 260, aqui.z + 260]),
+    alTocar: z => { if (z === 'circuito' && terminada(e)) subir(); },
+  });
   const lado = nodo('div', undefined, 'ficha'); raiz.append(lado);
 
-  const esZona = s => !!ZONAS_MAPA[s];
   const enFinal = () => sel === 'vuelta' || !!sel?.startsWith('camp.');
-  const jefeDe = () => /^(cara|duelo):/.test(sel || '') ? sel.split(':')[1] : null;
-  const zonaSel = () => !sel || enFinal() || jefeDe() ? null : zonaDe(sel);
+  const rivalSelId = () => sel?.startsWith('rival:') ? sel.slice(6) : null;
   const elegir = s => { sel = s; pintar(); };
   const sitioDe = id => sitios.find(q => q.id === id) || null;
   const viaA = s => { if (!s || !aqui) return []; let q = caminos.get(s.id); if (!q) caminos.set(s.id, q = camino(s)); return q; };
   const alLado = s => !!s && !!aqui && hipo(s.x - aqui.x, s.z - aqui.z) < 45;
-  const faltan = s => s ? metros(largoDe(viaA(s)) || hipo(s.x - aqui.x, s.z - aqui.z)) : '';
+  const faltan = s => s && aqui ? metros(largoDe(viaA(s)) || hipo(s.x - aqui.x, s.z - aqui.z)) : '';
 
   const botones = APARTADOS.map(([id, txt, ico]) => {
     const b = nodo('button', txt); b.type = 'button'; b.insertAdjacentHTML('afterbegin', icono(ico));
@@ -137,22 +150,19 @@ export function crearMapaIsla(raiz, { alIr, cara = null, pestanas = null, alCamb
   });
   pestanas?.replaceChildren(...botones.map(q => q[1]));
 
-  const entrar = z => {
-    const sec = ZONAS_MAPA[z].pruebas.find(q => tipoSecundaria(q.id) && !e.hechas[q.id]) || ZONAS_MAPA[z].pruebas.find(q => tipoSecundaria(q.id)) || ZONAS_MAPA[z].pruebas[0];
-    elegir(sec.id);
-  };
   const subir = () => elegir(proximaRonda(e).id);
-  const irABanda = b => dueloListo(e, b) ? elegir(retoDe(e, b)) : entrar(zonasDe(b)[0]);
 
   function pintarMapa() {
-    const umbral = !sel && apartado === 'hacer' ? .5 : DE_CERCA;
     const O = objetivo(h, e), comprar = apartado === 'tiendas' && !sel;
-    meta = sitioDe(sel ? jefeDe() ? sel : enFinal() ? sel : prueba(e, sel).id : comprar && destino ? destino.id : destino?.id || O.id) || (sel ? null : sitioDe(O.id));
+    const rid = rivalSelId();
+    const P = sel ? prueba(e, sel) : null;
+    const R = P ? pista(P.circuito, P.desde || 0) : null;
+    meta = sitioDe(sel || (comprar && destino ? destino.id : destino?.id || O.id)) || (sel ? null : sitioDe(O.id));
     for (const [id, b] of botones) b.setAttribute('aria-pressed', !sel && id === apartado);
-    const z0 = zonaSel(), P = sel && prueba(e, sel), R = P && pista(P.circuito, P.desde || 0);
+
+    // SIN territorios sobre la isla: únicamente el recinto de Ciudad Circuito
     const dibujo = {
       tierras: [
-        ...Object.entries(TERRITORIOS).map(([z, T]) => ({ id: z, d: T.d, color: colorDe(dueno(e, z)), puesta: z === z0 })),
         { id: 'circuito', d: ISLOTE.d, color: campeon(e) ? TUYO : FINALISIMA.color, puesta: enFinal(), cerrada: !terminada(e) },
       ],
       atajos: e.atajos.map(sendaDe),
@@ -161,51 +171,44 @@ export function crearMapaIsla(raiz, { alIr, cara = null, pestanas = null, alCamb
     };
 
     const L = [];
-    if (!sel) {
-      for (const [b, B] of Object.entries(BANDAS)) {
-        const zs = zonasDe(b), suya = e.rendidas.includes(b), listo = dueloListo(e, b);
-        const c = nodo('button', undefined, `chapa${listo ? ' pulso' : ''}`);
-        const t = nodo('b', `${B.jefe} · ${B.nombre}`), p = nodo('span');
-        c.type = 'button';
-        c.style.setProperty('--c', suya ? TUYO : listo ? '#ffffff' : B.color);
-        t.insertAdjacentHTML('afterbegin', icono(suya ? 'tu' : listo ? 'cara' : b));
-        p.append(nodo('em', suya ? 'Derrotado' : listo ? '¡Listo para retar!' : `${REQUISITO_LIDER[b]} Respeto`));
-        c.append(t, p);
-        c.onclick = () => irABanda(b);
-        L.push({ n: c, x: zs.reduce((a, q) => a + TERRITORIOS[q].x, 0) / 3, z: zs.reduce((a, q) => a + TERRITORIOS[q].z, 0) / 3, ver: k => k < umbral });
-      }
-    }
-    for (const [z, Z] of Object.entries(ZONAS_MAPA)) {
-      const T = TERRITORIOS[z], d = dueno(e, z);
-      const b = nodo('button', undefined, `chapa${z === z0 ? ' puesta' : ''}`);
-      b.type = 'button'; b.style.setProperty('--c', colorDe(d));
-      const r = nodo('b', Z.nombre); r.insertAdjacentHTML('afterbegin', icono(d)); b.append(r);
-      b.onclick = () => entrar(z);
-      L.push({ n: b, x: T.x, z: T.z, puesta: z === z0, ver: z === z0 ? null : k => k >= umbral });
-      if (z !== z0) continue;
-      Z.pruebas.filter(q => tipoSecundaria(q.id)).forEach(q => {
-        const S = pista(q.circuito, q.desde || 0), sec = tipoSecundaria(q.id);
-        const a = nodo('button', undefined, `cita${q.id === P?.id ? ' puesta' : ''}${e.hechas[q.id] ? ' hecha' : ''}`);
-        a.type = 'button'; a.style.setProperty('--c', e.hechas[q.id] ? TUYO : sec.color);
-        a.innerHTML = icono(q.modo);
-        a.setAttribute('aria-label', `${sec.nombre}: ${q.nombre}`);
-        a.setAttribute('aria-pressed', q.id === P?.id);
-        a.onclick = () => elegir(q.id);
-        const cerca = L.filter(m => m.s && hipo(m.x - S.x, m.z - S.z) < 70).length;
-        L.push({ n: a, s: true, x: S.x + cerca * 62, z: S.z - cerca * 40 });
-      });
-    }
+    // Marcador de Ciudad Circuito (Temporada Pro al entrar en el Top 10)
     {
-      const abierta = terminada(e), b = nodo('button', undefined, `chapa cima${enFinal() ? ' puesta' : ''}${abierta ? '' : ' cerrada'}`), p = nodo('span');
+      const abierta = terminada(e), pYo = puestoJugador(e);
+      const b = nodo('button', undefined, `chapa cima${enFinal() ? ' puesta' : ''}${abierta ? '' : ' cerrada'}`), p = nodo('span');
       b.type = 'button'; b.style.setProperty('--c', campeon(e) ? TUYO : FINALISIMA.color);
       const r = nodo('b', FINALISIMA.nombre); r.insertAdjacentHTML('afterbegin', icono('final')); b.append(r);
-      p.append(nodo('em', abierta ? `${rondasHechas(e)}/10 rondas` : `${e.rendidas.length}/6 líderes`));
+      p.append(nodo('em', abierta ? `${rondasHechas(e)}/10 rondas` : pYo > TOTAL_RANKING ? 'Entra en Top 10' : `Eres #${pYo} · Top 10`));
       b.append(p); b.disabled = !abierta; b.onclick = subir;
       L.push({ n: b, x: ISLOTE.x, z: ISLOTE.z, puesta: true, borde: true });
     }
+
+    // Pines de rivales activos sobre el mapa (disponibles ahora mismo)
+    if (!enFinal()) {
+      for (const s of sitios.filter(q => q.clase === 'prueba' && q.rivalId)) {
+        const a = nodo('button', undefined, `cita${s.id === sel ? ' puesta' : ''}${s.hecha ? ' hecha' : ''}`);
+        a.type = 'button';
+        a.style.setProperty('--c', s.color);
+        a.innerHTML = icono(s.jefe ? 'cara' : s.modo);
+        a.setAttribute('aria-label', `${s.nombre} · ${s.donde}`);
+        a.setAttribute('aria-pressed', s.id === sel);
+        a.onclick = () => elegir(s.id);
+        L.push({ n: a, s: true, x: s.x, z: s.z });
+      }
+      // Si el jugador seleccionó un rival desde la lista que no estaba en los 20 pines de la calle, mostrar su salida en el mapa
+      if (rid && !sitioDe(sel) && R) {
+        const C = CORREDOR_DE[rid];
+        const a = nodo('button', undefined, 'cita puesta');
+        a.type = 'button'; a.style.setProperty('--c', C?.banda ? BANDAS[C.banda].color : TUYO);
+        a.innerHTML = icono(C?.piso === 4 ? 'cara' : C?.modo || 'circuito');
+        a.onclick = () => elegir(sel);
+        L.push({ n: a, s: true, x: R.x, z: R.z });
+      }
+    }
+
+    // Pines de las 10 rondas de Ciudad Circuito cuando estás mirando la Temporada
     if (enFinal()) {
       for (const q of FINALISIMA.pruebas) {
-        const S = pista(q.circuito, q.desde || 0), hecha = !!(q.contraVargas ? (e.campeonato?.rondas?.[q.id]?.gana || e.hechas[q.id]) : (e.campeonato?.rondas?.[q.id] || e.hechas[q.id]));
+        const S = pista(q.circuito, q.desde || 0), hecha = !!(e.campeonato?.rondas?.[q.id] || e.hechas[q.id]);
         const a = nodo('button', undefined, `cita${q.id === sel ? ' puesta' : ''}${hecha ? ' hecha' : ''}`);
         a.type = 'button'; a.style.setProperty('--c', hecha ? TUYO : FINALISIMA.color);
         a.innerHTML = icono(q.modo); a.setAttribute('aria-label', q.nombre); a.setAttribute('aria-pressed', q.id === sel);
@@ -214,14 +217,17 @@ export function crearMapaIsla(raiz, { alIr, cara = null, pestanas = null, alCamb
         L.push({ n: a, s: true, x: S.x + cerca * 62, z: S.z - cerca * 40 });
       }
     }
+
+    // Tiendas
     if (!sel) {
       for (const s of [...tiendas].sort((a, b) => (b.tienda === 'taller') - (a.tienda === 'taller') || (a.tienda === 'gasolina') - (b.tienda === 'gasolina'))) {
-        const a = nodo('button', undefined, 'puesto-t'), m = { n: a, t: true, ver: comprar ? null : k => k > .5, taller: s.tienda === 'taller', x: s.x, z: s.z };
+        const a = nodo('button', undefined, 'puesto-t'), m = { n: a, t: true, ver: comprar ? null : k => k > .42, taller: s.tienda === 'taller', x: s.x, z: s.z };
         a.type = 'button'; a.style.setProperty('--c', s.color); a.title = s.nombre; a.setAttribute('aria-label', `Ir a ${s.nombre}`);
         a.innerHTML = icono(s.tienda); a.onclick = () => m.junta ? lam.aqui(m) : alIr(s.id);
         L.push(m);
       }
     }
+
     if (meta && !(comprar && !destino?.tienda)) {
       const n = nodo('i', undefined, `bandera${sel ? '' : ' late'}`);
       n.style.setProperty('--c', meta.clase === 'tienda' ? meta.color : '#ffc21a');
@@ -235,12 +241,13 @@ export function crearMapaIsla(raiz, { alIr, cara = null, pestanas = null, alCamb
       a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 19-8-5-8 5z"/></svg><b>Tú</b>';
       L.push({ n: a, t: true, fijo: true, yo: true, x: aqui.x, z: aqui.z });
     }
+
     lam.poner(L, dibujo);
     const ahora = sel || 'isla:' + apartado;
     if (visto === ahora) return;
-    const primera = visto === null, T = z0 && TERRITORIOS[z0], P0 = aqui ? [[aqui.x, aqui.z]] : [], caja = L2 => [Math.min(...L2.map(q => q[0])), Math.min(...L2.map(q => q[1])), Math.max(...L2.map(q => q[0])), Math.max(...L2.map(q => q[1]))];
+    const primera = visto === null, P0 = aqui ? [[aqui.x, aqui.z]] : [], caja = L2 => [Math.min(...L2.map(q => q[0])), Math.min(...L2.map(q => q[1])), Math.max(...L2.map(q => q[0])), Math.max(...L2.map(q => q[1]))];
     visto = ahora;
-    const ver = ya => sel ? lam.encuadrar(T ? caja([[R.caja[0], R.caja[1]], [R.caja[2], R.caja[3]], [T.x, T.z]]) : R.caja, ya) : apartado === 'hacer' && meta && aqui ? lam.encuadrar(caja([...P0, [meta.x, meta.z], ...viaA(meta)]), ya) : apartado === 'tiendas' && aqui ? lam.encuadrar([aqui.x - 900, aqui.z - 700, aqui.x + 900, aqui.z + 700], ya) : lam.todo(ya);
+    const ver = ya => sel && R ? lam.encuadrar(R.caja, ya) : apartado === 'hacer' && meta && aqui ? lam.encuadrar(caja([...P0, [meta.x, meta.z], ...viaA(meta)]), ya) : apartado === 'tiendas' && aqui ? lam.encuadrar([aqui.x - 900, aqui.z - 700, aqui.x + 900, aqui.z + 700], ya) : lam.todo(ya);
     if (lam.visible()) ver(primera); else lam.alCaber = () => ver(true);
   }
 
@@ -253,16 +260,16 @@ export function crearMapaIsla(raiz, { alIr, cara = null, pestanas = null, alCamb
     tanda = setTimeout(una, 60);
   }
 
-  const fila = (ico, color, titulo, sub, dato, f, clase = '') => {
-    const b = nodo('button', undefined, 'prueba fila ' + clase), t = nodo('span');
+  const fila = (ico, color, titulo, sub, dato, f, clase2 = '') => {
+    const b = nodo('button', undefined, 'prueba fila ' + clase2), t = nodo('span');
     b.type = 'button'; b.style.setProperty('--c', color); b.innerHTML = icono(ico);
     t.append(nodo('b', titulo), nodo('small', sub)); b.append(t);
     if (dato) b.append(nodo('em', dato)); b.onclick = f; return b;
   };
-  const deTipo = k => tiendas.filter(q => q.tienda === k).sort((a, b) => hipo(a.x - aqui.x, a.z - aqui.z) - hipo(b.x - aqui.x, b.z - aqui.z))[0] || null;
+  const deTipo = k => tiendas.filter(q => q.tienda === k).sort((a, b) => aqui ? hipo(a.x - aqui.x, a.z - aqui.z) - hipo(b.x - aqui.x, b.z - aqui.z) : 0)[0] || null;
   function niveles(P) {
     const f = nodo('p', undefined, 'niveles');
-    for (const [n, v] of [['Tu coche', P.tuyo], ...(P.rivales ? [[P.elenco.length > 1 ? 'El mejor de ellos' : 'El suyo', P.rivales]] : [])]) {
+    for (const [n, v] of [['Tu coche', P.tuyo], ...(P.rivales ? [[P.elenco.length > 1 ? 'El mejor rival' : 'Su coche', P.rivales]] : [])]) {
       const b = nodo('b', rotulo(v)); b.style.background = clase(v).color; const s = nodo('span', n); s.append(b); f.append(s);
     }
     return f;
@@ -270,109 +277,184 @@ export function crearMapaIsla(raiz, { alIr, cara = null, pestanas = null, alCamb
 
   function pintarResumen() {
     lado.style.setProperty('--c', TUYO);
-    if (apartado === 'hacer') return pintarHacer();
-    if (apartado === 'secundarias') return pintarSecundarias();
+    if (apartado === 'hacer') return pintarRanking();
+    if (apartado === 'bandas') return pintarBandas();
     if (apartado === 'mibanda') return pintarMiBanda();
     if (apartado === 'tiendas') return pintarTiendas();
     return pintarGuia();
   }
 
-  function pintarHacer() {
-    const O = objetivo(h, e), s = sitioDe(O.id), va = destino && destino.id === O.id, R = rangoDe(e);
-    lado.style.setProperty('--c', O.color);
-    const barraR = nodo('div', undefined, 'rango-caja');
-    const pct = R.siguiente ? Math.min(100, Math.round(((e.respeto || 0) - R.min) / Math.max(1, R.siguiente.min - R.min) * 100)) : 100;
-    barraR.append(
-      nodo('div', `${R.nombre} · ${e.respeto || 0} Respeto`, 'rango-tit'),
-      nodo('small', R.siguiente ? `Faltan ${R.falta} de Respeto para ${R.siguiente.nombre}` : 'Rango máximo alcanzado · Ciudad Circuito abierto'),
-    );
-    const trk = nodo('i', undefined, 'rango-bar'), fill = nodo('u'); fill.style.width = pct + '%'; trk.append(fill); barraR.append(trk);
+  /** Pestaña 1: Ranking dinámico de 100 corredores + Modo Automático / Elegir rival + acceso a Temporada Pro */
+  function pintarRanking() {
+    const tabla = tablaRanking(e);
+    const yo = tabla.find(f => f.esJugador);
+    const cat = yo.categoria;
+    const O = objetivo(h, e);
+    lado.style.setProperty('--c', cat.color);
 
+    // Cabecera de tu puesto en el Ranking
+    const cajaRank = nodo('div', undefined, 'rango-caja');
+    const puestoTxt = yo.puesto > TOTAL_RANKING ? 'Fuera del Top 100' : `Puesto #${yo.puesto} de ${TOTAL_RANKING}`;
+    const deltaTxt = yo.delta > 0 ? ` ▲${yo.delta}` : yo.delta < 0 ? ` ▼${Math.abs(yo.delta)}` : '';
+    cajaRank.append(
+      nodo('div', `${puestoTxt}${deltaTxt} · ${cat.nombre}`, 'rango-tit'),
+      nodo('small', `${miles(yo.respeto)} Respeto · ${cat.texto}`),
+    );
+    const pct = yo.puesto > TOTAL_RANKING ? Math.min(95, Math.round(yo.respeto / 35 * 100)) : Math.max(4, Math.min(100, Math.round((TOTAL_RANKING + 1 - yo.puesto) / TOTAL_RANKING * 100)));
+    const trk = nodo('i', undefined, 'rango-bar'), fill = nodo('u'); fill.style.width = pct + '%'; trk.append(fill); cajaRank.append(trk);
+
+    // Selector Modo Automático vs Elegir rival manualmente
+    const modoBar = nodo('div', undefined, 'modo-guia');
+    const btnAuto = nodo('button', 'Modo: Automático', 'sec-pill'); btnAuto.type = 'button';
+    btnAuto.setAttribute('aria-pressed', String(e.modoGuia !== 'manual'));
+    btnAuto.onclick = () => { e.modoGuia = 'auto'; e.objetivoManual = null; alCambiar?.(); pintarRanking(); };
+    const btnMan = nodo('button', 'Modo: Elegir rival', 'sec-pill'); btnMan.type = 'button';
+    btnMan.setAttribute('aria-pressed', String(e.modoGuia === 'manual'));
+    btnMan.onclick = () => { e.modoGuia = 'manual'; alCambiar?.(); pintarRanking(); };
+    modoBar.append(btnAuto, btnMan);
+
+    lado.replaceChildren(cajaRank, modoBar);
+
+    // Si ya eres Top 10 Profesional: botón directo a la Temporada de 10 carreras de Ciudad Circuito
+    if (terminada(e)) {
+      const btnPro = nodo('button', campeon(e) ? `Temporada Pro · Campeón (${rondasHechas(e)}/10)` : `Temporada Ciudad Circuito (${rondasHechas(e)}/10)`, 'correr');
+      btnPro.type = 'button'; btnPro.onclick = subir;
+      lado.append(btnPro);
+    }
+
+    // Tarjeta del objetivo actual (Modo Automático o rival elegido manualmente)
     const cab = nodo('div', undefined, 'toca-ya'), t = nodo('div');
     if (O.quien && cara) { const f = nodo('img', undefined, 'cara-p'); f.alt = ''; cab.append(f); retrato(f, O.quien); }
     else { const f = nodo('i', undefined, 'cara-p'); f.innerHTML = icono(O.icono); cab.append(f); }
-    t.append(nodo('p', O.sobre, 'sobre'), nodo('h2', O.titulo), nodo('p', [O.donde, s && (alLado(s) ? 'justo aquí' : `a ${faltan(s)}`)].filter(Boolean).join(', '), 'lugar'));
+    t.append(nodo('p', e.modoGuia === 'manual' ? 'Rival elegido' : 'Siguiente recomendado', 'sobre'), nodo('h2', O.titulo), nodo('p', O.donde || O.que, 'lugar'));
     cab.append(t);
+    const acc = nodo('div', undefined, 'rank-acc');
+    const bIr = nodo('button', 'Ir en coche', 'sec-pill'); bIr.type = 'button'; bIr.onclick = () => alIr(O.id);
+    const bYa = nodo('button', 'Correr ya', 'correr'); bYa.type = 'button'; bYa.onclick = () => (alCorrer || alIr)(O.id);
+    acc.append(bIr, bYa);
+    lado.append(cab, acc);
 
-    lado.replaceChildren(barraR, cab, nodo('p', O.txt, 'como'));
-    if (!O.tienda) lado.append(niveles(prueba(e, O.id)));
-    const ir = nodo('button', alLado(s) ? 'Estás al lado' : va ? 'Seguir la línea' : 'Ir allí', 'correr'), sal = nodo('div', undefined, 'sal');
-    ir.type = 'button'; ir.onclick = () => alIr(O.id); sal.append(ir); lado.append(sal);
-
-    // 6 Líderes de distrito en 1 vistazo
-    lado.append(nodo('p', `Los 6 líderes de distrito (${e.rendidas.length}/6)`, 'rotulo'));
-    const bs = nodo('div', undefined, 'bandas');
-    for (const [b, D] of Object.entries(BANDAS)) {
-      const suya = e.rendidas.includes(b), listo = dueloListo(e, b);
-      const x = nodo('button', undefined, `banda${listo ? ' lista' : ''}`);
-      x.type = 'button'; x.style.setProperty('--c', suya ? TUYO : D.color);
-      x.insertAdjacentHTML('afterbegin', icono(suya ? 'tu' : listo ? 'cara' : b));
-      x.append(nodo('b', `${D.jefe} (${D.nombre})`), nodo('span', suya ? 'Derrotado' : listo ? '¡Retar ahora!' : `Pide ${REQUISITO_LIDER[b]} Respeto`));
-      x.onclick = () => irABanda(b);
-      bs.append(x);
-    }
-    lado.append(bs);
-    if (terminada(e)) {
-      const v = nodo('button', `Campeonato de Calima (${rondasHechas(e)}/10)`, 'correr');
-      v.type = 'button'; v.onclick = subir; lado.append(v);
-    }
-
-    const L = tambien(h, e);
-    if (L.length) {
-      const l = nodo('div', undefined, 'pruebas');
-      for (const q of L) {
-        const c = q.tienda ? deTipo(q.tienda) : null;
-        l.append(fila(q.icono, q.color, q.titulo, q.sub, c ? faltan(c) : '', () => c ? alIr(c.id) : elegir(q.id), q.urge ? 'pulso' : ''));
-      }
-      lado.append(nodo('p', 'También puedes', 'rotulo'), l);
-    }
-    lado.append(atajos());
-  }
-
-  function pintarSecundarias() {
-    const hechas = IDS_SECUNDARIAS.filter(id => e.hechas[id]).length;
-    const cab = nodo('div', undefined, 'cab');
-    cab.append(nodo('p', `${hechas} de ${IDS_SECUNDARIAS.length} completadas · Todas útiles`, 'sobre'), nodo('h2', 'Secundarias'));
+    // Filtros del Ranking de 100
     const filtros = nodo('div', undefined, 'sec-filtros');
-    for (const [id, nom] of [['todas', 'Todas'], ['fichaje', 'Fichaje'], ['respeto', 'Respeto'], ['taller', 'Taller'], ['velocidad', 'Velocidad']]) {
+    for (const [id, nom] of [['disp', 'Disponibles'], ['pro', 'Top 10 Pro'], ['libres', 'Sin banda'], ['todos', 'Top 100']]) {
       const b = nodo('button', nom, 'sec-pill'); b.type = 'button';
-      b.setAttribute('aria-pressed', String(filtroSec === id));
-      b.onclick = () => { filtroSec = id; pintarSecundarias(); };
+      b.setAttribute('aria-pressed', String(filtroRank === id));
+      b.onclick = () => { filtroRank = id; pintarRanking(); };
       filtros.append(b);
     }
-    const lista = nodo('div', undefined, 'pruebas');
-    const ids = IDS_SECUNDARIAS.filter(id => filtroSec === 'todas' || tipoSecundaria(id).id === filtroSec)
-      .sort((a, b) => (!!e.hechas[a]) - (!!e.hechas[b]));
-    for (const id of ids) {
-      const q = PRUEBAS[id], sec = tipoSecundaria(id), Q = PELDANOS[q.quien], s = sitioDe(id), hecha = !!e.hechas[id];
-      const b = fila(sec.id === 'fichaje' ? 'mando' : sec.id === 'taller' ? 'taller' : sec.id === 'velocidad' ? 'radares' : q.modo, hecha ? TUYO : sec.color, `${sec.corto}: ${Q.nombre}`, `${ZONAS_MAPA[q.zona].nombre} · ${MODOS[q.modo].nombre} · ${sec.beneficio}`, hecha ? 'Hecha' : faltan(s), () => elegir(id), hecha ? 'hecha' : '');
-      lista.append(b);
+    lado.append(nodo('p', 'Clasificación viva (100 corredores)', 'rotulo'), filtros);
+
+    // Lista filtrada
+    let filas = [];
+    if (filtroRank === 'disp') {
+      filas = rivalesDisponibles(e, tabla)
+        .filter(r => r.reto.tipo !== 'inferior')
+        .sort((a, b) => (b.reto.tipo === 'piramide') - (a.reto.tipo === 'piramide') || a.puesto - b.puesto);
+    } else if (filtroRank === 'pro') {
+      filas = tabla.slice(0, TOP_PRO);
+    } else if (filtroRank === 'libres') {
+      filas = tabla.filter(f => !f.esJugador && !f.banda && !f.esVargas);
+    } else {
+      filas = tabla;
     }
-    lado.replaceChildren(cab, filtros, lista);
+
+    const lista = nodo('div', undefined, 'rank-lista');
+    for (const f of filas) {
+      const reto = f.esJugador ? null : puedeRetar(e, f.id, tabla);
+      const row = nodo('button', undefined, `rank-row${f.esJugador ? ' yo' : ''}${f.esVargas ? ' vargas' : ''}${f.top7 ? ' top7' : ''}${reto?.tipo === 'piramide' ? ' salto' : ''}${!f.esJugador && !reto?.ok ? ' bloqueado' : ''}`);
+      row.type = 'button';
+      const num = nodo('b', f.puesto > TOTAL_RANKING ? 'S/R' : `#${f.puesto}`, 'rank-pos');
+      const mov = nodo('i', f.delta > 0 ? `▲${f.delta}` : f.delta < 0 ? `▼${Math.abs(f.delta)}` : '·', `rank-mov${f.delta > 0 ? ' up' : f.delta < 0 ? ' dn' : ''}`);
+      const info = nodo('span', undefined, 'rank-info');
+      const subBanda = f.esJugador
+        ? (e.banda?.fundada ? `${e.banda.nombre} (Jefe)` : 'Sin banda')
+        : f.esVargas
+          ? 'Campeón #1 · Ciudad Circuito'
+          : f.enMiBanda
+            ? `${e.banda.nombre} (Tuyo)`
+            : f.banda
+              ? `${BANDAS[f.banda].nombre} · Piso ${f.piso}`
+              : 'Sin banda';
+      const cocheTxt = f.esJugador ? COCHES[e.coche]?.nombre : `${COCHES[f.coche]?.nombre || f.coche} (${rotulo(f.nivelCoche)})`;
+      info.append(nodo('strong', `${f.nombre}${f.vencido ? ' ✓' : ''}`), nodo('small', `${subBanda} · ${cocheTxt}`));
+      const der = nodo('em', `${miles(f.respeto)} R`);
+      row.append(num, mov, info, der);
+      if (f.esJugador) {
+        row.disabled = true;
+      } else if (f.esVargas) {
+        row.onclick = () => { if (terminada(e)) subir(); };
+      } else {
+        row.onclick = () => elegir('rival:' + f.id);
+      }
+      lista.append(row);
+    }
+    lado.append(lista, atajos());
   }
 
-  function pintarMiBanda() {
-    const b = e.banda, col = colorBandaDe(e), B2 = bonusBanda(e), puede = (e.respeto || 0) >= 80 || b.fundada || b.miembros.length > 0;
-    lado.style.setProperty('--c', col.hex);
+  /** Pestaña 2: Pirámides de 4 pisos de las 6 Bandas */
+  function pintarBandas() {
+    const B = BANDAS[bandaSel] || BANDAS.risco;
+    lado.style.setProperty('--c', B.color);
     const cab = nodo('div', undefined, 'cab');
-    cab.append(nodo('p', b.fundada ? `Tu propia banda · ${b.miembros.length}/${MAX_MIEMBROS} pilotos` : 'Se abre al llegar a 80 de Respeto', 'sobre'), nodo('h2', b.fundada ? b.nombre : 'Funda tu banda'));
-    lado.replaceChildren(cab);
+    cab.append(nodo('p', 'Gana a 3 del mismo piso (3/3) para abrir el piso superior y subir más rápido', 'sobre'), nodo('h2', 'Pirámides de Bandas'));
 
-    if (!puede) {
-      lado.append(nodo('p', `Aún necesitas ${Math.max(0, 80 - (e.respeto || 0))} puntos de Respeto para fundar tu propia banda y fichar pilotos. Corre un par de secundarias y vuelve aquí.`, 'como'));
-      return;
+    const pills = nodo('div', undefined, 'sec-filtros');
+    for (const id of BANDAS_ORDEN) {
+      const bm = BANDAS[id];
+      const b = nodo('button', bm.nombre, 'sec-pill'); b.type = 'button';
+      b.style.borderLeft = `5px solid ${bm.color}`;
+      b.setAttribute('aria-pressed', String(bandaSel === id));
+      b.onclick = () => { bandaSel = id; pintarBandas(); };
+      pills.append(b);
     }
 
-    // Ventajas activas de la banda
+    const pir = piramideBanda(e, bandaSel);
+    const wrap = nodo('div', undefined, 'piramide');
+    for (const p of [4, 3, 2, 1]) {
+      const P = pir[p];
+      const sec = nodo('div', undefined, `pir-piso p${p}${P.abiertoPorPiramide ? ' abierto' : ''}`);
+      const tit = p === 4
+        ? `Piso 4 · Jefe (${B.jefe} · Top 7)`
+        : `Piso ${p} · ${P.ganados}/${P.total} vencidos${P.abiertoPorPiramide ? ' · ¡Abierto por pirámide!' : ''}`;
+      sec.append(nodo('div', tit, 'pir-tit'));
+      const filaM = nodo('div', undefined, 'pir-grid');
+      for (const m of P.miembros) {
+        const ok = m.reto?.ok;
+        const btn = nodo('button', undefined, `pir-card${m.vencido ? ' vencido' : ''}${ok ? '' : ' cerrada'}${m.reto?.tipo === 'piramide' ? ' salto' : ''}`);
+        btn.type = 'button';
+        btn.append(
+          nodo('b', `#${m.puesto} ${m.nombre}${m.vencido ? ' ✓' : ''}`),
+          nodo('small', `${COCHES[m.coche]?.nombre || m.coche} · ${rotulo(m.nivelCoche)}`),
+          nodo('em', ok ? (m.reto.tipo === 'piramide' ? '¡Salto +Respeto!' : 'Retar') : 'Bloqueado'),
+        );
+        btn.onclick = () => elegir('rival:' + m.id);
+        filaM.append(btn);
+      }
+      sec.append(filaM);
+      wrap.append(sec);
+    }
+
+    lado.replaceChildren(cab, pills, nodo('p', `${B.nombre}: «${B.lema}»`, 'como'), wrap);
+  }
+
+  /** Pestaña 3: Tu Propia Banda con pirámide de 4 pisos (Tú = Jefe + 3 por piso = 9 plazas) */
+  function pintarMiBanda() {
+    const b = e.banda, col = colorBandaDe(e), B2 = bonusBanda(e), porPiso = miembrosPorPiso(e);
+    lado.style.setProperty('--c', col.hex);
+    const cab = nodo('div', undefined, 'cab');
+    cab.append(nodo('p', `Pirámide de 4 pisos · Tú (Jefe) + ${b.miembros.length}/${MAX_MIEMBROS} pilotos`, 'sobre'), nodo('h2', b.fundada ? b.nombre : 'Tu Banda'));
+    lado.replaceChildren(cab);
+
+    // Bonos activos en directo
     const stats = nodo('div', undefined, 'banda-stats');
     stats.append(
-      nodo('span', `Respeto +${Math.round((B2.multRespeto - 1) * 100)} %`),
-      nodo('span', `Taller −${Math.round(B2.descuentoTaller * 100)} %`),
-      nodo('span', `Vales mejora: ${b.vales || 0}`),
+      nodo('span', `P1 Respeto +${Math.round((B2.multRespeto - 1) * 100)} %`),
+      nodo('span', `P2 Taller −${Math.round(B2.descuentoTaller * 100)} %`),
+      nodo('span', `P3 Dinero +${Math.round((B2.multDinero - 1) * 100)} %`),
     );
     lado.append(stats);
 
-    // Personalización rápida: nombre, color y emblema
+    // Personalización de tu banda
     lado.append(nodo('p', 'Identidad de tu banda', 'rotulo'));
     const filaNom = nodo('div', undefined, 'sec-filtros');
     for (const nom of NOMBRES_BANDA) {
@@ -381,8 +463,6 @@ export function crearMapaIsla(raiz, { alIr, cara = null, pestanas = null, alCamb
       btn.onclick = () => { fundarBanda(e, { nombre: nom }); alCambiar?.(); pintarMiBanda(); };
       filaNom.append(btn);
     }
-    lado.append(filaNom);
-
     const filaCol = nodo('div', undefined, 'sec-filtros');
     for (const c of COLORES_BANDA) {
       const btn = nodo('button', c.nombre, 'sec-pill'); btn.type = 'button';
@@ -391,8 +471,6 @@ export function crearMapaIsla(raiz, { alIr, cara = null, pestanas = null, alCamb
       btn.onclick = () => { fundarBanda(e, { color: c.id }); alCambiar?.(); pintarMiBanda(); };
       filaCol.append(btn);
     }
-    lado.append(filaCol);
-
     const filaEmb = nodo('div', undefined, 'sec-filtros');
     for (const em of EMBLEMAS_BANDA) {
       const btn = nodo('button', em.nombre, 'sec-pill'); btn.type = 'button';
@@ -400,25 +478,42 @@ export function crearMapaIsla(raiz, { alIr, cara = null, pestanas = null, alCamb
       btn.onclick = () => { fundarBanda(e, { emblema: em.id }); alCambiar?.(); pintarMiBanda(); };
       filaEmb.append(btn);
     }
-    lado.append(filaEmb);
+    lado.append(filaNom, filaCol, filaEmb);
 
-    // Plantilla de miembros fichados tras ganar carreras
-    lado.append(nodo('p', `Pilotos fichados (${b.miembros.length}/${MAX_MIEMBROS})`, 'rotulo'));
-    if (!b.miembros.length) {
-      lado.append(nodo('p', 'Todavía no has fichado a ningún rival. Gana una carrera callejera (especialmente las de Fichaje) y podrás elegir añadir al rival vencido en la pantalla final.', 'como'));
-    } else {
+    // Pirámide de 4 pisos de Tu Banda
+    const pir = nodo('div', undefined, 'piramide');
+    // Piso 4: Jefe (Tú)
+    const p4 = nodo('div', undefined, 'pir-piso p4 abierto');
+    p4.append(nodo('div', `Piso 4 · Jefe: Tú (${COCHES[e.coche]?.nombre || e.coche})`, 'pir-tit'));
+    p4.append(nodo('small', INFO_PISOS[4].bono));
+    pir.append(p4);
+
+    for (const p of [3, 2, 1]) {
+      const ms = porPiso[p];
+      const sec = nodo('div', undefined, `pir-piso p${p}`);
+      sec.append(nodo('div', `${INFO_PISOS[p].nombre} (${ms.length}/${MAX_POR_PISO})`, 'pir-tit'), nodo('small', INFO_PISOS[p].bono));
       const lista = nodo('div', undefined, 'banda-lista');
-      for (const m of b.miembros) {
+      for (const m of ms) {
         const A = socio(m.id, e), R = ROLES[A.rol], activo = e.aliado === m.id, coste = costeMejoraMiembro(m.nivel);
         const card = nodo('div', undefined, `banda-card${activo ? ' activo' : ''}`);
         const top = nodo('div', undefined, 'banda-top');
         if (cara) { const f = nodo('img', undefined, 'cara-p'); f.alt = ''; top.append(f); retrato(f, m.id); }
         const inf = nodo('div');
-        inf.append(nodo('b', `${A.nombre} · Nv. ${m.nivel}`), nodo('small', `${R.nombre}: ${R.texto}. (${COCHES[A.coche].nombre})`));
+        inf.append(nodo('b', `${A.nombre} · Nv. ${m.nivel}`), nodo('small', `${R.nombre} · ${COCHES[A.coche]?.nombre || A.coche}`));
         top.append(inf);
         const acc = nodo('div', undefined, 'banda-acc');
         const btnAct = nodo('button', activo ? 'En pista' : 'Elegir', 'sec-pill'); btnAct.type = 'button'; btnAct.disabled = activo;
         btnAct.onclick = () => { e.aliado = m.id; b.activo = m.id; alCambiar?.(); pintarMiBanda(); };
+        if (p < 3) {
+          const btnUpP = nodo('button', `▲ P${p + 1}`, 'sec-pill'); btnUpP.type = 'button';
+          btnUpP.onclick = () => { moverPisoMiembro(e, m.id, p + 1); alCambiar?.(); pintarMiBanda(); };
+          acc.append(btnUpP);
+        }
+        if (p > 1) {
+          const btnDnP = nodo('button', `▼ P${p - 1}`, 'sec-pill'); btnDnP.type = 'button';
+          btnDnP.onclick = () => { moverPisoMiembro(e, m.id, p - 1); alCambiar?.(); pintarMiBanda(); };
+          acc.append(btnDnP);
+        }
         const btnUp = nodo('button', coste === null ? 'Máx.' : b.vales ? 'Subir (vale)' : `Subir (${miles(coste)})`, 'sec-pill'); btnUp.type = 'button';
         btnUp.disabled = coste === null || (!b.vales && e.bolsa.dinero < coste);
         btnUp.onclick = () => { if (mejorarMiembro(e, m.id, e.bolsa).ok) { alCambiar?.(); pintarMiBanda(); } };
@@ -428,14 +523,19 @@ export function crearMapaIsla(raiz, { alIr, cara = null, pestanas = null, alCamb
         card.append(top, acc);
         lista.append(card);
       }
-      lado.append(lista);
+      for (let huecos = ms.length; huecos < MAX_POR_PISO; huecos++) {
+        lista.append(nodo('div', 'Plaza libre · Gana a un rival para reclutarlo', 'pir-vacio'));
+      }
+      sec.append(lista);
+      pir.append(sec);
     }
+    lado.append(pir);
   }
 
   function pintarTiendas() {
     const desc = Math.round(bonusBanda(e).descuentoTaller * 100);
     const l = nodo('div', undefined, 'pruebas'), cab = nodo('div', undefined, 'cab');
-    cab.append(nodo('p', desc ? `Tienes −${desc} % permanente en taller y coches` : 'Toca una tienda y te marcamos la ruta', 'sobre'), nodo('h2', 'Tiendas'));
+    cab.append(nodo('p', desc ? `Tu banda te da −${desc} % en taller y coches` : 'Toca cualquier tienda para marcar la ruta GPS', 'sobre'), nodo('h2', 'Tiendas y Servicios'));
     for (const k of Object.keys(OFRECE)) {
       const s = deTipo(k);
       if (s) l.append(fila(k, s.color, s.corto, OFRECE[k], faltan(s), () => alIr(s.id), destino?.id === s.id ? 'va' : ''));
@@ -443,11 +543,12 @@ export function crearMapaIsla(raiz, { alIr, cara = null, pestanas = null, alCamb
     lado.replaceChildren(cab, l);
   }
 
+  /** Pestaña 5: Explicación EXHAUSTIVA de todos los menús, cómo ir a cada sitio y todos los iconos */
   function pintarGuia() {
     const cab = nodo('div', undefined, 'cab');
-    cab.append(nodo('p', 'Qué significa cada icono del mapa y de las carreras', 'sobre'), nodo('h2', 'Guía e Iconos'));
+    cab.append(nodo('p', 'Explicación completa de cada menú, cómo ir a cada sitio y significado de los iconos', 'sobre'), nodo('h2', 'Guía de Menús e Iconos'));
     lado.replaceChildren(cab);
-    for (const sec of GUIA_ICONOS) {
+    for (const sec of [...GUIA_MENUS, ...GUIA_ICONOS]) {
       lado.append(nodo('p', sec.titulo, 'rotulo'));
       const grid = nodo('div', undefined, 'guia-lista');
       for (const it of sec.items) {
@@ -470,61 +571,74 @@ export function crearMapaIsla(raiz, { alIr, cara = null, pestanas = null, alCamb
 
   function pintarFicha() {
     if (!sel) return pintarResumen();
-    const arriba = enFinal(), jefe = jefeDe(), duelo = arriba || !!jefe, P = prueba(e, sel), B = BANDAS[P.banda], z = P.zona, Z = z && ZONAS_MAPA[z];
+    const arriba = enFinal(), rid = rivalSelId(), P = prueba(e, sel);
+    const tabla = tablaRanking(e);
+    const rFila = rid ? tabla.find(f => f.id === rid) : null;
+    const reto = rid ? puedeRetar(e, rid, tabla) : { ok: true, motivo: '' };
+    const B = P.bandaReal ? BANDAS[P.bandaReal] : null;
+
     lado.replaceChildren();
-    lado.style.setProperty('--c', arriba ? campeon(e) ? TUYO : FINALISIMA.color : P.secundaria ? P.secundaria.color : B.color);
+    lado.style.setProperty('--c', arriba ? (campeon(e) ? TUYO : FINALISIMA.color) : B ? B.color : TUYO);
+
     const cab = nodo('div', undefined, 'cab');
-    cab.append(
-      nodo('p', arriba ? `Campeonato de Calima · ${rondasHechas(e)}/10 rondas` : duelo ? `Líder de ${B.nombre}` : P.secundaria ? `${P.secundaria.nombre} · ${Z.nombre}` : Z.nombre, 'sobre'),
-      nodo('h2', arriba ? P.nombre : duelo ? `Contra ${B.jefe}` : `${PELDANOS[P.quien]?.nombre || Z.nombre}`),
-    );
+    if (arriba) {
+      cab.append(nodo('p', `Temporada Profesional · ${rondasHechas(e)}/10 rondas`, 'sobre'), nodo('h2', P.nombre));
+    } else if (rFila) {
+      const sub = B ? `${B.nombre} · Piso ${rFila.piso}${rFila.piso === 4 ? ' (Jefe Top 7)' : ''}` : 'Piloto Sin Banda';
+      cab.append(nodo('p', `Puesto #${rFila.puesto} · ${sub} · ${miles(rFila.respeto)} Respeto`, 'sobre'), nodo('h2', rFila.nombre));
+    } else {
+      cab.append(nodo('p', ruta(P.circuito).nombre, 'sobre'), nodo('h2', P.nombre));
+    }
     const atras = nodo('button', '‹ Volver', 'atras'); atras.type = 'button'; atras.onclick = () => elegir(null);
     lado.append(atras, cab);
 
-    const apunta = (l, q, id, nombre, sub, clase2, cerrada) => {
-      const b = nodo('button', undefined, 'prueba ' + clase2); b.type = 'button'; b.disabled = !!cerrada; b.setAttribute('aria-pressed', id === P.id);
-      b.innerHTML = icono(cerrada ? 'cierre' : q);
-      const t = nodo('span'); t.append(nodo('b', nombre), nodo('small', sub)); b.append(t);
-      const m = id.startsWith('cara:') ? +e.caras.includes(id.slice(5)) : (PRUEBAS[id]?.contraVargas ? (e.campeonato?.rondas?.[id]?.gana ? 1 : e.hechas[id]) : (e.campeonato?.rondas?.[id] ? 1 : e.hechas[id]));
-      if (m) b.append(nodo('em', METAL[PRUEBAS[id]?.modo === 'crono' ? m : 0] || 'hecha', METAL[m] || ''));
-      b.onclick = () => elegir(id); l.append(b);
-    };
     const largo = q => `${pista(q.circuito, q.desde || 0).km} km`;
 
     if (arriba) {
-      // Tabla de clasificación del Campeonato de 10 rondas
-      const tabla = tablaCampeonato(e), ol = nodo('ol', undefined, 'camp-tabla');
-      tabla.slice(0, 6).forEach((row, idx) => {
+      // Clasificación por puntos de los 10 Profesionales
+      const tablaC = tablaCampeonato(e), ol = nodo('ol', undefined, 'camp-tabla');
+      tablaC.forEach((row, idx) => {
         const li = nodo('li', undefined, row.id === 'tu' ? 'yo' : row.id === 'vargas' ? 'rival' : '');
-        li.append(nodo('b', `${idx + 1}.`), nodo('span', NOMBRE_CAMP[row.id] || row.id), nodo('em', `${row.pts} pts`));
+        li.append(nodo('b', `${idx + 1}.`), nodo('span', nombrePilotoCamp(row.id)), nodo('em', `${row.pts} pts`));
         ol.append(li);
       });
-      lado.append(nodo('p', 'Clasificación del Campeonato', 'rotulo'), ol);
+      lado.append(nodo('p', 'Clasificación de la Temporada (puntos)', 'rotulo'), ol);
+
+      if (temporadaCompleta(e) && !campeon(e)) {
+        const btnRe = nodo('button', 'Reiniciar Temporada para superar a Vargas', 'sec-pill peligro');
+        btnRe.type = 'button';
+        btnRe.onclick = () => { reiniciarTemporada(e); alCambiar?.(); elegir('camp.1'); };
+        lado.append(btnRe);
+      }
 
       const l = nodo('div', undefined, 'pruebas');
       for (const q of FINALISIMA.pruebas) {
-        const hecha = !!(q.contraVargas ? (e.campeonato?.rondas?.[q.id]?.gana || e.hechas[q.id]) : (e.campeonato?.rondas?.[q.id] || e.hechas[q.id]));
-        apunta(l, q.modo, q.id, `${q.ronda}. ${q.nombre}`, `${MODOS[q.modo].nombre} · ${largo(q)}`, hecha ? 'hecha' : q.ronda === 10 ? 'cumbre' : '', false);
+        const res = e.campeonato?.rondas?.[q.id];
+        const b = nodo('button', undefined, `prueba${res ? ' hecha' : q.ronda === 10 ? ' cumbre' : ''}`);
+        b.type = 'button'; b.setAttribute('aria-pressed', q.id === P.id);
+        b.innerHTML = icono(q.modo);
+        const t = nodo('span'); t.append(nodo('b', `${q.ronda}. ${q.nombre}`), nodo('small', `${MODOS[q.modo].nombre} · ${largo(q)}`)); b.append(t);
+        if (res) b.append(nodo('em', `#${res.puesto} (+${res.pts})`));
+        b.onclick = () => elegir(q.id);
+        l.append(b);
       }
       lado.append(l);
-    } else if (jefe) {
-      const l = nodo('div', undefined, 'pruebas'), a = prueba(e, 'cara:' + jefe), b = prueba(e, 'duelo:' + jefe), ya = e.caras.includes(jefe);
-      apunta(l, 'cara', a.id, '1. Prueba previa', `${rutaDe(a.circuito)}, ${largo(a)}`, ya ? 'hecha' : '');
-      apunta(l, 'duelo', b.id, '2. Duelo final', ya ? `${rutaDe(b.circuito)}, ${largo(b)}` : 'Gana antes la previa', '', !ya);
-      lado.append(l);
-    } else if (Z) {
-      const l = nodo('div', undefined, 'pruebas');
-      for (const q of Z.pruebas.filter(x => tipoSecundaria(x.id))) {
-        const sec = tipoSecundaria(q.id), Q = PELDANOS[q.quien];
-        apunta(l, q.modo, q.id, `${sec.corto}: ${Q.nombre}`, `${MODOS[q.modo].nombre} · ${largo(q)}`, e.hechas[q.id] ? 'hecha' : '');
-      }
-      lado.append(l);
+    } else if (rFila) {
+      const ficha = nodo('div', undefined, 'toca-ya');
+      if (cara) { const f = nodo('img', undefined, 'cara-p'); f.alt = ''; ficha.append(f); retrato(f, rFila.id); }
+      const inf = nodo('div');
+      inf.append(
+        nodo('p', `«${rFila.pulla || 'Demuéstralo en la pista.'}»`, 'como'),
+        nodo('small', `${ruta(P.circuito).nombre} · ${MODOS[P.modo].nombre} · ${largo(P)}`),
+      );
+      ficha.append(inf);
+      lado.append(ficha);
+      lado.append(nodo('p', reto.motivo, `como${reto.ok ? '' : ' mal'}`));
     }
 
-    if (P.secundaria) lado.append(nodo('p', `Recompensa: ${P.secundaria.beneficio} (+${P.secundaria.respeto} Respeto)`, 'como'));
     lado.append(nodo('p', `${HORA[P.hora] || 'De noche'}. ${como(P)}`, 'como'));
     lado.append(niveles(P));
-    if (P.rivales - P.tuyo > 14) lado.append(nodo('p', 'Traen más coche que tú. Mejora el tuyo en el taller o corre antes otra secundaria.', 'como'));
+    if (P.rivales - P.tuyo > 12) lado.append(nodo('p', 'Lleva un coche claramente superior al tuyo. Mejora piezas en el Taller o compra un deportivo de clase más alta en La Explanada.', 'como'));
     if (P.marcas) {
       const m = nodo('dl', undefined, 'marcas');
       ['Oro', 'Plata', 'Bronce'].forEach((q, i) => { const d = nodo('div'); d.append(nodo('dt', q), nodo('dd', tiempo(P.marcas[i]))); m.append(d); });
@@ -532,15 +646,26 @@ export function crearMapaIsla(raiz, { alIr, cara = null, pestanas = null, alCamb
     }
     const paga = premio(P, 1, { gana: true, repetida: repetida(e, P) }), pg = nodo('p', undefined, 'paga');
     pg.append(nodo('span', 'Premio al ganar'), nodo('b', miles(paga))); lado.append(pg);
-    const ir = nodo('button', meta && !alLado(meta) ? `Ir allí, a ${faltan(meta)}` : 'Ir allí', 'correr'), sal = nodo('div', undefined, 'sal');
-    ir.type = 'button'; ir.onclick = () => alIr(P.id); sal.append(ir); lado.append(sal);
+
+    const sal = nodo('div', undefined, 'sal rank-acc');
+    if (reto.ok) {
+      const ir = nodo('button', meta && !alLado(meta) ? `Ir en coche (${faltan(meta)})` : 'Ir en coche', 'sec-pill');
+      ir.type = 'button';
+      ir.onclick = () => { e.modoGuia = 'manual'; e.objetivoManual = P.id; alCambiar?.(); alIr(P.id); };
+      const ya = nodo('button', 'Correr ya', 'correr');
+      ya.type = 'button';
+      ya.onclick = () => { (alCorrer || alIr)(P.id); };
+      sal.append(ir, ya);
+    } else {
+      const bl = nodo('button', 'Rival bloqueado', 'sec-pill'); bl.type = 'button'; bl.disabled = true;
+      sal.append(bl);
+    }
+    lado.append(sal);
   }
 
   function pintar() {
     if (sel === null) { const y = visto === 'isla:' + apartado ? lado.scrollTop : 0; pintarMapa(); pintarFicha(); lado.scrollTop = y; return; }
-    if (sel && esZona(sel)) sel = ZONAS_MAPA[sel].pruebas.find(q => tipoSecundaria(q.id))?.id || ZONAS_MAPA[sel].pruebas[0].id;
-    if ((jefeDe() && !dueloListo(e, jefeDe())) || (enFinal() && !terminada(e))) sel = proxima(e);
-    if (sel.startsWith('duelo:') && !e.caras.includes(jefeDe())) sel = 'cara:' + jefeDe();
+    if (enFinal() && !terminada(e)) sel = proxima(e);
     const antes = visto, y = lado.scrollTop; pintarMapa(); pintarFicha(); lado.scrollTop = antes === sel ? y : 0;
   }
 
@@ -559,18 +684,26 @@ export function crearMapaIsla(raiz, { alIr, cara = null, pestanas = null, alCamb
 export function contar(e, pasa) {
   const L = [];
   for (const q of pasa) {
-    if (q.tipo === 'respeto' && q.gana > 0) L.push({ bien: true, txt: `+${q.gana} de Respeto (Total: ${e.respeto || 0})` });
-    if (q.tipo === 'rango') L.push({ bien: true, txt: `Subes a rango ${q.rango.nombre}: ${q.rango.texto}` });
-    if (q.tipo === 'liderAbierto') L.push({ bien: true, txt: `¡Ya puedes desafiar a ${BANDAS[q.banda].jefe} (${BANDAS[q.banda].nombre})!` });
-    if (q.tipo === 'contrato') L.push({ bien: true, txt: `Contrato cumplido: ahora tienes −${q.descuento} % permanente en taller y coches.` });
-    if (q.tipo === 'vale') L.push({ bien: true, txt: `¡Vale de velocidad conseguido! Tienes ${q.vales} mejora gratis para tu banda.` });
-    if (q.tipo === 'fichable' && PELDANOS[q.quien]) L.push({ bien: true, txt: `${PELDANOS[q.quien].nombre} acepta fichar por tu banda si quieres.` });
-    if (q.tipo === 'cara') L.push(q.gana ? { bien: true, txt: `Previa superada contra ${BANDAS[q.banda].jefe}. Ahora toca el duelo final.` } : { mal: true, txt: `${BANDAS[q.banda].jefe} aguanta. Vuelve a intentarlo cuando quieras.` });
-    if (q.tipo === 'rendida') L.push({ bien: true, txt: `Has derrotado a ${BANDAS[q.banda].jefe} (${BANDAS[q.banda].nombre}). ${q.dinero ? `Te paga ${miles(q.dinero)}` : `Su ${COCHES[q.coche].nombre} entra en tu garaje`}.` }, ...(q.devuelve ? [{ bien: true, txt: `Recompensa: ${q.devuelve.que} (${q.devuelve.dinero ? `+${miles(q.devuelve.dinero)}` : q.devuelve.txt}).` }] : []));
-    if (q.tipo === 'dueloPerdido') L.push({ mal: true, txt: `${BANDAS[q.banda].jefe} se queda con el duelo. Puedes volver a retarlo.` });
-    if (q.tipo === 'isla') L.push({ bien: true, txt: '¡Los 6 líderes han caído! Se abre el Campeonato de Calima (10 carreras) en Ciudad Circuito.' });
-    if (q.tipo === 'campeonato') L.push({ bien: q.gana, txt: `Campeonato Ronda ${q.ronda}/10: +${q.pts} pts (Total: ${q.total} pts · ${q.van}/10 rondas).` });
-    if (q.tipo === 'vuelta') L.push(q.gana ? { bien: true, txt: `¡Campeón de Calima! Has derrotado a Darío Vargas.${q.coche ? ` Su ${COCHES[q.coche].nombre} es tuyo.` : ''}` } : { mal: true, txt: 'Vargas sigue en cabeza. Vuelve a salir a por el título.' });
+    if (q.tipo === 'ranking') {
+      const pTxt = q.puestoAhora > TOTAL_RANKING ? 'Fuera del Top 100' : `#${q.puestoAhora}`;
+      const mov = q.puestoDelta > 0 ? ` (▲${q.puestoDelta})` : q.puestoDelta < 0 ? ` (▼${Math.abs(q.puestoDelta)})` : '';
+      const rTxt = q.respetoDelta > 0 ? `+${q.respetoDelta} Respeto` : q.respetoDelta < 0 ? `${q.respetoDelta} Respeto` : '0 Respeto';
+      L.push({ bien: q.gana, mal: !q.gana && q.respetoDelta < 0, txt: `Ranking: ${pTxt}${mov} · ${rTxt} (Total: ${miles(e.respeto || 0)})` });
+    }
+    if (q.tipo === 'top100') L.push({ bien: true, txt: `¡Has entrado en el Ranking de los 100 mejores (#${q.puesto})!` });
+    if (q.tipo === 'pisoAbierto') {
+      const B = BANDAS[q.banda];
+      L.push({ bien: true, txt: q.piso === 4 ? `¡Pirámide 3/3 en ${B.nombre}! Ya puedes retar al Jefe ${B.jefe} (Top 7).` : `¡Pirámide 3/3 en ${B.nombre}! Desbloqueado el Piso ${q.piso} para subir más rápido.` });
+    }
+    if (q.tipo === 'isla') L.push({ bien: true, txt: '¡Has entrado en el Top 10 Profesional! Ciudad Circuito abre su Temporada de 10 carreras.' });
+    if (q.tipo === 'fichable' && CORREDOR_DE[q.quien]) L.push({ bien: true, txt: `${CORREDOR_DE[q.quien].nombre} acepta unirse a tu banda de 4 pisos.` });
+    if (q.tipo === 'rendida') {
+      const B = BANDAS[q.banda];
+      L.push({ bien: true, txt: `Jefe derrotado: ${B.jefe} (${B.nombre}). ${q.dinero ? `Te paga ${miles(q.dinero)}` : `Su ${COCHES[q.coche].nombre} entra en tu garaje`}.` }, ...(q.devuelve ? [{ bien: true, txt: `Recompensa: ${q.devuelve.que} (${q.devuelve.dinero ? `+${miles(q.devuelve.dinero)}` : q.devuelve.txt}).` }] : []));
+    }
+    if (q.tipo === 'campeonato') L.push({ bien: q.gana, txt: `Temporada Ronda ${q.ronda}/10: +${q.pts} pts (Total: ${q.total} pts · ${q.posTabla}º en tabla · ${q.van}/10).` });
+    if (q.tipo === 'temporadaPerdida') L.push({ mal: true, txt: `Fin de temporada en puesto ${q.posTabla}º (${q.pts} pts vs Vargas ${q.ptsVargas} pts). Vargas retiene el #1: reinicia la temporada en Ciudad Circuito.` });
+    if (q.tipo === 'vuelta' && q.gana) L.push({ bien: true, txt: `¡Campeón de Calima! Adelantas a Darío Vargas al puesto #1.${q.coche ? ` Su ${COCHES[q.coche].nombre} es tuyo.` : ''}` });
   }
   return L;
 }

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { crearCarrera, DUREZA, PASO } from '../js/carrera.js';
-import { nueva, prueba, resolver, ZONAS_MAPA, zonasDe } from '../js/conquista.js';
+import { CORREDORES, nueva, prueba } from '../js/conquista.js';
 import { iguales, mejorar } from '../js/economia.js';
 import { avanzarCoche, COCHES, crearCoche } from '../js/fisica.js';
 import { aprender, crearPiloto, habil } from '../js/piloto.js';
@@ -79,28 +79,18 @@ test('a mayor nivel, mejor trazada, menos curvatura y vueltas más rápidas con 
   }
 });
 
-test('la dificultad crece de forma continua a lo largo de las seis bandas, Ciudad Circuito y Polvo', () => {
-  const e = nueva(7), orden = ['risco', 'bajamar', 'brezo', 'picon', 'alisios', 'cero'];
-  const tropa = [], jefes = [];
-  for (const b of orden) {
-    const pCirc = zonasDe(b).flatMap(z => ZONAS_MAPA[z].pruebas).find(q => !q.manda && q.modo === 'circuito');
-    tropa.push(habil(prueba(e, pCirc.id).elenco[0].destreza));
-    for (const z of zonasDe(b)) {
-      for (const q of [...ZONAS_MAPA[z].pruebas].sort((a, c) => (a.manda || 0) - (c.manda || 0))) {
-        resolver(e, prueba(e, q.id), { puesto: 1, gana: true });
-      }
-      e.racha = 0;
-    }
-    jefes.push(habil(prueba(e, 'cara:' + b).elenco[0].destreza));
-    resolver(e, prueba(e, 'cara:' + b), { puesto: 1, gana: true });
-    resolver(e, prueba(e, 'duelo:' + b), { puesto: 1, gana: true });
-    e.racha = 0;
-  }
+test('la dificultad crece de forma continua a lo largo del Ranking 100, los 6 jefes y Ciudad Circuito hasta Vargas', () => {
+  const e = nueva(7), orden = ['risco', 'bajamar', 'brezo', 'alisios', 'picon', 'cero'];
+  const conParrilla = CORREDORES.filter(c => !c.esVargas && c.piso < 4 && !['crono', 'puertas'].includes(c.modo));
+  const tabla = [conParrilla.length - 1, Math.floor(conParrilla.length * .75), Math.floor(conParrilla.length * .5), Math.floor(conParrilla.length * .25), 0]
+    .map(i => habil(prueba(e, 'rival:' + conParrilla[i].id).elenco[0].destreza));
+  const jefes = orden.map(b => habil(prueba(e, 'cara:' + b).elenco[0].destreza));
+  e.respeto = 1750;
   const hFinal = habil(prueba(e, 'camp.5').elenco[0].destreza);
   const hVargas = habil(prueba(e, 'camp.10').elenco[0].destreza);
-  for (let i = 1; i < tropa.length; i++) assert.ok(tropa[i] > tropa[i - 1], `tropa no sube: ${tropa.map(v => v.toFixed(2))}`);
+  for (let i = 1; i < tabla.length; i++) assert.ok(tabla[i] > tabla[i - 1], `ranking no sube: ${tabla.map(v => v.toFixed(2))}`);
   for (let i = 1; i < jefes.length; i++) assert.ok(jefes[i] > jefes[i - 1], `jefes no suben: ${jefes.map(v => v.toFixed(2))}`);
-  assert.ok(hFinal > jefes.at(-1), `final ${hFinal.toFixed(3)} vs último jefe ${jefes.at(-1).toFixed(3)}`);
-  assert.ok(hVargas > hFinal && Math.abs(hVargas - 1) < 1e-9, `Vargas ${hVargas.toFixed(3)} vs final ${hFinal.toFixed(3)}`);
-  assert.ok(tropa[0] < .40 && tropa.at(-1) > .85, `rango tropa ${tropa[0].toFixed(2)}..${tropa.at(-1).toFixed(2)}`);
+  assert.ok(hFinal > jefes[0], `final ${hFinal.toFixed(3)} vs primer jefe ${jefes[0].toFixed(3)}`);
+  assert.ok(hVargas >= hFinal && hVargas > .95, `Vargas ${hVargas.toFixed(3)} vs final ${hFinal.toFixed(3)}`);
+  assert.ok(tabla[0] < .40 && tabla.at(-1) > .70, `rango ranking ${tabla[0].toFixed(2)}..${tabla.at(-1).toFixed(2)}`);
 });

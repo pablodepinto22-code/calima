@@ -27,7 +27,7 @@ test('el prólogo, las 10 pruebas del Campeonato y la Gran Final se corren en Ci
   assert.ok(sitiosDe(plano, e).every(s => s.x < V.x));
   e.hechas['muelle.1'] = 1;
   assert.ok(sitiosDe(plano, e).every(s => s.x < V.x), 'nada que hacer allí con la verja cerrada');
-  e.rendidas = Object.keys(BANDAS);
+  e.respeto = 1750;
   assert.ok(terminada(e));
   assert.equal(sitiosDe(plano, e).filter(s => s.x > V.x).length, 10);
 });

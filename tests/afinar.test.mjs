@@ -13,12 +13,12 @@ import { crearCamara } from '../js/camara.js';
 import { fichaDe, NUEVA } from '../js/aspecto.js';
 import { hacerGente, leerGente, tejerGente } from '../js/gente.js';
 
-const con = n => { const e = nueva(5); e.mias = Object.keys(ZONAS_MAPA).slice(0, n); return e; };
+const con = n => { const e = nueva(5); e.respeto = Math.round(n * 115); return e; };
 test('el avance empieza en cero, no baja nunca y acaba en uno', () => {
-  const L = Array.from({ length: 19 }, (_, n) => avance(con(n))); assert.equal(L[0], 0); assert.equal(L[1], 0); assert.equal(L[18], 1); for (let i = 1; i < L.length; i++) assert.ok(L[i] >= L[i - 1]); assert.ok(L[3] > 0);
+  const L = Array.from({ length: 19 }, (_, n) => avance(con(n))); assert.equal(L[0], 0); assert.equal(L[18], 1); for (let i = 1; i < L.length; i++) assert.ok(L[i] >= L[i - 1]); assert.ok(L[3] > 0);
 });
-test('la misma prueba es más dura con más isla ganada, y perder no la ablanda', () => {
-  const id = ZONAS_MAPA[zonasDe('brezo')[0]].pruebas[0].id, a = prueba(con(1), id), b = prueba(con(14), id); assert.ok(b.avance > a.avance && b.holgura < a.holgura);
+test('la misma prueba es más dura con más avance en el Ranking, y perder no la ablanda', () => {
+  const id = ZONAS_MAPA[zonasDe('brezo')[0]].pruebas[0].id, a = prueba(con(0), id), b = prueba(con(14), id); assert.ok(b.avance > a.avance && b.holgura < a.holgura);
   for (const r of [-1, -3, -9]) { const e = con(14); e.racha = r; assert.deepEqual(prueba(e, id), b); }
 });
 const ISLA = crearTrazado(), LLANO = { ...ISLA, ancho: new Float64Array(ISLA.n).fill(600) }, QUIEN = [['cernicalo', 0], ['pardela', 2], ['malpais', 5], ['garoe', 3], ['timanfaya', 5]];

@@ -20,7 +20,7 @@ export const DICHOS = {
 };
 // Quien tiene algo suyo que decir en vez de lo de todos: [al llegar, al acabar]
 export const SUYO = { asalto: { sira: ['Te he puesto a las ocho. Son las ocho.', 'Te cambio la cita al jueves.'] }, visita: { ayoze: ['Ponte a mi lado. Tengo un minuto antes del partido.', '¡Vete, que te meten gol!'] }, reto: { fayna: ['Hasta {p}. El pan se enfría.', 'Te guardo uno en la bolsa de papel.'] } };
-export const DURA = { asalto: 32, ofrece: 9, cuenta: 3, reto: 110, visita: 9 }, CALMA = [48, 85]; // segundos
+export const DURA = { asalto: 32, ofrece: 9, cuenta: 3, reto: 110, visita: 9 }, CALMA = [140, 240]; // segundos
 
 /**
  * J: { carrera, e, plano, traer(quien, papel, metros) -> promesa del coche, irse(coche), decir({quien, gesto, txt}), avisar(txt, clase, ms), rumbo(sitio o null), alCambiar(), azar }
