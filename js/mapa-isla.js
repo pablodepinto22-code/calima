@@ -20,8 +20,11 @@ import {
   tablaCampeonato,
 } from './banda.js';
 import { guiaDe } from './tutoriales.js';
+import { LEGENDARIAS, MAESTRAS } from './componentes.js';
+import { tieneLegendaria } from './economia.js';
+import { cien, COCHE_INVENCIBLE, COCHE_LEGENDARIO } from './premios.js';
 import { abierto, CAPITULOS, enHistoria, pasoDe, PASOS, PIEZAS, secundaria, secundariaDe } from './camino.js';
-import { CLASES_DESAFIO, dibuja, enCifra, estrellas, estrellasDe, HITOS_ESTRELLAS, TOPE_ESTRELLAS } from './desafios.js';
+import { serie, CLASES_DESAFIO, dibuja, enCifra, estrellas, estrellasDe, HITOS_ESTRELLAS, TOPE_ESTRELLAS } from './desafios.js';
 import { CADA_VALE, CLASES_ENCARGO, tablon } from './encargos.js';
 import { acierto, fuera, mandar, MAX_FUERA, MISIONES, pega } from './misiones.js';
 import { TIENDAS } from './lugares.js';
@@ -50,7 +53,7 @@ function como(P) {
     crono: 'Una vuelta contra el reloj. Vale con la plata.',
     tropel: P.equipoPuntos ? 'Carrera de bandas: tú y tu compañero sumáis puntos juntos.' : `Parrilla llena contra ${n} rivales. Queda primero.`,
     caza: `${P.elenco[0]?.nombre || 'Tu rival'} sale con ventaja. Adelántalo antes de la meta.`,
-    duelo: 'Uno contra uno. Quien va delante tira del hilo hasta ganarlo.',
+    duelo: 'Uno contra uno. Sales detrás: adelanta y abre hueco hasta ganar.',
   }[P.modo] || '';
 }
 
@@ -194,7 +197,7 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
 
     // En la pestaña de la calle, los desafíos en vez de los rivales
     const enCalle = apartado === 'calle' && !sel;
-    if (enCalle) for (const s of retos) {
+    if (enCalle) for (const s of retos) { if (s.D.clase !== enSerie()) continue; // una serie cada vez: las 42 juntas no se entienden
       const n = estrellasDe(e, s.id), a = nodo('button', undefined, `cita${n === 3 ? ' hecha' : ''}`);
       a.type = 'button'; a.style.setProperty('--c', n === 3 ? TUYO : s.color); a.innerHTML = icono(s.modo);
       a.setAttribute('aria-label', `${s.nombre} · ${n} de 3`); a.onclick = () => irA(s);
@@ -326,15 +329,16 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
       if (P) { const ya = nodo('button', 'Correr ya', 'correr'); ya.type = 'button'; ya.onclick = () => (alCorrer || alIr)(q.id); acc.append(ya); } lado.append(acc);
       const T = PASOS.filter(x => x.cap === q.cap), l = nodo('ol', undefined, 'pasos-cap'); for (const x of T) { const k = PASOS.indexOf(x), li = nodo('li', x.titulo, k < e.camino.n ? 'hecho' : x === q ? 'ahora' : ''); l.append(li); } lado.append(l);
     }
-    if (S) { const s = sitioDe(S.desafio || S.id); lado.append(nodo('p', 'Secundaria', 'rotulo'), fila(S.icono, '#62e86b', S.titulo, S.txt, faltan(s), () => alIr(S.id), destino && destino === s ? 'va' : '')); }
+    if (S) lado.append(nodo('p', 'Secundaria', 'rotulo'), filaSecundaria(S));
     const dicen = testimonios(e), sec = e.camino.sec;
     if (dicen.length || C.n > 1) {
       const caso = nodo('div', undefined, 'atajos'), fichas = nodo('p', undefined, 'huecos'); for (const c of CAPITULOS) if (c.banda) fichas.append(nodo('i', dicen.includes(c.banda) ? TESTIMONIOS[c.banda].titulo : '?', dicen.includes(c.banda) ? 'si' : ''));
       const ultimo = [...CAPITULOS].reverse().find(c => dicen.includes(c.banda)); caso.append(nodo('b', `Testimonios: ${dicen.length} de 6`), fichas, nodo('p', ultimo ? TESTIMONIOS[ultimo.banda].texto : 'Cada líder vio una parte de lo que pasó. Con los seis testimonios, toda la isla sabrá la verdad.')); lado.append(caso);
     }
-    if (sec.length || S) {
+    if (MAESTRAS.some(k => tieneLegendaria(e.bolsa, k)) || S?.leyenda) lado.append(piezasGuayarmina()); if (abierto(e, 'desafios')) lado.append(camino100());
+    if (!e.camino.libre && (sec.length || S)) {
       const al = nodo('div', undefined, 'atajos'), fichas = nodo('p', undefined, 'huecos'), van = Object.entries(PIEZAS).filter(([k]) => sec.some(id => secundaria(id).pieza === k)).length; for (const [k, n] of Object.entries(PIEZAS)) { const si = sec.some(id => secundaria(id).pieza === k); fichas.append(nodo('i', n, si ? 'si' : '')); }
-      al.append(nodo('b', `Tu Alisio: ${van} de 5 piezas`), fichas, nodo('p', 'Cada secundaria recupera una. Mejora ya el coche que llevas y deja tu Alisio listo para la final.')); lado.append(al);
+      al.append(nodo('b', `Tu Alisio: ${van} de 5 piezas`), fichas, nodo('p', 'Cada una la recuperas en una secundaria. Mejora ya el coche que llevas y deja tu Alisio listo para la final.')); lado.append(al);
     }
   }
 
@@ -634,9 +638,23 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
   const irA = s => alIr(s.id);
 
   /** Pestaña 2: lo que hay para hacer en la calle entre carrera y carrera */
+  /** Lo que falta para tenerlo todo, y qué se gana */
+  function camino100() {
+    const Q = cien(e), c = nodo('div', undefined, 'atajos cien'), av = nodo('span', undefined, 'barra'), i = nodo('i'), L = nodo('p', undefined, 'huecos'); i.style.width = `${Q.pct}%`; av.append(i); for (const p of Q.partes) L.append(nodo('i', `${p.nombre}: ${p.van} de ${p.de}`, p.van >= p.de ? 'si' : ''));
+    c.append(nodo('b', `Camino al 100 %: llevas el ${Q.pct} %`), av, L, nodo('p', e.bolsa.coches.includes(COCHE_INVENCIBLE) ? `El ${COCHES[COCHE_INVENCIBLE].nombre} ya es tuyo.` : `Al completarlo todo ganas el ${COCHES[COCHE_INVENCIBLE].nombre}, el único coche invencible.`)); return c;
+  }
+  /** Las cinco piezas que Guayarmina sacó de su coche */
+  function piezasGuayarmina() {
+    const mias = MAESTRAS.filter(k => tieneLegendaria(e.bolsa, k)), c = nodo('div', undefined, 'atajos'), L = nodo('p', undefined, 'huecos'); for (const k of MAESTRAS) L.append(nodo('i', mias.includes(k) ? LEGENDARIAS[k].nombre : '?', mias.includes(k) ? 'si' : ''));
+    c.append(nodo('b', `Piezas de Guayarmina: ${mias.length} de ${MAESTRAS.length}`), L, nodo('p', mias.length === MAESTRAS.length ? `Su coche, el ${COCHES[COCHE_LEGENDARIO].nombre}, es tuyo.` : `Son legendarias y valen para todos tus coches. Con las cinco ganas su coche, el ${COCHES[COCHE_LEGENDARIO].nombre}.`)); return c;
+  }
+  function filaSecundaria(S) { const s = sitioDe(S.desafio || S.id), l = nodo('div', undefined, 'pruebas'); l.append(fila(S.icono, '#62e86b', S.titulo, S.txt, faltan(s), () => alIr(S.id), destino && destino === s ? 'va' : '')); return l; }
+  /** La serie de desafíos que se mira: la elegida, o la primera que falta por completar */
+  let serieVista = null; const enSerie = () => serieVista || Object.keys(CLASES_DESAFIO).find(k => !serie(e, k).hecha) || 'radar';
   function pintarCalle() {
     const conEncargos = abierto(e, 'encargos'), n = estrellas(e), cab = nodo('div', undefined, 'cab'), sigue = HITOS_ESTRELLAS.find(H => H.pide > n);
-    cab.append(nodo('p', 'Para hacer entre carrera y carrera', 'sobre'), nodo('h2', 'En la calle')); lado.replaceChildren(cab);
+    cab.append(nodo('p', 'Para hacer entre carrera y carrera', 'sobre'), nodo('h2', 'En la calle')); lado.replaceChildren(cab, camino100());
+    if (!enHistoria(e)) { const S = secundariaDe(e); if (S) lado.append(nodo('p', 'Secundaria', 'rotulo'), filaSecundaria(S)); lado.append(piezasGuayarmina()); }
     if (conEncargos) lado.append(nodo('p', 'Tablón de encargos', 'rotulo')); const T = nodo('div', undefined, 'pruebas');
     for (const W of conEncargos ? tablon(e) : []) {
       const C = CLASES_ENCARGO[W.clase], suyo = faena?.i === W.i, b = fila(C.icono, C.color, `${C.nombre}: ${W.nombre}`, `${W.nota} De ${TIENDAS[W.de].nombre} a ${TIENDAS[W.a].nombre}. ${C.como}`, suyo ? 'En marcha' : `+${miles(W.paga)}`, () => suyo ? alDejar?.() : alEncargo?.(W), suyo ? 'va' : ''); T.append(b);
@@ -644,8 +662,9 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
     if (conEncargos) lado.append(T, nodo('p', faena ? 'Toca el que está en marcha para dejarlo.' : `Cada ${CADA_VALE} encargos, un vale para mejorar a alguien de tu banda. Llevas ${e.calle.encargos}.`, 'como'));
     const c = nodo('div', undefined, 'atajos'), av = nodo('span', undefined, 'barra'), i = nodo('i'); i.style.width = `${n / TOPE_ESTRELLAS * 100}%`; av.append(i);
     c.append(nodo('b', `Desafíos: ${n} de ${TOPE_ESTRELLAS} ★`), av, nodo('p', sigue ? abierto(e, 'equipo') ? `Con ${sigue.pide} ★: ${sigue.txt}.` : 'Las estrellas traerán premios cuando tengas tu propia banda.' : 'Los tienes todos.')); lado.append(c);
-    for (const [k, C] of Object.entries(CLASES_DESAFIO)) {
-      const l = nodo('div', undefined, 'pruebas'), suyos = retos.filter(s => s.D.clase === k); lado.append(nodo('p', C.nombre, 'rotulo'), nodo('p', C.texto, 'como'));
+    const S = nodo('div', undefined, 'series'); S.setAttribute('role', 'group'); S.setAttribute('aria-label', 'Serie de desafíos'); for (const [k, C] of Object.entries(CLASES_DESAFIO)) { const Z = serie(e, k), b = nodo('button', undefined, Z.hecha ? 'hecha' : ''); b.type = 'button'; b.style.setProperty('--c', C.color); b.innerHTML = icono(C.modo); b.append(nodo('b', C.nombre), nodo('em', `${Z.van}/${Z.de}`)); b.setAttribute('aria-pressed', k === enSerie()); b.onclick = () => { serieVista = k; const y = lado.scrollTop; pintar(); lado.scrollTop = y; }; S.append(b); } lado.append(S);
+    for (const [k, C] of Object.entries(CLASES_DESAFIO)) { if (k !== enSerie()) continue;
+      const l = nodo('div', undefined, 'pruebas'), suyos = retos.filter(s => s.D.clase === k), Z = serie(e, k), L = Object.values(LEGENDARIAS).find(x => x.de === k), da = nodo('p', Z.hecha ? `Serie completa: ya tienes ${L.nombre}.` : `Con dos estrellas en todos ganas una pieza legendaria: ${L.nombre}. Llevas ${Z.van} de ${Z.de}.`, 'como leg'); lado.append(nodo('p', C.texto, 'como'), da);
       for (const s of suyos) { const q = estrellasDe(e, s.id), m = e.calle.mejor[s.id]; l.append(fila(s.modo, q === 3 ? TUYO : s.color, `${s.nombre} ${dibuja(q)}`, `${m === undefined ? 'Sin marca' : `Tu marca: ${enCifra(s.D, m)}`}${q < 3 ? ` · Siguiente: ${enCifra(s.D, s.D.marcas[q])}` : ''}`, faltan(s), () => irA(s), destino?.id === s.id ? 'va' : '')); }
       lado.append(l);
     }
@@ -806,7 +825,7 @@ export function contar(e, pasa) {
   for (const q of pasa) {
     if (q.tipo === 'paso' && q.id !== 'camp.10') /* la final ya lo cuenta 'vuelta' */ L.push({ bien: true, txt: q.antes > TOTAL_RANKING ? `Entras en la lista de los 100: puesto ${q.puesto}.` : `Subes al puesto ${q.puesto} del Ranking.` });
     if (q.tipo === 'alisio') L.push({ bien: true, txt: `Recuperas tu Alisio con ${q.piezas} de sus 5 piezas.` });
-    if (q.tipo === 'secundaria' && secundaria(q.id)) L.push({ bien: true, txt: q.pieza ? `${secundaria(q.id).titulo}: recuperado.` : 'Guaci correrá mejor en la semifinal.' });
+    if (q.tipo === 'secundaria' && secundaria(q.id)) L.push({ bien: true, txt: q.leyenda ? `${secundaria(q.id).titulo}: conseguido. Vale para todos tus coches.` : q.pieza ? `${secundaria(q.id).titulo}: recuperado.` : 'Guaci correrá mejor en la semifinal.' });
     if (q.tipo === 'ranking') {
       const pTxt = q.puestoAhora > TOTAL_RANKING ? 'Fuera del Top 100' : `#${q.puestoAhora}`;
       const mov = q.puestoDelta > 0 ? ` (▲${q.puestoDelta})` : q.puestoDelta < 0 ? ` (▼${Math.abs(q.puestoDelta)})` : '';

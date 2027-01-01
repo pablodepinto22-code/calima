@@ -75,6 +75,8 @@ export const SERIE = {
   tindaya: S('aloe', 'damero', 'picon', 'limon', 'hondo', 'negro', 'amarillo', 'menta'),
   sirinoque: S('noche', 'viento', 'lava', 'salitre', 'disco', 'rojo', 'blanco', 'fuego'),
   tajogaite: S('coral', 'llamarada', 'picon', 'retama', 'cruceta', 'dorado', 'negro', 'ascua'),
+  bencomo: S('oro', 'doble', 'picon', 'salitre', 'timple', 'dorado', 'rojo', 'sol'),
+  tibicena: S('picon', 'rayo', 'uva', 'lava', 'cruceta', 'negro', 'rojo', 'violeta'),
 };
 // Cómo está el primer coche hasta que lo restauras: no se elige, es lo que hay
 export const GASTADO = { color: 'arena', acabado: 'gastado', vinilo: 'oxido', va: 'cobre', vb: 'basalto', llanta: 'campo', tinte: 'negro', talla: 'serie', pinza: 'negro', neon: 'no', lunas: 'claras', capo: 'serie', ala: 'serie', bajos: 'serie', altura: 'alta', caida: 'recta' };
@@ -83,7 +85,7 @@ export const conOxido = E => ({ ...E, ...Object.fromEntries(['color', 'acabado',
 /** Tal y como sale de la lona, y lo que queda al quitarle el óxido */
 export const deLona = id => ({ ...revisarEstilo(id, null), ...Object.fromEntries(['llanta', 'tinte', 'pinza', 'neon', 'lunas', 'altura', 'caida'].map(k => [k, GASTADO[k]])) });
 export const sinOxido = (id, E) => ({ ...E, ...Object.fromEntries(['llanta', 'tinte', 'pinza', 'neon', 'lunas', 'altura', 'caida'].filter(k => E[k] === GASTADO[k]).map(k => [k, SERIE[id][k]])) });
-export const CON_ALA = ['nacar', 'guirre', 'perenquen', 'alisio', 'cernicalo', 'drago', 'pardela', 'cardon', 'hubara', 'garoe', 'timanfaya', 'chinijo', 'orchilla', 'tarajal', 'guayota', 'echeyde', 'achaman', 'tindaya', 'sirinoque', 'tajogaite']; // los que ya salen de fábrica con alerón
+export const CON_ALA = ['nacar', 'guirre', 'perenquen', 'alisio', 'cernicalo', 'drago', 'pardela', 'cardon', 'hubara', 'garoe', 'timanfaya', 'chinijo', 'orchilla', 'tarajal', 'guayota', 'echeyde', 'achaman', 'tindaya', 'sirinoque', 'tajogaite', 'tibicena']; // los que ya salen de fábrica con alerón
 export const SIN_TECHO = ['jameo', 'verode']; // son descapotables: no hay dónde poner nada
 const VALE = { color: COLORES, acabado: ACABADOS, vinilo: VINILOS, va: COLORES, vb: COLORES, llanta: LLANTAS, tinte: TINTES, talla: TALLAS, pinza: PINZAS, neon: NEONES, lunas: LUNAS, capo: CAPOS, ala: ALAS, bajos: BAJOS, altura: ALTURAS, caida: CAIDAS, techo: TECHOS, escape: ESCAPES, faros: FAROS };
 
@@ -95,7 +97,7 @@ export const TOPE = 2;
 const entero = v => Number.isFinite(v) ? Math.max(-TOPE, Math.min(TOPE, Math.round(v))) : 0;
 export function afinar(m, p) {
   if (!p) return m; const c = entero(p.cambio), a = entero(p.tacto), t = entero(p.turbo); if (!c && !a && !t) return m;
-  return { ...m, traccion: m.traccion * (1 - .022 * c), punta: m.punta * (1 + .011 * c), agarre: m.agarre * (1 - .014 * a), derrape: m.derrape * (1 + .07 * a), empuje: 1 + .10 * t, gasto: 1 + .12 * t };
+  return { ...m, traccion: m.traccion * (1 - .022 * c), punta: m.punta * (1 + .011 * c), agarre: m.agarre * (1 - .014 * a), derrape: m.derrape * (1 + .07 * a), empuje: (m.empuje ?? 1) + .10 * t, gasto: (m.gasto ?? 1) + .12 * t };
 }
 
 export const PLACA = 8;

@@ -13,6 +13,9 @@ export function preparar(id, nivel) {
   const q = {}; for (const k in MEJORAS) q[k] = 0;
   for (let n = 0; n < NIVELES * REPARTO.length && nota(mejorar(COCHES[id], q)) < nivel; n++) q[REPARTO[n % REPARTO.length]]++; return q;
 }
+/** De qué clase es cada coche, para quien colecciona. La letra dice lo que corre; esto, lo difícil que es tenerlo */
+export const CLASES_COCHE = { basico: { nombre: 'Básico', color: '#b9c0c6' }, avanzado: { nombre: 'Avanzado', color: '#4fb4ff' }, mitico: { nombre: 'Mítico', color: '#b592ff' }, legendario: { nombre: 'Legendario', color: '#ffc92e' }, invencible: { nombre: 'Invencible', color: '#ff4a5e' } };
+export const claseCoche = id => id === 'tibicena' ? 'invencible' : NO_SE_VENDE.includes(id) || PRECIOS[id] >= 95000 ? 'legendario' : PRECIOS[id] >= 42000 ? 'mitico' : PRECIOS[id] >= 14000 ? 'avanzado' : 'basico';
 const azar = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };
 /** Los coches que ya hay en la parrilla, con cuántos de cada uno. Repetir se puede, pero solo si la alternativa es un coche de otra liga, y nunca más de dos */
 export const parrilla = (...ids) => { const m = new Map(); for (const i of ids) m.set(i, 1); return m; };

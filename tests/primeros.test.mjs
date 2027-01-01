@@ -1,3 +1,4 @@
+import { secundaria } from '../js/camino.js';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
@@ -69,7 +70,7 @@ test('el mapa siempre sabe decir adónde ir, y es un sitio abierto al que se pue
     const L = tambien(h, e);
     assert.ok(L.length <= 3);
     for (const q of L) {
-      assert.ok(S.some(s => s.id === q.id), `${cuando}: ${q.id}`);
+      assert.ok(S.some(s => s.id === q.id) || secundaria(q.id)?.desafio, `${cuando}: ${q.id}`);
       assert.notEqual(q.id, O.id);
       assert.ok(!/undefined|null/.test([q.titulo, q.sub].join(' ')), JSON.stringify(q));
     }

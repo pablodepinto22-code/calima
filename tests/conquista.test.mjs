@@ -111,7 +111,7 @@ test('último fuera: caen de uno en uno y gana quien aguanta', () => {
 
 test('el hilo lo gana quien va por delante, para los dos lados', () => {
   const e = libre(), P = prueba(e, 'duelo:risco'); const quieto = lanzar(P, 'cernicalo', .5); hasta(quieto, 200); assert.equal(quieto.estado, 'fin'); assert.equal(quieto.ganaHilo, false);
-  const P2 = { ...P, elenco: [{ ...P.elenco[0], destreza: .6 }] }, k = lanzar(P2, 'alisio', 1); hasta(k, 200); assert.equal(k.ganaHilo, true, `hilo ${k.hilo}`);
+  const P2 = { ...P, elenco: [{ ...P.elenco[0], destreza: .6 }] }, k = lanzar(P2, 'alisio', 1), T = montar(P2.circuito); aprender(k.pilotos[k.coches.indexOf(k.jugador)], k.jugador.modelo, T.linea, T.t); hasta(k, 200); assert.equal(k.ganaHilo, true, `hilo ${k.hilo}`);
 });
 
 test('el compañero de tu banda acude cuando se le llama y su ayuda se nota', () => {

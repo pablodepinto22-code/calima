@@ -21,7 +21,7 @@ test('un sitio elegido en el mapa vale aunque ya estés en la puerta', () => {
 });
 
 test('dentro de un atajo, un rival no gira hacia el siguiente', () => {
-  const P = prueba(nueva(5), 'campanario.1'), t = crearTrazado(P.circuito), linea = crearTrazada(t), C = crearCarrera(t, { modo: P.modo, linea, modelo: 'cernicalo', elenco: P.elenco.map(q => ({ ...q, coche: 'cernicalo', mejoras: {}, arrojo: 1 })), vueltas: P.vueltas, desde: P.desde, holgura: P.holgura }), yo = C.jugador, pil = crearPiloto(.93, 0, .4), quieto = new Map(); let dentro = 0;
+  const P = prueba(nueva(5), 'muelle.1'), t = crearTrazado(P.circuito), linea = crearTrazada(t), C = crearCarrera(t, { modo: P.modo, linea, modelo: 'cernicalo', elenco: P.elenco.map(q => ({ ...q, coche: 'cernicalo', mejoras: {}, arrojo: 1 })), vueltas: P.vueltas, desde: P.desde, holgura: P.holgura }), yo = C.jugador, pil = crearPiloto(.93, 0, .4), quieto = new Map(); let dentro = 0;
   for (const p of C.pilotos) if (p) p.siempre = true;
   for (let k = 0; k < 60 * 55 && C.estado !== 'fin'; k++) {
     C.avanzar(1 / 60, C.estado === 'cuenta' ? { gas: 1 } : decidir(pil, yo, C.coches, t, linea, 0, 1 / 60)); C.sucesos.length = 0; if (C.estado !== 'carrera') continue;

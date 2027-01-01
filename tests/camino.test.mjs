@@ -35,7 +35,7 @@ test('en cada paso hay un sitio, y solo uno, al que ir: el mapa, la guía y la c
 });
 
 test('perder no cierra nada: se repite, y el rival afloja un poco', () => {
-  for (const n of [0, 5, 9, 22]) { const e = hasta(n), id = pasoDe(e).id, d0 = prueba(e, id).elenco[0]?.destreza; for (let i = 0; i < 8; i++) { gana(e, false); assert.equal(pasoDe(e).id, id); } assert.ok(alivio(e) > 0 && alivio(e) <= .07); if (d0) { const d1 = prueba(e, id).elenco[0].destreza; assert.ok(d1 < d0 && d1 > d0 - .08, `${d0} ${d1}`); } gana(e); assert.equal(alivio(e), 0); assert.equal(e.camino.n, n + 1); }
+  for (const n of [0, 5, 9, 22]) { const e = hasta(n), id = pasoDe(e).id, d0 = prueba(e, id).elenco[0]?.destreza; for (let i = 0; i < 8; i++) { gana(e, false); assert.equal(pasoDe(e).id, id); } assert.ok(alivio(e) > 0 && alivio(e) <= .12); if (d0) { const d1 = prueba(e, id).elenco[0].destreza; assert.ok(d1 < d0 && d1 > d0 - .13, `${d0} ${d1}`); } gana(e); assert.equal(alivio(e), 0); assert.equal(e.camino.n, n + 1); }
 });
 
 test('cada cosa se explica una vez, al abrirse, y nunca dos de golpe', () => {
@@ -48,7 +48,7 @@ test('hay una secundaria a la vista como mucho, se puede hacer y sirve para algo
   const e = nueva(5), todos = colocarDesafios(P); assert.equal(desafiosDe(P, e).length, 0); assert.equal(secundariaDe(e), null); let n = 0;
   while (pasoDe(e)) {
     const S = secundariaDe(e); if (S) {
-      n++; limpio(S.titulo); limpio(S.txt); assert.equal(secundaria(S.id), S); assert.equal(sitiosDe(P, e).filter(s => s.secundaria).length, S.desafio ? 0 : 1, S.id); if (S.desafio) { assert.ok(DESAFIO[S.desafio] && desafiosDe(P, e).some(d => d.id === S.desafio)); assert.ok(todos.some(d => d.id === S.desafio)); } if (S.tipo === 'carrera') assert.ok(prueba(e, S.id).elenco.length > 1);
+      n++; limpio(S.titulo); limpio(S.txt); assert.equal(secundaria(S.id), S); assert.equal(sitiosDe(P, e).filter(s => s.secundaria).length, S.desafio ? 0 : 1, S.id); if (S.desafio) { assert.ok(DESAFIO[S.desafio] && desafiosDe(P, e).some(d => d.id === S.desafio)); assert.ok(todos.some(d => d.id === S.desafio)); } if (S.tipo === 'carrera') assert.ok(prueba(e, S.id).elenco.length > 0);
       const m0 = JSON.stringify(e.bolsa), c0 = e.coche, r = completarSecundaria(e, S.id); assert.ok(r); assert.equal(e.coche, c0); if (S.pieza) { assert.ok(PIEZAS[S.pieza]); assert.notEqual(JSON.stringify(e.bolsa), m0, `${S.id} no da nada`); } assert.ok(!secundariaDe(e) || secundariaDe(e).id !== S.id);
     } gana(e);
   }

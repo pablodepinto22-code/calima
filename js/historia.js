@@ -85,7 +85,7 @@ export const ESCENAS = {
   'modo:puertas': { titulo: 'Puertas', cuando: 'antes', lineas: [[P, 'normal', 'El tiempo cae sin parar. Cada arco te da segundos extra.']] },
   'modo:caza': { titulo: 'Caza', cuando: 'antes', lineas: [[P, 'serio', 'Tu rival sale con ventaja. Coge su rebufo, pásalo y déjalo atrás.']] },
   'modo:tropel': { titulo: 'Tropel', cuando: 'antes', lineas: [[P, 'serio', 'Parrilla llena de coches a la vez. Busca huecos limpios en la primera curva.']] },
-  'modo:duelo': { titulo: 'El hilo', cuando: 'antes', lineas: [[P, 'serio', 'Uno contra uno. Quien va delante tira del hilo hasta ganarlo.']] },
+  'modo:duelo': { titulo: 'El hilo', cuando: 'antes', lineas: [[P, 'serio', 'Uno contra uno. Sales detrás: adelanta y abre hueco hasta ganar.']] },
 };
 
 export const lineasDe = (S, e, h) => S.lineas.filter(q => !q[3] || e && h && q[3](e, h));

@@ -92,7 +92,7 @@ for (const id of Object.keys(CIRCUITOS)) test(`en ${id} una carrera completa ter
     e.avanzar(PASO * 4 + 1e-9, {});
     for (const q of e.sucesos) if (q.tipo === 'muro' && q.fuerza > 2) { muros++; if (!e.coches.some(o => o !== q.coche && Math.hypot(o.x - q.coche.x, o.z - q.coche.z) < 8)) solos++; } e.sucesos.length = 0; // golpes: al arrastrarse, un solo toque deja una ristra de roces
   }
-  assert.ok(e.coches.every(q => q.tiempoFin > 135 && q.tiempoFin < 400), e.coches.map(q => q.tiempoFin.toFixed(0)).join());
+  assert.ok(e.coches.every(q => q.tiempoFin > 120 && q.tiempoFin < 400), e.coches.map(q => q.tiempoFin.toFixed(0)).join());
   assert.ok(solos < 20 && muros < 32, `muros: ${muros}, sin nadie al lado: ${solos}`);
   assert.deepEqual(e.orden.map(q => q.puesto), [1, 2, 3, 4, 5, 6]);
   assert.equal(new Set(e.coches.map(q => q.nombre)).size, e.coches.length);

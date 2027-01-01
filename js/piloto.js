@@ -3,6 +3,7 @@ import { curvaturaLinea, indiceDe, localizar } from './trazado.js';
 import { resbala } from './firme.js';
 import { VIVO, VIVO_DEPRISA } from './fisica.js';
 import { suave } from './ruido.js';
+import { MAESTRIA } from './maestria.js';
 
 const ESE = .96; // lo que se levanta el pie en una ese cerrada
 const acotar = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -11,6 +12,8 @@ const envolver = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const crearPiloto = (destreza, carril = 0, arrojo = .5) =>
   ({ destreza, carril, arrojo, desvio: carril, salida: null, atajo: null, ia: -1, visto: '', grandes: [], atasco: 0, nitro: false, mandos: { gas: 0, freno: 0, giro: 0, mano: false, nitro: false, firme: true } });
 
+// RESPETO: lo que levanta en las curvas quien no sabe nada, frente a un maestro. PISA: cuánto motor deja sin usar. TRAMO: metros de cada tramo aprendido en maestria.js
+const RESPETO = .13, PISA = .35; export const TRAMO = 24;
 // De 0 (novato) a 1 (maestro), lo bien que traza y lleva el coche quien tiene esa destreza
 export const habil = d => acotar((d - .84) / .30, -.5, 1);
 /**
@@ -19,10 +22,10 @@ export const habil = d => acotar((d - .84) / .30, -.5, 1);
  * Sobre la curvatura real de SU trazada (p.k) calcula p.v: la velocidad límite y el punto de frenada con la física real del coche (aerodinámica, peralte, cuesta y círculo de agarre).
  */
 export function aprender(p, m, linea, t) {
-  p.pasajes = new Map();
+  p.pasajes = new Map(); p.pisa = 1 - PISA * acotar(.6 - habil(p.destreza), 0, 1.1);
   const h = p.habil = habil(p.destreza), q = Math.max(0, h), n = t.n;
   // 1. Trazada propia: cuanto mejor es el piloto, más aprovecha la trazada ideal fuera-dentro-fuera y menos margen desperdicia
-  const usoLinea = .16 + .84 * (q ** .85), margenP = 2.95 - 1.15 * q, desfase = Math.round((1 - q) * 3.5);
+  const fino = .5 + .5 * q, usoLinea = .16 + .84 * (fino ** .85), margenP = 2.95 - 1.15 * fino, desfase = Math.round((1 - fino) * 3.5);
   const pd = p.d = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     const mg = margenP + (t.plano ? acotar((Math.abs(t.curva[i]) - .025) / .04, 0, 1) * .30 : .35);
@@ -31,9 +34,10 @@ export function aprender(p, m, linea, t) {
   const pk = p.k = curvaturaLinea(t, pd);
 
   // 2. Perfil de velocidad sobre SU trazada usando la física exacta del coche (sin tocar ni un dato de m)
-  const usoLat = Math.max(.42, .56 + .40 * h);
+  // Todos frenan como quien sabe: fuerte y solo donde hace falta. Lo que separa a un piloto de otro es a qué paso entra en cada curva (`paso`)
+  const usoLat = .96, paso = 1 - RESPETO * (1 - h), S = p.saber || MAESTRIA[t.clave] || null, sabe = i => S ? S[Math.floor(i * t.paso / TRAMO) % S.length] / 100 : 1.04;
   const extraFreno = p.firma?.frena ? 1 + (p.firma.frena - 8.5) * .014 : 1;
-  const usoFren = Math.min(.96, Math.max(.40, (.54 + .40 * h) * extraFreno));
+  const usoFren = Math.min(.98, (.80 + .15 * fino) * extraFreno);
   const frBase = p.fren = m.frenada * usoFren, resist = m.potencia / (m.punta ** 3);
   p.lat = m.agarre * m.giro * VIVO * usoLat;
   const v = p.v = new Float64Array(n);
@@ -41,22 +45,22 @@ export function aprender(p, m, linea, t) {
     let c = Math.abs(pk[i]);
     for (let r = -2; r <= 2; r++) c = Math.max(c, Math.abs(pk[(i + r + n) % n]) * (1 - Math.abs(r) * .06));
     if (c < 1e-5) { v[i] = 130; continue; }
-    const banco = 9.81 * Math.tan(t.peralte[i]) * Math.sign(pk[i]) * (.70 * q);
+    const banco = 9.81 * Math.tan(t.peralte[i]) * Math.sign(pk[i]) * .70;
     let vi = Math.min(130, Math.sqrt(Math.max(4, (p.lat + banco) / c)));
     for (let it = 0; it < 3; it++) {
       const rap = suave(16, 62, vi), aero = Math.min(5, vi * vi * .0011);
-      const latMax = (m.agarre + aero) * m.giro * (VIVO + VIVO_DEPRISA * rap * q) * .98;
+      const latMax = (m.agarre + aero) * m.giro * (VIVO + VIVO_DEPRISA * rap) * .98;
       vi = Math.min(130, Math.sqrt(Math.max(4, latMax * usoLat + banco) / c));
     }
-    vi = Math.min(vi, (1.65 + .35 * q) / c);
-    if (c > .05) vi *= 1 - (.14 - .11 * q) * Math.min(1, (c - .05) / .05);
-    v[i] = vi;
+    vi = Math.min(vi, 2 / c);
+    if (c > .05) vi *= 1 - .03 * Math.min(1, (c - .05) / .05);
+    v[i] = vi * sabe(i) * paso;
   }
   for (let w = 0; w < 2; w++) for (let i = n - 1; i >= 0; i--) {
     const s = v[(i + 1) % n], rap = suave(16, 62, s), aeroS = Math.min(5, s * s * .0011);
-    const latMax = (m.agarre + aeroS) * m.giro * (VIVO + VIVO_DEPRISA * rap * q) * .98 * usoLat;
+    const latMax = (m.agarre + aeroS) * m.giro * (VIVO + VIVO_DEPRISA * rap) * .98 * usoLat;
     const u = Math.min(.95, s * s * Math.abs(pk[i]) / Math.max(1, latMax));
-    const reserva = Math.max(.28, (1 - q) * (1 - .80 * u) + q * Math.sqrt(Math.max(.12, 1 - .72 * u * u)));
+    const reserva = Math.max(.28, (1 - fino) * (1 - .80 * u) + fino * Math.sqrt(Math.max(.12, 1 - .72 * u * u)));
     const cuesta = 9.81 * (t.pend?.[i] || 0) * .85, aire = resist * s * s * .85;
     const decel = Math.max(3, frBase * reserva + cuesta + aire);
     v[i] = Math.min(v[i], Math.sqrt(s * s + 2 * decel * t.paso));
@@ -269,7 +273,7 @@ export function decidir(p, c, coches, t, linea, ventaja, dt) {
     // Manos al volante: un novato mueve el volante más lento; un maestro corrige al instante
     m.giro += (giroObj - m.giro) * Math.min(1, (10 + 26 * q) * dt);
     const deadFreno = 1.4 - 1.05 * q, rampaFreno = 4.8 - 2.9 * q, corteGiro = (.45 - .37 * q) * (m.giro ** 4);
-    m.gas = exceso > deadFreno * .55 ? 0 : acotar((1 - exceso) * (.55 + 1.15 * q), 0, 1) * (1 - corteGiro);
+    m.gas = exceso > deadFreno * .55 ? 0 : acotar((1 - exceso) * (.55 + 1.15 * q), 0, 1) * (1 - corteGiro) * (vel > 8 ? p.pisa : 1);
     m.freno = exceso > deadFreno ? acotar((exceso - deadFreno * .25) / rampaFreno, .18, 1 - (.36 - .24 * q) * (m.giro ** 4)) : 0;
   } else {
     m.giro = giroObj; m.gas = acotar((1 - exceso) * .55, 0, 1) * (1 - .45 * giro ** 4); m.freno = exceso > 1.5 ? acotar(exceso / 5, .15, 1 - .42 * giro ** 4) : 0;

@@ -66,13 +66,13 @@ export function crearCarrera(t, { modo = 'circuito', modelo = 'guirre', linea = 
   const coches = [], pilotos = [];
   const total = M.rivales + 1;
   // El jugador sale penúltimo: hay a quién adelantar desde el primer metro.
-  const puestoJugador = M.hilo ? 0 : M.ventaja ? 1 : Math.max(0, total - 2);
+  const puestoJugador = M.hilo || M.ventaja ? 1 : Math.max(0, total - 2);
   const tuyo = afinar(mejorar(crearCoche(modelo, t, 0, 0).modelo, mejoras), puesta), suNivel = nota(tuyo), otros = elenco ? gente.map(q => q.coche) : cochesDe(modo, modelo, piloto ? null : suNivel); let r = 0;
   for (let p = 0; p < total; p++) {
     const esJugador = p === puestoJugador, ficha = esJugador ? null : gente[r++];
     const sale = inicio - 9 - p * 8.5 + (M.ventaja && !esJugador ? M.ventaja : 0) + (ficha?.delante || 0) /* a un teniente, su vigía le abre la salida */, c = crearCoche(esJugador ? modelo : otros[r - 1], t, sale, total === 1 ? 0 : (p % 2 ? 3 : -3));
     c.modelo = esJugador ? afinar(mejorar(c.modelo, mejoras), puesta) : mejorar(c.modelo, ficha.mejoras || (elenco || piloto ? null : preparar(c.modelo.id, suNivel))); c.nombre = esJugador ? 'Tú' : ficha.nombre; c.corredorId = esJugador ? 'tu' : (ficha?.corredorId || null); c.esJugador = esJugador; c.equipo = esJugador || !!ficha.equipo; c.pintura = ficha?.pintura; c.fuera = 0;
-    c.fragil = 1; c.soloChapa = soloChapa; c.dano.tregua = CUENTA + 2; // en el lío de la salida la chapa aguanta
+    c.fragil = 1; c.soloChapa = soloChapa || !!c.modelo.entero; c.dano.tregua = CUENTA + 2; // en el lío de la salida la chapa aguanta
     c.vuelta = 0; c.progreso = 0; c.tiempoFin = 0; c.mejorVuelta = 0; c.inicioVuelta = 0; c.puesto = p + 1;
     c.sPrev = c.s; c.recorrido = sale - META;
     if (M.baja) c.recorrido -= L;

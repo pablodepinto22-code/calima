@@ -34,7 +34,7 @@ export function crearPaseo(t, { modelo = 'cernicalo', puesta = null, mejoras = n
   // Deja un coche en su carril de la calle más cercana
   const enCarril = (c, x, z, rumbo) => { const q = P.calleLejos(x, z, calle), sg = q.tx * Math.sin(rumbo) + q.tz * Math.cos(rumbo) < 0 ? -1 : 1, d = q.calle.w * .23; colocar(c, q.x - q.tz * sg * d, q.z + q.tx * sg * d, Math.atan2(q.tx * sg, q.tz * sg)); };
   const poner = (id, yo) => { const c = crearCoche(id, t, 0, 0); c.esJugador = yo; c.equipo = yo; c.nombre = yo ? 'Tú' : 'Tráfico'; c.fuera = 0; c.tiempoFin = c.vuelta = c.progreso = c.recorrido = 0; c.puesto = 1; c.nitro = 1; coches.push(c); return c; };
-  const jugador = poner(modelo, true); jugador.modelo = afinar(mejorar(jugador.modelo, mejoras), puesta); jugador.soloChapa = soloChapa;
+  const jugador = poner(modelo, true); jugador.modelo = afinar(mejorar(jugador.modelo, mejoras), puesta); jugador.soloChapa = soloChapa || !!jugador.modelo.entero;
   const S = sitio && P.en(sitio.x, sitio.z) ? sitio : { x: t.x[20], z: t.z[20], rumbo: Math.atan2(t.tx[20], t.tz[20]) }; if (P.en(S.x, S.z) === 1 && S.exacto) colocar(jugador, S.x, S.z, S.rumbo); else enCarril(jugador, S.x, S.z, S.rumbo); if (S.vel) { jugador.vx = Math.sin(jugador.rumbo) * S.vel; jugador.vz = Math.cos(jugador.rumbo) * S.vel; }
   const e = {
     t, linea: null, modo: 'paseo', modoInfo: {}, coches, pilotos: [], jugador, estado: 'carrera', reloj: 99, tiempo: 0, resto: 0, alfa: 0, vueltas: Infinity, sucesos: [], contramano: 0, orden: coches,

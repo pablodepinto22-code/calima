@@ -20,10 +20,10 @@ const libre = (...a) => { const e = nueva(...a); e.camino.libre = true; return e
 const T = trazadoPaseo(), P = T.plano, h = Math.hypot;
 
 test('los desafíos están en la calle, separados y con marcas que van a más', () => {
-  const L = colocarDesafios(P); assert.equal(L.length, 30); assert.equal(TOPE_ESTRELLAS, 90);
+  const L = colocarDesafios(P); assert.equal(L.length, 42); assert.equal(TOPE_ESTRELLAS, 126);
   for (const s of L) {
     assert.ok([1, 5].includes(P.en(s.x, s.z)), s.id); assert.ok(!s.D.meta || h(s.x - s.fin.x, s.z - s.fin.z) > 250, s.id);
-    const [a, b, c] = s.D.marcas; assert.ok(s.D.clase === 'esprint' ? a > b && b > c : a < b && b < c, s.id);
+    const [a, b, c] = s.D.marcas; assert.ok(['esprint', 'frenada'].includes(s.D.clase) ? a > b && b > c : a < b && b < c, s.id);
     for (const o of L) assert.ok(o === s || h(s.x - o.x, s.z - o.z) > 60, `${s.id} ${o.id}`);
   }
   for (const s of sitiosDe(P, libre())) for (const o of L) if (s.clase === 'prueba') assert.ok(h(s.x - o.x, s.z - o.z) > 30, `${s.id} ${o.id}`);
@@ -31,7 +31,7 @@ test('los desafíos están en la calle, separados y con marcas que van a más', 
 test('las estrellas se pagan una vez y juntarlas da vales y contratos', () => {
   const e = libre(), D = DESAFIO.radar1, d0 = e.bolsa.dinero; assert.equal(cuantas(D, D.marcas[0] - 1), 0); let r = registrar(e, 'radar1', D.marcas[1]); assert.equal(r.n, 2); assert.equal(e.bolsa.dinero, d0 + 750);
   r = registrar(e, 'radar1', D.marcas[1]); assert.equal(r.dinero, 0); assert.ok(!r.mejora); r = registrar(e, 'esprint1', DESAFIO.esprint1.marcas[2]); assert.equal(r.n, 3);
-  for (const q of DESAFIOS) registrar(e, q.id, q.clase === 'esprint' ? 1 : 999); assert.equal(estrellas(e), TOPE_ESTRELLAS);
+  for (const q of DESAFIOS) registrar(e, q.id, ['esprint', 'frenada'].includes(q.clase) ? 1 : 9999); assert.equal(estrellas(e), TOPE_ESTRELLAS);
   assert.equal(e.banda.vales, HITOS_ESTRELLAS.reduce((n, q) => n + (q.vales || 0), 0)); assert.equal(e.banda.contratos, HITOS_ESTRELLAS.reduce((n, q) => n + (q.contratos || 0), 0));
   const g = revisar(JSON.parse(JSON.stringify(e))); assert.deepEqual(g.calle, e.calle); assert.equal(estrellas(revisar({ v: 4 })), 0); assert.equal(estrellas(revisar({ v: 4, calle: { estrellas: { radar1: 99, otro: 3 }, tablon: 'x' } })), 3);
 });

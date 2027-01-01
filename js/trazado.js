@@ -53,7 +53,7 @@ function remuestrear(cols, n) {
 
 // circuito: una ficha de circuitos.js o su nombre
 export function crearTrazado(circuito = 'isla') {
-  const ficha = typeof circuito === 'string' ? CIRCUITOS[circuito] || ruta(circuito) : circuito; return ficha.ciudad ? trazarRuta(ficha) : completar(...ejeSuelto(ficha));
+  const ficha = typeof circuito === 'string' ? CIRCUITOS[circuito] || ruta(circuito) : circuito; const t = ficha.ciudad ? trazarRuta(ficha) : completar(...ejeSuelto(ficha)); t.clave = typeof circuito === 'string' ? circuito : null; /* con él buscan los rivales lo que saben del circuito */ return t;
 }
 // Eje de un circuito suelto: la curva que pasa por sus puntos, suavizada y rizada
 function ejeSuelto(ficha) {

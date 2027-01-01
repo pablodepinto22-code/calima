@@ -8,6 +8,18 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.72: taller por componentes, piezas legendarias, clases de coche, desafíos en series y rivales que aprenden
+
+- **El Ranking, a toda pantalla** (`js/cartel.js`): al volver a la calle tras la primera carrera, cuatro pantallas cuentan qué es la lista de los 100, cómo se sube, las seis bandas y Vargas. Se puede saltar. Con el mismo cartel se entregan las piezas legendarias y los coches especiales.
+- **Por qué frenaban sin motivo los rivales**: cada uno calculaba la velocidad de paso con una fórmula prudente, igual en todos los circuitos, y en curvas que se abren frenaba de más. `js/maestria.js` guarda, por tramos de 24 m, cuánto más rápido se puede ir en cada ruta. Lo aprende `scripts/maestria.mjs` corriendo solo una y otra vez. Quien tiene poca destreza usa menos de lo aprendido y pisa menos (`PISA` en `js/piloto.js`).
+- **Dificultad**: con el mismo jugador simulado de la 0.71, antes uno bueno ganaba 22 de 24 pasos de la historia a la primera. Ahora uno normal (.65) gana entre el primer y el séptimo intento, y la primera carrera a la primera. En modo libre gana a la primera 5 de 36 carreras; antes, 17. Las contrarreloj piden uno o dos segundos menos. En los duelos se sale detrás: saliendo delante bastaba con taponar.
+- **Taller** (`js/componentes.js`): 25 piezas en cinco sistemas, cada una con su foto y su efecto. Las montadas se ajustan gratis a cuatro caracteres (Viento, Risco, Volcán, Marea); con 8, 16 o las 25 iguales se forma un kit. Ninguno gana en todo. Las mejoras de las partidas viejas se convierten solas: el nivel es el número de piezas.
+- **Legendarias**: diez, dos por sistema, y valen para todos los coches. Cinco se ganan en secundarias nuevas (las piezas de Guayarmina) y cinco completando una serie de desafíos con dos estrellas en todos. Las cinco de Guayarmina dan el Bencomo. Todas las series dan el Alma de Calima.
+- **Clases de coche**: básico, avanzado, mítico, legendario e invencible. Invencible solo hay uno, la Tibicena: se gana con la historia, las secundarias y los desafíos completos, y ni se rompe ni estalla.
+- **Desafíos**: 42, con dos series nuevas, Frenada y Aguante. Los derrapes dan puntos. El mapa enseña una serie cada vez.
+- **Lo que se ajustó de lo pedido**: había dos premios para «reunirlo todo», así que cada colección da una cosa distinta. Para completar una serie bastan dos estrellas de tres. Las secundarias nuevas siguen saliendo de una en una, también al acabar la historia.
+- **Fluidez**, con gráfica simulada: cada imagen cuesta lo mismo que en la 0.71 (entre un 4,3 % menos y un 1,2 % más), y en medio minuto de carrera ninguna tarea llega a 24 ms. No se ha probado en un móvil de verdad.
+
 ### 0.71: historia en línea recta, todo explicado al llegar y menos tirones
 
 - **El camino** (`js/camino.js`): ocho capítulos y 24 pasos seguidos, con un solo objetivo a la vez. Ahí está todo: rival, nivel, destreza, qué se abre después y qué se dice. Mientras dura la historia no se elige nada; al acabarla la isla queda libre, con el Ranking de los 100 como antes. Las partidas viejas siguen en libre.

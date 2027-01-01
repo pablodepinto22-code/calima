@@ -29,7 +29,7 @@ export const COCHES = {
   cardon: { id: 'cardon', masa: 1480, largo: 4.42, semi: 1.0, alto: 1.33, batalla: 2.8, cdg: .48, parDel: 0, nombre: 'Cardón DT', tipo: 'Berlina de circuito', potencia: 280, traccion: 11.0, punta: 84, agarre: 17.7, giro: 1.58, derrape: 1.04, frenada: 16.5 },
   hubara: { id: 'hubara', masa: 1390, largo: 4.44, semi: 1.015, alto: 1.2, batalla: 2.82, cdg: .46, parDel: 0, nombre: 'Hubara GTR', tipo: 'Capó largo, a fondo', potencia: 302, traccion: 10.6, punta: 90, agarre: 18.2, giro: 1.66, derrape: .94, frenada: 17.3 },
   garoe: { id: 'garoe', masa: 1340, largo: 4.36, semi: 1.009, alto: 1.13, batalla: 2.76, cdg: .42, parDel: .35, integral: true, nombre: 'Garoé', tipo: 'Hiperdeportivo', potencia: 334, traccion: 11.8, punta: 96, agarre: 19.0, giro: 1.70, derrape: .92, frenada: 18.4 },
-  timanfaya: { id: 'timanfaya', masa: 1290, largo: 4.76, semi: 1.03, alto: 1.08, batalla: 2.94, cdg: .41, parDel: .3, integral: true, nombre: 'Timanfaya', tipo: 'Lo más rápido de la isla', potencia: 356, traccion: 12.2, punta: 99, agarre: 19.3, giro: 1.74, derrape: .94, frenada: 18.8 },
+  timanfaya: { id: 'timanfaya', masa: 1290, largo: 4.76, semi: 1.03, alto: 1.08, batalla: 2.94, cdg: .41, parDel: .3, integral: true, nombre: 'Timanfaya', tipo: 'Puro volcán', potencia: 356, traccion: 12.2, punta: 99, agarre: 19.3, giro: 1.74, derrape: .94, frenada: 18.8 },
   // Los veinte de la 0.61. Se dibujan en scripts/recursos/modelos2.mjs, y las medidas salen de allí
   lapa: { id: 'lapa', masa: 780, largo: 3.2, semi: .765, alto: 1.38, batalla: 1.98, cdg: .47, parDel: 0, nombre: 'Lapa 5', tipo: 'Pequeña y matona', potencia: 178, traccion: 8.6, punta: 61, agarre: 16, giro: 1.64, derrape: 1.1, frenada: 14.5 },
   burgao: { id: 'burgao', masa: 890, largo: 3.54, semi: .81, alto: 1.39, batalla: 2.32, cdg: .52, parDel: 1, nombre: 'Burgao 1.6', tipo: 'Utilitario con genio', potencia: 182, traccion: 8.4, punta: 67, agarre: 15.9, giro: 1.57, derrape: .92, frenada: 14.4 },
@@ -51,6 +51,9 @@ export const COCHES = {
   tindaya: { id: 'tindaya', masa: 1280, largo: 4.62, semi: 1.02, alto: 1.18, batalla: 2.78, cdg: .42, parDel: 0, nombre: 'Tindaya GT3', tipo: 'Coche de carreras', potencia: 301, traccion: 11.4, punta: 92, agarre: 19.7, giro: 1.73, derrape: .88, frenada: 19.4 },
   sirinoque: { id: 'sirinoque', masa: 1060, largo: 4.9, semi: 1.015, alto: 1.11, batalla: 3, cdg: .38, parDel: .25, integral: true, nombre: 'Sirinoque H', tipo: 'Prototipo de resistencia', potencia: 321, traccion: 12, punta: 97, agarre: 19.6, giro: 1.72, derrape: .84, frenada: 19.2 },
   tajogaite: { id: 'tajogaite', masa: 1080, largo: 4.56, semi: 1.01, alto: 1.1, batalla: 2.86, cdg: .39, parDel: 0, nombre: 'Tajogaite', tipo: 'Circuito con matrícula', potencia: 322, traccion: 11.8, punta: 98, agarre: 20, giro: 1.73, derrape: .9, frenada: 19.5 },
+  // No se compran: el de la maestra, al reunir sus cinco piezas, y el que no se rompe, al terminarlo todo
+  bencomo: { id: 'bencomo', masa: 1180, largo: 4.92, semi: .985, alto: 1.16, batalla: 2.84, cdg: .41, parDel: .3, integral: true, nombre: 'Bencomo', tipo: 'La obra de Guayarmina', potencia: 372, traccion: 12.7, punta: 102, agarre: 20.2, giro: 1.72, derrape: 1.02, frenada: 19.9 },
+  tibicena: { id: 'tibicena', masa: 1240, largo: 4.78, semi: 1.01, alto: 1.11, batalla: 2.94, cdg: .38, parDel: .35, integral: true, entero: true, nombre: 'Tibicena', tipo: 'No se rompe', potencia: 420, traccion: 14, punta: 108, agarre: 20.8, giro: 1.72, derrape: .9, frenada: 20 },
 };
 export const MARCHAS = [0, 13, 23, 34, 46, 60, 90];
 export const RPM_MAX = 8200;

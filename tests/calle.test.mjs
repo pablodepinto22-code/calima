@@ -77,7 +77,7 @@ function partida(dinero) {
   return { J, e, bolsa, garaje };
 }
 test('en cada tienda hay algo que hacer, y nada se lleva sin pagarlo', () => {
-  const viejo = globalThis.document, nodo = () => ({ style: {}, append() {}, addEventListener() {}, setAttribute() {} }); globalThis.document = { createElement: nodo, activeElement: null };
+  const viejo = globalThis.document, nodo = () => ({ style: { setProperty() {} }, append() {}, addEventListener() {}, setAttribute() {} }); globalThis.document = { createElement: nodo, activeElement: null };
   try {
     for (const dinero of [0, 1e6]) for (const nuevo of [false, true]) { const { J, bolsa } = partida(dinero); bolsa.restaurado = nuevo; const T = crearTiendas(J); for (const k of ['taller', 'pintura', 'ruedas', 'luces', 'piezas', 'coches', 'equipo', 'ferri', 'emisora']) { const L = T[k](); assert.ok(L.length, k); for (const p of L) { assert.ok(p.nombre && p.opciones.length, k); for (const o of p.opciones) assert.ok(o.id !== undefined && o.nombre && !/undefined|NaN/.test(o.nombre + (o.precio ?? '') + (o.nota ?? '')), `${k}: ${JSON.stringify(o)}`); } } }
     const { J, bolsa, e } = partida(0), T = crearTiendas(J), C = T.coches()[0], otro = C.opciones.find(o => o.id !== e.coche); assert.ok(otro.no); assert.equal(C.alAceptar(otro), false); assert.equal(bolsa.coches.length, 1);

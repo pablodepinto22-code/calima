@@ -1,4 +1,4 @@
-// Los 37 coches: que estén enteros, y que los rivales sepan usar los atajos.
+// Los 39 coches: que estén enteros, y que los rivales sepan usar los atajos.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,11 +10,11 @@ import { cambiarTrafico, TANDAS, TRAFICO } from '../js/paseo.js';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
 
 const NUEVOS = Object.keys(COCHES).slice(17);
-test('hay 37 coches, cada uno con su malla, y los nuevos miden lo que dice su ficha', () => {
-  assert.equal(Object.keys(COCHES).length, 37); for (const [id, m] of Object.entries(COCHES)) {
+test('hay 39 coches, cada uno con su malla, y los nuevos miden lo que dice su ficha', () => {
+  assert.equal(Object.keys(COCHES).length, 39); for (const [id, m] of Object.entries(COCHES)) {
     const b = readFileSync(new URL(`../recursos/coches/${id}.bin`, import.meta.url)), I = JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0))); assert.equal(m.id, id); assert.ok(SERIE[id] && PRECIOS[id], id); if (!NUEVOS.includes(id)) continue; assert.ok(Math.abs(I.largo - m.largo) < .12, `${id}: largo ${I.largo} y ${m.largo}`); assert.ok(Math.abs(I.medio - m.semi) < .09, `${id}: medio ${I.medio} y ${m.semi}`); assert.ok(Math.abs(I.ejes[0] - I.ejes[1] - m.batalla) < .06, `${id}: batalla`);
   }
-  assert.equal(new Set(Object.values(COCHES).map(m => m.nombre)).size, 37); assert.equal(new Set(Object.values(COCHES).map(m => m.tipo)).size > 30, true);
+  assert.equal(new Set(Object.values(COCHES).map(m => m.nombre)).size, 39); assert.equal(new Set(Object.values(COCHES).map(m => m.tipo)).size > 30, true);
 });
 test('en la calle circulan cinco modelos, y cada tanda trae otros', () => { for (const T of TANDAS) { assert.equal(new Set(T).size, 5); for (const id of T) assert.ok(COCHES[id], id); } cambiarTrafico(6); assert.deepEqual(TRAFICO, TANDAS[2]); cambiarTrafico(0); assert.deepEqual(TRAFICO, TANDAS[0]); });
 test('a un rival le sale a cuenta ir por los atajos, y no se estrella al salir de una rampa', () => {

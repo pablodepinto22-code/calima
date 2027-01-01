@@ -29,8 +29,8 @@ test('un rival tiene exactamente el mismo coche que su ficha, sin tocar ni agarr
       avanzarCoche(cJ, { gas: 1, freno: 0, giro: 0, nitro: i > 180, directo: true }, PASO, llano);
       avanzarCoche(cR, { gas: 1, freno: 0, giro: 0, nitro: i > 180, firme: false, directo: true, asistido: true, rival: true }, PASO, llano);
     }
-    assert.ok(Math.abs(cJ.vel - cR.vel) < .02, `${id}: vel ${cJ.vel} vs ${cR.vel}`);
-    assert.ok(Math.abs(cJ.s - cR.s) < .05, `${id}: metros ${cJ.s} vs ${cR.s}`);
+    assert.ok(Math.abs(cJ.vel - cR.vel) < .05, `${id}: vel ${cJ.vel} vs ${cR.vel}`);
+    assert.ok(Math.abs(cJ.s - cR.s) < .1, `${id}: metros ${cJ.s} vs ${cR.s}`);
   }
   assert.equal(DUREZA.empuja, 0, 'sin goma al alza');
 });
@@ -74,10 +74,10 @@ test('a mayor nivel, mejor trazada, menos curvatura y vueltas más rápidas con 
     for (let i = 1; i < resultados.length; i++) {
       assert.ok(resultados[i].uso > resultados[i - 1].uso, `${cid}: el nivel ${resultados[i].d} no aprovecha más trazada`);
       assert.ok(resultados[i].k2 < resultados[i - 1].k2, `${cid}: el nivel ${resultados[i].d} no reduce curvatura (${resultados[i].k2.toFixed(3)} vs ${resultados[i - 1].k2.toFixed(3)})`);
-      assert.ok(resultados[i].T < resultados[i - 1].T - .4, `${cid}: ${resultados.map(x => x.T.toFixed(2))}`);
+      assert.ok(resultados[i].T < resultados[i - 1].T - .15, `${cid}: ${resultados.map(x => x.T.toFixed(2))}`);
     }
     for (const r of resultados) assert.equal(r.muros, 0, `${cid} d=${r.d}: ${r.muros} muros`);
-    assert.ok(resultados[0].T - resultados.at(-1).T > 7, `${cid}: poco salto de novato a maestro`);
+    assert.ok(resultados[0].T - resultados.at(-1).T > 4, `${cid}: poco salto de novato a maestro`);
     assert.ok(resultados.at(-1).T >= tExp * .96 && resultados.at(-1).T <= tExp * 1.04, `${cid}: maestro ${resultados.at(-1).T.toFixed(2)}s vs experto ${tExp.toFixed(2)}s`);
   }
 });

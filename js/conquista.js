@@ -9,7 +9,7 @@ import { avanzarMisiones } from './misiones.js';
 import { BARRIOS, ruta } from './rutas.js';
 import { MARCAS } from './marcas.js';
 import { hallados } from './atajos.js';
-import { ganar, iguales, INICIAL, MEJORAS, mejorar, nivel, NIVELES, nota, nuevaBolsa, PRECIOS, revisarBolsa } from './economia.js';
+import { ganar, iguales, INICIAL, ganarLegendaria, MEJORAS, mejorar, montaje, nivel, NIVELES, nota, nuevaBolsa, PRECIOS, revisarBolsa } from './economia.js';
 import { elegir, parrilla, preparar, suelo, techo } from './niveles.js';
 import { COCHES } from './fisica.js';
 import { barajar, DE_PRUEBA, ESCALERA, PELDANOS } from './escalera.js';
@@ -308,7 +308,7 @@ export const repetida = (e, P) => {
 };
 export const marcas = id => MARCAS[id] || null;
 
-export const tuNivel = e => nota(mejorar(COCHES[e.coche], e.bolsa.mejoras[e.coche]));
+export const tuNivel = e => nota(mejorar(COCHES[e.coche], montaje(e.bolsa, e.coche)));
 export function nivelRival(tuyo, piso, k, deja = 0) {
   const exceso = Math.max(0, tuyo - piso);
   return Math.min(100, piso + exceso * k - Math.min(deja, exceso * .15));
@@ -386,7 +386,7 @@ export function pruebaRival(e, rivalId, extra = null) {
     corredorId: R.id,
     ...cocheDe({ nombre: R.nombre, coche: guion?.coche || R.coche }, nivelObjetivo, !guion || !!guion.coche),
     pintura: R.pintura,
-    destreza: primero ? R.destreza - alivio(e) : baseDestreza,
+    destreza: primero ? (H?.destreza ?? R.destreza) - alivio(e) : baseDestreza,
     arrojo: R.arrojo,
     ...(R.piso === 4 ? { firma: R.id, implacable: true } : {}),
   };
@@ -411,7 +411,7 @@ export function pruebaRival(e, rivalId, extra = null) {
     corredorId: c.id,
     ...(guion ? cocheDe({ nombre: c.nombre, coche: c.coche }, Math.max(4, nivelObjetivo - 1 - k), false) : cocheDe({ nombre: c.nombre, coche: c.coche }, Math.min(100, c.nivelCoche + deMas(e)), true)),
     pintura: c.pintura,
-    destreza: primero ? Math.min(R.destreza, c.destreza) - alivio(e) - k * .004 : guion ? baseDestreza - .006 - k * .005 : Math.min(1.15, c.destreza + d - k * .004),
+    destreza: primero ? Math.min(H?.destreza ?? R.destreza, c.destreza) - alivio(e) - k * .004 : guion ? baseDestreza - .006 - k * .005 : Math.min(1.15, c.destreza + d - k * .004),
     arrojo: c.arrojo,
   })) : [];
 
@@ -546,7 +546,7 @@ function rondaCampeonato(e, R) {
 
 /** La carrera de una secundaria */
 function pruebaSecundaria(e, S) {
-  return { ...pruebaRival(e, S.rival, { id: S.id, modo: S.modo, circuito: S.circuito, hora: S.hora, nombre: S.titulo, guion: S }), secundaria: S.id, socio: 'guaci' };
+  return { ...pruebaRival(e, S.rival, { id: S.id, modo: S.modo, circuito: S.circuito, hora: S.hora, nombre: S.titulo, guion: S }), secundaria: S.id, ...(S.leyenda ? {} : { socio: 'guaci' }) };
 }
 
 function laVuelta(e) { return rondaCampeonato(e, CAMPEONATO[9]); }
@@ -590,8 +590,8 @@ export const observar = (e, b, visto) => visto && b ? apuntar(e.manias, b, visto
 export function otraRonda(e) {
   if (!campeon(e)) return false;
   recuperarTodo(e.bolsa);
-  const { bolsa, atajos, semilla, coche, ronda, pruebas, victorias, banda, calle } = e;
-  Object.assign(e, nueva(semilla), { bolsa, atajos, coche, pruebas, victorias, banda, calle, ronda: ronda + 1 });
+  const { bolsa, atajos, semilla, coche, ronda, pruebas, victorias, banda, calle } = e, sec = e.camino.sec;
+  Object.assign(e, nueva(semilla), { bolsa, atajos, coche, pruebas, victorias, banda, calle, ronda: ronda + 1 }); e.camino.sec = sec;
   ponerRonda(e.ronda);
   return true;
 }
@@ -627,6 +627,7 @@ function resolverHistoria(e, P, gana, puesto) {
 /** Una secundaria cumplida: la pieza se guarda para el Alisio y mejora ya el coche que llevas */
 export function completarSecundaria(e, id) {
   const S = secundaria(id), B = e.bolsa; if (!S || e.camino.sec.includes(id)) return null; e.camino.sec.push(id);
+  if (S.leyenda) { ganarLegendaria(B, S.leyenda); return { id, leyenda: S.leyenda, dinero: 0 }; }
   if (!S.pieza) return { id, dinero: 0 };
   if (B.coches.includes(ALISIO) && e.rendidas.includes('cero')) (B.mejoras[ALISIO] ||= {})[S.pieza] = NIVELES;
   const M = B.mejoras[e.coche] ||= {}, n = M[S.pieza] || 0; if (n < NIVELES) { M[S.pieza] = n + 1; return { id, pieza: S.pieza, coche: e.coche, dinero: 0 }; }
