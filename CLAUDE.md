@@ -1,6 +1,6 @@
 # Rebufo · Continuidad de la versión 0.54
 
-[Garaje de Higgsfield 3D Jutsu](arte/higgsfield/README.md) contiene los modelos de estudio de Bentor, Polvo, Siroco RS y Nácar R, las vistas renderizadas y la prueba de reimportación. Siguen separados del juego.
+[Garaje de Higgsfield 3D Jutsu](arte/higgsfield/README.md) recoge la segunda versión de Bentor, Polvo, Siroco RS y Nácar R. Incluye carrocerías curvas, posturas revisadas, pigmentación facial por vértice, renders y pruebas de reimportación. Siguen separados del juego.
 
 La rama `rebufo-personajes` parte de la 0.54. La tercera revisión incorpora la piel y los rasgos de los rostros en `js/tez.js`, las formas en `js/rostro.js` y las guías de pelo y barba en `js/mechas.js`. Los materiales y las animaciones se usan en la radio, el editor y la pista. El visor compara la revisión `f6c8349` con los archivos del directorio actual. [Personajes en 3D](PERSONAJES.md) reúne comparativas, el visor sin conexión, los cambios de malla y materiales, los presupuestos de triángulos y la regeneración de sombras.
 

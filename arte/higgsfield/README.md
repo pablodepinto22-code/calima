@@ -2,16 +2,24 @@
 
 ![Escena de 3D Jutsu](garaje.jpg)
 
-[Proyecto privado de Higgsfield 3D Jutsu](https://higgsfield.ai/3d-jutsu/a522a9ef-4db5-4ca1-a5b1-25f8f10e85d1) · revisión 7. Las dos imágenes proceden del render de la escena en Higgsfield. Quien tenga acceso al repositorio puede trabajar con los cuatro archivos independientes sin entrar en la cuenta de Higgsfield.
+[Proyecto privado de Higgsfield 3D Jutsu](https://higgsfield.ai/3d-jutsu/a522a9ef-4db5-4ca1-a5b1-25f8f10e85d1) · revisión 11. La vista del garaje y el retrato se renderizaron en Higgsfield. El perfil se renderizó en Blender a partir de la misma geometría. Quien tenga acceso al repositorio puede trabajar con los cuatro archivos independientes sin entrar en la cuenta de Higgsfield.
+
+## Cambios desde la [primera escena](https://github.com/pablodepinto22-code/calima/tree/bfa3df3/arte/higgsfield)
+
+![Perfil del Siroco RS](perfil.png)
+
+Las secciones del capó continúan hasta las aletas y los arcos de rueda. Las ópticas y los conductos siguen la curvatura del frontal. Para ajustar el perfil en `garaje.py`, revisa las funciones `rail`, `hood`, `bumper` y `canopy`. Las dimensiones de las ruedas y los centros de los ejes se mantienen.
+
+En Bentor, la forma del rostro se controla en `face`. La malla lleva pigmentación por vértice, que se conserva en el atributo `COLOR_0` del GLB. Los párpados, las cejas y la barba se ajustan a esa misma superficie. Se reconstruyeron las solapas y el cuello de la chaqueta. Los dos pilotos se apoyan de forma asimétrica y tienen los codos flexionados.
 
 ## Qué hay en cada archivo
 
 | Modelo | Altura | Triángulos al reimportar | Elementos editables |
 | --- | ---: | ---: | --- |
-| [Bentor](Bentor.glb) | 1,805 m | 342 432 | Rostro, párpados, iris, cejas, barba, mechones y chaqueta de cuero |
-| [Polvo](Polvo.glb) | 1,820 m | 100 226 | Calota, visor, fijaciones, guantes y mono |
-| [Siroco RS](Siroco_RS.glb) | 1,324 m | 122 922 | Cupé azul, ópticas, entradas, alerón y cuatro ruedas |
-| [Nácar R](Nacar_R.glb) | 1,207 m | 122 298 | GT blanco, capó, difusor, ala y cuatro ruedas |
+| [Bentor](Bentor.glb) | 1,804 m | 662 558 | Rostro, párpados, iris, cejas, barba, mechones y chaqueta de cuero |
+| [Polvo](Polvo.glb) | 1,818 m | 100 226 | Calota, visor, fijaciones, guantes y mono |
+| [Siroco RS](Siroco_RS.glb) | 1,312 m | 251 626 | Cupé azul, ópticas, entradas, alerón y cuatro ruedas |
+| [Nácar R](Nacar_R.glb) | 1,195 m | 242 654 | GT blanco, capó, difusor, ala y cuatro ruedas |
 
 ![Detalle del modelado de Bentor](bentor.jpg)
 
@@ -32,7 +40,7 @@ blender -b --factory-startup --python-exit-code 1 \
   -P arte/higgsfield/verificar.py
 ```
 
-La prueba reabre los cuatro archivos y comprueba su raíz, materiales, coordenadas finitas, altura y apoyo. También comprueba los cuatro pivotes de rueda y la batalla de cada coche. La escena usa metros, Z vertical y frente hacia −Y en Blender. Los GLB usan Y vertical y frente hacia +Z.
+La prueba reabre los cuatro archivos y comprueba su raíz, materiales, coordenadas finitas, altura y apoyo. También comprueba el apoyo de cada neumático, los cuatro pivotes, la batalla, el color por vértice del rostro y la ausencia de capas duplicadas de cara y barba. La escena usa metros, Z vertical y frente hacia −Y en Blender. Los GLB usan Y vertical y frente hacia +Z.
 
 ## Antes de integrar en carrera
 
