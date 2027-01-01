@@ -40,6 +40,8 @@ export function crearEncargos(J0) {
   }
   async function detras(quien) { const L = T, c = await pide(J0.traer(quien, 'caza', 50)); if (!c) return; if (T !== L) return J0.irse(c); L.coches.push(c); }
   async function salir(L) { const s = L.de, c = await pide(J0.poner(L.W.quien, { x: s.x, z: s.z, rumbo: s.rumbo })); if (!c) { if (T === L) acabar(false, 'El coche no ha aparecido'); return; } if (T !== L) return J0.irse(c); L.coches.push(c); L.presa = c; }
+  // Adónde ir, a cuánto está y si hay que dar la vuelta: al recogerlo, la línea del suelo puede salir hacia atrás y no verse
+  const donde = L => { const G = C.guia || [], q = G.find(p => hipo(p[0] - yo.x, p[1] - yo.z) > 12), f = C.falta || dist(L.a); if (L.t < 12 && q && (q[0] - yo.x) * Math.sin(yo.rumbo) + (q[1] - yo.z) * Math.cos(yo.rumbo) < -4) return `Da la vuelta: ${L.a.nombre}`; return f < 950 ? `Hasta ${L.a.nombre}: ${Math.round(f / 50) * 50} m` : `Hasta ${L.a.nombre}: ${(f / 1000).toFixed(1).replace('.', ',')} km`; };
   return {
     get activo() { return T; }, get ocupado() { return !!T && T.fase !== 'va'; },
     empezar(W) { if (T) return false; const de = W.punto ? { ...sitio(W.de), ...W.punto } : sitio(W.de), a = sitio(W.a); if (!de || !a) return false; T = { W, de, a, fase: 'va', t: 0, coches: [], paga: W.paga, carga: 1, toques: 0, volver: C.destino, pasado: 0 }; J0.rumbo({ id: 'encargo:de', clase: 'aviso', x: de.x, z: de.z, nombre: de.nombre, color: CLASES_ENCARGO[W.clase].color }); return true; },
@@ -63,7 +65,7 @@ export function crearEncargos(J0) {
     },
     letrero() {
       if (!T) return null; const L = T, W = L.W; if (L.fase === 'va') return dist(L.de) < 260 ? { titulo: W.nombre, txt: W.clase === 'caza' ? 'Está ahí delante. Acércate' : 'Pasa a recogerlo', f: null } : null; const q = Math.max(0, Math.ceil(L.plazo - L.t));
-      if (W.clase === 'entrega') return { titulo: `Entrega: ${q} s`, txt: `Carga al ${Math.round(L.carga * 100)} %`, f: 1 - L.t / L.plazo, mal: L.carga < .5 }; if (W.clase === 'fuga') return { titulo: `Fuga: ${q} s`, txt: 'Llega con el coche entero', f: 1 - L.t / L.plazo, mal: true }; return { titulo: `Embístelo: ${L.toques} de ${TOQUES}`, txt: 'Antes de que llegue a su destino', f: 1 - L.toques / TOQUES };
+      if (W.clase === 'entrega') return { titulo: `Entrega: ${q} s`, txt: L.carga > .99 || L.t < 6 ? donde(L) : `Carga al ${Math.round(L.carga * 100)} %`, f: 1 - L.t / L.plazo, mal: L.carga < .5 }; if (W.clase === 'fuga') return { titulo: `Fuga: ${q} s`, txt: donde(L), f: 1 - L.t / L.plazo, mal: true }; return { titulo: `Embístelo: ${L.toques} de ${TOQUES}`, txt: 'Antes de que llegue a su destino', f: 1 - L.toques / TOQUES };
     },
   };
 }

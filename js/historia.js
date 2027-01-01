@@ -179,7 +179,7 @@ export const vista = (h, k) => { if (!h.vistas.includes(k)) h.vistas.push(k); };
 export function siguiente(h, e) {
   const q = pasoDe(e); if (q) return { id: q.id, accion: q.titulo, txt: q.txt };
   if (campeon(e)) {
-    return { id: 'camp.10', accion: 'Número 1 de Calima', txt: 'Has ganado la Temporada Profesional y superado a Vargas en el Ranking.' };
+    return { id: 'camp.10', accion: 'Número 1 de Calima', txt: 'La historia ha terminado y la isla es tuya: corre contra quien quieras. Si vuelves a la final, puedes empezar otra temporada.' };
   }
   if (terminada(e)) {
     const r = proximaRonda(e);

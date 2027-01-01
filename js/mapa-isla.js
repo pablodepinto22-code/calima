@@ -804,7 +804,7 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
 export function contar(e, pasa) {
   const L = [];
   for (const q of pasa) {
-    if (q.tipo === 'paso') L.push({ bien: true, txt: q.antes > TOTAL_RANKING ? `Entras en la lista de los 100: puesto ${q.puesto}.` : `Subes al puesto ${q.puesto} del Ranking.` });
+    if (q.tipo === 'paso' && q.id !== 'camp.10') /* la final ya lo cuenta 'vuelta' */ L.push({ bien: true, txt: q.antes > TOTAL_RANKING ? `Entras en la lista de los 100: puesto ${q.puesto}.` : `Subes al puesto ${q.puesto} del Ranking.` });
     if (q.tipo === 'alisio') L.push({ bien: true, txt: `Recuperas tu Alisio con ${q.piezas} de sus 5 piezas.` });
     if (q.tipo === 'secundaria' && secundaria(q.id)) L.push({ bien: true, txt: q.pieza ? `${secundaria(q.id).titulo}: recuperado.` : 'Guaci correrá mejor en la semifinal.' });
     if (q.tipo === 'ranking') {

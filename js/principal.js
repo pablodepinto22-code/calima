@@ -474,11 +474,11 @@ let tSitio = 0; function callejear(dt, S, m) {
     for (let i = idos.length; i--;) { const q = idos[i]; q.t += .4; if (q.t > 9 || lejos(q.c, yo) > 90) { idos.splice(i, 1); quitarCoche(q.c); } }
   }
   if (cuentaAtras > 0 && !vida?.acompana && !retos?.ocupado && !faena?.activo && (cuentaAtras -= dt * (carrera.jugador.vel > 8 ? 1 : .2)) <= 0) {
-    const L = pendientes(op.historia, op.conquista, 'menu'), corta = L.find(k => !larga(k) && !k.startsWith('cap:')); if (L.length && carrera.jugador.vel < 2 && !corta && !carrera.trato.sitio) contarParados(L[0]).catch(fallo); else if (corta) contarEnCalle(corta).then(() => { if (enCalle()) cuentaAtras = 4; }); else if (L.length) cuentaAtras = 4;
+    const L = pendientes(op.historia, op.conquista, 'menu'), corta = L.find(k => !entera(k)); if (L.length && carrera.jugador.vel < 2 && !corta && !carrera.trato.sitio) contarParados(L[0]).catch(fallo); else if (corta) contarEnCalle(corta).then(() => { if (enCalle()) cuentaAtras = 4; }); else if (L.length) cuentaAtras = 4;
   }
 }
-const larga = id => lineas(id).length > 7;
-async function ponerseAlDia() { if (!enCalle() || estado !== 'juego' || contando) return; const [k] = pendientes(op.historia, op.conquista, 'menu'); if (k && (larga(k) || k.startsWith('cap:'))) await contarParados(k); }
+const entera = id => lineas(id).length > 7 || id.startsWith('cap:') || id === 'epilogo'; // lo que se cuenta con el coche parado, nada más volver a la calle
+async function ponerseAlDia() { if (!enCalle() || estado !== 'juego' || contando) return; const [k] = pendientes(op.historia, op.conquista, 'menu'); if (k && entera(k)) await contarParados(k); }
 let contando = false;
 async function contarEnCalle(id, apuntar = true) {
   if (contando || !enCalle()) return; contando = true; const de = carrera, vienen = []; let entera = true;

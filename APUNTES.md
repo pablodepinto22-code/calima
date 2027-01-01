@@ -8,6 +8,16 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Todas son de diciembre de 2026.
 
+### 0.71: historia en línea recta, todo explicado al llegar y menos tirones
+
+- **El camino** (`js/camino.js`): ocho capítulos y 24 pasos seguidos, con un solo objetivo a la vez. Ahí está todo: rival, nivel, destreza, qué se abre después y qué se dice. Mientras dura la historia no se elige nada; al acabarla la isla queda libre, con el Ranking de los 100 como antes. Las partidas viejas siguen en libre.
+- **Seis secundarias**, una por capítulo y nunca más de una en el mapa. Cinco devuelven una pieza del Alisio, tu coche de antes: mejora ya el que llevas y deja el Alisio listo para la final. La sexta es de Guaci.
+- **Los iconos salen poco a poco** (`SISTEMAS`): cada tienda y cada apartado del mapa aparece cuando toca, con una tarjeta de qué es y cómo se usa. La pastilla de arriba dice siempre qué toca y a cuánto está. En entregas y huidas, el cartel dice adónde ir y si hay que dar la vuelta.
+- **Dificultad de la historia**: los rivales aflojan un poco tras varias derrotas seguidas (`alivio`). Con destreza .5, el piloto simulado pasa cada paso entre el primer y el quinto intento.
+- **Carga**: `prepararCallejero` reparte el trazado de la isla en trozos (generadores en `js/callejero.js` y `js/afueras.js`) y el resto cede con `apurado`/`respiro`. Un coche de muestra escondido (`ponerMuestra`) hace que sus sombreadores se compilen durante la carga. Después de cargar ya no se compila nada al salir a la calle.
+- **Lo que aparecía de golpe**: la hierba cercana lleva dentro la lejana y se pasa de una a otra por el ancho de las briznas (`aV` en `js/pradera.js`). Las piezas de fachada crecen desde nada (`CRECE` en `js/kit.js`). Medido dibujando dos veces cada imagen, antes y después de repasar las listas: en la ciudad saltan unos dos tercios menos de puntos y en el monte, la mitad.
+- **Fluidez**, con gráfica simulada: en carrera, las imágenes de más de 24 ms bajan de 11 a 6 en medio minuto. Cada imagen cuesta lo mismo que en la 0.70 (entre un 2 % menos y un 0,1 % más). Queda algún tirón por la limpieza de memoria. No se ha probado en un móvil de verdad.
+
 ### 0.70: cosas que hacer en la calle, historia coherente, el caso Vargas y retrovisor a mitad de coste
 
 Sale de `mejoras-ux-play` (0.69). Los modelos de `rebufo-personajes` (`arte/higgsfield`) **no van dentro**: hay que mejorarlos y que el usuario dé el visto bueno antes de subirlos.
