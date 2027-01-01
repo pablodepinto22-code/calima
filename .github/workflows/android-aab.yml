@@ -2,6 +2,10 @@ name: Compilar AAB firmado para Google Play
 
 on:
   workflow_dispatch:
+  # A mano solo se puede lanzar si este archivo está en la rama principal. En esta rama arranca al cambiar la versión
+  push:
+    branches: ['claude/determined-knuth-o045th']
+    paths: ['android/app/build.gradle', '.github/workflows/android-aab.yml']
 
 jobs:
   aab:
