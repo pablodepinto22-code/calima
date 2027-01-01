@@ -123,7 +123,7 @@ export function crearPausa(caja, { alSonar = () => {} } = {}) {
       ic.style.setProperty('--c', it.color);
       ic.innerHTML = icono(it.icono);
       const tx = nodo('div');
-      tx.append(nodo('b', '', it.nombre), nodo('small', '', it.texto));
+      tx.append(nodo('b', '', it.nombre), nodo('small', '', it.texto)); if (it.como) tx.append(nodo('small', 'como-se', it.como));
       row.append(ic, tx);
       lista.append(row);
     }

@@ -1,6 +1,7 @@
 // Los desafíos de la calle: radares, esprints y zonas de derrape que se hacen de paso, sin menús. Cada uno da hasta tres estrellas.
 // Las marcas salen de conducirlos con la física del juego: la primera, con el coche de serie; la segunda, con un deportivo a medias; la tercera, con uno preparado.
 // Solo reglas: el dibujo lo ponen los sitios (sitios-malla.js) y los avisos, quien lo usa.
+import { abierto, secundariaDe } from './camino.js';
 import { ganar } from './economia.js';
 import { sumarRespeto } from './calle.js';
 import { hipo } from './hipo.js';
@@ -88,12 +89,15 @@ export function colocarDesafios(P) {
   });
 }
 
+/** Los que se enseñan: todos desde que se explican, y antes solo el de la secundaria */
+export function desafiosDe(P, e) { const L = colocarDesafios(P), S = secundariaDe(e); return abierto(e, 'desafios') ? [...L] : L.filter(s => s.id === S?.desafio); }
+
 /** J: { e, lista, avisar(txt, clase, ms), rumbo(sitio o null), destino() -> a dónde iba, alCambiar(), sonar(bien) } */
 export function crearDesafios(J) {
   const { e, lista } = J; let mira = 0, cerca = null, antes = null, corre = null, zona = null;
   const cuenta = (s, v) => {
     const r = registrar(e, s.id, v), nuevas = r.n - r.antes; if (nuevas > 0 || r.mejora) J.alCambiar();
-    J.avisar(`${enCifra(s.D, v)} ${dibuja(Math.max(r.n, 0))}${r.dinero ? ` +${Math.round(r.dinero).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}` : ''}`, nuevas > 0 ? 'bien' : '', nuevas > 0 ? 3000 : 1800); J.sonar?.(nuevas > 0); for (const H of r.hitos) J.hito?.(H, estrellas(e));
+    J.avisar(`${enCifra(s.D, v)} ${dibuja(Math.max(r.n, 0))}${r.dinero ? ` +${Math.round(r.dinero).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}` : ''}`, nuevas > 0 ? 'bien' : '', nuevas > 0 ? 3000 : 1800); J.sonar?.(nuevas > 0); if (r.n > 0) J.cumplido?.(s.id); for (const H of r.hitos) J.hito?.(H, estrellas(e));
   };
   const soltar = () => { if (!corre) return; const v = corre.volver; corre = null; J.rumbo(v); };
   return {

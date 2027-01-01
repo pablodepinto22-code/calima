@@ -4,6 +4,7 @@ import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Mesh, Sh
 import { alturaEn } from './trazado.js';
 import { rampaEn } from './cierre.js';
 
+const CADA = 2.9; // en la calle, metros entre punto y punto de la ruta
 const N = 48, PASO = 2.6, ANCHO = 1.95; // más ancha que el coche: desde atrás, una cinta estrecha queda tapada justo cuando vas bien
 export function crearGuia() {
   const g = new BufferGeometry(), at = (k, n) => { const a = new BufferAttribute(new Float32Array(N * 2 * n), n).setUsage(DynamicDrawUsage); g.setAttribute(k, a); return a; }, P = at('position', 3), D = at('aD', 3), ix = [], ra = {};
@@ -20,10 +21,25 @@ export function crearGuia() {
       }`,
   }));
   m.frustumCulled = false; m.renderOrder = 2; m.visible = false; const d3 = new Float32Array(N); let tDe = null;
+  // En la calle: la misma cinta sobre el camino hasta donde toca ir. Se rehace al avanzar un metro, no en cada imagen
+  let ruta = null, resta = null, ax = 1e9, az = 1e9; const Q = { x: 0, z: 0 };
+  const enRuta = (L, k, q) => { while (k < L.length - 2 && resta[0] - resta[k + 1] < q) k++; const l = resta[k] - resta[k + 1] || 1, f = Math.max(0, Math.min(1, (q - resta[0] + resta[k]) / l)); Q.x = L[k][0] + (L[k + 1][0] - L[k][0]) * f; Q.z = L[k][1] + (L[k + 1][1] - L[k][1]) * f; return k; };
+  function porLaCalle(c, t, L, luz) {
+    m.visible = !!L && L.length > 1 && c.enSuelo; if (!m.visible) return; const W = t.plano, U = m.material.uniforms; U.uV.value = 0; U.uLuz.value = luz * .8;
+    if (ruta !== L) { ruta = L; ax = 1e9; if (!resta || resta.length < L.length) resta = new Float32Array(L.length + 64); resta[L.length - 1] = 0; for (let i = L.length - 1; i--;) resta[i] = resta[i + 1] + Math.hypot(L[i + 1][0] - L[i][0], L[i + 1][1] - L[i][1]); }
+    if (Math.abs(c.x - ax) + Math.abs(c.z - az) < 1) return; ax = c.x; az = c.z;
+    let q0 = 0, mejor = 1e9; for (let i = 0; i < L.length - 1 && resta[0] - resta[i] < 70; i++) { const ux = L[i + 1][0] - L[i][0], uz = L[i + 1][1] - L[i][1], l2 = ux * ux + uz * uz || 1, f = Math.max(0, Math.min(1, ((c.x - L[i][0]) * ux + (c.z - L[i][1]) * uz) / l2)), d = (L[i][0] + ux * f - c.x) ** 2 + (L[i][1] + uz * f - c.z) ** 2; if (d < mejor) { mejor = d; q0 = resta[0] - resta[i] + Math.sqrt(l2) * f; } }
+    let k = 0, j = 0; for (let i = 0; i < N; i++) { // cada punto promedia un tramo: las esquinas salen redondas
+      const q = Math.min(resta[0], q0 + 5 + i * CADA); k = enRuta(L, k, q - 5); const x0 = Q.x, z0 = Q.z; j = enRuta(L, Math.max(j, k), q); const x1 = Q.x, z1 = Q.z; enRuta(L, j, q + 5); const x2 = Q.x, z2 = Q.z, l = Math.hypot(x2 - x0, z2 - z0) || 1, tx = (x2 - x0) / l, tz = (z2 - z0) / l, x = (x0 + x1 * 2 + x2) / 4, z = (z0 + z1 * 2 + z2) / 4, metro = 9000 - (resta[0] - q) % 9000;
+      for (const u of [0, 1]) { const o = u ? ANCHO * .8 : -ANCHO * .8, px = x - tz * o, pz = z + tx * o, h = i * 2 + u; P.setXYZ(h, px, W.altura(px, pz) + .05 + i * .0012, pz); D.setXYZ(h, metro, u ? 1 : -1, 1e4); }
+    }
+    P.needsUpdate = D.needsUpdate = true;
+  }
   return {
     malla: m,
     actualizar(c, p, t, linea, alfa, luz, dt) {
-      m.visible = !!linea && c.enSuelo && !c.perdido && !t.paseo; if (!m.visible) return; const W = t.plano, L = t.largo, U = m.material.uniforms, k = Math.sqrt((c.modelo.agarre || 15.5) / 15.5) * Math.sqrt(1 + ((c.modelo.giro || 1) - 1) * .45) * Math.sqrt(c.adherencia || 1); U.uV.value = c.vel / k; U.uLuz.value = luz;
+      if (t.paseo) return porLaCalle(c, t, linea, luz); ruta = null;
+      m.visible = !!linea && c.enSuelo && !c.perdido; if (!m.visible) return; const W = t.plano, L = t.largo, U = m.material.uniforms, k = Math.sqrt((c.modelo.agarre || 15.5) / 15.5) * Math.sqrt(1 + ((c.modelo.giro || 1) - 1) * .45) * Math.sqrt(c.adherencia || 1); U.uV.value = c.vel / k; U.uLuz.value = luz;
       const suave = tDe === t ? 1 - Math.exp(-dt * 7) : 1; tDe = t; const adelanto = c.vel * dt * (1 - alfa); // de dónde arranca: pegado a lo que se ve
       for (let i = 0; i < N; i++) {
         const q = 2 + i * PASO - adelanto; let V = t, s = c.s + q, d, v, metro;

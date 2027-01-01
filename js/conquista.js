@@ -2,6 +2,7 @@
 // 6 bandas con pirámides de 4 pisos (3 por piso + jefe), Tu Propia Banda de 4 pisos
 // y la Temporada Profesional de 10 carreras por puntos en Ciudad Circuito. Solo reglas.
 import { apoyo } from './caso.js';
+import { abierto, ALISIO, alivio, A_MEDIAS, acompana, avanzar, capituloDe, enHistoria, nuevoCamino, oficioGuaci, PASOS, pasoDe, pasoDeId, piezasDe, revisarCamino, secundaria, secundariaDe } from './camino.js';
 import { nuevaCalle, revisarCalle } from './calle.js';
 import { DESAFIO } from './desafios.js';
 import { avanzarMisiones } from './misiones.js';
@@ -17,7 +18,7 @@ import { recuperarTodo } from './apuestas.js';
 import {
   BANDAS_META, BANDAS_ORDEN, categoriaDe, CORREDOR_DE, CORREDORES, DIVISIONES_ASCENSO, esProfesional,
   estadoAscenso, ganadosEnPiso, JEFES_IDS, nombreRango, nuevoRanking, piramideBanda,
-  pisoDesbloqueadoPorPiramide, puedeRetar, puestoJugador, revisarRanking, rivalesDisponibles,
+  pisoDesbloqueadoPorPiramide, puedeRetar as puedeRetarLibre, puestoJugador, revisarRanking, rivalesDisponibles,
   siglaRango, siguienteRivalAuto, simularJornadaRanking, tablaRanking, TOP_BLOQUEADO, TOP_PRO,
   TOTAL_RANKING, VARGAS_RANK,
 } from './ranking.js';
@@ -30,7 +31,7 @@ import {
 export {
   BANDAS_META, BANDAS_ORDEN, bonusBanda, CAMPEONATO, categoriaDe, colorBandaDe, CORREDOR_DE, CORREDORES,
   DIVISIONES_ASCENSO, esProfesional, esReclutable, estadoAscenso, ganadosEnPiso, ganaTemporada,
-  JEFES_IDS, nombreRango, piramideBanda, pisoDesbloqueadoPorPiramide, proximaRonda, puedeRetar,
+  JEFES_IDS, nombreRango, piramideBanda, pisoDesbloqueadoPorPiramide, proximaRonda,
   puestoJugador, rangoDe, reiniciarTemporada, REQUISITO_LIDER, rivalesDisponibles, rondasHechas,
   siglaRango, siguienteRivalAuto, tablaRanking, temporadaCompleta, tipoSecundaria, TOP_BLOQUEADO,
   TOP_PRO, TOTAL_RANKING,
@@ -183,6 +184,7 @@ export const nueva = (semilla = 7) => ({
   manias: nuevasManias(),
   bolsa: nuevaBolsa(),
   calle: nuevaCalle(),
+  camino: nuevoCamino(),
 });
 
 export function revisar(g) {
@@ -226,9 +228,10 @@ export function revisar(g) {
   e.banda.activo = e.aliado;
   e.bolsa = revisarBolsa(g.bolsa, {
     zonas: Math.max(e.mias.length, Math.floor(e.respeto / 100)),
-    coches: [...e.rendidas.map(b => BANDAS[b].coche), ...(e.campeonTemporada ? [VARGAS.coche] : [])],
+    coches: [...e.rendidas.flatMap(b => [BANDAS[b].coche, pasoDeId(retoDe(e, b))?.coche]), ...(e.rendidas.includes('cero') ? [ALISIO] : []), ...(e.campeonTemporada ? [VARGAS.coche] : [])],
   });
   e.calle = revisarCalle(g.calle, Object.keys(DESAFIO));
+  e.camino = revisarCamino(g.camino, e.pruebas > 0);
   if (cochesDe(e).includes(g.coche)) e.coche = g.coche;
   const esValida = id => typeof id === 'string' && (
     (id.startsWith('rival:') && !!CORREDOR_DE[id.slice(6)])
@@ -257,8 +260,15 @@ export const dueloListo = (e, b) => {
   return puedeRetar(e, B.jefeId).ok;
 };
 export const retoDe = (e, b) => 'rival:' + BANDAS_META[b].jefeId;
-/** Ciudad Circuito se abre en cuanto entras en el Top 10 Profesional del Ranking */
-export const terminada = e => esProfesional(e);
+/** Ciudad Circuito se abre en el último capítulo. Sin historia, en cuanto entras en el Top 10 del Ranking */
+export const terminada = e => enHistoria(e) ? pasoDe(e).cap === 8 : e.camino?.n === PASOS.length && e.ronda === 1 || esProfesional(e);
+/** A quién se puede retar: en la historia, a quien toca y a quien ya has ganado */
+export function puedeRetar(e, id, tabla = null) {
+  if (!enHistoria(e)) return puedeRetarLibre(e, id, tabla);
+  const q = pasoDe(e); if (q.rival === id) return { ok: true, tipo: 'igual', motivo: q.txt, bonoRespeto: 1 };
+  if (e.ranking.vencidos[id]) return { ok: true, tipo: 'inferior', motivo: 'Ya le has ganado. Puedes repetir por dinero.', bonoRespeto: 0 };
+  return { ok: false, tipo: 'bloqueado', motivo: 'Todavía no. Sigue la historia y llegarás.', bonoRespeto: 0 };
+}
 export const vencidos = e => rondasHechas(e);
 export const polvoListo = e => terminada(e) && rondasHechas(e) >= CAMPEONATO.length - 1;
 /** Solo eres campeón al terminar la Temporada Profesional de 10 rondas por delante de Vargas */
@@ -266,6 +276,7 @@ export const campeon = e => !!(e.campeonTemporada || ganaTemporada(e));
 
 /** Próximo objetivo activo según Modo Automático o selección Manual del jugador */
 export function proxima(e) {
+  if (enHistoria(e)) { const q = pasoDe(e); return q.tienda ? PASOS[e.camino.n + 1].id : q.id; }
   if (e.modoGuia === 'manual' && e.objetivoManual) {
     const id = e.objetivoManual;
     if (id.startsWith('camp.') && terminada(e)) return id;
@@ -286,7 +297,7 @@ export const dueno = () => 'tu';
 
 /** Compañeros disponibles: Polvo + todos los pilotos fichados en tu banda de 4 pisos */
 export const aliadosDe = e => [
-  'polvo',
+  'polvo', 'guaci',
   ...(e.banda?.miembros?.map(m => m.id) || []),
 ];
 export const cochesDe = e => Object.keys(PRECIOS).filter(k => e.bolsa.coches.includes(k));
@@ -351,6 +362,8 @@ export function pruebaRival(e, rivalId, extra = null) {
   if (!R || R.esVargas) return rondaCampeonato(e, CAMPEONATO[9]);
   const tabla = tablaRanking(e);
   const fila = tabla.find(f => f.id === rivalId) || { ...R, puesto: R.puestoBase };
+  // En la historia manda el guion: el nivel, la destreza y el premio de cada paso están en camino.js, y el pelotón va con ellos
+  const H = e.ronda === 1 && !e.camino?.libre && (extra?.guion || !extra && pasoDeId('rival:' + R.id)) || null, guion = H?.nivel ? H : null;
   const dar = reparto(e), tuyo = tuNivel(e), d = dureza(e), racha = apuro(e), a = avance(e);
   const B2 = bonusBanda(e);
   const pid = extra?.id || ('rival:' + R.id);
@@ -360,27 +373,27 @@ export function pruebaRival(e, rivalId, extra = null) {
   const vueltas = extra ? (extra.vueltas ?? (modo === 'duelo' ? ruta(circuito).largos : null)) : (R.vueltas ?? (modo === 'duelo' ? ruta(circuito).largos : null));
   const desde = extra ? (extra.desde ?? null) : (R.desde ?? null);
   const bandaMeta = R.banda ? BANDAS[R.banda] : null;
-  const nivelObjetivo = Math.min(100, R.nivelCoche + deMas(e));
-  const primero = !extra && estreno(e, pid);
+  const nivelObjetivo = guion ? guion.nivel : Math.min(100, R.nivelCoche + deMas(e));
+  const primero = !extra && (enHistoria(e) ? !e.camino.n && pid === PASOS[0].id : estreno(e, pid));
 
   const cocheDe = (q, lvl, suyo = true) => primero
     ? { coche: INICIAL, mejoras: iguales(0) }
     : dar(q, lvl, suyo);
 
-  const baseDestreza = Math.min(1.16, R.destreza + d + racha) - (modo === 'caza' ? .07 : 0);
+  const baseDestreza = Math.min(1.16, (guion ? guion.destreza + d - alivio(e) : R.destreza + d + racha)) - (modo === 'caza' ? .07 : 0);
   const principal = {
     nombre: R.nombre,
     corredorId: R.id,
-    ...cocheDe({ nombre: R.nombre, coche: R.coche }, nivelObjetivo, true),
+    ...cocheDe({ nombre: R.nombre, coche: guion?.coche || R.coche }, nivelObjetivo, !guion || !!guion.coche),
     pintura: R.pintura,
-    destreza: primero ? R.destreza : baseDestreza,
+    destreza: primero ? R.destreza - alivio(e) : baseDestreza,
     arrojo: R.arrojo,
     ...(R.piso === 4 ? { firma: R.id, implacable: true } : {}),
   };
 
   // Compañero del jugador (nunca duplicar al rival retado)
   const conAliado = !extra?.sinAliado && R.piso < 4 && ['circuito', 'eliminacion', 'travesia', 'radares', 'tropel'].includes(modo);
-  const idSocio = e.aliado === R.id ? 'polvo' : e.aliado;
+  const idSocio = e.aliado === R.id || (e.aliado === 'guaci' || e.aliado === 'polvo') && enHistoria(e) ? acompana(e) || 'polvo' : e.aliado;
   const A = socio(idSocio, e);
 
   // Pelotón: corredores reales cercanos en el Ranking (preferiblemente de su misma banda y piso si pertenece a una)
@@ -396,9 +409,9 @@ export function pruebaRival(e, rivalId, extra = null) {
   const pack = cuantos > 0 ? candidatos.slice(0, cuantos).map((c, k) => ({
     nombre: c.nombre,
     corredorId: c.id,
-    ...cocheDe({ nombre: c.nombre, coche: c.coche }, Math.min(100, c.nivelCoche + deMas(e)), true),
+    ...(guion ? cocheDe({ nombre: c.nombre, coche: c.coche }, Math.max(4, nivelObjetivo - 1 - k), false) : cocheDe({ nombre: c.nombre, coche: c.coche }, Math.min(100, c.nivelCoche + deMas(e)), true)),
     pintura: c.pintura,
-    destreza: primero ? Math.min(R.destreza, c.destreza) - k * .004 : Math.min(1.15, c.destreza + d - k * .004),
+    destreza: primero ? Math.min(R.destreza, c.destreza) - alivio(e) - k * .004 : guion ? baseDestreza - .006 - k * .005 : Math.min(1.15, c.destreza + d - k * .004),
     arrojo: c.arrojo,
   })) : [];
 
@@ -408,7 +421,7 @@ export function pruebaRival(e, rivalId, extra = null) {
     corredorId: idSocio,
     ...cocheDe(A, Math.min(100, Math.max(tuyo, nivelObjetivo - 2)), false),
     pintura: A.pintura,
-    destreza: Math.min(1.09, A.destreza + B2.destrezaExtra),
+    destreza: Math.min(1.09, A.destreza + B2.destrezaExtra + (idSocio === 'guaci' ? oficioGuaci(e) : 0)),
     arrojo: .68,
     rol: A.rol,
   } : null;
@@ -416,7 +429,7 @@ export function pruebaRival(e, rivalId, extra = null) {
   const aprendido = modo === 'duelo' || !R.banda ? [] : sabe(e.manias, R.banda);
   if (aprendido.length) elenco.forEach((q, k) => { if (k < 3) q.aprendido = aprendido; });
 
-  const bote = Math.round(R.bote * B2.multDinero * (1 + (Math.min(RONDAS, e.ronda) - 1) * .35) / 10) * 10;
+  const bote = Math.round((guion?.bote || R.bote) * B2.multDinero * (1 + (Math.min(RONDAS, e.ronda) - 1) * .35) / 10) * 10;
   const bandaHolg = R.banda || (extra?.zona ? ZONAS_MAPA[extra.zona]?.banda : null);
   const idxBanda = bandaHolg ? BANDAS_ORDEN.indexOf(bandaHolg) : -1;
   const factorHolg = idxBanda >= 0 ? idxBanda / 5 : Math.min(1, Math.max(0, nivelObjetivo / 90));
@@ -448,42 +461,42 @@ export function pruebaRival(e, rivalId, extra = null) {
     hora,
     vueltas,
     desde,
-    holgura: Math.max(.96, (1.115 - factorHolg * .115) * (1 - .07 * a)),
+    holgura: guion?.holgura || Math.max(.96, (1.115 - factorHolg * .115) * (1 - .07 * a)),
     bote,
     elenco,
     aliado,
     marcas: modo === 'crono' ? (marcas(pid) || [106, 114, 124]) : null,
-    nombre: R.piso === 4 ? `Líder ${bandaMeta.nombre} · ${R.nombre}` : `#${fila.puesto} · ${R.nombre}`,
+    nombre: extra?.nombre || (enHistoria(e) ? R.piso === 4 ? `${R.nombre}, líder de ${bandaMeta.nombre}` : R.nombre : R.piso === 4 ? `Líder ${bandaMeta.nombre} · ${R.nombre}` : `#${fila.puesto} · ${R.nombre}`),
   };
 }
 
 /** Genera cualquiera de las 10 pruebas de la Temporada Profesional en Ciudad Circuito (muy exigente) */
 function rondaCampeonato(e, R) {
-  const dar = reparto(e), tuyo = tuNivel(e), piso = Math.max(88, tuyo + 2), d = dureza(e);
+  const H = enHistoria(e) && pasoDeId(R.id), dar = reparto(e), tuyo = tuNivel(e), piso = H ? H.nivel || 82 : Math.max(88, tuyo + 2), d = dureza(e) - (H ? alivio(e) : 0);
   const B2 = bonusBanda(e);
-  const vargas = { ...VARGAS, destreza: R.destreza + d, mejoras: preparar(VARGAS.coche, Math.min(100, Math.max(94, piso)) + apoyo(e)), implacable: true };
+  const vargas = { ...VARGAS, destreza: (H ? H.destreza + .03 : R.destreza) + d, mejoras: preparar(VARGAS.coche, H ? e.camino.verdad === 'ahora' ? 84 : 89 : Math.min(100, Math.max(94, piso)) + apoyo(e)), implacable: true };
   const pros = pilotosTemporada(e).filter(id => id !== 'tu' && id !== 'vargas').map((id, k) => {
     const C = CORREDOR_DE[id];
-    const lvl = Math.min(100, Math.max(C?.nivelCoche || 82, piso - k));
+    const lvl = H ? piso - k : Math.min(100, Math.max(C?.nivelCoche || 82, piso - k));
     return {
       nombre: C?.nombre || id,
       corredorId: id,
       ...dar({ nombre: C?.nombre || id, coche: C?.coche || 'garoe' }, lvl, true),
       pintura: C?.pintura || 'basalto',
-      destreza: Math.max(1.115, R.destreza - .005 - k * .004) + d,
+      destreza: (H?.destreza || Math.max(1.115, R.destreza - .005)) - k * (H ? .008 : .004) + d,
       arrojo: .94,
       ...(C?.piso === 4 ? { firma: id, implacable: true } : {}),
     };
   });
 
-  const A = socio(e.aliado, e);
+  const suyo = H ? 'guaci' : e.aliado, A = socio(suyo, e);
   const conAliado = ['circuito', 'eliminacion', 'travesia', 'radares', 'tropel'].includes(R.modo) && !R.contraVargas;
   const aliado = conAliado || R.equipoPuntos ? {
     nombre: A.nombre,
-    corredorId: e.aliado,
+    corredorId: suyo,
     ...dar(A, Math.min(100, piso)),
     pintura: A.pintura,
-    destreza: Math.min(1.09, A.destreza + B2.destrezaExtra + .03),
+    destreza: Math.min(1.09, A.destreza + B2.destrezaExtra + .03 + (suyo === 'guaci' ? oficioGuaci(e) : 0)),
     arrojo: .74,
     rol: A.rol,
   } : null;
@@ -492,6 +505,7 @@ function rondaCampeonato(e, R) {
   if (R.modo === 'crono') elenco = [];
   else if (R.modo === 'duelo') elenco = [vargas];
   else if (R.id === 'camp.10') elenco = [vargas, ...pros.slice(0, 5)];
+  else if (R.modo === 'tropel' && H) elenco = pros.slice(0, 6); // en la historia, Vargas ya espera en la final
   else if (R.modo === 'tropel') elenco = [vargas, ...pros.slice(0, 5)];
   else elenco = [vargas, ...pros.slice(0, aliado ? 4 : 5)];
 
@@ -504,7 +518,7 @@ function rondaCampeonato(e, R) {
     rondaCamp: R.ronda,
     avance: 1,
     aprendido: [],
-    socio: aliado ? e.aliado : null,
+    socio: aliado ? suyo : null,
     quien: R.contraVargas ? 'vargas' : BANDAS[R.banda].jefe.toLowerCase(),
     manda: false,
     cerrada: false,
@@ -522,12 +536,17 @@ function rondaCampeonato(e, R) {
     vueltas: R.vueltas ?? (R.modo === 'duelo' ? ruta(R.circuito).largos : null),
     desde: R.desde ?? null,
     holgura: .98,
-    bote: Math.round(R.bote * B2.multDinero * (1 + (Math.min(RONDAS, e.ronda) - 1) * .35) / 10) * 10,
+    bote: Math.round(R.bote * (H && e.camino.verdad === 'luego' ? 2 : 1) * B2.multDinero * (1 + (Math.min(RONDAS, e.ronda) - 1) * .35) / 10) * 10,
     elenco,
     aliado,
     marcas: R.modo === 'crono' ? (marcas('salitre') || [104, 111, 120]) : null,
-    nombre: `Ronda ${R.ronda}/10 · ${R.nombre}`,
+    nombre: H ? { 'camp.1': 'Clasificación', 'camp.6': 'Semifinal por parejas', 'camp.10': 'La final' }[R.id] || R.nombre : `Ronda ${R.ronda}/10 · ${R.nombre}`,
   };
+}
+
+/** La carrera de una secundaria */
+function pruebaSecundaria(e, S) {
+  return { ...pruebaRival(e, S.rival, { id: S.id, modo: S.modo, circuito: S.circuito, hora: S.hora, nombre: S.titulo, guion: S }), secundaria: S.id, socio: 'guaci' };
 }
 
 function laVuelta(e) { return rondaCampeonato(e, CAMPEONATO[9]); }
@@ -538,6 +557,7 @@ export const estreno = (e, id) => id === PRIMERA_PRUEBA && e.ronda === 1 && e.co
 export function prueba(e, id) {
   if (!id) return pruebaRival(e, siguienteRivalAuto(e, tuNivel(e)));
   if (id === 'vuelta') return laVuelta(e);
+  if (secundaria(id)?.tipo === 'carrera') return pruebaSecundaria(e, secundaria(id));
   if (FINALES[id]) return rondaCampeonato(e, FINALES[id]);
   if (id.startsWith('rival:')) return pruebaRival(e, id.slice(6));
   if (CORREDOR_DE[id]) return pruebaRival(e, id);
@@ -576,6 +596,46 @@ export function otraRonda(e) {
   return true;
 }
 
+/** Coloca al jugador en un puesto del Ranking: en la historia se sube por ganar lo que toca, sin cuentas */
+function subirA(e, puesto) {
+  const L = tablaRanking(e).filter(f => !f.esJugador); e.respeto = puesto > TOTAL_RANKING ? 0 : Math.max(1, (L[puesto - 1]?.respeto || 0) + 1);
+}
+/** Un coche nuevo entra en el garaje ya preparado. Si es mejor que el tuyo, te lo pones */
+function regalar(e, coche, mejoras) {
+  const B = e.bolsa, tenia = B.coches.includes(coche); if (!tenia) B.coches.push(coche);
+  const M = B.mejoras[coche] ||= {}; for (const k in mejoras) M[k] = Math.max(M[k] || 0, mejoras[k]);
+  const mejor = coche !== e.coche && nota(mejorar(COCHES[coche], M)) >= tuNivel(e); if (mejor) e.coche = coche; return { tenia, puesto: mejor };
+}
+function resolverHistoria(e, P, gana, puesto) {
+  const pasa = [], r = e.ranking, rid = P.rivalId, antes = puestoJugador(e), q = gana ? avanzar(e, P.id) : null, sube = !!q;
+  if (rid) { const M = gana ? r.vencidos : r.derrotas; M[rid] = (M[rid] || 0) + 1; }
+  if (gana) e.hechas[P.id] = 1;
+  simularJornadaRanking(e, null, gana, 1); const ultimo = [...PASOS].slice(0, e.camino.n).reverse().find(s => s.puesto); subirA(e, ultimo?.puesto || TOTAL_RANKING + 1);
+  if (sube) pasa.push({ tipo: 'paso', id: q.id, cap: q.cap, puesto: puestoJugador(e), antes, acaba: pasoDe(e)?.cap !== q.cap });
+  if (sube && P.manda) {
+    const b = P.bandaReal; e.rendidas.push(b); e.aliado = acompana(e) || e.aliado;
+    const S = P.elenco[0], R = regalar(e, S.coche, S.mejoras), dinero = R.tenia ? ganar(e.bolsa, PRECIOS[S.coche] / 2) : 0; pasa.push({ tipo: 'rendida', banda: b, coche: S.coche, dinero, puesto: R.puesto, devuelve: null });
+    if (b === 'cero') { const M = Object.fromEntries(Object.keys(MEJORAS).map(k => [k, piezasDe(e).includes(k) ? NIVELES : A_MEDIAS])), A = regalar(e, ALISIO, M); pasa.push({ tipo: 'alisio', piezas: piezasDe(e).length, puesto: A.puesto }); }
+  }
+  if (sube && q.cap !== pasoDe(e)?.cap) e.aliado = ['polvo', 'guaci'].includes(e.aliado) ? acompana(e) || 'guaci' : e.aliado;
+  if (gana && rid && abierto(e, 'equipo') && esReclutable(rid) && !e.banda.miembros.some(m => m.id === rid)) pasa.push({ tipo: 'fichable', quien: rid });
+  if (sube && q.id === 'camp.10') {
+    e.campeonTemporada = true; e.hechas.vuelta = 1; const suyo = e.bolsa.coches.includes(VARGAS.coche) ? null : VARGAS.coche; if (suyo) e.bolsa.coches.push(suyo); pasa.push({ tipo: 'vuelta', gana: true, coche: suyo });
+  }
+  return pasa;
+}
+/** Una secundaria cumplida: la pieza se guarda para el Alisio y mejora ya el coche que llevas */
+export function completarSecundaria(e, id) {
+  const S = secundaria(id), B = e.bolsa; if (!S || e.camino.sec.includes(id)) return null; e.camino.sec.push(id);
+  if (!S.pieza) return { id, dinero: 0 };
+  if (B.coches.includes(ALISIO) && e.rendidas.includes('cero')) (B.mejoras[ALISIO] ||= {})[S.pieza] = NIVELES;
+  const M = B.mejoras[e.coche] ||= {}, n = M[S.pieza] || 0; if (n < NIVELES) { M[S.pieza] = n + 1; return { id, pieza: S.pieza, coche: e.coche, dinero: 0 }; }
+  return { id, pieza: S.pieza, dinero: e.coche === ALISIO ? 0 : ganar(B, 2500) };
+}
+/** Pasar por una tienda puede ser lo que tocaba */
+export const visitar = (e, tienda) => pasoDe(e)?.tienda === tienda ? avanzar(e, tienda) : null;
+export { abierto, capituloDe, enHistoria, pasoDe, secundariaDe };
+
 export function resolver(e, P, { puesto, gana = superada(P, puesto), puestoAliado = 0, ordenIds = null }) {
   if (!P.defensa && P.id !== 'vuelta' && !P.final) e.va = P.id;
   const pasa = [], B2 = bonusBanda(e);
@@ -588,6 +648,8 @@ export function resolver(e, P, { puesto, gana = superada(P, puesto), puestoAliad
     if (m) { m.carreras++; if (gana) m.victorias++; e.banda.carrerasBanda++; }
   }
   const vuelven = avanzarMisiones(e);
+  if (P.secundaria) return [...(gana ? [{ tipo: 'secundaria', ...completarSecundaria(e, P.secundaria) }] : []), ...vuelven];
+  if (enHistoria(e)) return [...resolverHistoria(e, P, gana, puesto), ...vuelven];
 
   // 1) Temporada Profesional de 10 carreras en Ciudad Circuito
   if (P.campeonato || P.id === 'vuelta') {

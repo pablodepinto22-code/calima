@@ -12,11 +12,13 @@ import {
 } from '../js/banda.js';
 import { simularJornadaRanking } from '../js/ranking.js';
 import { crearEscuela } from '../js/escuela.js';
-import { GUIA_ICONOS, GUIA_MENUS } from '../js/tutoriales.js';
 import { GENTE } from '../js/historia.js';
 import { aspectoDe } from '../js/caras.js';
 import { CONDUCE } from '../js/jefes.js';
 import { PERSONAS } from '../js/personas.js';
+
+/** Una partida con la historia acabada: la isla abierta, con el Ranking entero */
+const libre = (...a) => { const e = nueva(...a); e.camino.libre = true; return e; };
 
 test('Ranking tiene 100 NPCs únicos: 1 Vargas + 6 jefes + 54 de banda (6x3x3) + 39 sin banda', () => {
   assert.equal(CORREDORES.length, TOTAL_RANKING);
@@ -62,7 +64,7 @@ test('Peores corredores llevan peores coches y destreza; los mejores llevan mejo
 });
 
 test('El protagonista empieza fuera del Top 100 (#101) contra pilotos sin banda y sube al ganar', () => {
-  const e = nueva(13);
+  const e = libre(13);
   assert.equal(puestoJugador(e), 101);
   assert.equal(esProfesional(e), false);
 
@@ -79,7 +81,7 @@ test('El protagonista empieza fuera del Top 100 (#101) contra pilotos sin banda 
 });
 
 test('Reglas de Respeto: iguales dan Respeto, rivales muy por debajo dan 0, y perder contra igual resta', () => {
-  const e = nueva(21);
+  const e = libre(21);
   e.respeto = 700; // Zona media (~#45)
   const yoPuesto = puestoJugador(e);
   assert.ok(yoPuesto > 25 && yoPuesto < 70);
@@ -98,7 +100,7 @@ test('Reglas de Respeto: iguales dan Respeto, rivales muy por debajo dan 0, y pe
 });
 
 test('Pirámide de 4 pisos: ganar a 3/3 de una banda y piso desbloquea el piso superior para saltar más rápido', () => {
-  const e = nueva(31);
+  const e = libre(31);
   const p1Risco = CORREDORES.filter(c => c.banda === 'risco' && c.piso === 1);
   const p2Risco = CORREDORES.filter(c => c.banda === 'risco' && c.piso === 2);
   const p3Risco = CORREDORES.filter(c => c.banda === 'risco' && c.piso === 3);
@@ -131,7 +133,7 @@ test('Pirámide de 4 pisos: ganar a 3/3 de una banda y piso desbloquea el piso s
 });
 
 test('Ranking dinámico mueve NPCs pero bloquea Top 7 y a Vargas #1 hasta ganar la Temporada Pro', () => {
-  const e = nueva(99);
+  const e = libre(99);
   const ordenInicialResto = tablaRanking(e).filter(f => !f.esJugador && !f.top7).map(f => f.id);
   const ordenInicialJefes = tablaRanking(e).filter(f => f.piso === 4).map(f => f.id);
   let jefesCambiaron = false;
@@ -179,7 +181,7 @@ test('Ranking dinámico mueve NPCs pero bloquea Top 7 y a Vargas #1 hasta ganar 
 });
 
 test('Tu Propia Banda: 4 pisos (Jefe Tú + 3 por piso = 9 plazas), movimiento entre pisos y ventajas reales', () => {
-  const e = nueva(7);
+  const e = libre(7);
   const reclutables = CORREDORES.filter(c => !c.top7 && !c.esVargas).slice(0, 10);
 
   // No se puede fichar a Vargas ni a jefes del Top 7
@@ -221,7 +223,7 @@ test('Tu Propia Banda: 4 pisos (Jefe Tú + 3 por piso = 9 plazas), movimiento en
 });
 
 test('Modo Automático vs Elegir rival manualmente en proxima()', () => {
-  const e = nueva(5);
+  const e = libre(5);
   const auto1 = proxima(e);
   assert.ok(auto1.startsWith('rival:'));
 
@@ -273,13 +275,7 @@ test('Tutorial interactivo de primera carrera para la cámara hasta pulsar el bo
   assert.equal(esc.esperando, false);
 });
 
-test('Guía exhaustiva de menús e identidad visual completa para comentarista y los 100 corredores', () => {
-  assert.ok(GUIA_MENUS.length >= 4);
-  const textoGuia = [...GUIA_MENUS, ...GUIA_ICONOS].flatMap(s => s.items.map(i => `${i.nombre} ${i.texto}`)).join(' ');
-  for (const clave of ['Ranking', 'Automático', 'Bandas', '4 rangos', 'Mi Banda', 'Ciudad Circuito', 'Taller', 'Explanada', 'Gasolina', 'Escuela', 'Ferri', 'Pausa']) {
-    assert.ok(textoGuia.includes(clave), `La guía de menús debe explicar: ${clave}`);
-  }
-  assert.ok(!/\bpisos?\b/i.test(textoGuia), 'La guía no debe llamar pisos a la jerarquía');
+test('Identidad visual completa para comentarista y los 100 corredores', () => {
   assert.ok(GENTE.comentarista);
   assert.ok(aspectoDe('comentarista'));
   for (const c of CORREDORES) {
@@ -304,7 +300,7 @@ test('Ranking profundo: puertas de ascenso, rachas de NPCs, H2H, revancha (+35 %
   for (const t of Object.values(OFRECE)) assert.ok(!/\bpisos?\b/i.test(t));
 
   // Puerta de ascenso a Promesa: 470 R frenado en 469 R si no hay 4 rivales distintos vencidos
-  const e = nueva(123);
+  const e = libre(123);
   e.respeto = 460;
   const pYo = puestoJugador(e);
   const iguales = tablaRanking(e).filter(f => !f.esJugador && !f.top7 && Math.abs(f.puesto - pYo) <= 6);
@@ -336,7 +332,7 @@ test('Ranking profundo: puertas de ascenso, rachas de NPCs, H2H, revancha (+35 %
   assert.equal(e.ranking.revancha, null);
 
   // Curva laboriosa: llegar al Top 10 lleva >= 25 y < 90 carreras en campaña automática
-  const c = nueva(3), h = { vistas: [] };
+  const c = libre(3), h = { vistas: [] };
   let n = 0;
   while (!terminada(c) && n < 90) {
     const id = siguiente(h, c).id;

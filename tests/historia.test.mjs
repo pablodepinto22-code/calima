@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BANDAS, FINALISIMA, campeon, dueloListo, nueva, prueba, resolver, retoDe, terminada, ZONAS_MAPA } from '../js/conquista.js';
+import { BANDAS, FINALISIMA, campeon, dueloListo, nueva, prueba, resolver, retoDe, terminada, visitar, ZONAS_MAPA } from '../js/conquista.js';
 import { CAMPEONATO } from '../js/banda.js';
 import { capitulo, ESCENAS, GENTE, nuevaHistoria, pendientes, revisarHistoria, siguiente, vista } from '../js/historia.js';
-import { AVISOS_TUTORIAL, GUIA_ICONOS, GUIA_MENUS } from '../js/tutoriales.js';
+import { CAPITULOS, pasoDe, SISTEMAS } from '../js/camino.js';
+import { guiaDe } from '../js/tutoriales.js';
 import { svg as icono } from '../js/iconos.js';
 import { crearPersona, GESTOS3, PERSONAS, POSES, triangulos } from '../js/personas.js';
 import { crearNoche, ELENCO0, RUTA0, SALE0, VOCES0 } from '../js/noche.js';
@@ -18,6 +19,11 @@ import { crearTrazada, crearTrazado } from '../js/trazado.js';
 import { PELDANOS } from '../js/escalera.js';
 import { aspectoDe } from '../js/caras.js';
 
+/** Una partida con la historia acabada: la isla abierta, con el Ranking entero */
+const libre = (...a) => { const e = nueva(...a); e.camino.libre = true; return e; };
+/** Da por hecho el paso que toca en la historia */
+const pasa = e => { const q = pasoDe(e); return q.tienda ? visitar(e, q.tienda) : resolver(e, prueba(e, q.id), { puesto: 1, gana: true }); };
+
 test('cada escena tiene quien la diga, con retrato, gesto y un texto que cabe', () => {
   for (const [k, S] of Object.entries(ESCENAS)) {
     assert.ok(S.titulo && S.lineas.length, k);
@@ -31,31 +37,12 @@ test('cada escena tiene quien la diga, con retrato, gesto y un texto que cabe', 
   for (const q of [...Object.values(ZONAS_MAPA).flatMap(Z => Z.pruebas), ...FINALISIMA.pruebas]) assert.ok(q.modo === 'circuito' || ESCENAS['modo:' + q.modo], q.modo);
 });
 
-test('cada entrada de la guía exhaustiva de menús y de la enciclopedia de iconos tiene icono válido y texto claro', () => {
-  assert.ok(GUIA_MENUS.length >= 4);
-  let totalMenus = 0;
-  for (const g of GUIA_MENUS) {
-    assert.ok(g.titulo && g.items.length >= 4, g.titulo);
-    for (const it of g.items) {
-      totalMenus++;
-      assert.ok(it.nombre && it.texto.length > 40, it.nombre);
-      assert.match(icono(it.icono), /<svg/, it.icono);
-    }
-  }
-  assert.ok(totalMenus >= 16);
-  for (const [id, T] of Object.entries(AVISOS_TUTORIAL)) {
-    assert.equal(T.id, id);
-    assert.ok(T.titulo && T.texto.length > 20, id);
-    assert.match(icono(T.icono), /<svg/, id);
-  }
-  assert.equal(GUIA_ICONOS.length, 3);
-  for (const g of GUIA_ICONOS) {
-    assert.ok(g.titulo && g.items.length >= 5, g.titulo);
-    for (const it of g.items) {
-      assert.ok(it.nombre && it.texto.length > 15, it.nombre);
-      assert.match(icono(it.icono), /<svg/, it.icono);
-    }
-  }
+test('la guía solo enseña lo que ya se conoce, y al acabar la historia lo enseña todo', () => {
+  const e = nueva(5), titulos = () => guiaDe(e)[0].items.map(q => q.nombre), ver = () => { for (const g of guiaDe(e)) { assert.ok(g.titulo && g.items.length, g.titulo); for (const q of g.items) { assert.ok(q.nombre && q.texto.length > 30, q.nombre); assert.match(icono(q.icono), /<svg/, q.icono); } } };
+  ver(); assert.equal(titulos().length, 1); let antes = 1;
+  while (pasoDe(e)) { pasa(e); ver(); assert.ok(titulos().length >= antes); antes = titulos().length; }
+  assert.equal(antes, SISTEMAS.length); const todo = guiaDe(e).flatMap(g => g.items.map(q => `${q.nombre} ${q.texto} ${q.como || ''}`)).join(' ');
+  for (const k of ['Ranking', 'bandas', 'Mi Banda', 'Ciudad Circuito', 'Taller', 'Explanada', 'Gasolinera', 'Escuela', 'ferri', 'Bar', 'Radio', 'Atajos']) assert.ok(todo.includes(k), k); assert.ok(!/\bpisos?\b|undefined/i.test(todo));
 });
 
 test('cada personaje es una malla sana, con sus huesos en cualquier gesto y postura', () => {
@@ -111,7 +98,7 @@ test('por la radio, el prólogo va en orden y cabe', () => {
 });
 
 test('al vencer a cada líder vuelve tu material y su coche', () => {
-  const e = nueva(4), n0 = e.bolsa.dinero;
+  const e = libre(4), n0 = e.bolsa.dinero;
   for (const b of Object.keys(BANDAS)) {
     const q = resolver(e, prueba(e, 'duelo:' + b), { puesto: 1, gana: true }).find(x => x.tipo === 'rendida');
     assert.ok(q.devuelve.que && (q.devuelve.txt || q.devuelve.dinero), b);
@@ -121,52 +108,33 @@ test('al vencer a cada líder vuelve tu material y su coche', () => {
   assert.equal(e.bolsa.mejoras.alisio.motor, NIVELES);
 });
 
-test('los capítulos van en orden hasta ganar el Campeonato', () => {
-  const e = nueva(5), h = nuevaHistoria(), V = [capitulo(e).n];
-  let n = 0;
-  while (!campeon(e) && n++ < 140) {
-    const P = prueba(e, siguiente(h, e).id);
-    resolver(e, P, { puesto: 1, gana: true });
-    const K = capitulo(e).n;
-    if (K !== V[V.length - 1]) V.push(K);
-  }
-  assert.ok(campeon(e));
-  assert.equal(V[0], 1);
-  assert.equal(V.at(-1), 8);
-  for (let i = 1; i < V.length; i++) assert.ok(V[i] > V[i - 1], V.join(','));
+test('los capítulos van en orden, del 1 al 8', () => {
+  const e = nueva(5), V = [capitulo(e).n];
+  while (pasoDe(e)) { pasa(e); const K = capitulo(e).n; if (K !== V.at(-1)) V.push(K); }
+  assert.ok(campeon(e)); assert.deepEqual(V, [1, 2, 3, 4, 5, 6, 7, 8]);
 });
 
 function jugar(semilla, falla = 0) {
   const e = nueva(semilla), h = nuevaHistoria(), L = [], ver = l => { for (const k of l) { L.push(k); vista(h, k); } };
-  let n = 0;
-  ver(['prologo', 'prologo:apuesta', 'prologo:cae', 'prologo:taller']);
-  ver(pendientes(h, e, 'menu'));
-  while (!campeon(e) && n++ < 180) {
-    const Q = siguiente(h, e), P = prueba(e, Q.id), gana = !falla || n % falla !== 0;
-    ver(pendientes(h, e, 'antes', P));
-    const q = { puesto: gana ? 1 : 4, gana };
-    if ((P.id === 'camp.10' || P.id === 'vuelta') && gana) h.vueltas++;
-    resolver(e, P, q);
-    ver(pendientes(h, e, 'despues', P, q));
-    ver(pendientes(h, e, 'menu'));
+  let n = 0; ver(['prologo', 'prologo:cae', 'prologo:taller']); ver(pendientes(h, e, 'menu'));
+  while (pasoDe(e) && n++ < 180) {
+    const Q = siguiente(h, e); assert.equal(Q.id, pasoDe(e).id); if (pasoDe(e).tienda) { visitar(e, pasoDe(e).tienda); continue; }
+    const P = prueba(e, Q.id), gana = !falla || n % falla !== 0, q = { puesto: gana ? 1 : 4, gana }; ver(pendientes(h, e, 'antes', P)); if (P.id === 'camp.10' && gana) h.vueltas++;
+    q.campeon = resolver(e, P, q).some(x => x.tipo === 'vuelta' && x.gana); ver(pendientes(h, e, 'despues', P, q)); ver(pendientes(h, e, 'menu'));
   }
-  return { e, h, L, n };
+  return { e, L, n };
 }
 
-test('siguiendo la nueva historia se llega al título contra Vargas y ninguna escena sale dos veces', () => {
-  for (const [s, f] of [[7, 0], [3, 4], [91, 3]]) {
-    const { e, L, n } = jugar(s, f);
-    assert.ok(terminada(e) && campeon(e), `semilla ${s}: ${n} pruebas`);
-    assert.equal(L[0], 'prologo');
-    assert.ok(L.includes('vuelta:gana') && L.includes('epilogo'), L.join(','));
-    assert.equal(new Set(L).size, L.length, L.join());
-    assert.ok(L.indexOf('top100') < L.indexOf('isla'), L.join(','));
-    assert.ok(L.indexOf('isla') < L.indexOf('vuelta:antes'), L.join(','));
+test('la historia se cuenta entera y en orden, también perdiendo, y ninguna escena sale dos veces', () => {
+  for (const [s, f] of [[7, 0], [3, 4], [91, 3], [5, 2]]) {
+    const { e, L, n } = jugar(s, f), va = (...K) => { for (let i = 0; i < K.length; i++) assert.ok(L.includes(K[i]), `${K[i]}: ${L}`); for (let i = 1; i < K.length; i++) assert.ok(L.indexOf(K[i]) > L.indexOf(K[i - 1]), `${K[i - 1]} → ${K[i]}: ${L}`); };
+    assert.ok(campeon(e), `semilla ${s}: ${n} carreras`); assert.equal(new Set(L).size, L.length, L.join());
+    va('prologo', ...CAPITULOS.slice(1, 7).flatMap(C => ['hilo:' + C.banda, 'cap:' + (C.n + 1)]), 'vuelta:antes', 'vuelta:gana', 'epilogo'); assert.ok(L.includes('cap:2'));
   }
 });
 
 test('lo próximo que propone se puede correr siempre hasta la ronda 10 del Campeonato', () => {
-  const e = nueva(5), h = nuevaHistoria();
+  const e = libre(5), h = nuevaHistoria();
   for (let n = 0; n < 120 && !campeon(e); n++) {
     const Q = siguiente(h, e);
     if (Q.id.startsWith('camp.')) {
@@ -197,7 +165,7 @@ test('la escuela se aprueba conduciendo, lección a lección', () => {
 });
 
 test('por radio se habla poco, sin repetir, y la Gran Final sigue su guion con Vargas y Polvo', () => {
-  const { t, linea } = (() => { const t = crearTrazado('flores'); return { t, linea: crearTrazada(t) }; })(), e = nueva(), P = prueba(e, 'flores.1'), k = crearCarrera(t, { linea, modo: P.modo, modelo: 'cernicalo', elenco: P.elenco, aliado: P.aliado, piloto: crearPiloto(.95) }), R = crearRadio(P, k, () => .3), L = []; let T = 0;
+  const { t, linea } = (() => { const t = crearTrazado('flores'); return { t, linea: crearTrazada(t) }; })(), e = libre(), P = prueba(e, 'flores.1'), k = crearCarrera(t, { linea, modo: P.modo, modelo: 'cernicalo', elenco: P.elenco, aliado: P.aliado, piloto: crearPiloto(.95) }), R = crearRadio(P, k, () => .3), L = []; let T = 0;
   for (; T < 90 && k.estado !== 'fin'; T += 1 / 60) { k.avanzar(1 / 60, {}); const q = R.paso(1 / 60, k.sucesos); if (q) L.push([T, q]); k.sucesos.length = 0; }
   assert.ok(L.length >= 1 && L.length <= 10, `${L.length}`);
   assert.ok(L.every(([a], i) => !i || a - L[i - 1][0] >= 8.9));

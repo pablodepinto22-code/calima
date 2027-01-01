@@ -7,7 +7,10 @@ import { iguales } from '../js/economia.js';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
 import { COCHE, conBrio, corre } from '../scripts/persona.mjs';
 
-const montar = (id, e = nueva()) => {
+/** Una partida con la historia acabada: la isla abierta, con el Ranking entero */
+const libre = (...a) => { const e = nueva(...a); e.camino.libre = true; return e; };
+
+const montar = (id, e = libre()) => {
   const P = prueba(e, id), t = crearTrazado(P.circuito), linea = crearTrazada(t), [modelo, n] = COCHE[ZONAS_MAPA[PRUEBAS[id].zona].banda];
   return { P, nueva: () => crearCarrera({ ...t, ficha: { ...t.ficha, ambiente: P.hora || t.ficha.ambiente } }, { linea, modo: P.modo, elenco: P.elenco, aliado: P.aliado, vueltas: P.vueltas, desde: P.desde, holgura: P.holgura, modelo, mejoras: iguales(n) }) };
 };
@@ -22,7 +25,7 @@ test('ni con un coche trucado se deja a los rivales fuera de la vista', () => {
   for (const id of ['flores.1', 'muelle.1']) { const M = montar(id), e = M.nueva(); e.jugador.modelo = conBrio(e.jugador.modelo, .3); corre(e, { pulso: 1.08 }); const o = Math.max(...e.coches.filter(c => !c.equipo).map(c => c.recorrido)); assert.ok(e.jugador.recorrido - o < 260, `${id}: ${Math.round(e.jugador.recorrido - o)} m`); }
 });
 test('al primer jefe del Top 7 solo le gana quien conduce muy bien y trae un coche a su altura', () => {
-  const van = {}; for (const [mod, ni, quien] of [['cernicalo', 0, {}], ['hubara', 4, { experto: 1 }]]) { const e0 = nueva(5); e0.coche = mod; e0.bolsa.mejoras[mod] = iguales(ni); const P = prueba(e0, 'rival:mateo'), t = crearTrazado(P.circuito), e = crearCarrera(t, { linea: crearTrazada(t), modo: 'circuito', elenco: P.elenco, vueltas: 1, desde: P.desde, holgura: P.holgura, avance: P.avance, modelo: mod, mejoras: iguales(ni) }); corre(e, quien); van[ni] = e.jugador.recorrido - e.coches.find(c => !c.esJugador).recorrido; }
+  const van = {}; for (const [mod, ni, quien] of [['cernicalo', 0, {}], ['hubara', 4, { experto: 1 }]]) { const e0 = libre(5); e0.coche = mod; e0.bolsa.mejoras[mod] = iguales(ni); const P = prueba(e0, 'rival:mateo'), t = crearTrazado(P.circuito), e = crearCarrera(t, { linea: crearTrazada(t), modo: 'circuito', elenco: P.elenco, vueltas: 1, desde: P.desde, holgura: P.holgura, avance: P.avance, modelo: mod, mejoras: iguales(ni) }); corre(e, quien); van[ni] = e.jugador.recorrido - e.coches.find(c => !c.esJugador).recorrido; }
   assert.ok(van[0] < 0, `con el coche inicial gana por ${van[0].toFixed(0)} m`); assert.ok(van[4] > 0 && van[4] < 240, `el experto queda a ${van[4].toFixed(0)} m`);
 });
 test('con el mismo coche, un rival conduce casi como un experto: no regala segundos ni tiene más coche', () => {

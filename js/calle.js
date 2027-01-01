@@ -1,5 +1,6 @@
 // Lo que se hace en la calle fuera de las carreras: lo que guarda la partida, lo que paga y cuánto Respeto da. Solo reglas.
 import { CORREDOR_DE, estadoAscenso, siguienteRivalAuto } from './ranking.js';
+import { enHistoria, pasoDe } from './camino.js';
 
 export const nuevaCalle = () => ({ estrellas: {}, mejor: {}, tablon: [0, 0, 0], encargos: 0, retos: 0 });
 const entero = (v, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, Math.trunc(v))) : a;
@@ -12,9 +13,9 @@ export function revisarCalle(g, ids) {
 }
 
 /** Lo que se paga por un trabajo cualquiera: va con la altura a la que corres, como los premios */
-export const sueldo = e => { const R = CORREDOR_DE[siguienteRivalAuto(e)]; return Math.round((R?.bote || 850) / 10) * 10; };
+export const sueldo = e => { const R = pasoDe(e)?.bote ? pasoDe(e) : CORREDOR_DE[siguienteRivalAuto(e)]; return Math.round((R?.bote || 850) / 10) * 10; };
 /** La calle también da Respeto, pero no salta las puertas de división: esas se abren corriendo. Devuelve lo que ha sumado */
 export function sumarRespeto(e, n) {
-  if (!(n > 0)) return 0; const A = estadoAscenso(e), antes = e.respeto || 0, techo = A.siguiente && !A.ok ? Math.max(antes, A.techo) : Infinity;
+  if (!(n > 0) || enHistoria(e)) return 0; const A = estadoAscenso(e), antes = e.respeto || 0, techo = A.siguiente && !A.ok ? Math.max(antes, A.techo) : Infinity;
   e.respeto = Math.min(techo, antes + Math.round(n)); return e.respeto - antes;
 }

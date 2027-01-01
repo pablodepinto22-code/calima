@@ -1,72 +1,76 @@
-// Los seis líderes del Top 7. Solo hablan cuando les plantas cara, y quien pierde cuenta lo que vio la noche del accidente (caso.js).
-// A un líder se llega venciendo a los tres de su Rango III o entrando en el Top 10: lo que se dice depende de por dónde has venido.
-import { ganadosEnPiso } from './ranking.js';
-
-const X = 'tu', P = 'polvo', M = 'mateo', D = 'doramas', T = 'tino', N = 'nira', U = 'ubay', BR = 'bruno';
+// Los seis líderes, en el orden de la historia. Quien pierde cuenta lo que vio la noche del accidente (caso.js) y te da su coche.
+const X = 'tu', M = 'mateo', D = 'doramas', T = 'tino', N = 'nira', U = 'ubay', BR = 'bruno';
 const antes = (titulo, ...lineas) => ({ titulo, cuando: 'antes', lineas });
 const despues = (titulo, ...lineas) => ({ titulo, cuando: 'despues', lineas });
-const porRangos = b => e => ganadosEnPiso(e, b, 3) >= 3, porPuesto = b => e => ganadosEnPiso(e, b, 3) < 3;
 
 export const ESCENAS_LLAVES = {
   // --- Risco Vivo: Mateo ---
-  'banda:risco': antes('Cima de Risco Vivo',
-    [M, 'risa', 'Has barrido a mi gente. Veamos si aguantas a su líder sin frenar.', porRangos('risco')],
-    [M, 'risa', 'Llegas por el Ranking, sin pasar por mi gente. Pues empiezas por lo más difícil.', porPuesto('risco')],
-    [X, 'serio', 'Quítate del medio, Mateo. Necesito tu sitio en el Top 7.']),
-  'pierde:risco': despues('Aprende la bajada', [M, 'risa', 'Te faltó valor en las curvas rápidas, {n}. Cuando controles ese coche, vuelve.']),
+  'banda:risco': antes('Mateo',
+    [M, 'risa', '{n}. Creía que la próxima vez que te viera sería en una foto.'],
+    [X, 'serio', 'Aquella noche salías detrás de mí, Mateo. Cuéntame qué viste.'],
+    [M, 'burla', 'Gáname y te lo cuento. Pierde y te invito a algo, que tampoco es mal plan.']),
+  'pierde:risco': despues('Te invito yo', [M, 'risa', 'Lo prometido: pago yo. Cuando quieras la otra mitad del trato, aquí sigo.']),
   'hilo:risco': despues('El refuerzo',
-    [M, 'normal', 'Qué ritmo. El mismo de aquella final: yo salía dos filas detrás de ti.'],
-    [M, 'serio', 'En la parrilla me fijé en su coche. Llevaba una barra de acero en el costado. Eso pesa y no da velocidad: solo sirve para dar golpes.'],
+    [M, 'normal', 'Trato es trato. En la parrilla me fijé en su coche: llevaba una barra de acero en el costado.'],
+    [M, 'serio', 'Eso pesa y no da velocidad. Solo sirve para dar golpes.'],
     [X, 'serio', '¿Y por qué no lo dijiste?'],
-    [M, 'pena', 'Porque nadie me preguntó. Ahora lo firmo donde haga falta.']),
+    [M, 'pena', 'Porque nadie me preguntó, y porque me dio miedo. Ya no. Firmo, y llévate mi Falúa: te va a hacer falta.']),
 
   // --- Bajamar: Doramas ---
-  'banda:bajamar': antes('Muelle de hierro',
-    [D, 'serio', 'Has pasado por todos los míos, {n}. Ahora aguanta mi ritmo.', porRangos('bajamar')],
-    [D, 'serio', 'Traes buen puesto, {n}. En el muelle eso no pesa nada. Aguanta mi ritmo.', porPuesto('bajamar')],
-    [X, 'serio', 'No pido respeto gratis. He venido a ganármelo en el asfalto.']),
-  'pierde:bajamar': despues('Demasiado peso', [D, 'serio', 'Te has ido largo. En Bajamar hay que tener paciencia. Vuelve cuando controles el coche.']),
+  'banda:bajamar': antes('Doramas',
+    [D, 'serio', 'Sé a qué vienes. En el puerto se oye todo.'],
+    [X, 'serio', 'Por eso vengo. Tú escuchabas la radio de Vargas.'],
+    [D, 'normal', 'Con lluvia, de noche y por mi muelle. Si llegas delante, te digo lo que oí.']),
+  'pierde:bajamar': despues('El agua manda', [D, 'serio', 'Has corrido contra la lluvia. Hay que correr con ella. Vuelve cuando quieras.']),
   'hilo:bajamar': despues('La frecuencia',
     [D, 'normal', 'Bien corrido. Sigues teniendo lo que tenías, {n}.'],
-    [D, 'serio', 'Aquella noche mi radio cogía la de su equipo. Dos curvas antes del golpe, Vargas preguntó si las cámaras de la recta ya estaban apagadas.']),
+    [D, 'serio', 'Dos curvas antes del golpe, Vargas preguntó por radio si las cámaras de la recta ya estaban apagadas.'],
+    [D, 'serio', 'Y alguien le contestó que sí. Firmo eso. Y llévate el Tenique, que por el monte hace falta hierro.']),
 
   // --- Brezo: Ubay ---
-  'banda:brezo': antes('Niebla cerrada',
-    [U, 'serio', 'Mi Rango III no ha podido contigo. Entra en la niebla conmigo sin levantar el pie.', porRangos('brezo')],
-    [U, 'serio', 'No conoces a los míos ni este monte. Entra en la niebla conmigo sin levantar el pie.', porPuesto('brezo')],
-    [X, 'normal', 'Te sigo hasta el vértice, Ubay.']),
-  'pierde:brezo': despues('La montaña manda', [U, 'normal', 'Has dudado medio segundo. En Brezo medio segundo es perder.']),
+  'banda:brezo': antes('Ubay',
+    [U, 'normal', 'Cinco años esperando a que alguien subiera a por este papel.'],
+    [X, 'serio', 'Pues ya ha subido alguien. Dámelo.'],
+    [U, 'serio', 'Se lo daré a quien pueda usarlo. Demuéstrame que eres tú.']),
+  'pierde:brezo': despues('El monte espera', [U, 'normal', 'El papel ha esperado cinco años. Puede esperar otra carrera.']),
   'hilo:brezo': despues('La denuncia',
-    [U, 'normal', 'Trazada limpia, sin un solo fallo.'],
-    [U, 'serio', 'Polvo denunció el choque aquella misma noche y yo firmé con él. La archivaron antes del amanecer. Guardo una copia.'],
-    [P, 'serio', 'Yo tampoco la olvidé, {n}. Por eso te guardé el sitio cinco años: faltaba quien pudiera ganarle en la pista.']),
-
-  // --- Picón: Tino ---
-  'banda:picon': antes('Hierro al rojo',
-    [T, 'risa', '¡Me has tumbado a los tres del Rango III! ¡Ahora mano a mano hasta que hierva el aceite!', porRangos('picon')],
-    [T, 'risa', '¿Vienes directo a por mí? ¡Eso es tener prisa! ¡Mano a mano hasta que hierva el aceite!', porPuesto('picon')],
-    [X, 'furia', 'Ponte delante y escucha mi escape, Tino.']),
-  'pierde:picon': despues('Falta motor', [T, 'risa', '¡Te he pasado por encima! Vuelve al taller y ponle chispa a eso.']),
-  'hilo:picon': despues('El asfalto',
-    [T, 'serio', 'Nadie me había frenado tan tarde en el cono.'],
-    [T, 'normal', 'Yo paré a sacarte del coche aquella noche, {n}. Miré el suelo: tus marcas de frenada estaban. De las suyas, ni una. Vargas no intentó parar.']),
+    [U, 'serio', 'Toma. La denuncia del choque, escrita aquella misma noche. Lleva dos firmas: la mía y otra.'],
+    [X, 'sorpresa', 'Esta letra… Es de Polvo.'],
+    [U, 'serio', 'La retiró al amanecer. Pregúntale a él por qué. Yo te firmo otra hoy, y te llevas mi Mencey.']),
 
   // --- Los Alisios: Nira ---
-  'banda:alisios': antes('Cuestión de décimas',
-    [N, 'burla', 'Mi gente pierde por décimas. Yo no pierdo, {n}.', porRangos('alisios')],
-    [N, 'burla', 'Has llegado muy alto en el Ranking, {n}. Pero aquí manda la precisión pura.', porPuesto('alisios')],
-    [X, 'serio', 'Pues deja de hablar y mira el crono, Nira.']),
-  'pierde:alisios': despues('Insuficiente', [N, 'burla', 'Te falta mucho para el Top 7. Mejora esa trazada y vuelve.']),
+  'banda:alisios': antes('Nira',
+    [N, 'burla', 'Llegas once segundos tarde. Ya sé cómo acaba esto.'],
+    [X, 'risa', '¿Lo has calculado?'],
+    [N, 'serio', 'Yo lo calculo todo. Incluido lo que Vargas quería saber de ti. Gana y te lo enseño.']),
+  'pierde:alisios': despues('Como estaba previsto', [N, 'burla', 'Lo que decían mis números. Cámbialos y hablamos.']),
   'hilo:alisios': despues('Los tiempos',
-    [N, 'serio', 'Impecable. Como tus tiempos de aquella final: Vargas me los pidió la víspera, vuelta a vuelta.'],
-    [N, 'serio', 'Le sacabas dos décimas en todas. Sabía que no podía ganarte. Conservo la hoja, y es tuya. Llévate también mi Alisio: te hará falta en Ciudad Circuito.']),
+    [N, 'sorpresa', 'Esto no estaba en la hoja. Repasaré la hoja.'],
+    [N, 'serio', 'Esta otra es de hace cinco años. Vargas me pidió tus tiempos la víspera. Le sacabas dos décimas en cada vuelta.'],
+    [X, 'serio', 'Sabía que no podía ganarme.'],
+    [N, 'normal', 'Por dos décimas. Te la firmo. Y toma las llaves del Magec: es lo más preciso que tengo.']),
+
+  // --- Picón: Tino ---
+  'banda:picon': antes('Tino',
+    [T, 'risa', '¡{n}! ¡La última vez que te vi te saqué yo por la ventanilla!'],
+    [X, 'normal', 'Nunca te di las gracias.'],
+    [T, 'risa', '¡Dámelas corriendo! ¡Y no levantes el pie, que lo noto!']),
+  'pierde:picon': despues('Otra, otra', [T, 'risa', '¡Qué bien lo he pasado! ¡Ponle más motor a eso y repetimos!']),
+  'hilo:picon': despues('El asfalto',
+    [T, 'risa', '¡Eso era! ¡Así corrías tú!'],
+    [T, 'serio', 'Cuando te saqué miré el suelo. Tus marcas de frenada estaban. De las suyas, ni una. Vargas no intentó parar.'],
+    [X, 'serio', 'Gracias, Tino. Por las dos cosas.'],
+    [T, 'normal', 'Firmo donde digas. Y el Tindaya es tuyo: conmigo solo sube volcanes.']),
 
   // --- Kilómetro Cero: Bruno ---
-  'banda:cero': antes('La última barrera',
-    [BR, 'serio', 'Kilómetro Cero, {n}. Si quieres mirar de frente a Vargas, pásame antes.'],
-    [X, 'furia', 'Corrías en su equipo la noche que me sacó. Hoy ajustamos cuentas.']),
-  'pierde:cero': despues('Todavía no', [BR, 'serio', 'Si no puedes conmigo, Vargas te destrozará en las diez rondas. Vuelve con más coche.']),
+  'banda:cero': antes('Bruno',
+    [BR, 'serio', 'No tengo nada que contarte.'],
+    [X, 'serio', 'Guaci dice que cambias de tema cada vez que se nombra aquella noche.'],
+    [BR, 'pena', 'Corre conmigo. Si pierdo, se me habrá acabado la excusa.']),
+  'pierde:cero': despues('La excusa', [BR, 'serio', 'Has perdido, así que sigo sin tener nada que contar. Vuelve, {n}. Por favor.']),
   'hilo:cero': despues('La telemetría',
-    [BR, 'pena', 'Éramos del mismo equipo. Me mandó perder la telemetría y le dije que sí. Pero no la perdí: la guardé.'],
-    [BR, 'serio', 'El volante de Vargas gira hacia ti medio segundo antes del golpe. Aquí la tienes. Haz con ella lo que yo no me atreví a hacer.']),
+    [BR, 'pena', 'La voz que contestó por radio era la mía. Yo apagué las cámaras. Me lo mandó él, y dije que sí.'],
+    [BR, 'serio', 'También me mandó borrar la telemetría. Eso no lo hice. Su volante gira hacia ti medio segundo antes del golpe.'],
+    [X, 'furia', 'Cinco años, Bruno.'],
+    [BR, 'pena', 'Lo sé. Ven al garaje. Bajo la lona hay otra cosa que tampoco tiré: el chasis de tu Alisio.']),
 };

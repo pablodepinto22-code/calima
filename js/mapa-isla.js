@@ -19,7 +19,8 @@ import {
   MAX_MIEMBROS, MAX_POR_PISO, mejorarMiembro, miembrosPorPiso, moverPisoMiembro, NOMBRES_BANDA,
   tablaCampeonato,
 } from './banda.js';
-import { GUIA_ICONOS, GUIA_MENUS } from './tutoriales.js';
+import { guiaDe } from './tutoriales.js';
+import { abierto, CAPITULOS, enHistoria, pasoDe, PASOS, PIEZAS, secundaria, secundariaDe } from './camino.js';
 import { CLASES_DESAFIO, dibuja, enCifra, estrellas, estrellasDe, HITOS_ESTRELLAS, TOPE_ESTRELLAS } from './desafios.js';
 import { CADA_VALE, CLASES_ENCARGO, tablon } from './encargos.js';
 import { acierto, fuera, mandar, MAX_FUERA, MISIONES, pega } from './misiones.js';
@@ -120,7 +121,8 @@ function crearLamina(raiz, { alTocar, alYo }) {
 const plano = () => crearCallejero(), sendaDe = id => hilos[id] ||= lineaDe(plano(), id).map(([x, z], k) => `${k ? 'L' : 'M'}${x.toFixed(0)} ${z.toFixed(0)}`).join(''), hilos = {};
 
 const APARTADOS = [
-  ['hacer', 'Ranking', 'tu'],
+  ['historia', 'Historia', 'tu'],
+  ['hacer', 'Ranking', 'duelo'],
   ['calle', 'Calle', 'atajo'],
   ['bandas', 'Bandas', 'cara'],
   ['mibanda', 'Mi Banda', 'equipo'],
@@ -128,13 +130,15 @@ const APARTADOS = [
   ['guia', 'Guía', 'mando'],
 ];
 
+/** Las pestañas se abren con la historia: cada una sale cuando se explica lo que lleva dentro */
+const SE_ABRE = { historia: e => !e.camino.libre && e.ronda === 1, hacer: e => !enHistoria(e), calle: e => abierto(e, 'desafios'), bandas: e => !enHistoria(e), mibanda: e => abierto(e, 'equipo'), tiendas: e => abierto(e, 'taller'), guia: () => true };
 const metros = d => d < 950 ? `${Math.max(10, Math.round(d / 10) * 10)} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`;
 const largoDe = L => { let l = 0; for (let i = 1; i < L.length; i++) l += hipo(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); return l; };
 const nombrePilotoCamp = id => id === 'tu' ? 'Tú' : CORREDOR_DE[id]?.nombre || id;
 
 export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestanas = null, alCambiar = null, alEncargo = null, alDejar = null }) {
   let aqui = null, sitios = [], tiendas = [], retos = [], faena = null, quien = null, destino = null, h = null, e = null, sel = null, visto = null;
-  let apartado = 'hacer', filtroRank = 'disp', bandaSel = 'risco', camino = () => [], caminos = new Map(), meta = null;
+  let apartado = 'historia', filtroRank = 'disp', bandaSel = 'risco', camino = () => [], caminos = new Map(), meta = null;
   const lam = crearLamina(raiz, {
     alYo: () => aqui && lam.encuadrar([aqui.x - 260, aqui.z - 260, aqui.x + 260, aqui.z + 260]),
     alTocar: z => { if (z === 'circuito' && terminada(e)) subir(); },
@@ -161,10 +165,10 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
   function pintarMapa() {
     const O = objetivo(h, e), comprar = apartado === 'tiendas' && !sel;
     const rid = rivalSelId();
-    const P = sel ? prueba(e, sel) : null;
+    const P = sel ? prueba(e, sel) : null, guion = enHistoria(e);
     const R = P ? pista(P.circuito, P.desde || 0) : null;
     meta = sitioDe(sel || (comprar && destino ? destino.id : destino?.id || O.id)) || (sel ? null : sitioDe(O.id));
-    for (const [id, b] of botones) b.setAttribute('aria-pressed', !sel && id === apartado);
+    for (const [id, b] of botones) { b.hidden = !SE_ABRE[id](e); b.setAttribute('aria-pressed', !sel && id === apartado); }
 
     // SIN territorios sobre la isla: únicamente el recinto de Ciudad Circuito
     const dibujo = {
@@ -183,8 +187,8 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
       const b = nodo('button', undefined, `chapa cima${enFinal() ? ' puesta' : ''}${abierta ? '' : ' cerrada'}`), p = nodo('span');
       b.type = 'button'; b.style.setProperty('--c', campeon(e) ? TUYO : FINALISIMA.color);
       const r = nodo('b', FINALISIMA.nombre); r.insertAdjacentHTML('afterbegin', icono('final')); b.append(r);
-      p.append(nodo('em', abierta ? `${rondasHechas(e)}/10 rondas` : pYo > TOTAL_RANKING ? 'Entra en Top 10' : `Eres #${pYo} · Top 10`));
-      b.append(p); b.disabled = !abierta; b.onclick = subir;
+      p.append(nodo('em', guion ? abierta ? 'Capítulo 8' : 'Se abre en el capítulo 8' : abierta ? `${rondasHechas(e)}/10 rondas` : pYo > TOTAL_RANKING ? 'Entra en Top 10' : `Eres #${pYo} · Top 10`));
+      b.append(p); b.disabled = !abierta || guion; b.onclick = subir;
       L.push({ n: b, x: ISLOTE.x, z: ISLOTE.z, puesta: true, borde: true });
     }
 
@@ -199,7 +203,8 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
 
     // Pines de rivales activos sobre el mapa (disponibles ahora mismo)
     if (!enFinal() && !enCalle) {
-      for (const s of sitios.filter(q => q.clase === 'prueba' && q.rivalId)) {
+      for (const s of sitios.filter(q => q.clase === 'prueba' && (q.rivalId || q.historia))) {
+        if (guion && s === meta) continue; // ya lleva la bandera
         const a = nodo('button', undefined, `cita${s.id === sel ? ' puesta' : ''}${s.hecha ? ' hecha' : ''}`);
         a.type = 'button';
         a.style.setProperty('--c', s.color);
@@ -208,6 +213,12 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
         a.setAttribute('aria-pressed', s.id === sel);
         a.onclick = () => elegir(s.id);
         L.push({ n: a, s: true, x: s.x, z: s.z });
+      }
+      // La secundaria del momento: como mucho una, y siempre en verde
+      const S = secundariaDe(e), s = S && sitioDe(S.desafio || S.id);
+      if (s && s !== meta && apartado === 'historia') {
+        const a = nodo('button', undefined, 'cita'); a.type = 'button'; a.style.setProperty('--c', '#62e86b'); a.innerHTML = icono(S.icono);
+        a.setAttribute('aria-label', S.titulo); a.onclick = () => alIr(S.id); L.push({ n: a, s: true, x: s.x, z: s.z });
       }
       // Si el jugador seleccionó un rival desde la lista que no estaba en los 20 pines de la calle, mostrar su salida en el mapa
       if (rid && !sitioDe(sel) && R) {
@@ -262,7 +273,7 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
     if (visto === ahora) return;
     const primera = visto === null, P0 = aqui ? [[aqui.x, aqui.z]] : [], caja = L2 => [Math.min(...L2.map(q => q[0])), Math.min(...L2.map(q => q[1])), Math.max(...L2.map(q => q[0])), Math.max(...L2.map(q => q[1]))];
     visto = ahora;
-    const ver = ya => sel && R ? lam.encuadrar(R.caja, ya) : apartado === 'hacer' && meta && aqui ? lam.encuadrar(caja([...P0, [meta.x, meta.z], ...viaA(meta)]), ya) : apartado === 'tiendas' && aqui ? lam.encuadrar([aqui.x - 900, aqui.z - 700, aqui.x + 900, aqui.z + 700], ya) : lam.todo(ya);
+    const ver = ya => sel && R ? lam.encuadrar(R.caja, ya) : (apartado === 'hacer' || apartado === 'historia') && meta && aqui ? lam.encuadrar(caja([...P0, [meta.x, meta.z], ...viaA(meta)]), ya) : apartado === 'tiendas' && aqui ? lam.encuadrar([aqui.x - 900, aqui.z - 700, aqui.x + 900, aqui.z + 700], ya) : lam.todo(ya);
     if (lam.visible()) ver(primera); else lam.alCaber = () => ver(true);
   }
 
@@ -292,12 +303,39 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
 
   function pintarResumen() {
     lado.style.setProperty('--c', TUYO);
+    if (apartado === 'historia') return pintarHistoria();
     if (apartado === 'hacer') return pintarRanking();
     if (apartado === 'calle') return pintarCalle();
     if (apartado === 'bandas') return pintarBandas();
     if (apartado === 'mibanda') return pintarMiBanda();
     if (apartado === 'tiendas') return pintarTiendas();
     return pintarGuia();
+  }
+
+  /** La historia: qué toca ahora, la única secundaria del momento y lo que llevas reunido */
+  function pintarHistoria() {
+    const q = pasoDe(e), S = secundariaDe(e), C = CAPITULOS[(q?.cap || 8) - 1], O = objetivo(h, e);
+    lado.style.setProperty('--c', C.banda ? BANDAS[C.banda].color : '#ffc21a'); lado.replaceChildren();
+    const cab = nodo('div', undefined, 'cab'); cab.append(nodo('p', q ? `Capítulo ${C.n} de ${CAPITULOS.length}` : 'Historia completa', 'sobre'), nodo('h2', q ? C.titulo : 'La isla es tuya')); lado.append(cab, nodo('p', q ? C.resumen : 'Has contado toda la verdad. Ahora, corre contra quien quieras.', 'como'));
+    if (q) {
+      const t = nodo('div', undefined, 'toca-ya'), d = nodo('div'), P = q.tienda ? null : prueba(e, q.id);
+      if (O.quien && cara) { const f = nodo('img', undefined, 'cara-p'); f.alt = ''; t.append(f); retrato(f, O.quien); } else { const f = nodo('i', undefined, 'cara-p'); f.innerHTML = icono(O.icono); t.append(f); }
+      d.append(nodo('p', 'Ahora', 'sobre'), nodo('h2', q.titulo), nodo('p', q.txt, 'lugar')); t.append(d); lado.append(t);
+      if (P) { lado.append(nodo('p', `${MODOS[P.modo].nombre}. ${como(P)}`, 'como')); if (!P.marcas) lado.append(niveles(P)); if (P.rivales - P.tuyo > 12) lado.append(nodo('p', 'Su coche corre bastante más que el tuyo. Una pieza nueva en el taller ayuda.', 'como mal')); }
+      const acc = nodo('div', undefined, 'rank-acc'), s = sitioDe(q.id), ir = nodo('button', s && !alLado(s) ? `Ir en coche (${faltan(s)})` : 'Ir en coche', 'sec-pill'); ir.type = 'button'; ir.onclick = () => alIr(q.id); acc.append(ir);
+      if (P) { const ya = nodo('button', 'Correr ya', 'correr'); ya.type = 'button'; ya.onclick = () => (alCorrer || alIr)(q.id); acc.append(ya); } lado.append(acc);
+      const T = PASOS.filter(x => x.cap === q.cap), l = nodo('ol', undefined, 'pasos-cap'); for (const x of T) { const k = PASOS.indexOf(x), li = nodo('li', x.titulo, k < e.camino.n ? 'hecho' : x === q ? 'ahora' : ''); l.append(li); } lado.append(l);
+    }
+    if (S) { const s = sitioDe(S.desafio || S.id); lado.append(nodo('p', 'Secundaria', 'rotulo'), fila(S.icono, '#62e86b', S.titulo, S.txt, faltan(s), () => alIr(S.id), destino && destino === s ? 'va' : '')); }
+    const dicen = testimonios(e), sec = e.camino.sec;
+    if (dicen.length || C.n > 1) {
+      const caso = nodo('div', undefined, 'atajos'), fichas = nodo('p', undefined, 'huecos'); for (const c of CAPITULOS) if (c.banda) fichas.append(nodo('i', dicen.includes(c.banda) ? TESTIMONIOS[c.banda].titulo : '?', dicen.includes(c.banda) ? 'si' : ''));
+      const ultimo = [...CAPITULOS].reverse().find(c => dicen.includes(c.banda)); caso.append(nodo('b', `Testimonios: ${dicen.length} de 6`), fichas, nodo('p', ultimo ? TESTIMONIOS[ultimo.banda].texto : 'Cada líder vio una parte de lo que pasó. Con los seis testimonios, toda la isla sabrá la verdad.')); lado.append(caso);
+    }
+    if (sec.length || S) {
+      const al = nodo('div', undefined, 'atajos'), fichas = nodo('p', undefined, 'huecos'), van = Object.entries(PIEZAS).filter(([k]) => sec.some(id => secundaria(id).pieza === k)).length; for (const [k, n] of Object.entries(PIEZAS)) { const si = sec.some(id => secundaria(id).pieza === k); fichas.append(nodo('i', n, si ? 'si' : '')); }
+      al.append(nodo('b', `Tu Alisio: ${van} de 5 piezas`), fichas, nodo('p', 'Cada secundaria recupera una. Mejora ya el coche que llevas y deja tu Alisio listo para la final.')); lado.append(al);
+    }
   }
 
   /** Pestaña 1: Ranking dinámico de 100 corredores + Licencias de División + Revanchas + Modo Automático / Elegir rival */
@@ -597,15 +635,15 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
 
   /** Pestaña 2: lo que hay para hacer en la calle entre carrera y carrera */
   function pintarCalle() {
-    const n = estrellas(e), cab = nodo('div', undefined, 'cab'), sigue = HITOS_ESTRELLAS.find(H => H.pide > n);
+    const conEncargos = abierto(e, 'encargos'), n = estrellas(e), cab = nodo('div', undefined, 'cab'), sigue = HITOS_ESTRELLAS.find(H => H.pide > n);
     cab.append(nodo('p', 'Para hacer entre carrera y carrera', 'sobre'), nodo('h2', 'En la calle')); lado.replaceChildren(cab);
-    lado.append(nodo('p', 'Tablón de encargos', 'rotulo')); const T = nodo('div', undefined, 'pruebas');
-    for (const W of tablon(e)) {
+    if (conEncargos) lado.append(nodo('p', 'Tablón de encargos', 'rotulo')); const T = nodo('div', undefined, 'pruebas');
+    for (const W of conEncargos ? tablon(e) : []) {
       const C = CLASES_ENCARGO[W.clase], suyo = faena?.i === W.i, b = fila(C.icono, C.color, `${C.nombre}: ${W.nombre}`, `${W.nota} De ${TIENDAS[W.de].nombre} a ${TIENDAS[W.a].nombre}. ${C.como}`, suyo ? 'En marcha' : `+${miles(W.paga)}`, () => suyo ? alDejar?.() : alEncargo?.(W), suyo ? 'va' : ''); T.append(b);
     }
-    lado.append(T, nodo('p', faena ? 'Toca el que está en marcha para dejarlo.' : `Cada ${CADA_VALE} encargos, un vale para mejorar a alguien de tu banda. Llevas ${e.calle.encargos}.`, 'como'));
+    if (conEncargos) lado.append(T, nodo('p', faena ? 'Toca el que está en marcha para dejarlo.' : `Cada ${CADA_VALE} encargos, un vale para mejorar a alguien de tu banda. Llevas ${e.calle.encargos}.`, 'como'));
     const c = nodo('div', undefined, 'atajos'), av = nodo('span', undefined, 'barra'), i = nodo('i'); i.style.width = `${n / TOPE_ESTRELLAS * 100}%`; av.append(i);
-    c.append(nodo('b', `Desafíos: ${n} de ${TOPE_ESTRELLAS} ★`), av, nodo('p', sigue ? `Con ${sigue.pide} ★: ${sigue.txt}.` : 'Los tienes todos.')); lado.append(c);
+    c.append(nodo('b', `Desafíos: ${n} de ${TOPE_ESTRELLAS} ★`), av, nodo('p', sigue ? abierto(e, 'equipo') ? `Con ${sigue.pide} ★: ${sigue.txt}.` : 'Las estrellas traerán premios cuando tengas tu propia banda.' : 'Los tienes todos.')); lado.append(c);
     for (const [k, C] of Object.entries(CLASES_DESAFIO)) {
       const l = nodo('div', undefined, 'pruebas'), suyos = retos.filter(s => s.D.clase === k); lado.append(nodo('p', C.nombre, 'rotulo'), nodo('p', C.texto, 'como'));
       for (const s of suyos) { const q = estrellasDe(e, s.id), m = e.calle.mejor[s.id]; l.append(fila(s.modo, q === 3 ? TUYO : s.color, `${s.nombre} ${dibuja(q)}`, `${m === undefined ? 'Sin marca' : `Tu marca: ${enCifra(s.D, m)}`}${q < 3 ? ` · Siguiente: ${enCifra(s.D, s.D.marcas[q])}` : ''}`, faltan(s), () => irA(s), destino?.id === s.id ? 'va' : '')); }
@@ -627,15 +665,15 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
   /** Pestaña 5: Explicación EXHAUSTIVA de todos los menús, cómo ir a cada sitio y todos los iconos */
   function pintarGuia() {
     const cab = nodo('div', undefined, 'cab');
-    cab.append(nodo('p', 'Explicación completa de cada menú, cómo ir a cada sitio y significado de los iconos', 'sobre'), nodo('h2', 'Guía de Menús e Iconos'));
+    cab.append(nodo('p', enHistoria(e) ? 'Lo que has descubierto hasta ahora. Irá creciendo contigo.' : 'Todo lo que hay en la isla', 'sobre'), nodo('h2', 'Guía'));
     lado.replaceChildren(cab);
-    for (const sec of [...GUIA_MENUS, ...GUIA_ICONOS]) {
+    for (const sec of guiaDe(e)) {
       lado.append(nodo('p', sec.titulo, 'rotulo'));
       const grid = nodo('div', undefined, 'guia-lista');
       for (const it of sec.items) {
         const row = nodo('div', undefined, 'guia-item');
         const ic = nodo('i', undefined, 'guia-ico'); ic.style.setProperty('--c', it.color); ic.innerHTML = icono(it.icono);
-        const tx = nodo('div'); tx.append(nodo('b', it.nombre), nodo('small', it.texto));
+        const tx = nodo('div'); tx.append(nodo('b', it.nombre), nodo('small', it.texto)); if (it.como) tx.append(nodo('small', it.como, 'como-se'));
         row.append(ic, tx);
         grid.append(row);
       }
@@ -747,7 +785,7 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
 
   function pintar() {
     if (sel === null) { const y = visto === 'isla:' + apartado ? lado.scrollTop : 0; pintarMapa(); pintarFicha(); lado.scrollTop = y; return; }
-    if (enFinal() && !terminada(e)) sel = proxima(e);
+    if (enFinal() && !terminada(e)) sel = proxima(e); if (enFinal() && enHistoria(e)) return elegir(null);
     const antes = visto, y = lado.scrollTop; pintarMapa(); pintarFicha(); lado.scrollTop = antes === sel ? y : 0;
   }
 
@@ -756,7 +794,7 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
       e = estado; sel = pruebaId; visto = null; aqui = info.yo || null; destino = info.destino || null;
       h = info.h; retos = info.desafios || []; faena = info.encargo || null; quien = null; sitios = info.sitios || []; tiendas = sitios.filter(s => s.clase === 'tienda');
       camino = info.camino; caminos = new Map();
-      if (!pruebaId) apartado = info.tab || 'hacer';
+      if (!pruebaId) apartado = info.tab && SE_ABRE[info.tab](e) ? info.tab : SE_ABRE.historia(e) ? 'historia' : 'hacer'; if (!SE_ABRE[apartado](e)) apartado = 'hacer';
       pintar();
     },
     get elegida() { return sel; },
@@ -766,6 +804,9 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
 export function contar(e, pasa) {
   const L = [];
   for (const q of pasa) {
+    if (q.tipo === 'paso') L.push({ bien: true, txt: q.antes > TOTAL_RANKING ? `Entras en la lista de los 100: puesto ${q.puesto}.` : `Subes al puesto ${q.puesto} del Ranking.` });
+    if (q.tipo === 'alisio') L.push({ bien: true, txt: `Recuperas tu Alisio con ${q.piezas} de sus 5 piezas.` });
+    if (q.tipo === 'secundaria' && secundaria(q.id)) L.push({ bien: true, txt: q.pieza ? `${secundaria(q.id).titulo}: recuperado.` : 'Guaci correrá mejor en la semifinal.' });
     if (q.tipo === 'ranking') {
       const pTxt = q.puestoAhora > TOTAL_RANKING ? 'Fuera del Top 100' : `#${q.puestoAhora}`;
       const mov = q.puestoDelta > 0 ? ` (▲${q.puestoDelta})` : q.puestoDelta < 0 ? ` (▼${Math.abs(q.puestoDelta)})` : '';
@@ -794,7 +835,7 @@ export function contar(e, pasa) {
     if (q.tipo === 'fichable' && CORREDOR_DE[q.quien]) L.push({ bien: true, txt: `${CORREDOR_DE[q.quien].nombre} acepta unirse a tu banda de 4 rangos.` });
     if (q.tipo === 'rendida') {
       const B = BANDAS[q.banda];
-      L.push({ bien: true, txt: `Líder derrotado: ${B.jefe} (${B.nombre}). ${q.dinero ? `Te paga ${miles(q.dinero)}` : `Su ${COCHES[q.coche].nombre} entra en tu garaje`}.` }, ...(q.devuelve ? [{ bien: true, txt: `Recompensa: ${q.devuelve.que} (${q.devuelve.dinero ? `+${miles(q.devuelve.dinero)}` : q.devuelve.txt}).` }] : []));
+      L.push({ bien: true, txt: q.devuelve === null ? `${B.jefe} ha hablado. ${q.dinero ? `Te paga ${miles(q.dinero)}` : `Su ${COCHES[q.coche].nombre} es tuyo${q.puesto ? ', y ya lo llevas' : ''}`}.` : `Líder derrotado: ${B.jefe} (${B.nombre}). ${q.dinero ? `Te paga ${miles(q.dinero)}` : `Su ${COCHES[q.coche].nombre} entra en tu garaje`}.` }, ...(q.devuelve ? [{ bien: true, txt: `Recompensa: ${q.devuelve.que} (${q.devuelve.dinero ? `+${miles(q.devuelve.dinero)}` : q.devuelve.txt}).` }] : []));
     }
     if (q.tipo === 'campeonato') L.push({ bien: q.gana, txt: `Temporada Ronda ${q.ronda}/10: +${q.pts} pts (Total: ${q.total} pts · ${q.posTabla}º en tabla · ${q.van}/10).` });
     if (q.tipo === 'temporadaPerdida') L.push({ mal: true, txt: `Fin de temporada en puesto ${q.posTabla}º (${q.pts} pts vs Vargas ${q.ptsVargas} pts). Vargas retiene el #1: reinicia la temporada en Ciudad Circuito.` });

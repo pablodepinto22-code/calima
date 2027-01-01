@@ -9,6 +9,9 @@ import { aprender, crearPiloto, habil } from '../js/piloto.js';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
 import { corre } from '../scripts/persona.mjs';
 
+/** Una partida con la historia acabada: la isla abierta, con el Ranking entero */
+const libre = (...a) => { const e = nueva(...a); e.camino.libre = true; return e; };
+
 test('un rival tiene exactamente el mismo coche que su ficha, sin tocar ni agarre ni motor, y en recta hace los mismos metros', () => {
   const isla = crearTrazado('isla');
   const llano = { ...isla, ancho: new Float64Array(isla.n).fill(600), curva: new Float64Array(isla.n), peralte: new Float64Array(isla.n), pend: new Float64Array(isla.n) };
@@ -80,7 +83,7 @@ test('a mayor nivel, mejor trazada, menos curvatura y vueltas más rápidas con 
 });
 
 test('la dificultad crece de forma continua a lo largo del Ranking 100, los 6 jefes y Ciudad Circuito hasta Vargas', () => {
-  const e = nueva(7), orden = ['risco', 'bajamar', 'brezo', 'alisios', 'picon', 'cero'];
+  const e = libre(7), orden = ['risco', 'bajamar', 'brezo', 'alisios', 'picon', 'cero'];
   const conParrilla = CORREDORES.filter(c => !c.esVargas && c.piso < 4 && !['crono', 'puertas'].includes(c.modo));
   const tabla = [conParrilla.length - 1, Math.floor(conParrilla.length * .75), Math.floor(conParrilla.length * .5), Math.floor(conParrilla.length * .25), 0]
     .map(i => habil(prueba(e, 'rival:' + conParrilla[i].id).elenco[0].destreza));

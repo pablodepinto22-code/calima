@@ -899,3 +899,23 @@ input.placa { width: 260px; min-height: 48px; padding: 2px 12px; border: 1px sol
 @media (max-width: 680px) { .pir-grid { grid-template-columns: minmax(0, 1fr); } }
 /* Seis pestañas en un móvil apaisado */
 @media (max-width: 900px) and (min-aspect-ratio: 1/1) { #gpsPestanas { gap: 4px; } #gpsPestanas button { padding: 3px 8px 3px 4px !important; font-size: 17px; } #gpsPestanas .ico { width: 21px !important; } }
+
+/* El mapa de la historia: los pasos del capítulo y los huecos de lo que se va reuniendo */
+#gpsPestanas button[hidden] { display: none !important; }
+.pasos-cap { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.pasos-cap li { position: relative; padding-left: 26px; font: 600 18px/1.2 var(--letra); color: var(--polvo); }
+.pasos-cap li::before { content: ''; position: absolute; left: 4px; top: 4px; width: 12px; height: 12px; border: 2px solid currentColor; border-radius: 50%; }
+.pasos-cap .hecho::before { background: currentColor; }
+.pasos-cap .ahora { color: var(--noche); font-weight: 800; }
+.pasos-cap .ahora::before { border-color: var(--brasa); background: var(--brasa); }
+.huecos { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
+.huecos i { font: 700 15px/1 var(--letra); padding: 5px 8px 6px; border: 1px dashed currentColor; border-radius: 7px; opacity: .55; }
+.huecos .si { opacity: 1; border-style: solid; background: #62e86b; color: #10191d; border-color: #62e86b; }
+.tutorial-card .tut-txt #tutComo { color: var(--oro); font-weight: 700; margin-top: 4px; }
+/* Con alguien hablando a la izquierda, el aviso del sitio se aparta: antes uno tapaba al otro */
+@media (min-aspect-ratio: 1/1) { #marcador:has(.radio.ver) #trato { left: 64%; max-width: 32vw; } }
+/* La tarjeta que presenta algo nuevo deja a la vista el cuadro de la izquierda, el mapa y la pausa */
+@media (min-aspect-ratio: 1/1) { .tutorial-card { left: calc(min(32vw, 310px) + 28px + var(--si)); right: calc(168px + var(--sd)); width: auto; max-width: 560px; transform: none; } }
+@media (max-aspect-ratio: 1/1) { .tutorial-card { top: calc(212px + var(--sa)); } }
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) { .tutorial-card { left: calc(min(32vw, 250px) + 24px + var(--si)); } }
+.guia-item .como-se { color: var(--noche); font-weight: 700; margin-top: 3px; }

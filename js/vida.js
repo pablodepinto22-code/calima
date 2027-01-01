@@ -7,6 +7,8 @@ import { ganar } from './economia.js';
 import { enderezar } from './danos.js';
 import { guiando } from './primeros.js';
 import { hipo } from './hipo.js';
+import { tiendasDe } from './lugares.js';
+import { abierto } from './camino.js';
 
 const miles = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 // Lo que se dice. {p}: a dónde se corre
@@ -41,7 +43,7 @@ export function crearVida(J0) {
   });
   /** Hasta dónde se corre: un sitio con nombre, ni muy cerca ni muy lejos */
   function lugar() {
-    const L = C.sitios.filter(s => s.clase === 'tienda' && dist(s) > 380 && dist(s) < 1300).map(s => { const g = P.camino(yo.x, yo.z, s.x, s.z); let l = 0; for (let i = 1; i < g.length; i++) l += hipo(g[i][0] - g[i - 1][0], g[i][1] - g[i - 1][1]); return { s, l }; }).filter(q => q.l > 550 && q.l < 1900); return L.length ? uno(L) : null;
+    const L = tiendasDe(P).filter(s => abierto(e, s.tienda) && dist(s) > 380 && dist(s) < 1300).map(s => { const g = P.camino(yo.x, yo.z, s.x, s.z); let l = 0; for (let i = 1; i < g.length; i++) l += hipo(g[i][0] - g[i - 1][0], g[i][1] - g[i - 1][1]); return { s, l }; }).filter(q => q.l > 550 && q.l < 1900); return L.length ? uno(L) : null;
   }
   const corto = s => s.nombre.replace(/^(Gasolinera|Taller|Radio|Bar|Ferri|Escuela|Pinturas|Llantas|Neones)\b/, m => ({ Gasolinera: 'la gasolinera', Taller: 'el taller', Radio: 'Radio', Bar: 'el bar', Ferri: 'el ferri', Escuela: 'la escuela', Pinturas: 'Pinturas', Llantas: 'Llantas', Neones: 'Neones' })[m]).replace(/^La Explanada/, 'la Explanada').replace(/ del Muelle/, ' del muelle');
   async function empezar(tipo, id = null, regalo = null) {

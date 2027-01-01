@@ -11,6 +11,9 @@ import { crearPiloto } from '../js/piloto.js';
 import { RUTAS } from '../js/rutas.js';
 import { crearTrazada, crearTrazado, ZONAS } from '../js/trazado.js';
 
+/** Una partida con la historia acabada: la isla abierta, con el Ranking entero */
+const libre = (...a) => { const e = nueva(...a); e.camino.libre = true; return e; };
+
 const plano = crearCallejero(), hecho = {}, ruta = id => hecho[id] ||= (() => { const t = crearTrazado(id); return { t, linea: crearTrazada(t) }; })();
 // Curvas de verdad: tramos seguidos que giran más de 25 grados
 const curvas = t => { let n = 0, giro = 0; for (let i = 0; i < t.n; i++) { const j = (i + 1) % t.n, g = Math.atan2(t.tx[i] * t.tz[j] - t.tz[i] * t.tx[j], t.tx[i] * t.tx[j] + t.tz[i] * t.tz[j]), k = g / t.paso; if (Math.abs(k) > .008 && Math.sign(g) === Math.sign(giro || g)) giro += g; else { if (Math.abs(giro) > .43) n++; giro = 0; } } return n; };
@@ -43,7 +46,7 @@ test('no hay niveles que elegir: quien va peor de lo que quiere aprieta, y quien
   y.recorrido += 300; pasa(1.5); assert.ok(Math.max(...L.map(p => p.empeno)) > .9, 'nadie aprieta'); y.recorrido -= 900; pasa(3); assert.ok(L.every(p => p.empeno < 0), 'nadie levanta'); assert.deepEqual(e.coches.map(c => c.modelo.potencia), motores, 'solo cambia cómo conduce');
 });
 test('al pasear hay tráfico que circula, y el guiado lleva hasta la siguiente carrera', () => {
-  const t = trazadoPaseo(), D = plano.nodos.values().next().value, s = sitiosDe(plano, nueva()).find(q => q.gesto === 'parrilla'), e = crearPaseo(t, { sitios: [s] }), y = e.jugador, x0 = y.x, z0 = y.z; e.ir(s); let choques = 0, movido = 0; const antes = e.coches.map(c => [c.x, c.z]);
+  const t = trazadoPaseo(), D = plano.nodos.values().next().value, s = sitiosDe(plano, libre()).find(q => q.gesto === 'parrilla'), e = crearPaseo(t, { sitios: [s] }), y = e.jugador, x0 = y.x, z0 = y.z; e.ir(s); let choques = 0, movido = 0; const antes = e.coches.map(c => [c.x, c.z]);
   for (let T = 0; T < 25; T += .1) { e.avanzar(.1, {}); choques += e.sucesos.filter(q => q.tipo === 'agua' || q.tipo === 'choque').length; e.sucesos.length = 0; } e.coches.forEach((c, i) => { if (c !== y && Math.hypot(c.x - antes[i][0], c.z - antes[i][1]) > 30) movido++; });
   assert.ok(Math.hypot(y.x - x0, y.z - z0) < 1, 'nadie empuja al jugador parado'); assert.ok(movido >= 3, `${movido} coches en marcha`); assert.ok(choques < 3); assert.ok(e.guia.length > 1 && e.falta > 0); Object.assign(y, { x: s.x, z: s.z, rumbo: s.rumbo, vx: 0, vz: 0 }); let entra = null; for (let i = 0; i < 40 && !entra; i++) { e.avanzar(.1, { gas: 1, freno: 1 }); entra = e.sucesos.find(q => q.tipo === 'entra'); } assert.equal(e.trato.sitio, s);
 });

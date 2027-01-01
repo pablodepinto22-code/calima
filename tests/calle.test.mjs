@@ -21,7 +21,10 @@ import { crearTrazada, crearTrazado } from '../js/trazado.js';
 import { revisarGaraje } from '../js/garaje.js';
 import { IDS_SECUNDARIAS } from '../js/banda.js';
 
-const plano = crearCallejero(), e0 = Object.assign(nueva(), { respeto: 2500 }), sitios = sitiosDe(plano, e0);
+/** Una partida con la historia acabada: la isla abierta, con el Ranking entero */
+const libre = (...a) => { const e = nueva(...a); e.camino.libre = true; return e; };
+
+const plano = crearCallejero(), e0 = Object.assign(libre(), { respeto: 2500 }), sitios = sitiosDe(plano, e0);
 
 test('cada sitio cae en una calle, separado de los demás, y las 48 secundarias y tiendas tienen el suyo', () => {
   for (const s of sitios) { assert.ok(plano.en(s.x, s.z) === 1, `${s.id} no está en la calzada`); assert.ok(GESTOS[s.gesto], s.id); assert.ok(s.nombre && /^#/.test(s.color)); for (const o of sitios) if (o !== s) assert.ok(Math.hypot(o.x - s.x, o.z - s.z) > 33, `${s.id} y ${o.id}, encima`); }
@@ -69,7 +72,7 @@ test('con el volante se elige: hay que soltar lo que venía pulsado y mantener p
 });
 // Una partida de mentira para recorrer las tiendas enteras
 function partida(dinero) {
-  const e = nueva(), bolsa = e.bolsa, garaje = revisarGaraje(undefined), op = { circuito: 'isla', modo: 'circuito', hora: 'noche' }; bolsa.dinero = dinero;
+  const e = libre(), bolsa = e.bolsa, garaje = revisarGaraje(undefined), op = { circuito: 'isla', modo: 'circuito', hora: 'noche' }; bolsa.dinero = dinero;
   const J = { op, bolsa, e, id: () => e.coche, estilo: () => garaje[e.coche], probar() {}, quedar(E) { garaje[e.coche] = E; }, mirar() {}, traer() {}, cambiar(id) { e.coche = id; }, guardar() {}, aplicar() {}, dibujo: () => '', cara: () => '', horas: { noche: { nombre: 'De noche' } }, circuitos: () => [{ id: 'isla', nombre: 'Isla', texto: 'x', donde: 'fuera' }, { id: 'cristal', nombre: 'C', texto: 'x', donde: 'ciudad' }, { id: 'costa', nombre: 'K', texto: 'x', donde: 'isla' }], zarpar() {}, ajustes: f => [f('Hora', 'hora', { noche: { nombre: 'De noche' } })], escenas: () => [] };
   return { J, e, bolsa, garaje };
 }
@@ -87,7 +90,7 @@ test('la primera noche: seis jefes, una clase que nunca se atasca y tres escenas
   const E = crearEscuela(e, { lista: ['gas', 'giro', 'freno', 'turbo', 'derrape'], plazo: 15 }); let q = '', T = 0; while (e.estado === 'cuenta') e.avanzar(1 / 60, {}); for (; T < 90 && q !== 'fin'; T += 1 / 60) { e.avanzar(1 / 60, {}); q = E.paso(1 / 60, {}, e.sucesos); e.sucesos.length = 0; } assert.equal(q, 'fin'); assert.ok(T < 80, 'sin tocar nada, la clase también acaba: ' + T);
 });
 test('los jefes se notan: Ubay no deja un atajo y Doramas cierra la puerta', () => {
-  const P = prueba(nueva(), 'rival:doramas'), t = crearTrazado(P.circuito), linea = crearTrazada(t), hace = new Set();
+  const P = prueba(libre(), 'rival:doramas'), t = crearTrazado(P.circuito), linea = crearTrazada(t), hace = new Set();
   for (const mano of [.96, 1.00, 1.04]) /* a su ritmo Top 7: a quien va lejos no hay puerta que cerrarle */ { const pil = crearPiloto(mano); const e = crearCarrera(t, { linea, modo: 'circuito', elenco: P.elenco, vueltas: 1, modelo: P.elenco[0].coche, mejoras: P.elenco[0].mejoras, piloto: pil }); e.jugador.modelo = aprender(pil, e.jugador.modelo, linea, t); for (let T = 0; T < 120 && e.estado !== 'fin'; T += .05) { e.avanzar(.05, {}); for (const q of e.sucesos) if (q.tipo === 'firma') { assert.equal(q.coche.nombre, 'Doramas'); hace.add(q.que); } e.sucesos.length = 0; } }
   assert.ok((hace.has('cierra') || hace.has('empuja')) && !hace.has('turbo'), [...hace].join());
   assert.ok(FIRMAS.ubay.atajos && FIRMAS.nira.temple && !FIRMAS.tino.temple && FIRMAS.tino.frena > 8.5);

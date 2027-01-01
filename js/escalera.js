@@ -26,7 +26,7 @@ export const ESCALERA = {
     uno('Chano', 'Escalón', 'm', 'jameo', .7, K, 'A la abuela de Yaiza le guardo el sitio hasta en misa.', 'Ciento trece. Conmigo, ciento trece.')),
   costa: zona(3, alto('Nauzet', 'Media Vela', 'm', 'jameo', .5, 'Yaiza cierra por dentro. Déjale el hueco y sal por fuera.', 'Cuando el viento tumbe una señal, te aviso.', 'Vale. A ver si a la vuelta reconoces mis huellas.'),
     uno('Yurena', 'Molinillo', 'f', 'mencey', .5, M, 'El viento me ha desmontado el puesto. Me queda el motor.', 'Me has dejado dando vueltas. Como los molinos.'),
-    uno('Besay', 'Ojo de Pez', 'm', 'perenquen', .6, V, 'Hay un toldo verde adelantando por la derecha.', 'Venir, sí. Pasar, no te he visto.'),
+    uno('Besay', 'Ojo de Pez', 'm', 'perenquen', .6, V, 'Hay un toldo adelantándome por la derecha.', 'Venir, sí. Pasar, no te he visto.'),
     uno('Tito', 'El Remolque', 'm', 'malpais', .8, K, 'Si encuentras una sombrilla en el capó, es de Yurena.', 'Anda, tira. Que hoy la grúa me hace falta a mí.')),
   // --- Bajamar
   muelle: zona(3, alto('Rayco', 'Doble Nudo', 'm', 'perenquen', .8, 'Doramas pesa mucho. Frénale delante y tardará en arrancar.', 'Ahora me toca a mí estar pendiente.', 'Con esto acabo de pagarte. A él le sigo debiendo.'),

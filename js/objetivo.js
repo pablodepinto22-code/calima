@@ -9,6 +9,7 @@ import { siguiente } from './historia.js';
 import { TIENDAS } from './lugares.js';
 import { barata } from './primeros.js';
 import { ruta } from './rutas.js';
+import { CAPITULOS, enHistoria, pasoDe, secundaria, secundariaDe, tramo } from './camino.js';
 
 export const OFRECE = {
   taller: 'Mejorar, cambiar de coche y personalizar',
@@ -30,6 +31,10 @@ export function detalle(e, id) {
     const k = id.replace(/\d$/, '');
     return { id, tienda: k, titulo: T.nombre, donde: '', que: OFRECE[k], quien: null, icono: k, color: T.color };
   }
+  const S = secundaria(id);
+  if (S) return { id, titulo: S.titulo, donde: 'Misión secundaria', que: S.txt, quien: S.quien, icono: S.icono, color: '#62e86b' };
+  const suyo = enHistoria(e) ? pasoDe(e) : null;
+  if (suyo?.id === id) { const r = CORREDOR_DE[suyo.rival]; return { id, titulo: suyo.titulo, donde: r ? `${r.banda ? BANDAS[r.banda].nombre : 'Sin banda'} · ${ruta(r.circuito).nombre}` : 'Ciudad Circuito', que: suyo.txt, quien: r ? r.id : id === 'camp.10' ? 'vargas' : null, icono: r ? r.piso === 4 ? 'duelo' : r.modo : 'final', color: r?.banda ? BANDAS[r.banda].color : '#ffc21a' }; }
   const R = CAMPEONATO.find(q => q.id === id) || (id === 'vuelta' ? CAMPEONATO[9] : null);
   if (R) {
     return {
@@ -71,7 +76,8 @@ export function detalle(e, id) {
 }
 
 export function objetivo(h, e) {
-  const S = siguiente(h, e);
+  const S = siguiente(h, e), q = pasoDe(e);
+  if (q) { const T = tramo(e, q.cap); return { ...detalle(e, q.id), id: q.id, titulo: q.titulo, sobre: `Capítulo ${q.cap} · ${CAPITULOS[q.cap - 1].titulo} · ${T.van + 1} de ${T.total}`, txt: q.txt }; }
   const D = detalle(e, S.id);
   const p = puestoJugador(e);
   const cat = categoriaDe(p);
@@ -87,7 +93,9 @@ export function objetivo(h, e) {
 }
 
 export function tambien(h, e) {
-  const O = objetivo(h, e), L = [];
+  const O = objetivo(h, e), L = [], S = secundariaDe(e);
+  if (S) L.push({ ...detalle(e, S.id), sub: S.txt });
+  if (enHistoria(e)) return L;
   if (puedeFundarBanda(e)) {
     L.push({ ...detalle(e, 'equipo'), titulo: 'Funda tu banda de 4 rangos', sub: 'Elige nombre, color y coloca a tus fichajes', urge: true });
   }

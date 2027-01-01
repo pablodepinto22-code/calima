@@ -3,7 +3,7 @@
 import { azar } from './ruido.js';
 import { ganar } from './economia.js';
 import { CORREDORES } from './ranking.js';
-import { TIENDAS } from './lugares.js';
+import { TIENDAS, tiendasDe } from './lugares.js';
 import { sueldo, sumarRespeto } from './calle.js';
 import { hipo } from './hipo.js';
 
@@ -31,17 +31,18 @@ export const tablon = e => [0, 1, 2].map(i => trabajo(e, i));
 
 /** J: lo de vida.js más poner(quien, {x, z, rumbo}) -> promesa de un coche parado ahí */
 export function crearEncargos(J0) {
-  const { carrera: C, e, plano: P } = J0, yo = C.jugador, sitio = id => C.sitios.find(s => s.id === id), pide = f => f.catch(q => { J0.fallo?.(q); return null; }), dist = o => hipo(o.x - yo.x, o.z - yo.z); let T = null, viva = true;
+  const { carrera: C, e, plano: P } = J0, yo = C.jugador, TODOS = tiendasDe(P), sitio = id => TODOS.find(s => s.id === id), pide = f => f.catch(q => { J0.fallo?.(q); return null; }), dist = o => hipo(o.x - yo.x, o.z - yo.z); let T = null, viva = true;
   const largo = (a, b) => { const L = P.camino(a.x, a.z, b.x, b.z); let l = 0; for (let i = 1; i < L.length; i++) l += hipo(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); return l; };
   function acabar(bien, txt) {
     const L = T; T = null; for (const c of L.coches) J0.irse(c); J0.rumbo(L.volver);
+    if (L.W.sec) { if (bien) J0.cumplido?.(L.W.sec); else J0.avisar(`${txt}. Puedes volver a intentarlo`, 'mal', 3000); J0.alCambiar(); return; }
     if (bien) { const n = ganar(e.bolsa, redondo(L.paga)), r = sumarRespeto(e, L.W.respeto), K = e.calle; K.tablon[L.W.i]++; K.encargos++; const vale = K.encargos % CADA_VALE === 0 && e.banda.vales < 30; if (vale) e.banda.vales++; J0.avisar(`${txt} +${miles(n)}${r ? ` · +${r} Respeto` : ''}`, 'bien', 3400); if (vale) J0.vale?.(); } else J0.avisar(txt, 'mal', 3000); J0.alCambiar();
   }
   async function detras(quien) { const L = T, c = await pide(J0.traer(quien, 'caza', 50)); if (!c) return; if (T !== L) return J0.irse(c); L.coches.push(c); }
   async function salir(L) { const s = L.de, c = await pide(J0.poner(L.W.quien, { x: s.x, z: s.z, rumbo: s.rumbo })); if (!c) { if (T === L) acabar(false, 'El coche no ha aparecido'); return; } if (T !== L) return J0.irse(c); L.coches.push(c); L.presa = c; }
   return {
     get activo() { return T; }, get ocupado() { return !!T && T.fase !== 'va'; },
-    empezar(W) { if (T) return false; const de = sitio(W.de), a = sitio(W.a); if (!de || !a) return false; T = { W, de, a, fase: 'va', t: 0, coches: [], paga: W.paga, carga: 1, toques: 0, volver: C.destino, pasado: 0 }; J0.rumbo({ id: 'encargo:de', clase: 'aviso', x: de.x, z: de.z, nombre: de.nombre, color: CLASES_ENCARGO[W.clase].color }); return true; },
+    empezar(W) { if (T) return false; const de = W.punto ? { ...sitio(W.de), ...W.punto } : sitio(W.de), a = sitio(W.a); if (!de || !a) return false; T = { W, de, a, fase: 'va', t: 0, coches: [], paga: W.paga, carga: 1, toques: 0, volver: C.destino, pasado: 0 }; J0.rumbo({ id: 'encargo:de', clase: 'aviso', x: de.x, z: de.z, nombre: de.nombre, color: CLASES_ENCARGO[W.clase].color }); return true; },
     dejar() { if (T) acabar(false, 'Encargo abandonado'); }, cerrar() { viva = false; T = null; },
     paso(dt, S) {
       if (!T || !viva) return; const L = T, W = L.W; L.t += dt;

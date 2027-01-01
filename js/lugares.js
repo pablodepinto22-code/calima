@@ -7,6 +7,7 @@ import {
 } from './conquista.js';
 import { bosquejo } from './trazado.js';
 import { nombreRango } from './ranking.js';
+import { enHistoria, pasoDe, secundariaDe, abierto } from './camino.js';
 import { colocarDesafios } from './desafios.js';
 import { hipo } from './hipo.js';
 
@@ -54,11 +55,12 @@ export const TIENDAS = {
   gasolina4: { nombre: 'Gasolinera del Aeródromo', corto: 'Gasolina', x: 1560, z: -300, color: '#f0605a', gesto: 'surtidor' },
 };
 
-export const HECHA = '#3fe6d2', ALARMA = '#ff4a5f', CUMBRE = '#ff5a4f';
+export const HECHA = '#3fe6d2', ALARMA = '#ff4a5f', CUMBRE = '#ff5a4f', VERDE = '#62e86b', ORO = '#ffc21a';
 const lejos = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
 
-export function sitiosDe(P, e) {
-  const L = [];
+/** Todas las tiendas en su calle, aunque aún no se enseñen: los encargos y los retos las usan de referencia */
+export function tiendasDe(P) {
+  if (P.tiendas) return P.tiendas; const L = P.tiendas = [];
   for (const [id, T] of Object.entries(TIENDAS)) {
     let q = P.calleLejos(T.x, T.z, {});
     for (let n = 1; (q.calle.callejon || q.calle.medio || q.calle.tierra) && n < 9; n++) q = P.calleLejos(T.x + Math.cos(n * 2.4) * n * 16, T.z + Math.sin(n * 2.4) * n * 16, {});
@@ -68,6 +70,12 @@ export function sitiosDe(P, e) {
     const tx = p.tx ?? q.tx, tz = p.tz ?? q.tz, w = c.w / 2 - 3;
     L.push({ id, clase: 'tienda', tienda: id.replace(/\d$/, ''), gesto: T.gesto, nombre: T.nombre, corto: T.corto, color: T.color, x: p.x - tz * w, z: p.z + tx * w, rumbo: Math.atan2(tx, tz), ancho: 6 });
   }
+  return L;
+}
+
+/** Lo que se ve en la calle. En la historia, solo lo que ya se ha explicado, lo que toca ahora y la secundaria del momento */
+export function sitiosDe(P, e) {
+  const L = tiendasDe(P).filter(s => abierto(e, s.tienda));
 
   const retos = colocarDesafios(P), pon = (id, ruta, corre, q) => {
     const v = bosquejo(ruta);
@@ -76,6 +84,18 @@ export function sitiosDe(P, e) {
     L.push({ id, clase: 'prueba', x: v.x[i], z: v.z[i], rumbo: Math.atan2(v.tx[i], v.tz[i]), ancho: v.ancho?.[i] || 12, ...q });
   };
   const deModo = m => ({ modo: m, gesto: DE_MODO[m] });
+  const S = secundariaDe(e), lejosDe = q => { let c = P.calleLejos(q.x, q.z, {}); for (let n = 1; n < 12 && ([...L, ...retos].some(s => lejos(s, c) < 42 ** 2) || c.calle.callejon || c.calle.tierra); n++) c = P.calleLejos(q.x + Math.cos(n * 2.4) * n * 14, q.z + Math.sin(n * 2.4) * n * 14, {}); return c; };
+  const ponSecundaria = () => {
+    if (!S || S.tipo === 'desafio') return; const c = lejosDe(S.tipo === 'encargo' ? TIENDAS[S.encargo.de] : S);
+    L.push({ id: S.id, clase: 'prueba', secundaria: true, x: c.x, z: c.z, rumbo: Math.atan2(c.tx, c.tz), ancho: c.calle.w, modo: S.modo || S.icono, gesto: 'parrilla', nombre: S.titulo, que: 'Misión secundaria', color: VERDE, quien: null });
+  };
+  if (enHistoria(e)) {
+    const q = pasoDe(e), rival = CORREDOR_DE[q.rival], F = FINALISIMA.pruebas.find(f => f.id === q.id);
+    if (rival) pon(q.id, rival.circuito, rival.desde || 0, { ...deModo(rival.modo), rivalId: rival.id, piso: rival.piso, banda: rival.banda, quien: rival.id, nombre: rival.nombre, que: MODOS[rival.modo].nombre, color: rival.piso === 4 ? '#ffffff' : ORO, jefe: rival.piso === 4, historia: true });
+    if (F) pon(F.id, F.circuito, F.desde || 0, { ...deModo(F.modo), banda: F.banda, nombre: q.titulo, que: FINALISIMA.nombre, color: CUMBRE, jefe: true, campeonato: true, historia: true });
+    ponSecundaria(); return L;
+  }
+  ponSecundaria();
 
   // Rivales disponibles del Ranking de 100 (filtrados para que la calle esté viva y limpia: objetivo activo + saltos de pirámide + iguales cercanos)
   const tabla = tablaRanking(e);

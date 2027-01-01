@@ -12,13 +12,16 @@ import { crearPiloto } from '../js/piloto.js';
 import { ruta, RUTAS } from '../js/rutas.js';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
 
+/** Una partida con la historia acabada: la isla abierta, con el Ranking entero */
+const libre = (...a) => { const e = nueva(...a); e.camino.libre = true; return e; };
+
 const plano = crearCallejero(), V = plano.autodromo.verja, SUYAS = Object.keys(RUTAS).filter(id => RUTAS[id].barrio === 'circuito'), hecho = {}, traza = id => hecho[id] ||= crearTrazado(id);
 test('Ciudad Circuito tiene seis circuitos detrás de la verja, sin atajos y todos distintos', () => {
   assert.equal(SUYAS.length, 6); for (const id of SUYAS) { const t = traza(id); assert.equal(t.atajos.length, 0, id); for (let i = 0; i < t.n; i += 3) assert.ok(t.x[i] > V.x + 10, `${id} sale de Ciudad Circuito`); }
   const pisa = (a, b) => { let n = 0; for (let i = 0; i < a.n; i += 4) { let c = false; for (let k = 0; k < b.n && !c; k += 4) c = Math.hypot(a.x[i] - b.x[k], a.z[i] - b.z[k]) < 9; n += c; } return n / Math.ceil(a.n / 4); }; for (const a of SUYAS) for (const b of SUYAS) if (a < b) assert.ok(Math.min(pisa(traza(a), traza(b)), pisa(traza(b), traza(a))) < .72, `${a} y ${b} se parecen demasiado`);
 });
 test('el prólogo, las 10 pruebas del Campeonato y la Gran Final se corren en Ciudad Circuito', () => {
-  const alli = id => assert.equal(ruta(id).barrio, 'circuito', id), e = nueva();
+  const alli = id => assert.equal(ruta(id).barrio, 'circuito', id), e = libre();
   alli(RUTA0);
   assert.equal(FINALISIMA.pruebas.length, 10);
   for (const q of FINALISIMA.pruebas) alli(q.circuito);
@@ -41,10 +44,10 @@ test('la verja cierra el paso hasta vencer a los seis líderes', () => {
 test('los rivales acaban la vuelta en los seis circuitos', () => {
   for (const id of SUYAS) { const t = traza(id), e = crearCarrera(t, { linea: crearTrazada(t), modo: 'crono', vueltas: 1, modelo: 'alisio', piloto: crearPiloto(.95) }); for (let T = 0; T < 260 && e.estado !== 'fin'; T += 1 / 30) { e.avanzar(1 / 30, {}); e.sucesos.length = 0; } assert.equal(e.estado, 'fin', id); assert.ok(e.jugador.dano.total < .35, `${id}: ${e.jugador.dano.total}`); }
 });
-test('la historia cuenta el sabotaje de Vargas, el regreso con Polvo y el Campeonato de 10 carreras', () => {
+test('la historia cuenta el sabotaje de Vargas, el regreso con Polvo y la final en el mismo circuito', () => {
   const dice = k => ESCENAS[k].lineas.map(l => l[2]).join(' ');
   for (const k of ['prologo:cae', 'prologo:embiste', 'prologo:taller']) assert.match(dice(k), /Vargas/, k);
   for (const b of Object.keys(BANDAS)) assert.ok(dice('hilo:' + b).length > 40, b);
-  assert.match(dice('isla'), /diez|10|Ciudad Circuito/i);
-  assert.match(dice('vuelta:gana'), /título|Campeonato|campeón/i);
+  assert.match(dice('cap:8'), /Ciudad Circuito/i);
+  assert.match(dice('vuelta:gana'), /CIUDAD CIRCUITO/i);
 });

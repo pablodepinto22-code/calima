@@ -12,6 +12,9 @@ import { obraDe } from '../js/sitios-formas.js';
 import { crearPaseo, trazadoPaseo } from '../js/paseo.js';
 import { crearTrazado } from '../js/trazado.js';
 
+/** Una partida con la historia acabada: la isla abierta, con el Ranking entero */
+const libre = (...a) => { const e = nueva(...a); e.camino.libre = true; return e; };
+
 const P = crearCallejero(), DT = 1 / 120, subida = q => 1 - 2 * (q[0] * q[0] + q[2] * q[2]);
 // Un coche que solo embiste: a `v` m/s contra una pieza, durante `s` segundos
 function embiste(E, p, g, v = 24, s = 6) {
@@ -40,12 +43,12 @@ test('el pórtico de salida, los farolillos y los arcos de radares y puertas cae
 });
 
 test('lo de cada sitio de la calle: cada caja a la altura del coche es de una pieza o es maciza', () => {
-  const L = sitiosDe(P, nueva()), vistos = new Set(); for (const s of L) { const k = s.tienda || s.gesto; if (vistos.has(k)) continue; vistos.add(k); const { o, partes } = obraDe(s), suyas = new Set(partes.flatMap(p => p.tramos.map(q => q.join()))); for (const q of o.cajas) if (q.y1 > .4 && q.y0 < 1.2) assert.ok(suyas.has([q.a, q.b].join()), k); assert.ok(partes.every(p => p.maciza || p.w * p.l < 60)); }
+  const L = sitiosDe(P, libre()), vistos = new Set(); for (const s of L) { const k = s.tienda || s.gesto; if (vistos.has(k)) continue; vistos.add(k); const { o, partes } = obraDe(s), suyas = new Set(partes.flatMap(p => p.tramos.map(q => q.join()))); for (const q of o.cajas) if (q.y1 > .4 && q.y0 < 1.2) assert.ok(suyas.has([q.a, q.b].join()), k); assert.ok(partes.every(p => p.maciza || p.w * p.l < 60)); }
   assert.ok(vistos.size >= 12, [...vistos].join());
 });
 
 test('en la calle, un arco derribado vuelve a su sitio cuando te alejas, y los postes de una tienda paran el coche', () => {
-  const L = sitiosDe(P, nueva()), t = trazadoPaseo(), e = crearPaseo(t, { sitios: L, trafico: 0 }), s = L.find(q => q.gesto === 'arco'), p = obraDe(s).partes.find(q => q.p && !q.viga).p, yo = e.jugador;
+  const L = sitiosDe(P, libre()), t = trazadoPaseo(), e = crearPaseo(t, { sitios: L, trafico: 0 }), s = L.find(q => q.gesto === 'arco'), p = obraDe(s).partes.find(q => q.p && !q.viga).p, yo = e.jugador;
   embiste(e.destrozos, p, s.rumbo); assert.ok(p.g.roto); yo.x = s.x + 900; yo.z = s.z; for (let i = 0; i < 80; i++) e.avanzar(1 / 60, {}); assert.equal(p.g.roto, false); assert.equal(p.x, p.x0);
   const T = L.find(q => q.tienda === 'taller'), hay = t.cerca(T.x, T.z) || []; assert.ok(hay.length >= 3, 'toldo macizo');
   const b = hay.find(q => Math.max(q.hx, q.hz) < .3), sn = Math.sin(T.rumbo), co = Math.cos(T.rumbo), c = crearCoche('guirre', t, 0, 0); Object.assign(c, { x: b.x + co * 6, z: b.z - sn * 6, rumbo: Math.atan2(-co, sn), vx: -co * 16, vz: sn * 16 }); c.y = P.altura(c.x, c.z); let g = 0; for (let i = 0; i < 120; i++) { avanzarCoche(c, { gas: 0, freno: 0, giro: 0 }, DT, t, false); g = Math.max(g, c.golpe); } assert.ok(g > 5, 'el poste del toldo aguanta');
@@ -57,7 +60,7 @@ test('las rocas grandes junto a la carretera son macizas', () => {
 });
 
 test('en todas las tiendas y pruebas se entra y se sale conduciendo por el carril, sin tocar nada', () => {
-  const L = sitiosDe(P, nueva()), t = trazadoPaseo(), e = crearPaseo(t, { sitios: L, trafico: 0 }); assert.ok(e);
+  const L = sitiosDe(P, libre()), t = trazadoPaseo(), e = crearPaseo(t, { sitios: L, trafico: 0 }); assert.ok(e);
   for (const s of L) { const sn = Math.sin(s.rumbo), co = Math.cos(s.rumbo), c = crearCoche('guirre', t, 0, 0); Object.assign(c, { x: s.x - sn * 14, z: s.z - co * 14, rumbo: s.rumbo, vx: sn * 12, vz: co * 12 }); c.y = P.altura(c.x, c.z); let d = 0; const antes = e.destrozos.sueltas.filter(p => p.g.roto).length;
     for (let i = 0; i < 260; i++) { avanzarCoche(c, { gas: .3, freno: 0, giro: 0 }, DT, t, false); if (s.clase === 'tienda') e.destrozos.paso([c], DT, () => {}); assert.ok(!(c.golpe > 1), `${s.id}: choca a ${d.toFixed(1)} m`); d = (c.x - s.x) * sn + (c.z - s.z) * co; }
     assert.ok(d > 8, `${s.id}: se queda a ${d.toFixed(1)} m`); if (s.clase === 'tienda') assert.equal(e.destrozos.sueltas.filter(p => p.g.roto).length, antes, `${s.id}: rompe algo al entrar`); }

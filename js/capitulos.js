@@ -1,16 +1,14 @@
-// Historia de Rebufo: prólogo retransmitido desde el exterior de Ciudad Circuito por el comentarista,
-// regreso 5 años después fuera del Top 100, ascenso por pirámides de 4 pisos hasta el Top 10 Profesional
-// y Temporada de 10 carreras por puntos contra Darío Vargas.
-import { puestoJugador, terminada, TOTAL_RANKING } from './conquista.js';
-import { testimonios } from './caso.js';
-
-const X = 'tu', P = 'polvo', VG = 'vargas', BR = 'bruno', CM = 'comentarista', V = 'acto';
+// Historia de Rebufo, en ocho capítulos y en orden (camino.js). El prólogo: la noche en que Vargas te echó contra el muro con las cámaras apagadas.
+// Después, cinco años más tarde, una línea recta: seis líderes que corrían detrás de ti, seis testimonios, y la misma recta al final.
+const X = 'tu', P = 'polvo', VG = 'vargas', BR = 'bruno', CM = 'comentarista', V = 'acto', C = 'candelaria', G = 'guaci';
 const antes = (titulo, ...lineas) => ({ titulo, cuando: 'antes', lineas });
 const despues = (titulo, ...lineas) => ({ titulo, cuando: 'despues', lineas });
-const llegaA = puesto => e => puestoJugador(e) <= puesto, hablan = n => e => testimonios(e).length >= n, callan = n => e => testimonios(e).length < n;
+const ahora = e => e.camino?.verdad === 'ahora', luego = e => e.camino?.verdad !== 'ahora';
+const conPiezas = e => (e.camino?.sec.length || 0) >= 5, sinPiezas = e => !conPiezas(e);
+/** Lo que abre un capítulo: se cuenta con el coche parado, al volver a la calle */
+const abre = (n, titulo, ...lineas) => ({ titulo, capitulo: n, cuando: 'capitulo', lineas });
 
 export const ESCENAS_CAPITULOS = {
-  // --- Prólogo exterior en Ciudad Circuito: el comentarista narra la final sobre la parrilla y el circuito ---
   prologo: {
     titulo: 'Final del Campeonato',
     capitulo: 1,
@@ -59,147 +57,108 @@ export const ESCENAS_CAPITULOS = {
     ],
   },
   'prologo:taller': {
-    titulo: 'Cinco años después',
+    titulo: 'El regreso',
     cuando: 'cine',
     lineas: [
-      [V, 'normal', 'Cinco años después. Regresas a Calima sin licencia, sin coche y fuera del Ranking de los 100.'],
-      [P, 'normal', 'Cinco años guardándote el sitio, {n}. Has tardado.'],
-      [X, 'serio', 'Lo que dura la sanción. Y Vargas sigue en Ciudad Circuito con mi trofeo.'],
-      [P, 'serio', 'Ahora la isla funciona por un Ranking de 100 pilotos ordenado por Respeto. Tú empiezas fuera, sin puesto.'],
-      [P, 'normal', 'Toma este Cernícalo. Gana a corredores sin banda para entrar entre los 100 y monta la tuya con los que vayas venciendo.'],
-      [P, 'serio', 'Hay seis bandas, y cada una tiene 4 rangos. Si vences a los 3 de un mismo rango, puedes retar al siguiente y subir más rápido.'],
-      [X, 'furia', '¿Y cuándo vuelvo a Ciudad Circuito?'],
-      [P, 'risa', 'Cuando entres en el Top 10. Ahí empieza la temporada de 10 carreras contra los mejores. Y contra Vargas.'],
+      [V, 'normal', 'Cinco años después. La sanción ha terminado.'],
+      [P, 'normal', 'Has tardado, {n}.'],
+      [X, 'serio', 'Lo que dura el castigo por algo que no hice.'],
+      [C, 'serio', 'Vendieron tu Alisio por piezas aquella misma semana. Lo siento. Lo busqué por toda la isla.'],
+      [X, 'furia', 'Vargas apagó las cámaras y me echó contra el muro. Alguien tuvo que verlo.'],
+      [P, 'serio', 'Seis personas corrían detrás de ti: los líderes de las seis bandas. Ninguno ha hablado.'],
+      [P, 'normal', 'Aquí solo se habla con quien gana. Así que gana. Uno a uno, hasta llegar a Vargas.'],
+      [C, 'risa', 'Empieza con este Cernícalo. Es viejo, pero arranca siempre. Como Polvo.'],
     ],
   },
 
-  // --- Progresión coherente ganada por puesto real en el Ranking de 100 ---
-  top100: {
-    titulo: 'Dentro de los 100',
-    capitulo: 2,
-    cuando: 'menu',
-    si: llegaA(TOTAL_RANKING),
-    lineas: [
-      [P, 'risa', '¡Ya estás dentro del Top 100, {n}! Tu nombre vuelve a aparecer en las listas de la isla.'],
-      [X, 'serio', 'Solo es el principio. Necesito un coche más serio y gente en mi banda.'],
-      [P, 'normal', 'Sigue venciendo a iguales de tu categoría y recluta pilotos para llenar los 4 rangos de tu banda: te darán Respeto, descuentos de taller y más dinero.'],
-    ],
-  },
-  top60: {
-    titulo: 'El salto de las bandas',
-    capitulo: 3,
-    cuando: 'menu',
-    si: llegaA(60),
-    lineas: [
-      [V, 'normal', 'Entre los sesenta mejores de Calima. Las seis bandas ya vigilan cada carrera que corres.'],
-      [P, 'serio', 'A partir de aquí los coches corren de verdad y nadie regala una frenada.'],
-      [P, 'normal', 'Usa los escalafones en el mapa: derrota a 3 pilotos de Rango I de una banda para desafiar al Rango II y dar saltos grandes en el Ranking.'],
-      [X, 'risa', 'Perfecto. Voy a subir rango a rango hasta la puerta de Ciudad Circuito.'],
-    ],
-  },
-  top30: {
-    titulo: 'La telemetría oculta',
-    capitulo: 4,
-    cuando: 'menu',
-    si: llegaA(30),
-    lineas: [
-      [P, 'serio', 'Ya estás en el Top 30, {n}. En el paddock de Ciudad Circuito se han puesto nerviosos.'],
-      [X, 'sorpresa', '¿Vargas ya sabe que estoy subiendo?'],
-      [P, 'serio', 'Lo sabe. Y hay algo que deberías saber tú: las cámaras de la recta no fallaron aquella noche. Alguien las apagó.'],
-      [P, 'normal', 'Seis personas corrían justo detrás de ti: los líderes de las seis bandas. Cada uno vio algo, y ninguno ha hablado.', callan(1)],
-      [P, 'normal', 'Ya te han empezado a contar lo que vieron. Los otros líderes corrían justo detrás de ti: también saben algo.', hablan(1)],
-      [X, 'furia', 'Pues que me lo cuenten después de perder.'],
-      [P, 'serio', 'Con cada testimonio, a Vargas le queda menos gente alrededor. Los iremos apuntando en el mapa, en «Bandas».'],
-    ],
-  },
-  top15: {
-    titulo: 'A las puertas del Top 10',
-    capitulo: 5,
-    cuando: 'menu',
-    si: llegaA(15),
-    lineas: [
-      [P, 'serio', 'Top 15 de toda Calima. Aquí arriba los coches son de categoría A y S, y cada trazada tiene que ser limpia.'],
-      [X, 'serio', 'Solo unos puestos más para entrar en los 10 Profesionales.'],
-      [P, 'normal', 'Afina tu mejor deportivo en el taller y llena el Rango III de tu banda: en Ciudad Circuito no te sobrará ni una décima.'],
-    ],
-  },
-  isla: {
-    titulo: 'Piloto Profesional · Top 10',
-    capitulo: 6,
-    cuando: 'menu',
-    si: e => terminada(e),
-    lineas: [
-      [CM, 'risa', '¡Noticia de última hora en Ciudad Circuito! ¡{n} irrumpe en el Top 10 Profesional tras cinco años fuera!'],
-      [VG, 'furia', 'Así que lo lograste. Subiste desde la basura del Ranking para volver a mi pista.'],
-      [X, 'serio', 'Diez carreras de temporada por puntos, Vargas. Sin trucos, sin comisarios comprados.'],
-      [VG, 'burla', 'Nadie me ha quitado el número uno en cinco años. En diez rondas verás por qué sigo aquí arriba.'],
-      [P, 'serio', 'La Temporada Profesional ya está abierta en Ciudad Circuito. Gana puntos en cada ronda y termina primero por delante de Vargas.'],
-    ],
-  },
-  calima: {
-    titulo: 'Última ronda por el título',
-    capitulo: 7,
-    cuando: 'menu',
-    si: (e, q) => q.polvo,
-    lineas: [
-      [CM, 'serio', 'La calima cubre Ciudad Circuito. Todo el campeonato se decide en la décima y última carrera de la temporada.'],
-      [P, 'serio', 'Nueve rondas al límite y queda la Gran Final. Vargas va a defender cada metro con todo.'],
-      [X, 'furia', 'Dos vueltas bajo la calima y meta donde me rompió el coche. Hoy cae su número uno.'],
-    ],
-  },
-  // --- El caso Vargas: los testimonios de los seis líderes ---
-  'caso:tres': {
-    titulo: 'Tres que ya no callan',
-    cuando: 'menu',
-    si: (e, q) => e.ronda === 1 && !q.campeon && testimonios(e).length >= 3,
-    lineas: [
-      [P, 'serio', 'Tres líderes han contado lo que vieron. Ya no es tu palabra contra la suya, {n}.'],
-      [X, 'normal', '¿Basta para reabrir el caso?'],
-      [P, 'normal', 'Para eso hacen falta los seis. Pero en el equipo de Vargas ya hay quien no quiere seguir trabajando para él.'],
-    ],
-  },
-  'caso:seis': {
-    titulo: 'El caso, completo',
-    cuando: 'menu',
-    si: (e, q) => e.ronda === 1 && !q.campeon && testimonios(e).length >= 6,
-    lineas: [
-      [P, 'serio', 'Seis testimonios y seis firmas. Dirección de carrera tiene que reabrir el caso.'],
-      [VG, 'furia', '¡Papeles! El número uno se gana en la pista.'],
-      [X, 'serio', 'En eso estamos de acuerdo, Vargas. Nos vemos allí.'],
-    ],
-  },
-  'vuelta:antes': antes(
-    'La Gran Final',
-    [CM, 'risa', '¡Última salida de la Temporada Profesional! Darío Vargas defiende el número uno contra {n}.'],
-    [VG, 'serio', 'Aquí acabaste hace cinco años y aquí acabas hoy.'],
-    [P, 'normal', 'Los seis han firmado su testimonio, {n}. Hoy las cámaras de la recta no se apagan.', hablan(6)],
-    [VG, 'furia', 'Me da igual lo que digan esos seis. Esto se decide en la pista.', hablan(6)],
-    [X, 'furia', 'Esta vez no vas a poder cerrarme, Vargas. Voy a ir delante desde la primera curva.'],
-  ),
-  'vuelta:pierde': despues(
-    'Vargas conserva el número uno',
-    [VG, 'burla', 'Casi, {n}. Pero el segundo en la tabla no se lleva el número uno.'],
-    [P, 'serio', 'Puedes repetir rondas para mejorar puntos o empezar una nueva temporada en Ciudad Circuito hasta superarle.'],
-  ),
-  'vuelta:gana': despues(
-    'Nuevo Número Uno',
-    [CM, 'risa', '¡BANDERA A CUADROS EN CIUDAD CIRCUITO! ¡{n} GANA EL CAMPEONATO Y ARREBATA EL NÚMERO UNO A DARÍO VARGAS!'],
-    [P, 'risa', '¡Lo has hecho, {n}! ¡De fuera del Top 100 a número uno absoluto de Calima!'],
-    [VG, 'pena', 'Me has ganado una temporada entera, sin trucos y en mi propia pista. El uno es tuyo.'],
-    [X, 'serio', 'Me rompiste el coche y me obligaste a empezar desde abajo. Solo me hiciste más rápido.'],
-    [BR, 'normal', 'Y la telemetría de aquella noche ya es pública, con seis firmas debajo. Toda la isla sabe la verdad.', hablan(6)],
-    [P, 'normal', 'De aquella noche quedan líderes por hablar. Pero el número uno ya es tuyo.', callan(6)],
-  ),
+  // --- Los capítulos ---
+  'cap:2': abre(2, 'El primero que habla',
+    [P, 'risa', 'Ya estás otra vez en la lista. Y Mateo lo habrá leído.'],
+    [X, 'serio', 'Salía dos filas detrás de mí. Empiezo por ahí.'],
+    [G, 'risa', '¡Hola! Soy Guaci. Leo curvas, corro un poco y como mucho. Polvo dice que te hace falta alguien.'],
+    [X, 'normal', '¿Eso ha dicho?'],
+    [P, 'normal', 'He dicho que le hacía falta a Guaci. Correréis en pareja: si gana uno, ganáis los dos.'],
+    [G, 'normal', 'Mateo lidera Risco Vivo. No corre contra desconocidos: primero hay que ganar a Suso y a Besay.']),
+  'cap:3': abre(3, 'La voz en la radio',
+    [X, 'serio', 'Una barra de acero en el costado. Vargas salió a dar ese golpe, no a correr.'],
+    [P, 'serio', 'Con un testimonio se ríen de nosotros. Necesitamos los seis.'],
+    [G, 'normal', 'Doramas escuchaba las radios de todos los equipos. Lo sabe cualquiera en el puerto.'],
+    [C, 'normal', 'Y yo ya tengo las manos puestas en tu Alisio, {n}. Pieza a pieza. Avísame cuando veas una ficha verde en el mapa.'],
+    [G, 'risa', 'Antes de Doramas están Ithaisa y Jonay. Yo conduzco, tú ganas.']),
+  'cap:4': abre(4, 'El papel perdido',
+    [X, 'furia', 'Preguntó por radio si las cámaras ya estaban apagadas. Dos curvas antes.'],
+    [G, 'serio', 'Entonces lo tenía todo preparado. ¿Y nadie lo denunció?'],
+    [P, 'pena', 'Alguien lo hizo. Hay un papel. Lo guarda Ubay, en el monte.'],
+    [X, 'sorpresa', '¿Y por qué no me lo habías dicho?'],
+    [P, 'serio', 'Gana a Ubay, {n}. Después me preguntas lo que quieras.']),
+  'cap:5': abre(5, 'Dos décimas',
+    [X, 'serio', 'Firmaste la denuncia, Polvo. Y luego la retiraste.'],
+    [P, 'pena', 'Vargas es dueño del suelo del taller. Me dio a elegir: el papel o la casa de Candelaria.'],
+    [C, 'furia', '¡Y me entero hoy! ¡Con el papel en la mano habría quemado yo el taller!'],
+    [P, 'serio', 'Me callé cinco años. Por eso te guardé el sitio. No es perdón lo que pido: es ayudarte a acabarlo.'],
+    [X, 'serio', 'Pues se acaba. ¿Quién es la siguiente?'],
+    [G, 'normal', 'Nira, de Los Alisios. Lleva los tiempos de todo el mundo. También los de aquella noche.']),
+  'cap:6': abre(6, 'El hueco de Guaci',
+    [G, 'pena', 'Tengo que decirte algo. Vargas me ofrece un coche de su equipo. Uno de verdad, con mi número.'],
+    [X, 'sorpresa', 'Te lo ofrece porque corres conmigo.'],
+    [G, 'serio', 'O porque corro bien. ¿Eso no se te ha ocurrido?'],
+    [V, 'normal', 'Guaci se va. En el taller, nadie enciende la radio esa noche.'],
+    [P, 'normal', 'Yo tuve esa edad y esa oferta. Déjale que lo vea por dentro.'],
+    [P, 'serio', 'Mientras tanto, te falta pareja. Y yo todavía tengo un casco por ahí.'],
+    [C, 'risa', 'Madre mía. Voy a mirarle los frenos dos veces.']),
+  'cap:7': abre(7, 'Quien apagó la luz',
+    [V, 'normal', 'Alguien espera en la puerta del taller, con el casco en la mano.'],
+    [G, 'pena', 'Me daban un coche rápido y una orden: cerrarte en la próxima carrera. Como hizo él.'],
+    [X, 'serio', '¿Y qué dijiste?'],
+    [G, 'serio', 'Les dejé las llaves puestas. Y oí una cosa: Bruno guarda algo de aquella noche. Cambia de tema cada vez que se nombra.'],
+    [P, 'normal', 'Bruno corría en el equipo de Vargas. Si alguien sabe quién dio la orden, es él.'],
+    [X, 'risa', 'Sube, Guaci. Tu asiento sigue caliente.']),
+  'cap:8': abre(8, 'La misma recta',
+    [C, 'risa', 'Cierra los ojos. Ya. Ábrelos.'],
+    [X, 'sorpresa', 'Mi Alisio.'],
+    [C, 'normal', 'Bruno guardaba el chasis. Las cinco piezas que has recuperado van dentro: está mejor que el primer día.', conPiezas],
+    [C, 'normal', 'Bruno guardaba el chasis. Lo que no hemos recuperado lo he apañado; en el taller puedes mejorarlo.', sinPiezas],
+    [CM, 'sorpresa', '¡Atención, Calima! {n} ha entrado entre los diez mejores. ¡Vuelve a Ciudad Circuito cinco años después!'],
+    [VG, 'burla', 'Te dejé sin coche una vez. ¿Cuántas te hacen falta?'],
+    [P, 'serio', 'Tres carreras, {n}. Clasificación, semifinal y final. Seis testimonios en la mano. Vamos.']),
+
+  // --- Ciudad Circuito ---
+  'camp:1': despues('Dentro',
+    [CM, 'risa', '¡Tiempo de clasificación para {n}! ¡Estará en la semifinal!'],
+    [G, 'sorpresa', '¿Semifinal por parejas? ¿Quién corre contigo?'],
+    [X, 'risa', 'Ponte el casco, Guaci.']),
+  'camp:6': despues('Los dos',
+    [G, 'risa', '¡Estamos en la final! ¡Bueno, estás tú! ¡Pero estamos!'],
+    [VG, 'serio', 'Disfrutadlo esta noche. Mañana la recta es mía.'],
+    [X, 'serio', 'Era tuya con la luz apagada, Vargas.']),
+  'vuelta:antes': antes('La misma recta',
+    [CM, 'risa', '¡La gran final! Darío Vargas contra {n}. Como hace cinco años, pero con todas las cámaras encendidas.'],
+    [CM, 'serio', 'Toda la isla ha leído ya los seis testimonios. Medio equipo de Vargas se ha marchado esta mañana.', ahora],
+    [VG, 'furia', '¡Papeles! Aquí se viene a correr.', ahora],
+    [VG, 'burla', 'Mi equipo al completo y mi mejor coche. ¿Qué traes tú?', luego],
+    [X, 'serio', 'Un sobre con seis firmas. Te lo enseño en la meta.', luego],
+    [P, 'serio', 'Cinco años, {n}. Sal limpio, aguanta la primera vuelta y guarda turbo para la recta.']),
+  'vuelta:pierde': despues('Todavía no',
+    [VG, 'burla', 'Casi. Hace cinco años también fue casi.'],
+    [P, 'serio', 'Le has visto el motor de cerca, {n}. Mejora lo que te falte y volvemos.']),
+  'vuelta:gana': despues('Con la luz encendida',
+    [CM, 'risa', '¡BANDERA A CUADROS! ¡{n} GANA EN CIUDAD CIRCUITO! ¡CALIMA TIENE NUEVO NÚMERO UNO!'],
+    [G, 'risa', '¡En la misma recta! ¡Por delante! ¡Lo ha visto todo el mundo!'],
+    [VG, 'pena', 'Aquella noche corrías más. Lo sabía yo, y no pude soportar que lo supieran los demás.'],
+    [X, 'serio', 'Aquí están las seis firmas, Vargas. Ahora lo sabe toda la isla.', luego],
+    [BR, 'serio', 'Y mi telemetría. Con mi nombre debajo.'],
+    [P, 'risa', 'Se acabó, {n}. Esta vez de verdad.']),
   epilogo: {
-    titulo: 'Número 1 de Calima',
+    titulo: 'La isla es tuya',
     capitulo: 8,
     cuando: 'menu',
     si: (e, q) => q.campeon,
     lineas: [
-      [V, 'normal', 'Amanece sobre Ciudad Circuito. Tu nombre encabeza el Ranking de 100 por encima de Darío Vargas.'],
-      [P, 'risa', 'De no tener ni licencia a mandar en el Ranking con tu propia banda.'],
-      [V, 'normal', 'Dirección de carrera ha anulado tu sanción. Darío Vargas tendrá que explicar quién apagó las cámaras.', hablan(6)],
-      [X, 'normal', 'Y todavía quedan desafíos, atajos y carreras por toda la isla.'],
+      [V, 'normal', 'La sanción queda anulada. Vargas pierde la licencia los mismos cinco años.'],
+      [C, 'risa', 'Y el suelo del taller vuelve a ser nuestro. He mirado el papel tres veces.'],
+      [G, 'risa', '¿Y ahora qué hacemos?'],
+      [X, 'risa', 'Correr. Hay cien pilotos en la lista y todos quieren mi sitio.'],
+      [P, 'normal', 'Toda la isla abierta, {n}. Ve donde quieras. Para eso era.'],
     ],
   },
   ronda: {
@@ -207,8 +166,8 @@ export const ESCENAS_CAPITULOS = {
     cuando: 'menu',
     si: e => e.ronda > 1,
     lineas: [
-      [P, 'serio', 'Nueva temporada en Calima. Todos los pilotos del Ranking han subido el nivel de sus coches.'],
-      [X, 'risa', 'Que vengan. Esta vez defendemos el número uno.'],
+      [P, 'serio', 'Nueva temporada en Calima. Todos los pilotos del Ranking han mejorado sus coches.'],
+      [X, 'risa', 'Que vengan. Esta vez el número uno lo defendemos nosotros.'],
     ],
   },
 };

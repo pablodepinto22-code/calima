@@ -18,17 +18,20 @@ import { nuevaHistoria, pendientes } from '../js/historia.js';
 import { ficharPiloto } from '../js/banda.js';
 import { CORREDORES } from '../js/ranking.js';
 
+/** Una partida con la historia acabada: la isla abierta, con el Ranking entero */
+const libre = (...a) => { const e = nueva(...a); e.camino.libre = true; return e; };
+
 const tomar = (e, z, trato) => { for (const q of ZONAS_MAPA[z].pruebas) e.hechas[q.id] = 1; e.mias.push(z); if (trato) tratar(e, z, trato); }, conquistar = e => { for (const z in ZONAS_MAPA) tomar(e, z, 'perdon'); for (const b in BANDAS) { e.caras.push(b); e.rendidas.push(b); e.hechas['final.' + b] = 1; } e.respeto = 2200; e.campeonTemporada = true; e.hechas.vuelta = 1; };
 
 test('un piloto fichado para tu banda puede correr contigo y se guarda en la partida', () => {
-  const e = nueva(); const a = tenienteDe('flores').id, b = tenienteDe('mirador').id;
+  const e = libre(); const a = tenienteDe('flores').id, b = tenienteDe('mirador').id;
   ficharPiloto(e, a);
   const L = aliadosDe(e); assert.ok(L.includes('polvo') && L.includes(a) && !L.includes(b));
   e.aliado = a; const P = prueba(e, ZONAS_MAPA.cristal.pruebas.find(q => q.modo === 'circuito')?.id || 'cristal.1'); if (P.aliado) assert.equal(P.aliado.nombre, PELDANOS[a].nombre); assert.equal(revisar(JSON.parse(JSON.stringify(e))).aliado, a);
   for (const z in ZONAS_MAPA) { const S = socio(tenienteDe(z).id); assert.ok(ROLES[S.rol] && S.destreza >= .88 && S.destreza <= 1.1 && S.coche !== S.otro, z); } assert.equal(new Set(Object.keys(ZONAS_MAPA).map(z => socio(tenienteDe(z).id).rol)).size, Object.keys(ROLES).length);
 });
 test('quien corre contigo nunca sale también de rival', () => {
-  for (let n = 1; n < 4; n++) { ponerRonda(n); const e = nueva(); e.ronda = n; for (const z in ZONAS_MAPA) e.tratos[z] = 'perdon'; for (const a of aliadosDe(e)) { e.aliado = a; for (const id in PRUEBAS) { const P = prueba(e, id); if (P.aliado) assert.ok(!P.elenco.some(q => q.nombre === P.aliado.nombre), `${id} ${a}`); } } } ponerRonda(1);
+  for (let n = 1; n < 4; n++) { ponerRonda(n); const e = libre(); e.ronda = n; for (const z in ZONAS_MAPA) e.tratos[z] = 'perdon'; for (const a of aliadosDe(e)) { e.aliado = a; for (const id in PRUEBAS) { const P = prueba(e, id); if (P.aliado) assert.ok(!P.elenco.some(q => q.nombre === P.aliado.nombre), `${id} ${a}`); } } } ponerRonda(1);
 });
 test('cada pareja hace lo suyo: el abrepuertas frena a quien llevas delante y el manitas arregla la chapa', () => {
   const t = crearTrazado('flores'), linea = crearTrazada(t), corre = rol => { const c = crearCarrera(t, { modo: 'circuito', linea, modelo: 'guirre', elenco: [1, 2, 3].map(k => ({ nombre: 'R' + k, coche: 'guirre', destreza: .9 })), aliado: { ...ALIADOS.guaci, rol }, vueltas: 2 }); for (let i = 0; i < 60 * 8; i++) c.avanzar(1 / 60, { gas: 1 }); return c; };
@@ -36,13 +39,13 @@ test('cada pareja hace lo suyo: el abrepuertas frena a quien llevas delante y el
   const a = corre('ariete'); a.apoyo.carga = 1; a.avanzar(1 / 60, { gas: 1, equipo: true }); assert.ok(a.apoyo.activo > 0); for (let i = 0; i < 200; i++) a.avanzar(1 / 60, { gas: 1 });
 });
 test('una banda aprende si repites dos veces seguidas, y lo olvida si cambias', () => {
-  const e = nueva(); assert.deepEqual(observar(e, 'risco', { atajo: true, salida: false, golpe: false }), []); assert.deepEqual(observar(e, 'risco', { atajo: true, salida: false, golpe: false }), ['atajo']); assert.deepEqual(sabe(e.manias, 'risco'), ['atajo']); assert.deepEqual(sabe(e.manias, 'picon'), []);
+  const e = libre(); assert.deepEqual(observar(e, 'risco', { atajo: true, salida: false, golpe: false }), []); assert.deepEqual(observar(e, 'risco', { atajo: true, salida: false, golpe: false }), ['atajo']); assert.deepEqual(sabe(e.manias, 'risco'), ['atajo']); assert.deepEqual(sabe(e.manias, 'picon'), []);
   const P = prueba(e, 'flores.1'); assert.ok(P.elenco.slice(0, 3).every(q => q.aprendido.includes('atajo')) && !P.elenco[4]?.aprendido); assert.deepEqual(revisar(JSON.parse(JSON.stringify(e))).manias, e.manias);
   observar(e, 'risco', { atajo: false, salida: false, golpe: false }); assert.deepEqual(sabe(e.manias, 'risco'), []); assert.ok(APRENDE < 1); for (const k in MANIAS) assert.ok(MANIAS[k].nota && MANIAS[k].aviso);
 });
 test('el ojo ve el turbo de la salida', () => { const c = { jugador: { usandoNitro: true }, coches: [{}, {}], t: { atajos: [] }, estado: 'carrera', tiempo: 1 }, o = crearOjo(c); for (let i = 0; i < 60; i++) o.paso(1 / 60, []); assert.deepEqual(o.visto(), { salida: true, golpe: false }); });
 test('se apuesta dinero, una mejora o el coche, y el coche perdido vuelve al ganar', () => {
-  const e = nueva(); e.bolsa.dinero = 3000; let L = apuestas(e.bolsa, INICIAL, 'guirre', 1200); assert.ok(L.find(a => a.id === 'coche').no, 'el de Candelaria no se apuesta'); assert.ok(L.find(a => a.id === 'pieza').no); assert.equal(L[0].no, undefined);
+  const e = libre(); e.bolsa.dinero = 3000; let L = apuestas(e.bolsa, INICIAL, 'guirre', 1200); assert.ok(L.find(a => a.id === 'coche').no, 'el de Candelaria no se apuesta'); assert.ok(L.find(a => a.id === 'pieza').no); assert.equal(L[0].no, undefined);
   const D = L.find(a => a.id === 'dinero'); pagar(e, D, 'flores', true); assert.equal(e.bolsa.dinero, 4200); pagar(e, D, 'flores', false); assert.equal(e.bolsa.dinero, 3000);
   e.bolsa.coches.push('guirre'); e.coche = 'guirre'; e.bolsa.mejoras.guirre = { motor: 2 }; L = apuestas(e.bolsa, 'guirre', 'malpais', 1200); const M = L.find(a => a.id === 'pieza'); assert.ok(!M.no); pagar(e, M, 'flores', false); assert.equal(e.bolsa.mejoras.guirre.motor, 1);
   L = apuestas(e.bolsa, 'guirre', 'malpais', 1200); const K = L.find(a => a.id === 'coche'); assert.ok(!K.no, K.no); pagar(e, K, 'flores', false); assert.ok(!e.bolsa.coches.includes('guirre') && e.coche === INICIAL); const B = revisarBolsa(JSON.parse(JSON.stringify(e.bolsa))); assert.equal(B.fuera.guirre.zona, 'flores'); assert.equal(B.fuera.guirre.mejoras.motor, 1);
@@ -56,7 +59,7 @@ function calle(e, x, z) {
   const V = crearVida({ carrera: C, e, plano: P, azar, traer: async (quien, papel, m) => C.aparecer(CONDUCE[quien], papel, m), irse: c => C.echar(c), papel: C.encargar, decir: q => { assert.ok(q.quien && q.txt && !/\{p\}/.test(q.txt), q.txt); }, avisar: x => avisos.push(x), contar: () => {}, rumbo: d => C.ir(d), alCambiar: () => {}, fallo: q => { throw q; } });
   const g = { mandos: nuevosMandos() }, meta = L.find(o => o.clase === 'tienda' && Math.hypot(o.x - q.x, o.z - q.z) > 400); return { C, V, avisos, paso(tope, extra = {}) { const M = { ...perseguir(P, g, C.jugador, C.destino || meta, 1 / 60, { tope }), nitro: false, ...extra }; C.avanzar(1 / 60, M); V.paso(1 / 60, C.sucesos.splice(0), M, false); } };
 }
-const conHistoria = () => { const e = nueva(), L = CORREDORES.filter(c => c.piso < 4 && !c.esVargas); e.pruebas = 5; e.ranking.vencidos = { [L.at(-1).id]: 1, [L.at(-2).id]: 1 }; ficharPiloto(e, L.at(-2).id); e.aliado = 'polvo'; e.bolsa.dinero = 5000; return e; };
+const conHistoria = () => { const e = libre(), L = CORREDORES.filter(c => c.piso < 4 && !c.esVargas); e.pruebas = 5; e.ranking.vencidos = { [L.at(-1).id]: 1, [L.at(-2).id]: 1 }; ficharPiloto(e, L.at(-2).id); e.aliado = 'polvo'; e.bolsa.dinero = 5000; return e; };
 test('un reto se acepta con el turbo, se corre hasta un sitio y acaba', async () => {
   const e = conHistoria(), K = calle(e, 200, -150); for (let i = 0; i < 300; i++) K.paso(18); assert.ok(await K.V.empezar('reto')); for (let i = 0; i < 90; i++) K.paso(18); K.paso(18, { nitro: true }); let n = 0; while (K.V.lance && n++ < 60 * 130) K.paso(34); assert.ok(!K.V.lance); assert.notEqual(e.bolsa.dinero, 5000); assert.match(K.avisos.at(-1), /Ganas a|Gana /);
 });
@@ -64,17 +67,17 @@ test('a quien ganaste viene a por ti y tu banda te echa una mano', async () => {
   const e = conHistoria(), K = calle(e, -1100, 60); for (let i = 0; i < 300; i++) K.paso(20); assert.ok(await K.V.empezar('asalto')); assert.ok(e.ranking.vencidos[K.V.lance.quien] && !e.banda.miembros.some(m => m.id === K.V.lance.quien)); let n = 0; while (K.V.lance && n++ < 60 * 40) K.paso(28); assert.ok(!K.V.lance);
   K.C.jugador.nitro = .1; assert.ok(await K.V.empezar('visita', null, 'turbo')); n = 0; while (K.V.lance && n++ < 60 * 15) K.paso(20); assert.ok(K.C.jugador.nitro > .8); for (const k in DICHOS) assert.ok(DICHOS[k].every(x => x.length < 90), k);
 });
-test('durante la guía no pasa nada de esto', () => { const e = nueva(), K = calle(e, 200, -150); let pide = 0; const V = crearVida({ carrera: K.C, e, plano: P, traer: async () => { pide++; return null; }, irse() {}, decir() {}, avisar() {}, rumbo() {}, alCambiar() {} }); for (let i = 0; i < 9000; i++) V.paso(1 / 60, [{ tipo: 'rompe', coche: K.C.jugador, piezas: 3 }], {}, true); assert.equal(pide, 0); });
+test('durante la guía no pasa nada de esto', () => { const e = libre(), K = calle(e, 200, -150); let pide = 0; const V = crearVida({ carrera: K.C, e, plano: P, traer: async () => { pide++; return null; }, irse() {}, decir() {}, avisar() {}, rumbo() {}, alCambiar() {} }); for (let i = 0; i < 9000; i++) V.paso(1 / 60, [{ tipo: 'rompe', coche: K.C.jugador, piezas: 3 }], {}, true); assert.equal(pide, 0); });
 test('la guía del mapa nunca manda por un pasaje tapiado', () => { for (const c of P.calles) if (c.tapias?.length) { const a = c.P[0], b = c.P[c.P.length - 1], L = P.camino(a[0] - 40, a[1] - 40, b[0] + 40, b[1] + 40); const m = c.P[Math.floor(c.P.length / 2)]; const dentro = P.calleEn(a[0] - 40, a[1] - 40, {})?.calle === c || P.calleEn(b[0] + 40, b[1] + 40, {})?.calle === c; if (!dentro) assert.ok(!L.some(q => q[0] === m[0] && q[1] === m[1]), c.id); } });
 
 test('al ganar la Vuelta se puede empezar otra: gente nueva, todo por ganar y lo tuyo, tuyo', () => {
-  const e = nueva(5); assert.equal(otraRonda(e), false); conquistar(e); assert.ok(campeon(e) && terminada(e)); e.bolsa.dinero = 7777; e.bolsa.coches.push('malpais'); e.atajos = ['cristal']; const antes = Object.keys(ZONAS_MAPA).map(z => tenienteDe(z).id), P1 = prueba(nueva(5), 'rival:nieves');
+  const e = libre(5); assert.equal(otraRonda(e), false); conquistar(e); assert.ok(campeon(e) && terminada(e)); e.bolsa.dinero = 7777; e.bolsa.coches.push('malpais'); e.atajos = ['cristal']; const antes = Object.keys(ZONAS_MAPA).map(z => tenienteDe(z).id), P1 = prueba(libre(5), 'rival:nieves');
   assert.equal(otraRonda(e), true); assert.equal(e.ronda, 2); assert.equal(e.mias.length + e.rendidas.length + Object.keys(e.hechas).length, 0); assert.ok(e.bolsa.dinero === 7777 && e.bolsa.coches.includes('malpais') && e.atajos.length === 1); const ahora = Object.keys(ZONAS_MAPA).map(z => tenienteDe(z).id); assert.ok(ahora.every((q, i) => q !== antes[i])); assert.equal(new Set(ahora).size, 18);
   const P2 = prueba(e, 'rival:nieves'); assert.ok(P2.elenco[0].destreza > P1.elenco[0].destreza && P2.bote > P1.bote); const g = JSON.parse(JSON.stringify(e)); ponerRonda(1); const r = revisar(g); assert.equal(r.ronda, 2); assert.equal(tenienteDe(Object.keys(ZONAS_MAPA)[0]).id, ahora[0]); assert.deepEqual(pendientes(nuevaHistoria(), r, 'menu'), ['ronda']); ponerRonda(1); assert.equal(tenienteDe(Object.keys(ZONAS_MAPA)[0]).id, antes[0]);
 });
 test('en la segunda vuelta también se cuenta bien cada victoria y cada derrota', async () => {
   globalThis.document ??= { createElement: () => ({ style: {}, classList: { add() {} }, append() {}, getContext: () => null }) }; const { contar } = await import('../js/mapa-isla.js');
-  for (const gana of [true, false]) { const e = nueva(5); conquistar(e); otraRonda(e); const ids = [...Object.keys(PRUEBAS), ...Object.keys(BANDAS).flatMap(b => ['cara:' + b, 'duelo:' + b]), 'vuelta']; for (const id of ids) for (const f of contar(e, resolver(e, prueba(e, id), { puesto: gana ? 1 : 6, gana }))) assert.ok(typeof f.txt === 'string' && !/undefined|NaN|null/.test(f.txt), `${id}: ${f.txt}`); } ponerRonda(1);
+  for (const gana of [true, false]) { const e = libre(5); conquistar(e); otraRonda(e); const ids = [...Object.keys(PRUEBAS), ...Object.keys(BANDAS).flatMap(b => ['cara:' + b, 'duelo:' + b]), 'vuelta']; for (const id of ids) for (const f of contar(e, resolver(e, prueba(e, id), { puesto: gana ? 1 : 6, gana }))) assert.ok(typeof f.txt === 'string' && !/undefined|NaN|null/.test(f.txt), `${id}: ${f.txt}`); } ponerRonda(1);
 });
 test('en cualquier vuelta cada territorio tiene teniente y un oficio de cada', () => {
   for (let n = 1; n < 9; n++) { ponerRonda(n); const L = new Set(); for (const z in ZONAS_MAPA) { const E = ESCALERA[z]; L.add(E.teniente.id); assert.ok(E.teniente.perdon && E.teniente.cobro && E.teniente.consejo && E.teniente.prueba === mandaDe(z), `${n} ${z}`); assert.equal(new Set(E.suyos.map(q => q.oficio)).size, 3); for (const q of E.suyos) { L.add(q.id); assert.ok(q.pulla && q.cae && !q.manda); assert.equal(PELDANOS[q.id].zona, z); } } assert.equal(L.size, 72); } ponerRonda(1);

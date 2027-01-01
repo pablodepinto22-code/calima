@@ -13,6 +13,9 @@ import { anfitrion, sitiosDe } from '../js/lugares.js';
 import { crearCallejero } from '../js/callejero.js';
 import { contar } from '../js/mapa-isla.js';
 
+/** Una partida con la historia acabada: la isla abierta, con el Ranking entero */
+const libre = (...a) => { const e = nueva(...a); e.camino.libre = true; return e; };
+
 const gana = (e, id) => resolver(e, prueba(e, id), { puesto: 1, gana: true });
 
 test('los 72 pilotos callejeros tienen nombres, apodos, coches y fichas únicas', () => {
@@ -50,7 +53,7 @@ test('todos tienen su cara, siempre la misma, y con piezas que existen', () => {
 });
 
 test('las 99 carreras de rivales del Ranking dan Respeto, fichajes y bonos reales en tu pirámide de banda', () => {
-  const e = nueva();
+  const e = libre();
   const libres = Object.values(PELDANOS).filter(q => !q.manda).slice(0, 9);
   for (let i = 0; i < 3; i++) assert.equal(ficharPiloto(e, libres[i].id, null, 1).ok, true);
   for (let i = 3; i < 6; i++) assert.equal(ficharPiloto(e, libres[i].id, null, 2).ok, true);
@@ -60,14 +63,14 @@ test('las 99 carreras de rivales del Ranking dan Respeto, fichajes y bonos reale
   assert.ok(b.descuentoTaller >= .15);
   assert.equal(b.multDinero, 1.25);
 
-  const e2 = nueva(), rAntes = e2.respeto;
+  const e2 = libre(), rAntes = e2.respeto;
   const pasa = gana(e2, 'rival:nieves');
   assert.ok(e2.respeto > rAntes, 'vencer a un rival de tu categoría suma Respeto');
   assert.ok(pasa.some(q => q.tipo === 'fichable' && q.quien === 'nieves'));
 });
 
 test('tu propia banda: fundar, fichar 9 pilotos en 3 pisos (3 por piso), sustituir y mejorar con vales o dinero', () => {
-  const e = nueva();
+  const e = libre();
   e.respeto = 120;
   assert.ok(fundarBanda(e, { nombre: 'Furia Volcánica', color: 'marea', emblema: 'duelo' }));
   assert.equal(e.banda.fundada, true);
@@ -99,10 +102,10 @@ test('tu propia banda: fundar, fichar 9 pilotos en 3 pisos (3 por piso), sustitu
 });
 
 test('quien te espera en la calle es un piloto del Ranking, habla por radio y las frases de resultado salen limpias', () => {
-  const e = nueva(), P0 = crearCallejero(), S = sitiosDe(P0, e), s = S.find(q => q.clase === 'prueba' && q.rivalId);
+  const e = libre(), P0 = crearCallejero(), S = sitiosDe(P0, e), s = S.find(q => q.clase === 'prueba' && q.rivalId);
   assert.equal(anfitrion(s, e), s.rivalId);
   for (const sit of S.filter(q => q.clase === 'prueba' && q.rivalId).slice(0, 12)) {
-    const P = prueba(nueva(), sit.id);
+    const P = prueba(libre(), sit.id);
     const yo = { esJugador: true, z: 0, s: 0, vuelta: 1, puesto: 2 }, r = { nombre: P.elenco[0]?.nombre || 'Rival', puesto: 1, s: 0, vuelta: 1 };
     assert.ok(crearRadio(P, { coches: [yo, r], jugador: yo, vueltas: 1, t: { largo: 1000 }, tiempo: 0, estado: 'carrera', sucesos: [] }, () => 0), sit.id);
   }
