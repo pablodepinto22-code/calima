@@ -54,3 +54,21 @@ jobs:
           name: rebufo-release-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 30
+
+      - name: Subir el AAB a Drive
+        env:
+          DRIVE_URL: ${{ secrets.DRIVE_SUBIDA_URL }}
+        run: |
+          if [ -z "$DRIVE_URL" ]; then echo "::notice::Sin DRIVE_SUBIDA_URL no se sube a Drive (scripts/drive/LEEME.md)"; exit 0; fi
+          linea=$(grep -m1 versionCode android/app/build.gradle)
+          codigo=$(sed -E 's/.*versionCode ([0-9]+).*/\1/' <<<"$linea")
+          version=$(sed -E "s/.*versionName '([^']+)'.*/\1/" <<<"$linea")
+          nombre="Rebufo-$version-vc$codigo-firmado.aab"
+          destino=$(curl -fsSL -G "$DRIVE_URL" --data-urlencode "nombre=$nombre")
+          case "$destino" in
+            https://www.googleapis.com/upload/drive/*) echo "::add-mask::$destino" ;;
+            *) echo "::error::El script de Drive no ha dado permiso de subida"; exit 1 ;;
+          esac
+          curl -fsS --retry 3 -o /dev/null -X PUT -H 'Content-Type: application/octet-stream' \
+            --upload-file android/app/build/outputs/bundle/release/app-release.aab "$destino"
+          echo "::notice::$nombre está en Drive"
