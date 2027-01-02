@@ -8,6 +8,14 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Las anteriores a la 0.73 son de diciembre de 2026.
 
+### 0.74: secundarias y desafíos a la vista, novedades al abrir
+
+- **Cuenta atrás invisible desde la 0.72**: las pantallas a toda pantalla definían `@keyframes late`, el mismo nombre que la del 3-2-1. Ahora es `latido` y `tests/estilos.test.mjs` vigila los nombres repetidos.
+- **Pestañas propias** de Secundarias y Desafíos en el mapa; sus marcadores salen más grandes.
+- **Presentación** al empezar una secundaria (`entrada` en `js/cartel.js`) y rival esperando en la calle.
+- **Frenadas**: se empiezan a 80 km/h (antes 120), avisan con «¡FRENA!» y, si pasas despacio, dicen cuánto faltaba. Los Frenos de Basalto son ahora una carrera contra Dailos en Las Escaleras: de 120 a 0 en 65 m no le daba tiempo a nadie.
+- **Novedades** (`js/novedades.js`): al abrir una versión nueva se cuentan sus cambios; a las partidas empezadas, también las misiones que se les dieron por hechas.
+
 ### 0.73: historia en abanico, Ranking vivo y misiones explicadas antes de empezar
 
 - **Las misiones forman un grafo** (`js/camino.js`): once capítulos y 43 misiones. Cada una dice en `tras` cuáles hay que acabar antes, así que hay hasta tres principales abiertas a la vez y se hacen en cualquier orden. `camino.hechos` guarda las hechas y `camino.va` la que se sigue. Las partidas que iban por número de paso se convierten solas (`DE_ANTES`).

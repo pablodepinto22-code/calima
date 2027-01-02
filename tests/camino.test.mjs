@@ -126,7 +126,7 @@ test('una partida de la 0.72, que iba por número de paso, sigue por donde estab
 
 test('cada secundaria explica cómo se hace, qué da y qué hacer si sale mal', () => {
   for (const S of SECUNDARIAS) { assert.equal(S.pasos.length, 3, S.id); for (const t of [...S.pasos, S.mal]) { limpio(t); assert.ok(t.length <= 110, `${S.id}: ${t.length}`); } }
-  const D = DESAFIO.frenada1.marcas[0]; assert.ok(SECUNDARIAS.find(S => S.desafio === 'frenada1').txt.includes(`${D} metros`));
+  assert.ok(!SECUNDARIAS.some(S => S.desafio?.startsWith('frenada')), 'ninguna secundaria pide frenar contando metros');
 });
 
 test('los premios por puesto no llegan de golpe: ni por la repesca ni por traer una partida antigua', () => {

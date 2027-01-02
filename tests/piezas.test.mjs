@@ -47,3 +47,8 @@ test('la frenada y el aguante se empiezan deprisa y se cuentan en metros', () =>
 test('las clases de coche van con su valor, y lo invencible solo es uno', () => {
   const V = Object.keys(CLASES_COCHE); let a = 0; for (const id of Object.keys(PRECIOS).filter(k => !['drago', 'timanfaya', 'bencomo', 'tibicena'].includes(k))) { const k = V.indexOf(claseCoche(id)); assert.ok(k >= a, id); a = k; } assert.deepEqual(Object.keys(COCHES).filter(id => claseCoche(id) === V.at(-1)), [COCHE_INVENCIBLE]);
 });
+test('si pasas despacio por la frenada o el aguante, se dice cuánto hacía falta', () => {
+  const e = libre(), dice = [], s = { id: 'frenada1', x: 0, z: 0, rumbo: 0, ancho: 10, nombre: 'x', color: '#fff', D: DESAFIO.frenada1 }, c = { x: 0, z: -10, vel: 12, vx: 0, vz: 12, dano: { roto: 0 } };
+  const R = crearDesafios({ e, lista: [s], avisar: t => dice.push(t), rumbo() {}, destino: () => null, alCambiar() {} }); for (let i = 0; i < 100; i++) { c.z += c.vel / 60; R.paso(1 / 60, c, true); }
+  assert.ok(!R.ocupado); assert.ok(dice.some(t => /hacen falta 80/.test(t)), dice.join('|'));
+});

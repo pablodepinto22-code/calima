@@ -43,18 +43,31 @@ export function crearCartel({ caja, cara, sonar = () => {}, fanfarria = () => {}
     } },
   ]);
 
-  /** Cómo se hace una misión, antes de empezarla. q: { sobre, color, titulo, txt, pasos: [3], gana, pierde, foto | icono, no }. Cierto si se acepta */
-  const mision = q => contar([{ color: q.color, clase: 'mision', boton: q.boton || 'Empezar', no: q.no || null, pinta(h) {
+  /** Una lista de cosas numeradas, a toda pantalla. Cada hoja: { sobre, titulo, txt, filas: [[nombre, qué]], color } */
+  const listas = L => contar(L.map((q, k) => ({ color: q.color, clase: 'mision lista', boton: k === L.length - 1 ? 'Entendido' : 'Siguiente', pinta(h) {
+    const f = nodo('div', 'mision-foto'); f.append(nodo('b', 'cifra-lista', String(q.filas.length))); h.append(f);
+    const t = titular(h, q.sobre, q.titulo, q.txt), l = nodo('ol', 'mision-pasos'); for (const [i, [n, x]] of q.filas.entries()) { const li = nodo('li'), s = nodo('span'); s.append(nodo('strong', '', n), nodo('small', '', x)); li.style.setProperty('--k', i); li.append(nodo('b', '', String(i + 1)), s); l.append(li); } t.append(l);
+  } })));
+
+  /** La entrada de una secundaria: quién la pide, lo que está en juego en grande y su frase. q: { titulo, txt, frase, quien, cara, foto | icono, gana } */
+  const entrada = q => ({ color: '#62e86b', clase: 'presenta', boton: 'Ver cómo se hace', pinta(h) {
+    const r = nodo('div', 'rayos'), p = nodo('div', 'presenta-premio'); if (q.foto) p.append(fotoPieza(q.foto)); else p.innerHTML = q.icono; h.append(r, p);
+    if (q.cara) { const c = nodo('figure', 'presenta-quien'), i = nodo('img'); i.src = cara(q.cara); i.alt = ''; c.append(i, nodo('figcaption', '', q.quien)); h.append(c); }
+    const t = titular(h, 'Nueva misión secundaria', q.titulo, `«${q.frase}»`); t.append(nodo('p', 'cartel-como', q.gana)); sonar(146, .6, .3); vibrar(60);
+  } });
+
+  /** Cómo se hace una misión, antes de empezarla. q: { sobre, color, titulo, txt, pasos: [3], gana, pierde, foto | icono, no, entrada }. Cierto si se acepta */
+  const mision = q => contar([...(q.entrada ? [{ ...entrada(q.entrada), no: q.no || null }] : []), { color: q.color, clase: 'mision', boton: q.boton || 'Empezar', no: q.no || null, pinta(h) {
     const f = nodo('div', 'mision-foto'); if (q.foto) f.append(fotoPieza(q.foto)); else if (q.cara) { const i = nodo('img'); i.src = cara(q.cara); i.alt = ''; f.append(i); } else f.innerHTML = q.icono; h.append(f);
     const t = titular(h, q.sobre, q.titulo, q.txt), l = nodo('ol', 'mision-pasos'); for (const [k, p] of q.pasos.entries()) { const li = nodo('li'); li.style.setProperty('--k', k); li.append(nodo('b', '', String(k + 1)), nodo('span', '', p)); l.append(li); } t.append(l);
     const d = nodo('div', 'mision-pie'); for (const [n, x, c] of [['Ganas', q.gana, 'si'], ['Si fallas', q.pierde, 'no']]) { const r = nodo('p', c); r.append(nodo('b', '', n), nodo('span', '', x)); d.append(r); } t.append(d);
-  } }]);
+  } }]).then(bien => bien || !q.no);
 
   /** Una pieza legendaria o un coche de colección. q: { tipo, id, nombre, clase, color, texto, como } */
   const premio = q => { fanfarria(); return contar([{ color: q.color, clase: 'premio', boton: 'Genial', pinta(h) {
     const r = nodo('div', 'rayos'), p = nodo('div', 'premio-foto'); p.classList.toggle('coche', q.tipo === 'coche'); p.append(fotoPieza(q.id)); h.append(r, p); titular(h, q.clase, q.nombre, q.texto).append(nodo('p', 'cartel-como', q.como)); vibrar(60);
   } }]); };
-  return { get abierto() { return abierto; }, get tapa() { return abierto && performance.now() - desde > 500; }, ranking, premio, mision, saltar: () => toca('salta') };
+  return { get abierto() { return abierto; }, get tapa() { return abierto && performance.now() - desde > 500; }, ranking, premio, mision, listas, saltar: () => toca('salta') };
 }
 /** Lo que se dice de una pieza al ganarla */
 export function deLaPieza(id) { const L = id === ALMA.id ? ALMA : LEGENDARIAS[id]; return { tipo: 'pieza', id, nombre: L.nombre, clase: id === ALMA.id ? 'Componente invencible' : `Componente legendario · ${SISTEMAS_COCHE[L.sistema].nombre}`, color: id === ALMA.id ? '#ff4a5e' : '#ffc92e', texto: L.texto, como: id === ALMA.id ? 'La llevan todos tus coches, siempre.' : 'Vale para todos tus coches. En el taller, «Legendarias», eliges cuáles llevas.' }; }

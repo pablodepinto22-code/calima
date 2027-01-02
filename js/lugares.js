@@ -87,7 +87,7 @@ export function sitiosDe(P, e) {
   const S = secundariaDe(e), lejosDe = q => { let c = P.calleLejos(q.x, q.z, {}); for (let n = 1; n < 12 && ([...L, ...retos].some(s => lejos(s, c) < 42 ** 2) || c.calle.callejon || c.calle.tierra); n++) c = P.calleLejos(q.x + Math.cos(n * 2.4) * n * 14, q.z + Math.sin(n * 2.4) * n * 14, {}); return c; };
   const ponSecundaria = () => {
     if (!S || S.tipo === 'desafio') return; const c = lejosDe(S.tipo === 'encargo' ? TIENDAS[S.encargo.de] : S);
-    L.push({ id: S.id, clase: 'prueba', secundaria: true, x: c.x, z: c.z, rumbo: Math.atan2(c.tx, c.tz), ancho: c.calle.w, modo: S.modo || S.icono, gesto: 'parrilla', nombre: S.titulo, que: 'Misión secundaria', color: VERDE, quien: null });
+    L.push({ id: S.id, clase: 'prueba', secundaria: true, x: c.x, z: c.z, rumbo: Math.atan2(c.tx, c.tz), ancho: c.calle.w, modo: S.modo || S.icono, gesto: 'parrilla', nombre: S.titulo, que: 'Misión secundaria', color: VERDE, quien: S.rival || null });
   };
   if (enHistoria(e)) {
     // Las misiones principales abiertas, todas en dorado. Las tiendas y los desafíos ya tienen su sitio

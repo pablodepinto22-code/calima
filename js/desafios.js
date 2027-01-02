@@ -28,12 +28,12 @@ const LISTA = [
   ['esprint8', 'esprint', 'Subida a la cumbre', -1010, -1390, [47, 38, 31], [-1375, -911]],
   ['esprint9', 'esprint', 'Pista del aeródromo', 1560, -300, [21, 16, 12], [2069, -72]],
   ['esprint10', 'esprint', 'Bajada al mar', -1330, 150, [27, 21, 17], [-1888, 284]],
-  ['frenada1', 'frenada', 'Avenida del centro', -328, 90, [65, 50, 38]],
-  ['frenada2', 'frenada', 'Ronda del circuito', 834, -486, [55, 44, 36]],
-  ['frenada3', 'frenada', 'Cabecera de pista', 1800, 200, [55, 44, 36]],
-  ['frenada4', 'frenada', 'Recta de la costa', -2025, -1019, [55, 44, 36]],
-  ['frenada5', 'frenada', 'Llano del norte', -632, -2090, [55, 44, 36]],
-  ['frenada6', 'frenada', 'Eje de la ciudad', 468, -287, [55, 44, 36]],
+  ['frenada1', 'frenada', 'Avenida del centro', -328, 90, [70, 50, 36]],
+  ['frenada2', 'frenada', 'Ronda del circuito', 834, -486, [70, 50, 36]],
+  ['frenada3', 'frenada', 'Cabecera de pista', 1800, 200, [70, 50, 36]],
+  ['frenada4', 'frenada', 'Recta de la costa', -2025, -1019, [70, 50, 36]],
+  ['frenada5', 'frenada', 'Llano del norte', -632, -2090, [70, 50, 36]],
+  ['frenada6', 'frenada', 'Eje de la ciudad', 468, -287, [70, 50, 36]],
   ['aguante1', 'aguante', 'Ronda de poniente', -449, -546, [400, 1000, 1800]],
   ['aguante2', 'aguante', 'Ronda de levante', 1143, -443, [400, 1000, 1800]],
   ['aguante3', 'aguante', 'Salida al mar', -651, 129, [400, 1000, 1800]],
@@ -57,7 +57,7 @@ export const CLASES_DESAFIO = {
   radar: { nombre: 'Radar', rotulo: 'Radar', gesto: 'radar', modo: 'radares', color: '#3fe6d2', texto: 'Pasa por debajo todo lo rápido que puedas.' },
   esprint: { nombre: 'Esprint', rotulo: 'Esprint', gesto: 'arco', modo: 'crono', color: '#ffc92e', texto: 'Cruza el arco y llega a la meta antes de que se acabe el tiempo.' },
   derrape: { nombre: 'Derrape', rotulo: 'Derrape', gesto: 'derrape', modo: 'lado', color: '#ff6a2b', texto: 'Derrapa dentro de la zona para sumar puntos. Cuanto más dure cada derrape, más puntúa. Tienes veinte segundos.' },
-  frenada: { nombre: 'Frenada', rotulo: 'Frenada', gesto: 'radar', modo: 'parada', color: '#ff4a5e', texto: 'Cruza la raya a más de 120 km/h y párate en los menos metros que puedas.' },
+  frenada: { nombre: 'Frenada', rotulo: 'Frenada', gesto: 'radar', modo: 'parada', color: '#ff4a5e', texto: 'Pasa por la señal a más de 80 km/h y frena a fondo. Cuenta desde la señal hasta que te paras: cuanto menos, mejor.' },
   aguante: { nombre: 'Aguante', rotulo: 'Aguante', gesto: 'arco', modo: 'aguante', color: '#b592ff', texto: 'Cruza el arco a más de 100 km/h y no bajes de ahí. El camino lo eliges tú.' },
 };
 export const RADIO_DERRAPE = 95, PLAZO_DERRAPE = 20;
@@ -111,7 +111,7 @@ export function colocarDesafios(P) {
 export function desafiosDe(P, e) { const L = colocarDesafios(P), S = secundariaDe(e); return abierto(e, 'desafios') ? [...L] : L.filter(s => s.id === S?.desafio || abiertas(e).some(q => q.desafio === s.id)); }
 
 /** J: { e, lista, avisar(txt, clase, ms), rumbo(sitio o null), destino() -> a dónde iba, alCambiar(), sonar(bien) } */
-const KMH_FRENADA = 120, KMH_AGUANTE = 100;
+const KMH_FRENADA = 80, KMH_AGUANTE = 100;
 export function crearDesafios(J) {
   const { e, lista } = J; let mira = 0, cerca = null, antes = null, corre = null, zona = null, prueba = null; // prueba: una frenada o un aguante en marcha
   const cuenta = (s, v) => {
@@ -136,7 +136,8 @@ export function crearDesafios(J) {
       if (!cerca) { zona = null; return; } const s = cerca, dx = c.x - s.x, dz = c.z - s.z, sn = Math.sin(s.rumbo), co = Math.cos(s.rumbo), a = dx * sn + dz * co, l = dx * co - dz * sn, clase = s.D.clase;
       const cruza = antes !== null && antes * a <= 0 && Math.abs(antes - a) < 8 && Math.abs(l) < s.ancho / 2 + 3, era = antes; antes = a;
       if (clase === 'radar') { if (cruza && c.vel > 15) cuenta(s, c.vel * 3.6); return; }
-      if (clase === 'frenada' || clase === 'aguante') { if (cruza && !corre && libre && !c.dano.roto && c.vel * 3.6 >= (clase === 'frenada' ? KMH_FRENADA : KMH_AGUANTE)) { prueba = { s, m: 0 }; antes = null; J.sonar?.(true); } return; }
+      if (clase === 'frenada' || clase === 'aguante') { if (!cruza || corre || !libre || c.dano.roto) return; const pide = clase === 'frenada' ? KMH_FRENADA : KMH_AGUANTE;
+        if (c.vel * 3.6 >= pide) { prueba = { s, m: 0 }; antes = null; J.sonar?.(true); if (clase === 'frenada') J.avisar('¡FRENA!', 'mal', 1300); } else if (c.vel > 5) J.avisar(`Has pasado a ${Math.round(c.vel * 3.6)} km/h: hacen falta ${pide}`, '', 2400); return; }
       if (clase === 'esprint') { if (cruza && !corre && libre && era < 0 && c.vel > 7 && !c.dano.roto) { corre = { s, t: 0, cerca: 1e9, volver: J.destino()?.clase === 'desafio' ? null : J.destino() }; J.rumbo({ id: 'meta:' + s.id, clase: 'aviso', x: s.fin.x, z: s.fin.z, nombre: 'Meta', color: s.color }); J.sonar?.(true); } return; }
       const dentro = dx * dx + dz * dz < RADIO_DERRAPE ** 2, va = dentro && c.derrapando && Math.abs(c.angulo) > .12 && c.vel > 7;
       if (!zona) { if (va && !corre) zona = { s, p: 0, t: 0, dura: 0 }; else return; }
@@ -151,7 +152,7 @@ export function crearDesafios(J) {
       if (zona && !zona.hecha) { const M = zona.s.D.marcas, k = cuantas(zona.s.D, zona.p), x = vecesDe(zona); return { titulo: `${Math.round(zona.p / 10) * 10} puntos${x > 1.25 ? ` · x${x.toFixed(1).replace('.', ',')}` : ''}`, txt: k < 3 ? `${M[k]} para ${dibuja(k + 1)}` : dibuja(3), f: 1 - zona.t / PLAZO_DERRAPE, bien: k > 0 }; }
       const s = cerca; if (!s || c.vel < 9) return null; const d = hipo(s.x - c.x, s.z - c.z); if (d < 4 || (s.x - c.x) * c.vx + (s.z - c.z) * c.vz < d * c.vel * .8) return null;
       const n = estrellasDe(e, s.id); if (n === 3) return null; const C = CLASES_DESAFIO[s.D.clase], m = s.D.marcas[n]; if (s.D.clase === 'esprint' && Math.cos(Math.atan2(c.vx, c.vz) - s.rumbo) < .3) return null;
-      const txt = { radar: `A más de ${m} km/h: `, esprint: `En menos de ${m} s: `, derrape: `${m} puntos derrapando: `, frenada: `Entra a ${KMH_FRENADA} y para en ${m} m: `, aguante: `${m} m sin bajar de ${KMH_AGUANTE}: ` }[s.D.clase];
+      const txt = { radar: `A más de ${m} km/h: `, esprint: `En menos de ${m} s: `, derrape: `${m} puntos derrapando: `, frenada: `Pasa a más de ${KMH_FRENADA}, frena y párate en ${m} m: `, aguante: `${m} m sin bajar de ${KMH_AGUANTE}: ` }[s.D.clase];
       return { titulo: `${C.nombre}: ${s.nombre}`, txt: txt + dibuja(n + 1), f: null };
     },
   };
