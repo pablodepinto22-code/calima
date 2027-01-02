@@ -3,6 +3,7 @@ import { MODOS } from './carrera.js';
 import { BANDAS, CORREDOR_DE, tuNivel } from './conquista.js';
 import { apuestasDe } from './apuestas.js';
 import { COPAS } from './liga.js';
+import { TIPOS } from './torneos.js';
 import { bosquejo } from './trazado.js';
 import { abiertas, secundariaDe, abierto } from './camino.js';
 import { colocarDesafios } from './desafios.js';
@@ -85,8 +86,8 @@ export function sitiosDe(P, e) {
   const lejosDe = q => { let c = P.calleLejos(q.x, q.z, {}); for (let n = 1; n < 12 && ([...L, ...retos].some(s => lejos(s, c) < 42 ** 2) || c.calle.callejon || c.calle.tierra); n++) c = P.calleLejos(q.x + Math.cos(n * 2.4) * n * 14, q.z + Math.sin(n * 2.4) * n * 14, {}); return c; };
   // Lo que se puede correr ahora. Una semana puede tener cuatro copas: cada una, del color de su categoría
   for (const q of abiertas(e)) {
-    if (q.tipo === 'carrera') { const R = CORREDOR_DE[q.rival]; pon(q.id, R.circuito, 0, { ...deModo('circuito'), rivalId: R.id, quien: R.id, nombre: R.nombre, que: 'Tu primera carrera', color: ORO, principal: true }); }
-    if (q.tipo === 'copa') pon(q.id, q.circuito, q.cat === 'camp' ? CAMP_DESDE[q.circuito] || 0 : 0, { ...deModo(q.modo), copa: q.cat, banda: q.banda, quien: q.cat === 'camp' ? 'vargas' : BANDAS[q.banda].jefe.toLowerCase(), nombre: q.copa, que: `${COPAS[q.cat].nombre} · Carrera ${q.k + 1} de ${q.de}`, donde: q.banda ? BANDAS[q.banda].nombre : 'Ciudad Circuito', color: q.color, principal: true });
+    if (q.tipo === 'carrera') { const R = CORREDOR_DE[q.rival]; pon(q.id, R.circuito, 0, { ...deModo('circuito'), rivalId: R.id, quien: R.id, nombre: 'Tu primera carrera', que: `Contra ${R.nombre}`, color: ORO, principal: true }); }
+    if (q.tipo === 'copa') pon(q.id, q.circuito, q.cat === 'camp' ? CAMP_DESDE[q.circuito] || 0 : 0, { ...deModo(q.clase === 'caza' ? 'circuito' : q.modo), modo: q.modo, icono: q.cat === 'camp' ? 'final' : TIPOS[q.clase].icono, copa: q.cat, banda: q.banda, quien: q.cat === 'camp' ? 'vargas' : BANDAS[q.banda].jefe.toLowerCase(), nombre: q.copa, que: `${COPAS[q.cat].nombre} · ${q.etapa}`, donde: q.banda ? BANDAS[q.banda].nombre : 'Ciudad Circuito', color: q.color, principal: true });
   }
   if (abierto(e, 'apuestas')) for (const A of apuestasDe(e, tuNivel(e))) pon(A.id, A.circuito, .35, { ...deModo(A.modo), apuesta: true, icono: 'apuesta', banda: A.banda, quien: A.quien, nombre: CORREDOR_DE[A.quien].nombre, que: `Apuesta · ${MODOS[A.modo].nombre}`, color: FICHA });
   const S = secundariaDe(e); if (S && S.tipo !== 'desafio') { const c = lejosDe(S.tipo === 'encargo' ? TIENDAS[S.encargo.de] : S); L.push({ id: S.id, clase: 'prueba', secundaria: true, x: c.x, z: c.z, rumbo: Math.atan2(c.tx, c.tz), ancho: c.calle.w, modo: S.modo || S.icono, gesto: 'parrilla', nombre: S.titulo, que: 'Misión secundaria', color: VERDE, quien: S.rival || null }); }

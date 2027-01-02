@@ -1,5 +1,6 @@
 // Marcador de la partida: limpio, legible y sin bombardeo de avisos en pantalla.
 import { crearMinimapa } from './minimapa.js';
+import { VENTAJA } from './carrera.js';
 import { GESTOS } from './lugares.js';
 const $ = s => document.querySelector(s);
 export const tiempo = s => { const c = Math.max(0, Math.floor(s * 100)); return `${Math.floor(c / 6000)}:${String(Math.floor(c / 100) % 60).padStart(2, '0')}.${String(c % 100).padStart(2, '0')}`; };
@@ -30,6 +31,8 @@ export function crearMarcador() {
   let fin = 0, ultAviso = 0, ultTxt = '', cada = 0, junto = null, tMini = 0, tCifras = 1, hace = '';
   const tramoSensor = v => v >= .75 ? '3' : v >= .42 ? '2' : v >= .12 ? '1' : '0';
 
+  const tono = bien => { if (previo.tono !== bien) { previo.tono = bien; el.cajaTramo.classList.toggle('bien', bien); el.cajaTramo.classList.toggle('mal', !bien); } };
+
   return {
     preparar(e) {
       rodaje.hidden = true; el.retrovisor.hidden = true; espejo.hidden = true; el.sensorAtras.hidden = true; document.body.classList.remove('con-retro');
@@ -41,10 +44,10 @@ export function crearMarcador() {
       el.cajaFalta.hidden = true; el.trato.hidden = true; el.lance.hidden = true;
       $('#crono').parentElement.hidden = libre;
       el.cajaPuesto.hidden = !['circuito', 'eliminacion', 'travesia', 'radares', 'tropel'].includes(M);
-      el.cajaVuelta.hidden = M !== 'circuito';
-      el.cajaTramo.hidden = !['travesia', 'radares', 'puertas', 'tropel', 'caza'].includes(M);
-      texto('tramoQue', { travesia: 'Faltan', tropel: 'Faltan', caza: 'Te lleva', radares: 'Radares', puertas: 'Te quedan' }[M] || '');
-      el.cajaTramo.classList.toggle('corte', M === 'puertas');
+      el.cajaVuelta.hidden = M !== 'circuito' && !(e.objetivo && e.vueltas > 1);
+      el.cajaTramo.hidden = !['travesia', 'radares', 'puertas', 'tropel', 'caza'].includes(M) && !e.objetivo;
+      texto('tramoQue', e.objetivo ? 'Diferencia' : { travesia: 'Faltan', tropel: 'Faltan', caza: e.papel === 'defiende' ? 'Le sacas' : 'Te lleva', radares: 'Radares', puertas: 'Te quedan' }[M] || '');
+      el.cajaTramo.classList.toggle('corte', M === 'puertas'); el.cajaTramo.classList.remove('bien', 'mal');
       el.cajaPuntos.hidden = M !== 'libre';
       el.cajaCorte.hidden = M !== 'eliminacion';
       el.hilo.hidden = M !== 'duelo';
@@ -53,7 +56,7 @@ export function crearMarcador() {
       if (M === 'duelo') el.hiloRival.textContent = e.coches.find(c => !c.esJugador).nombre;
       for (const k of Object.keys(previo)) delete previo[k];
       junto = null; cada = 19; ultAviso = 0; ultTxt = '';
-      previo.tramoQue = el.tramoQue.textContent;
+      previo.tramoQue = el.tramoQue.textContent; if (e.papel) texto('tramo', `${VENTAJA} m`); else if (e.objetivo) texto('tramo', '0,0 s');
       el.total.textContent = e.coches.length; el.aviso.textContent = ''; el.aviso.classList.remove('ver');
       el.cuenta.textContent = ''; el.dano.hidden = true;
     },
@@ -112,10 +115,11 @@ export function crearMarcador() {
         } else if (previo.distGuia) {
           previo.distGuia = '';
         }
-        const s = e.abierto ? e.trato.sitio : null; if (s !== junto) { junto = s; el.trato.hidden = !s; if (s) { el.trato.querySelector('b').textContent = s.clase === 'tienda' ? s.nombre : s.copa ? `${s.nombre} · ${s.que.split(' · ')[1]}` : `${s.nombre} · ${s.donde || s.que}`; el.trato.querySelector('span').textContent = GESTOS[s.gesto].pide; el.trato.style.setProperty('--c', s.color); } } const h = s ? e.trato.avance.toFixed(2) : ''; if (h !== hace) { hace = h; el.trato.style.setProperty('--f', h || 0); if (s?.gesto === 'semaforo') el.trato.querySelector('span').textContent = h >= .6 ? '¡Verde! Sal a fondo' : GESTOS.semaforo.pide; }
+        const s = e.abierto ? e.trato.sitio : null; if (s !== junto) { junto = s; el.trato.hidden = !s; if (s) { el.trato.querySelector('b').textContent = s.clase === 'tienda' ? s.nombre : s.copa ? `${s.nombre} · ${s.que.split(' · ').slice(1).join(' · ')}` : `${s.nombre} · ${s.donde || s.que}`; el.trato.querySelector('span').textContent = GESTOS[s.gesto].pide; el.trato.style.setProperty('--c', s.color); } } const h = s ? e.trato.avance.toFixed(2) : ''; if (h !== hace) { hace = h; el.trato.style.setProperty('--f', h || 0); if (s?.gesto === 'semaforo') el.trato.querySelector('span').textContent = h >= .6 ? '¡Verde! Sal a fondo' : GESTOS.semaforo.pide; }
       }
       if (e.modo === 'eliminacion') { texto('corte', String(Math.max(0, Math.ceil(e.corte)))); el.cajaCorte.classList.toggle('urge', e.corte < 6 && c.puesto === e.coches.filter(o => !o.fuera).length); texto('total', String(e.coches.filter(o => !o.fuera).length)); }
-      if (e.modo === 'caza' && e.presa !== undefined) { const f = Math.round(Math.abs(e.presa)); texto('tramoQue', e.presa < 0 ? 'Le sacas' : 'Te lleva'); texto('tramo', `${f} m`); }
+      if (e.modo === 'caza' && e.presa !== undefined) { const f = Math.round(Math.abs(e.presa)); texto('tramoQue', e.presa < 0 ? 'Le sacas' : 'Te lleva'); texto('tramo', `${f} m`); if (e.papel) tono(e.papel === 'defiende' ? e.presa < 0 : e.presa <= e.pide); }
+      if (e.objetivo && e.dif !== undefined) { texto('tramo', `${e.dif > 0 ? '+' : '−'}${Math.abs(e.dif).toFixed(1).replace('.', ',')} s`); tono(e.dif <= 0); }
       if (e.modo === 'travesia' || e.modo === 'tropel') { const f = Math.max(0, e.meta - c.recorrido); texto('tramo', f > 950 ? `${(f / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(f / 10) * 10} m`); }
       if (e.modo === 'radares') texto('tramo', `${Math.min(c.radar + (e.estado === 'fin' ? 0 : 1), e.radares.length)}/${e.radares.length}  ${miles(c.suma)}`);
       if (e.modo === 'puertas') { texto('tramo', Math.max(0, e.queda).toFixed(1).replace('.', ',')); el.cajaTramo.classList.toggle('urge', e.queda < 5 && e.estado === 'carrera'); }

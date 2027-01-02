@@ -40,7 +40,7 @@ export const enGuia = () => 'flores';
 export const toca = (e, z) => ZONAS_MAPA[z]?.pruebas.find(q => !e.hechas[q.id]) || ZONAS_MAPA.flores.pruebas[0];
 export const ayudan = () => '';
 /** Lo que toca ahora, listo para el cuadro de la calle */
-export function paso(h, e) { const q = pasoDe(e), n = abiertas(e).length; return { id: q.id, sitio: q.id, cual: n > 1 ? `${cuando(e)} · ${n} copas` : cuando(e), titulo: q.titulo, txt: n > 1 ? 'Hay otras copas en el mapa: ve a la que quieras. Diez coches y cuatro carreras.' : q.txt, voz: q.voz, pide: 0, llevas: 0 }; }
+export function paso(h, e) { const q = pasoDe(e), n = abiertas(e).length; return { id: q.id, sitio: q.id, cual: n > 1 ? `${cuando(e)} · ${n} copas` : cuando(e), titulo: q.titulo, txt: n > 1 ? 'Hay otras copas en el mapa, cada una de una clase: ve a la que quieras.' : q.txt, voz: q.voz, pide: 0, llevas: 0 }; }
 
 export function flecha(camino, c, lejos = 32) {
   if (!camino?.length) return null;

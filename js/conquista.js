@@ -1,7 +1,8 @@
 // La partida: lo que se guarda, cada carrera que se puede correr y lo que pasa al acabarla. La temporada y las copas están en liga.js; quién es quién, en ranking.js;
 // por dónde se empieza y las secundarias, en camino.js. Solo reglas.
 import { abiertas, abierto, ALISIO, avanzar, empezando, nuevoCamino, pasoDe, pasoDeId, PASOS, piezasDe, revisarCamino, secundaria, secundariaDe } from './camino.js';
-import { campeon, carreraDe, COPAS, correrCopa, destrezaDe, inscritos, nivelDe, nuevaLiga, revisarLiga } from './liga.js';
+import { campeon, carreraDe, COPAS, correrCopa, destrezaDe, inscritos, nivelDe, nuevaLiga, revisarLiga, rivalDe, tiemposDe } from './liga.js';
+import { etapa, PASAN, porPuntos, porTiempo } from './torneos.js';
 import { apuestaDe, pagar } from './apuestas.js';
 import { nuevaCalle, revisarCalle } from './calle.js';
 import { DESAFIO } from './desafios.js';
@@ -13,7 +14,7 @@ import { ganar, iguales, INICIAL, ganarLegendaria, mejorar, montaje, NIVELES, no
 import { elegir, parrilla, preparar, suelo, techo } from './niveles.js';
 import { COCHES } from './fisica.js';
 import { apuntar, nuevasManias, revisarManias, sabe } from './manias.js';
-import { BANDAS_META, BANDAS_ORDEN, categoriaDe, CORREDOR_DE, CORREDORES, JEFES_IDS, nombreRango, nuevoRanking, puestoJugador, revisarRanking, siglaRango, tablaRanking, TOP_PRO, TOTAL_RANKING, VARGAS_RANK } from './ranking.js';
+import { BANDAS_META, BANDAS_ORDEN, categoriaDe, CORREDOR_DE, CORREDORES, JEFES_IDS, nombreRango, nuevoRanking, puestoDe, puestoJugador, revisarRanking, siglaRango, tablaRanking, TOP_PRO, TOTAL_RANKING, VARGAS_RANK } from './ranking.js';
 import { bonusBanda, colorBandaDe, esReclutable, nuevaBanda, revisarBanda } from './banda.js';
 import { PRUEBAS, ZONAS_MAPA } from './zonas-mapa.js';
 
@@ -113,13 +114,27 @@ function monta(e, q) {
 }
 const corre = (id, coche, destreza, mas = {}) => { const C = CORREDOR_DE[id]; return { nombre: C.nombre, corredorId: id, ...coche, pintura: C.pintura, destreza, arrojo: C.arrojo, ...(C.piso >= 4 ? { firma: id, implacable: true } : {}), ...mas }; };
 
-/** Una carrera de copa: los diez inscritos, cada uno con el coche y la mano de su puesto. Quien corre en casa aprieta un poco más */
+/** Una carrera de copa: los diez inscritos, cada uno con el coche y la mano de su puesto. Quien corre en casa aprieta un poco más. En la contrarreloj corres a solas contra los tiempos de los demás; en la caza, contra quien te toque en el cuadro */
 function pruebaCopa(e, cat) {
-  const R = carreraDe(e, cat), { copa } = R, tabla = tablaRanking(e), puesto = Object.fromEntries(tabla.map(f => [f.id, f.puesto])), tuyo = tuNivel(e), dar = reparto(e), ids = inscritos(e, copa).sort((a, b) => puesto[a] - puesto[b]), K = COPAS[copa.cat], A = e.banda.miembros.some(m => m.id === e.aliado) && ids.includes(e.aliado) ? e.aliado : null, sabido = copa.banda ? sabe(e.manias, copa.banda) : [];
+  const R = carreraDe(e, cat); return R.tipo === 'crono' ? copaCrono(e, R) : R.tipo === 'caza' ? copaCaza(e, R) : copaPuntos(e, R);
+}
+const deCopa = (e, R, mas = {}) => { const K = COPAS[R.copa.cat]; return { id: R.id, copa: { cat: R.copa.cat, nombre: R.copa.nombre, tipo: R.tipo, k: R.k, de: R.de, etapa: etapa(R), color: K.color }, campeonato: R.copa.cat === 'camp', nombre: R.copa.nombre, bandaReal: R.copa.banda, modo: R.modo, circuito: R.circuito, hora: R.hora, vueltas: R.vueltas, desde: R.desde, bote: Math.round(K.bote * bonusBanda(e).multDinero / 10) * 10, marcas: null, ...mas }; };
+/** objetivo: el tiempo que hay que batir: el quinto en la semifinal y el mejor en la final */
+function copaCrono(e, R) {
+  const T = tiemposDe(e, R.copa, tuNivel(e)), O = porTiempo(T), [quien, objetivo] = O[R.k ? 0 : PASAN - 1], P = monta(e, deCopa(e, R, { elenco: [], quien, rivalId: quien, banda: R.copa.banda, objetivo })); P.copa.tiempos = T; P.rivales = nivelDe(puestoDe(e, quien), P.tuyo); return P;
+}
+/** En un cruce nadie se guarda nada, y cada ronda se corre más en serio */
+const EN_CRUCE = [.055, .075, .095], MINIMO_CRUCE = [.875, .91, .94], COCHE_CRUCE = [3, 5, 8]; // de arriba abajo del Ranking el coche del rival mejora: a solas contra uno, quien va bien colocado corre más que la media de la parrilla
+function copaCaza(e, R) {
+  const id = rivalDe(e, R.copa), C = CORREDOR_DE[id], p = puestoDe(e, id), sabido = sabe(e.manias, R.copa.banda), q = corre(id, reparto(e)({ nombre: C.nombre, coche: C.coche }, nivelDe(p, tuNivel(e)) + Math.round(COCHE_CRUCE[R.k >> 1] * Math.max(0, Math.min(1, (130 - p) / 70))), C.piso >= 4), Math.max(MINIMO_CRUCE[R.k >> 1], destrezaDe(e, p) + (C.banda === R.copa.banda ? .008 : 0) + (e.liga.forma[id] || 0) * .12 + EN_CRUCE[R.k >> 1])); if (sabido.length) q.aprendido = sabido;
+  const P = monta(e, deCopa(e, R, { elenco: [q], quien: id, rivalId: id, banda: R.copa.banda, papel: R.papel, principal: true })); P.copa.ida = e.liga.copa?.ida ?? null; return P;
+}
+function copaPuntos(e, R) {
+  const { copa } = R, tabla = tablaRanking(e), puesto = Object.fromEntries(tabla.map(f => [f.id, f.puesto])), tuyo = tuNivel(e), dar = reparto(e), ids = inscritos(e, copa).sort((a, b) => puesto[a] - puesto[b]), A = e.banda.miembros.some(m => m.id === e.aliado) && ids.includes(e.aliado) ? e.aliado : null, sabido = copa.banda ? sabe(e.manias, copa.banda) : [];
   const puestos = [], elenco = ids.map((id, k) => { const C = CORREDOR_DE[id], n = nivelDe(puesto[id], tuyo); let coche; if (k < MEZCLA) { coche = dar({ nombre: C.nombre, coche: C.coche }, n, C.piso >= 4); puestos.push(coche.coche); } else { const de = puestos[(k * 3) % MEZCLA]; coche = { coche: de, mejoras: preparar(de, Math.max(suelo(de), n)) }; } return corre(id, coche, destrezaDe(e, puesto[id]) + (C.banda && C.banda === copa.banda ? .008 : 0) + (e.liga.forma[id] || 0) * .12); });
   const S = A && socio(A, e), i = A ? ids.indexOf(A) : -1, aliado = A ? { ...elenco[i], pintura: S.pintura, destreza: Math.max(elenco[i].destreza, Math.min(1.06, S.destreza)) + bonusBanda(e).destrezaExtra * .5, arrojo: .68, rol: S.rol } : null; if (A) { elenco.splice(i, 1); delete aliado.firma; delete aliado.implacable; }
   if (sabido.length) elenco.forEach((q, k) => { if (k < 3) q.aprendido = sabido; });
-  return monta(e, { id: R.id, salida: SALIDA_COPA, copa: { cat: copa.cat, nombre: copa.nombre, k: R.k, de: R.de, color: K.color }, campeonato: copa.cat === 'camp', nombre: copa.nombre, quien: elenco[0].corredorId, rivalId: elenco[0].corredorId, banda: copa.banda || CORREDOR_DE[elenco[0].corredorId].banda || 'cero', bandaReal: copa.banda, modo: R.modo, circuito: R.circuito, hora: R.hora, vueltas: R.vueltas, desde: R.desde, bote: Math.round(K.bote * bonusBanda(e).multDinero / 10) * 10, elenco, aliado, socio: A, aprendido: sabido });
+  return monta(e, deCopa(e, R, { salida: SALIDA_COPA, quien: elenco[0].corredorId, rivalId: elenco[0].corredorId, banda: copa.banda || CORREDOR_DE[elenco[0].corredorId].banda || 'cero', elenco, aliado, socio: A, aprendido: sabido }));
 }
 
 /** Una carrera contra alguien en concreto, con quien haga falta detrás. G: { rival, nivel, destreza, coche, modo, circuito, hora, vueltas, desde, bote, holgura, solo, guaci } */
@@ -166,12 +181,14 @@ export function completarSecundaria(e, id) {
 /** Pasar por una tienda puede ser lo que tocaba */
 export const visitar = (e, tienda) => { const q = abiertas(e).find(p => p.tienda === tienda); return q ? avanzar(e, q.id) : null; };
 
-/** Lo que pasa al acabar una carrera: una lista de cosas que contar. orden: los corredores, del primero al último. opcion: lo apostado */
-export function resolver(e, P, { puesto, gana = superada(P, puesto), ordenIds = null, opcion = null }) {
+/** Un tiempo que deja en ese puesto */
+const enPuesto = (T, puesto) => { const L = porTiempo(T).map(q => q[1]), k = Math.min(puesto - 1, L.length); return k >= L.length ? L.at(-1) + 1 : k ? (L[k - 1] + L[k]) / 2 : L[0] - .5; };
+/** Lo que pasa al acabar una carrera: una lista de cosas que contar. orden: los corredores, del primero al último. opcion: lo apostado. tiempo: el tuyo, en una contrarreloj de copa. margen: los metros de quien ataca, en una caza de copa. Si faltan, se sacan del puesto */
+export function resolver(e, P, { puesto, gana = superada(P, puesto), ordenIds = null, opcion = null, tiempo = null, margen = null }) {
   const pasa = []; e.va = P.id; e.pruebas++; if (gana) e.victorias++; e.racha = gana ? Math.min(30, Math.max(0, e.racha) + 1) : Math.max(-9, Math.min(0, e.racha) - 1);
   if (P.socio) { const m = e.banda.miembros.find(q => q.id === P.socio); if (m) { m.carreras++; if (gana) m.victorias++; e.banda.carrerasBanda++; } } const vuelven = avanzarMisiones(e), M = e.ranking;
   if (P.copa) {
-    const n = bonusBanda(e).multDinero, otros = inscritos(e), orden = ordenIds?.length ? ordenIds : [...otros.slice(0, puesto - 1), 'tu', ...otros.slice(puesto - 1)], R = correrCopa(e, orden, q => ganar(e.bolsa, Math.round(q * n / 10) * 10), P.copa.cat); pasa.push({ tipo: 'copa', ...R });
+    const n = bonusBanda(e).multDinero, otros = porPuntos(P.copa.tipo) ? inscritos(e) : [], orden = ordenIds?.length ? ordenIds : [...otros.slice(0, puesto - 1), 'tu', ...otros.slice(puesto - 1)], T = P.copa.tiempos, R = correrCopa(e, { orden, tiempos: T, tiempo: tiempo ?? (T ? enPuesto(T, puesto) : null), margen: margen ?? (P.papel === 'defiende' ? -1 : 1) * (gana ? 30 : -30) }, q => ganar(e.bolsa, Math.round(q * n / 10) * 10), P.copa.cat); pasa.push({ tipo: 'copa', ...R });
     if (R.cat === 'camp') e.camino.camp = true;
     if (R.final === 1 && R.cat === 'camp' && R.primera) { const q = regalar(e, VARGAS.coche); pasa.push({ tipo: 'regalo', coche: VARGAS.coche, puesto: q.puesto, dinero: q.tenia ? ganar(e.bolsa, PRECIOS[VARGAS.coche] / 2) : 0 }); }
     if (R.final === 1 && (R.cat === '1000' || R.cat === 'grande') && !e.rendidas.includes(R.banda)) { e.rendidas.push(R.banda); const c = COCHE_DE[R.banda], q = regalar(e, c, iguales(2)); pasa.push({ tipo: 'regalo', banda: R.banda, coche: c, puesto: q.puesto, dinero: q.tenia ? ganar(e.bolsa, PRECIOS[c] / 2) : 0 }); }

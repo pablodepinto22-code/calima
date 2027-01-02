@@ -8,6 +8,20 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Las anteriores a la 0.73 son de diciembre de 2026.
 
+### 0.77: cinco clases de copa
+
+El usuario pidió que las copas no fueran todas de carreras: contrarreloj, caza, a vueltas y a una vuelta, con circuitos distintos aunque el distrito sea el mismo.
+
+- **Clases.** A vueltas, a una vuelta, mixta, contrarreloj (diez, pasan cinco, final) y caza (ocho, cuartos, semifinal y final). Las copas de una misma semana son de clases distintas, y la primera de una partida es siempre a vueltas. El campeonato no cambia.
+- **Caza.** Cada cruce son dos carreras en el mismo circuito, la segunda al revés: en una sales 45 m por delante y en la otra 45 m por detrás. Uno a uno, decide quién se acercó más, y si hubo dos alcances, quién lo hizo antes. Son metros y no kilómetros, como lo pidió el usuario, porque las diferencias son de decenas de metros. El tercer puesto es de quien cayó en semifinales por menos.
+- **Contrarreloj.** Los rivales no se ven: su tiempo sale de `js/tiempos.js`, con su nivel de coche y su destreza. El marcador enseña la diferencia con el tiempo que hay que batir.
+- **Circuitos.** Ninguno se repite dentro de una copa. En un distrito salen primero los menos usados y, al repetir, en sentido contrario.
+- **Dificultad medida** con jugadores simulados. En la Copa 100, quien empieza gana 7 de 12 cruces de caza, y uno normal, todos. Del puesto 100 hacia arriba, uno bueno gana 22 de 22 cruces de cuartos, 16 de 22 semifinales y 6 de 22 finales: ahí el coche del rival mejora con la ronda (`COCHE_CRUCE` en `js/conquista.js`). En contrarreloj, uno bueno gana 2 de 3 finales en el puesto 20.
+- **Presentación.** Lo pidió el usuario: la entrada de cada copa con su trofeo, sus circuitos y lo que da; el telón de cada carrera; la clasificación, que sale como estaba, suma y se recoloca; y el podio final. Al elegirla en el mapa sale su nombre, también en la guía y en el telón, y nunca el del rival.
+- **Tutorial.** Vuelve a la primera carrera, como hasta la 0.74: cinco mandos, con la cámara parada hasta pulsar. Después, una cosa nueva por carrera y sin parar: rebufo, atajo, compañero y romper. La cámara no se para con el coche roto o empotrado. La partida ya empezada recibe solo las de después.
+- **Inglés.** «{0} de {1}» se llevaba por delante nombres de circuitos («Cuesta of las Flores»): un molde ligero ya no cruza un « · », unos dos puntos ni otra frase (`CORTES` en `js/idioma.js`).
+- **Sin probar en un móvil.**
+
 ### 0.76: aviso de versión nueva
 
 El usuario pidió avisar a quien tenga una versión antigua. Para las ya instaladas solo sirve la herramienta de recuperación de Play Console; desde esta, avisa el propio juego.

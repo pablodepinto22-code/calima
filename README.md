@@ -59,6 +59,7 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/fisica.js` contiene las fichas de los coches, la adherencia por eje, saltos, derrape, nitro y choques.
   - `js/piloto.js`: rivales. Conducen con los mismos mandos y la misma física que el jugador.
   - `js/carrera.js`: modos, salida, vueltas, posiciones, eliminación, caza, tropel, duelo del hilo y ayuda del compañero.
+  - `js/torneos.js`: las cinco clases de copa, sus circuitos y sus reglas. `js/hojas-copa.js`: lo que se enseña de cada una. `js/tiempos.js`: los tiempos de referencia de la contrarreloj (los hace `scripts/tiempos.mjs`).
   - `js/liga.js`: la temporada: calendario, copas, invitaciones, puntos, inscritos y lo que corren los demás. `js/conquista.js`: la partida guardada, las carreras con su parrilla y lo que pasa al acabar. `js/ranking.js`: los 200 corredores y las bandas. `js/apuestas.js`: las carreras de apuestas.
   - `js/formatos.js`: dónde van los radares, las puertas y las salidas a mitad de ruta. `js/zonas-mapa.js`, `js/distritos.js`: las carreras de cada zona y su reparto por distritos. `js/territorios.js`: contornos del mapa. `js/logos.js`: emblemas de las bandas.
   - `js/radio.js`: voces durante la carrera.

@@ -5,7 +5,7 @@ const acotar = (v, a, b) => Math.min(b, Math.max(a, v));
 // foco: qué botón resaltar en pantalla mientras la cámara está parada. pulso: condición que reanuda la cámara al pulsar el botón.
 const TODAS = [
   { id: 'gas', foco: 'gas', titulo: 'Acelera', txt: 'Pulsa Acelerar para arrancar y llegar a 80 km/h.', dedo: 'Mantén pulsado el botón Acelerar.', teclas: 'Mantén W o la flecha arriba.', bien: 'Escucha cómo ronca. Ya está despierto.',
-    pulso: x => (x.gas || 0) > .2,
+    pulso: x => (x.gas || 0) > .2, yaVale: true, // quien sale de la parrilla ya con el gas pisado no tiene que soltarlo
     mide: (e, dt, m) => Math.max(m.v = Math.max(m.v || 0, e.jugador.vel * 3.6 / 80)) },
   { id: 'giro', foco: 'giro', titulo: 'Gira', txt: 'Mueve la dirección a un lado y al otro.', dedo: 'Apoya el pulgar en el joystick o toca las flechas de la izquierda.', teclas: 'Pulsa A y D o las flechas laterales.', bien: 'Suave. El volante se acompaña, no se arranca.',
     pulso: x => Math.abs(x.giro || 0) > .18,
@@ -35,6 +35,27 @@ const TODAS = [
 ];
 export { TODAS as LECCIONES };
 
+/** Lo que se aprende en la primera carrera, de una vez y con la cámara parada */
+export const BASICAS = ['gas', 'giro', 'freno', 'derrape', 'turbo'];
+/** Lo demás, sin parar la carrera: una cosa nueva por carrera, y solo cuando viene a cuento. cuando: si ahora mismo se puede hacer */
+const EN_PISTA = [
+  { id: 'pista:rebufo', foco: null, titulo: 'El rebufo', txt: 'Pégate detrás de un rival: su coche te aparta el aire y corres más.', dedo: 'Aguanta ahí y sal por un lado para adelantar.', teclas: 'Aguanta ahí y sal por un lado para adelantar.', bien: 'Eso es un rebufo. Además, te llena el turbo.',
+    cuando: e => { const c = e.jugador; return c.vel > 20 && e.coches.some(o => o !== c && o.recorrido - c.recorrido > 6 && o.recorrido - c.recorrido < 55); },
+    mide: (e, dt, m) => { if (e.jugador.rebufo > .3) m.t = (m.t || 0) + dt; return (m.t || 0) / 1.1; } },
+  { id: 'pista:atajo', foco: null, titulo: 'Un atajo', txt: 'Este circuito tiene un atajo cerca. Busca las flechas gastadas del suelo y el farolillo de la esquina.', dedo: 'Frena un poco antes de entrar.', teclas: 'Frena un poco antes de entrar.', bien: 'Atajo cogido. Queda marcado en el mapa para siempre.',
+    cuando: e => e.t.atajos.length > 0 && proximo(e) < 340,
+    mide: (e, dt, m, x, S) => { const c = e.jugador; if (c.via || S.some(s => s.tipo === 'atajo' && s.coche === c)) return 1; m.falta = proximo(e); return 0; } },
+  { id: 'pista:equipo', foco: null, titulo: 'Tu compañero', txt: 'Su círculo está lleno: ya puede ayudarte.', dedo: 'Toca el botón Equipo.', teclas: 'Pulsa F.', bien: 'Cada piloto ayuda a su manera. El círculo se vuelve a llenar solo.',
+    cuando: e => e.apoyo?.carga >= 1 && !e.amigo?.fuera,
+    mide: (e, dt, m, x, S) => S.some(s => s.tipo === 'apoyo') ? 1 : 0 },
+  { id: 'pista:romper', foco: null, titulo: 'Romper da turbo', txt: 'Vallas, motos, bancos y farolas se rompen. Si encadenas varias seguidas, ganas turbo.', dedo: 'Llévate tres por delante. Las paredes no.', teclas: 'Llévate tres por delante. Las paredes no.', bien: 'Con cabeza, que la chapa también se abolla.', entra: (e, m) => { m.n = e.destrozos.cuenta; },
+    cuando: e => e.jugador.vel > 15 && e.jugador.nitro < .6,
+    mide: (e, dt, m) => (e.destrozos.cuenta - m.n) / 3 },
+];
+/** La lección que toca en una carrera: la primera que falte por contar y que ahora mismo se pueda hacer. contadas: lo ya dicho */
+export const enPista = (e, contadas) => EN_PISTA.find(L => !contadas.includes(L.id) && L.cuando(e))?.id || null;
+export const quedaPorContar = contadas => EN_PISTA.some(L => !contadas.includes(L.id));
+
 /** Metros hasta la boca del atajo más cercano por delante */
 export function proximo(e) { const { t, jugador: c } = e; let q = Infinity; for (const a of t.atajos) { let d = a.de - c.s; if (d < 0) d += t.largo; q = Math.min(q, d); } return q; }
 
@@ -43,11 +64,11 @@ export function proximo(e) { const { t, jugador: c } = e; let q = Infinity; for 
  * - `pausarAccion: true` (usado en el primer tutorial de carrera): al pedir cada acción, para la cámara y la simulación
  *   (`esperando = true`) resaltando el botón exacto; en cuanto el jugador pulsa ese botón, vuelve a correr y completa la maniobra.
  */
-export function crearEscuela(e, { desde = 0, lista = null, plazo = Infinity, pausarAccion = false } = {}) {
-  const LECCIONES = lista ? lista.map(id => TODAS.find(L => L.id === id)).filter(Boolean) : TODAS;
-  let k = desde, m = {}, dura = 0, pausa = 0, f = 0, esperando = false, armado = false;
-  const amigo = e.amigo;
-  if (e.apoyo) e.apoyo.clase = true;
+export function crearEscuela(e, { desde = 0, lista = null, plazo = Infinity, pausarAccion = false, carrera = false } = {}) { // carrera: dentro de una carrera de verdad, sin tocar a nadie más
+  const LECCIONES = lista ? lista.map(id => [...TODAS, ...EN_PISTA].find(L => L.id === id)).filter(Boolean) : TODAS;
+  let k = desde, m = {}, dura = 0, pausa = 0, f = 0, esperando = false, armado = false, aguarda = 0;
+  const amigo = carrera ? null : e.amigo;
+  if (e.apoyo && !carrera) e.apoyo.clase = true;
 
   const traer = dentro => {
     const c = e.jugador, t = e.t, s = (c.s + dentro) % t.largo, i = Math.round(s / t.paso) % t.n, v = Math.max(8, c.vel);
@@ -58,7 +79,7 @@ export function crearEscuela(e, { desde = 0, lista = null, plazo = Infinity, pau
 
   const entrar = () => {
     if (k > desde && LECCIONES[k - 1]) LECCIONES[k - 1].sale?.(e);
-    m = {}; dura = 0; f = 0; esperando = false; armado = false;
+    m = {}; dura = 0; f = 0; esperando = false; armado = false; aguarda = 0;
     const L = LECCIONES[k];
     if (!L) return;
     L.entra?.(e, m);
@@ -66,10 +87,12 @@ export function crearEscuela(e, { desde = 0, lista = null, plazo = Infinity, pau
     if (!L.guaci && amigo) { amigo.fuera = -10; e.apoyo.activo = 0; }
     if (pausarAccion && L.pulso) {
       esperando = true;
-      armado = false; // exige ver que primero no estaba ya apretado de la lección anterior o pulsarlo de nuevo
+      armado = !!L.yaVale; // exige ver que primero no estaba ya apretado de la lección anterior o pulsarlo de nuevo
     }
   };
   entrar();
+  // La cámara no se para con el coche volcado, roto o empotrado: espera a que vuelva a rodar, como mucho unos segundos
+  const parado = () => { if (!esperando || e.estado !== 'carrera') return false; const c = e.jugador; return LECCIONES[k].yaVale || aguarda > 5 || !c.volteo && !c.fuera && !(c.dano?.roto > 0) && c.vel > 9; };
 
   return {
     get leccion() { return LECCIONES[k] || null; },
@@ -79,12 +102,12 @@ export function crearEscuela(e, { desde = 0, lista = null, plazo = Infinity, pau
     get hecha() { return pausa > 0; },
     get memoria() { return m; },
     /** True cuando la cámara y la simulación deben quedarse congeladas esperando a que el jugador pulse el botón pedido */
-    get esperando() { return esperando && e.estado === 'carrera'; },
-    get foco() { return esperando && e.estado === 'carrera' ? (LECCIONES[k]?.foco || null) : null; },
+    get esperando() { return parado(); },
+    get foco() { return parado() ? (LECCIONES[k]?.foco || null) : null; },
     /** Comprueba si el jugador ha pulsado el botón pedido mientras la cámara estaba parada. Devuelve 'reanuda' al soltar la pausa */
     comprobarPulso(mandos) {
       const L = LECCIONES[k];
-      if (!esperando || !L || e.estado !== 'carrera') return '';
+      if (!L || !parado()) return '';
       const si = !!L.pulso?.(mandos);
       if (!armado) {
         if (!si) armado = true;
@@ -97,7 +120,7 @@ export function crearEscuela(e, { desde = 0, lista = null, plazo = Infinity, pau
     paso(dt, mandos, sucesos = []) {
       const L = LECCIONES[k];
       if (!L || e.estado !== 'carrera') return '';
-      if (esperando) return '';
+      if (esperando) { aguarda += dt; return ''; }
       if (pausa > 0) {
         if ((pausa -= dt) > 0) return '';
         k++; entrar();

@@ -89,6 +89,6 @@ test('la dificultad crece de forma continua: del puesto 200 al primero, y de la 
   assert.ok(L[0] < .80 && L.at(-1) > .96, `de ${L[0].toFixed(2)} a ${L.at(-1).toFixed(2)}`);
   // La fuerza de los de delante en la parrilla de cada categoría, en la misma partida
   const puesto = Object.fromEntries(tablaRanking(e).map(f => [f.id, f.puesto])), media = ids => ids.map(id => destrezaDe(e, puesto[id])).sort((a, b) => b - a).slice(0, 3).reduce((a, v) => a + v, 0) / 3; // los tres mejores: en un Grande hay de todo
-  const copas = ['100', '250', '500', '1000', 'grande', 'camp'].map(cat => media(inscritos(e, { cat, banda: cat === 'camp' ? null : 'risco', semana: 0, temporada: 1, carreras: [] })));
+  const copas = ['100', '250', '500', '1000', 'grande', 'camp'].map(cat => media(inscritos(e, { cat, tipo: 'vueltas', banda: cat === 'camp' ? null : 'risco', semana: 0, temporada: 1, carreras: [] })));
   for (let i = 1; i < copas.length; i++) assert.ok(copas[i] >= copas[i - 1] - 1e-9, `las copas no suben: ${copas.map(v => v.toFixed(3))}`);
 });

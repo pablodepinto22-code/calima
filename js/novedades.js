@@ -2,6 +2,13 @@
 // (una prueba falla si la versión del juego no tiene la suya). Frases cortas, sin tecnicismos, y cada una con su inglés en ingles.js.
 
 export const NOVEDADES = [
+  { version: '0.77', titulo: 'Cinco clases de copa', cambios: [
+    ['Copas distintas', 'A vueltas, a una vuelta, mixta, contrarreloj y caza. Cada semana cambian, y los circuitos también.'],
+    ['Contrarreloj', 'Diez a solas contra el reloj. Pasan los cinco mejores y hay una final.'],
+    ['Caza', 'Ocho, uno contra uno. En cada ronda defiendes y atacas. Si quedáis uno a uno, deciden los metros.'],
+    ['Presentación nueva', 'Cada copa tiene su trofeo, su entrada y su podio. La clasificación se mueve tras cada carrera.'],
+    ['Aprende corriendo', 'Vuelve el tutorial de la primera carrera. Después, una cosa nueva en cada carrera.'],
+  ] },
   { version: '0.76', titulo: 'Siempre al día', cambios: [
     ['Aviso de versión nueva', 'Cuando salga una actualización, el juego te avisa al abrirlo.'],
     ['Botón para actualizar', 'La instalas desde el propio aviso o desde la pausa, y tu partida se conserva.'],

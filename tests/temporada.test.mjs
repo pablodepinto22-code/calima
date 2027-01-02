@@ -15,8 +15,11 @@ import { ESCENAS, GENTE, nuevaHistoria, pendientes, revisarHistoria, vista } fro
 import { svg as icono } from '../js/iconos.js';
 import { CONDUCE } from '../js/jefes.js';
 import { anfitrion, sitiosDe, TIENDAS, tiendasDe } from '../js/lugares.js';
-import { CAMPEONATO, CARRERAS, carreraDe, copaDe, COPAS, copasDe, elegirCopa, GRANDES, inscritos, invitado, PUNTOS, reparto, semanaDe, SEMANAS, tablaCopa } from '../js/liga.js';
+import { CAMPEONATO, carreraDe, corridas, copaDe, COPAS, copasDe, elegirCopa, GRANDES, inscritos, invitado, PUNTOS, reparto, semanaDe, SEMANAS, tablaCopa } from '../js/liga.js';
 import { CARACTER, EMBLEMAS } from '../js/logos.js';
+import { ataque, defensa, falta, filasCrono, hojaCruce, hojaCuadro, segundos } from '../js/hojas-copa.js';
+import { ABANDONA, etapa, ordenCaza, parejas, PASAN, porPuntos, porTiempo, tiempoDe, TIPOS } from '../js/torneos.js';
+import { TIEMPOS } from '../js/tiempos.js';
 import { contar } from '../js/mapa-isla.js';
 import { detalle, objetivo, OFRECE } from '../js/objetivo.js';
 import { PERSONAS } from '../js/personas.js';
@@ -31,7 +34,9 @@ const P0 = crearCallejero(), limpio = t => assert.ok(t && !/undefined|null|NaN|\
 const libre = (s = 5) => { const e = nueva(s); e.camino.hechos = PASOS.map(q => q.id); return e; };
 /** Corre lo que toca y acaba en ese puesto */
 const corre = (e, puesto, id = pasoDe(e).id) => { const q = pasoDe(e); if (q.tienda) { visitar(e, q.tienda); return []; } return resolver(e, prueba(e, id), { puesto, gana: puesto === 1 }); };
-const copa = (e, puestos, cat = null) => { if (cat) assert.ok(elegirCopa(e, cat), cat); let r; for (const p of puestos) r = corre(e, p); return r; };
+const copa = (e, puestos, cat = null) => { if (cat) assert.ok(elegirCopa(e, cat), cat); let r, n = 0; do r = corre(e, puestos[n++ % puestos.length]); while (!r.find(q => q.tipo === 'copa')?.acaba); return r; };
+/** Lleva la partida a la primera semana con una Copa 100 de esa clase */
+const deClase = (e, clase, cat = '100') => { for (let t = 1; t < 9; t++) for (let w = 0; w < SEMANAS; w++) if (semanaDe(e, w, t).some(q => q.cat === cat && q.tipo === clase)) { e.liga.temporada = t; e.liga.semana = w; return semanaDe(e).find(q => q.cat === cat); } };
 /** Te pone en un puesto del Ranking */
 const subir = (e, puesto) => { const T = tablaRanking(e).filter(f => !f.esJugador); e.liga.puntos.tu.fill(0); e.liga.puntos.tu[(e.liga.semana + 5) % SEMANAS] = T[puesto - 1].puntos + 1; e.liga.v++; };
 
@@ -41,11 +46,11 @@ test('el Ranking tiene 200 corredores distintos, con cara, coche y ficha, y seis
   for (const b of BANDAS_ORDEN) { assert.equal(CORREDORES.filter(c => c.banda === b).length, 10, b); assert.ok(EMBLEMAS[b] && CARACTER[b], b); for (const t of Object.values(CARACTER[b]).flat()) if (typeof t === 'string') limpio(t); } assert.equal(new Set(BANDAS_ORDEN.map(b => JSON.stringify(EMBLEMAS[b]))).size, 6, 'cada banda, su logo');
   const e = nueva(5), T = tablaRanking(e); assert.equal(puestoJugador(e), 200); assert.deepEqual(T.map(f => f.puesto), T.map((_, i) => i + 1)); assert.ok(T.every((f, i) => !i || T[i - 1].puntos >= f.puntos));
 });
-test('el calendario: diez semanas, nunca dos copas de la misma categoría a la vez, cuatro Grandes y cuatro carreras en su distrito', () => {
+test('el calendario: diez semanas, nunca dos copas de la misma categoría a la vez, cuatro Grandes y circuitos distintos en cada copa', () => {
   for (const s of [1, 5, 99]) for (let t = 1; t < 6; t++) for (let w = 0; w < SEMANAS; w++) {
     const e = nueva(s), S = semanaDe(e, w, t); assert.equal(new Set(S.map(q => q.cat)).size, S.length); assert.equal(new Set(S.map(q => q.banda)).size, S.length, 'cada una en un distrito'); assert.equal(S.some(q => q.cat === 'grande'), !!GRANDES[w]); assert.ok(S.some(q => q.cat === '100'), 'siempre hay una para quien empieza');
-    for (const C of S) { assert.equal(C.carreras.length, CARRERAS); const suyos = [...CIRCUITOS_DE[C.banda].circuito, ...CIRCUITOS_DE[C.banda].especial].map(q => q.circuito.replace('_r', '')); for (const q of C.carreras) { assert.ok(ruta(q.circuito), q.circuito); assert.ok(suyos.includes(q.circuito.replace('_r', '')), `${C.nombre}: ${q.circuito}`); } assert.ok(new Set(C.carreras.map(q => q.circuito)).size >= 3, C.nombre); limpio(C.nombre); }
-    assert.deepEqual(S, semanaDe(nueva(s), w, t));
+    for (const C of S) { assert.equal(C.carreras.length, TIPOS[C.tipo].de); const suyos = [...CIRCUITOS_DE[C.banda].cortos, ...CIRCUITOS_DE[C.banda].largos].map(q => q.circuito); for (const q of C.carreras) { assert.ok(ruta(q.circuito), q.circuito); assert.ok(suyos.includes(q.circuito.replace('_r', '')), `${C.nombre}: ${q.circuito}`); } assert.equal(new Set(C.carreras.map(q => q.circuito)).size, C.carreras.length, C.nombre); assert.equal(new Set(C.carreras.map(q => q.circuito.replace('_r', ''))).size, C.tipo === 'caza' ? 3 : C.carreras.length, `${C.nombre}: se repite un circuito`); limpio(C.nombre); }
+    assert.equal(new Set(S.map(q => q.tipo)).size, S.length, 'las de una semana son de clases distintas'); assert.deepEqual(S, semanaDe(nueva(s), w, t));
   } assert.equal(Object.keys(GRANDES).length, 4); assert.notDeepEqual(semanaDe(nueva(5), 0, 1), semanaDe(nueva(5), 0, 2)); assert.equal(CAMPEONATO.length, 10);
 });
 test('a las copas se va por invitación, según el puesto, y se elige cuál hasta correr la primera', () => {
@@ -58,6 +63,39 @@ test('en una copa corren diez, cada carrera da 3, 2 y 1, y la gana quien más su
   assert.deepEqual(PUNTOS, [3, 2, 1]); const e = libre(), C = copaDe(e), I = inscritos(e, C); assert.equal(I.length, 9); assert.equal(new Set(I).size, 9); const Q = prueba(e); assert.equal(Q.elenco.length + (Q.aliado ? 1 : 0), 9); assert.ok(new Set(Q.elenco.map(q => q.coche)).size <= 5, 'más modelos no caben en la memoria de un móvil');
   let r = corre(e, 1)[0]; assert.deepEqual([r.k, r.de, r.pts, r.acaba], [1, 4, 3, false]); assert.equal(tablaCopa(e.liga.copa)[0].id, 'tu'); assert.deepEqual(inscritos(e).sort(), [...I].sort(), 'los mismos en las cuatro'); r = corre(e, 5)[0]; assert.equal(r.pts, 0); corre(e, 1); r = corre(e, 1)[0]; assert.ok(r.acaba); assert.equal(r.tabla.find(f => f.id === 'tu').pts, 9); assert.equal(r.final, 1); assert.equal(r.tabla.reduce((n, f) => n + f.pts, 0), 24);
   const f = libre(), pleno = copa(f, [1, 1, 1, 1]).find(q => q.tipo === 'copa'); assert.equal(pleno.tabla[0].pts, 12); assert.equal(pleno.tabla[0].id, 'tu');
+});
+test('cada categoría pasa por las cinco clases de copa y un distrito no repite el mismo circuito en el mismo sentido dos veces seguidas', () => {
+  assert.equal(semanaDe(nueva(5), 0, 1)[0].tipo, 'vueltas', 'la primera copa es la más fácil de entender');
+  for (const s of [1, 5, 99]) for (let t = 1; t < 5; t++) { const e = nueva(s), clases = new Set(), ultimo = {}; for (let w = 0; w < SEMANAS; w++) for (const C of semanaDe(e, w, t)) { if (C.cat === '100') clases.add(C.tipo); if (C.tipo === 'vueltas' || C.tipo === 'vuelta' || C.tipo === 'crono') for (const q of C.carreras) { const b = q.circuito.replace('_r', ''); assert.notEqual(ultimo[b], q.circuito, `${C.nombre}: ${q.circuito}`); } for (const q of C.tipo === 'mixta' ? [] : C.carreras.filter(q => q.papel !== 'ataca')) ultimo[q.circuito.replace('_r', '')] = q.circuito; if (C.tipo === 'mixta') for (const q of C.carreras.filter(q => q.vueltas === 2)) ultimo[q.circuito.replace('_r', '')] = q.circuito; } assert.equal(clases.size, 5, `${s}.${t}`); }
+  const V = semanaDe(nueva(5), 1, 1)[0]; assert.equal(V.tipo, 'vuelta'); assert.ok(V.carreras.every(q => q.vueltas === 1)); assert.ok(semanaDe(nueva(5), 0, 1)[0].carreras.every(q => q.vueltas >= 2));
+});
+test('contrarreloj: diez a solas, pasan los cinco mejores tiempos y la final es en otro circuito', () => {
+  for (const q of Object.values(CIRCUITOS_DE).flatMap(D => [...D.cortos, ...D.largos])) for (const id of [q.circuito, q.circuito + '_r']) { const T = TIEMPOS[id]; assert.ok(T?.length === 6 && T.every(v => v > 40 && v < 200), id); assert.ok(tiempoDe(id, 5, .8) > tiempoDe(id, 90, .8) && tiempoDe(id, 50, .8) > tiempoDe(id, 50, .95), id); }
+  const e = libre(), C = deClase(e, 'crono'), P = prueba(e); assert.equal(P.modo, 'crono'); assert.equal(P.copa.etapa, 'Semifinal'); assert.equal(P.elenco.length, 0); assert.equal(P.marcas, null); const T = porTiempo(P.copa.tiempos); assert.equal(T.length, 9); assert.equal(P.objetivo, T[PASAN - 1][1]); assert.deepEqual(prueba(e).copa.tiempos, P.copa.tiempos, 'no cambian por mirar');
+  let r = resolver(e, P, { puesto: 5, gana: true, tiempo: P.objetivo - .1 })[0]; assert.deepEqual([r.puesto, r.pasa, r.acaba, r.k], [5, true, false, 1]); assert.ok(filasCrono(r.tiempos, r.corte, f => f)[4].corte); const g = revisar(JSON.parse(JSON.stringify(e))); assert.deepEqual(g.liga.copa, e.liga.copa); const F = prueba(g); assert.equal(F.copa.etapa, 'Final'); assert.notEqual(F.circuito.replace('_r', ''), P.circuito.replace('_r', '')); assert.equal(Object.keys(F.copa.tiempos).length, 4); assert.equal(F.objetivo, porTiempo(F.copa.tiempos)[0][1]);
+  r = resolver(g, F, { puesto: 1, tiempo: F.objetivo - 1 })[0]; assert.ok(r.acaba && r.final === 1 && r.suma === 100); assert.equal(r.tabla.length, 10);
+  const f = libre(); deClase(f, 'crono'); const Q = prueba(f); r = resolver(f, Q, { puesto: 6, gana: false, tiempo: Q.objetivo + .1 })[0]; assert.ok(r.acaba && !r.pasa && r.final === 6 && r.suma === 0); assert.equal(new Set(r.tabla.map(q => q.id)).size, 10); assert.equal(f.liga.copa, null); assert.equal(C.carreras.length, 2);
+});
+test('caza: ocho en el cuadro, cada cruce tiene una defensa y un ataque, y el uno a uno lo deciden los metros', () => {
+  const e = libre(), C = deClase(e, 'caza'), P = prueba(e); assert.equal(C.carreras.length, 6); assert.deepEqual(C.carreras.map(q => q.papel), ['defiende', 'ataca', 'defiende', 'ataca', 'defiende', 'ataca']); for (const k of [0, 2, 4]) { assert.equal(C.carreras[k].circuito.replace('_r', ''), C.carreras[k + 1].circuito.replace('_r', '')); assert.notEqual(C.carreras[k].circuito, C.carreras[k + 1].circuito, 'la vuelta es al revés'); }
+  assert.equal(P.papel, 'defiende'); assert.equal(P.elenco.length, 1); assert.equal(P.copa.etapa, 'Cuartos · Defiendes');
+  const pareja = (suyo, mio) => { const f = libre(); deClase(f, 'caza'); const a = prueba(f), r1 = resolver(f, a, { gana: suyo < 0, puesto: 1, margen: suyo })[0]; assert.equal(f.liga.copa.pilotos.length, 8); assert.deepEqual(revisar(JSON.parse(JSON.stringify(f))).liga.copa, f.liga.copa); const b = prueba(f); assert.equal(b.papel, 'ataca'); assert.equal(b.quien, a.quien, 'mismo rival'); for (const t of [hojaCruce(r1, '#fff', id => id).txt, defensa(suyo), falta(suyo)]) limpio(t); const r2 = resolver(f, b, { gana: mio > 0, puesto: 1, margen: mio })[0]; for (const t of [hojaCruce(r2, '#fff', id => id).txt, ataque(mio)]) limpio(t); return [r2, f]; };
+  assert.ok(pareja(-60, 30)[0].duelo.gana, 'ganas las dos'); assert.ok(!pareja(30, -60)[0].duelo.gana, 'pierdes las dos'); assert.ok(pareja(-60, -40)[0].duelo.gana, 'uno a uno: te acercas más'); assert.ok(!pareja(-40, -60)[0].duelo.gana); assert.ok(pareja(100, 250)[0].duelo.gana, 'lo atrapas antes'); assert.ok(!pareja(250, 100)[0].duelo.gana);
+  const [cae, f] = pareja(-40, -60); assert.ok(cae.acaba && cae.final >= 5 && cae.suma === 0); assert.equal(cae.cuadro.rondas.length, 3, 'los demás acaban la suya'); assert.equal(new Set(cae.tabla.map(q => q.id)).size, 8); assert.equal(f.liga.copa, null);
+  const [pasa, g] = pareja(-60, 30); assert.ok(!pasa.acaba && pasa.duelo.sigue); assert.equal(corridas(g.liga.copa), 2); assert.equal(parejas(g.liga.copa).length, 2); assert.equal(hojaCuadro(pasa.cuadro, {}, id => id).cuadro[1].filas.length, 4); const r = copa(g, [1])[0]; assert.ok(r.acaba && r.final === 1 && r.suma === 100); assert.equal(ordenCaza({ rondas: r.cuadro.rondas })[0], 'tu');
+  const h = libre(); deClase(h, 'caza'); const x = resolver(h, prueba(h), { gana: false, puesto: 2, margen: ABANDONA })[0]; assert.ok(x.acaba && !x.duelo.gana, 'abandonar es perder el cruce'); limpio(hojaCruce(x, '#fff', id => id).txt);
+  const s = libre(); deClase(s, 'caza'); corre(s, 1); corre(s, 1); corre(s, 2); const t = corre(s, 2)[0]; assert.ok([3, 4].includes(t.final), 'caer en semifinales es tercero o cuarto');
+});
+test('la caza de copa en la pista: sale por delante quien defiende y acaba al llegar o al ser atrapado', () => {
+  const t = crearTrazado('muelle'), linea = crearTrazada(t), hace = (papel, destreza) => { const c = crearCarrera(t, { linea, modo: 'caza', vueltas: 1, papel, modelo: 'guirre', elenco: [{ nombre: 'x', coche: 'guirre', destreza, arrojo: .5 }] }), o = c.coches.find(q => !q.esJugador), d0 = o.recorrido - c.jugador.recorrido; for (let n = 0; n < 30 * 150 && c.estado !== 'fin'; n++) c.avanzar(1 / 30, {}); return [c, d0]; };
+  const [a, d] = hace('defiende', .9); assert.ok(d < -40 && d > -60, `${d}`); assert.equal(a.estado, 'fin'); assert.ok(a.cazado && !a.ganaCaza && a.margen > 500, 'parado te atrapan'); const [b, e0] = hace('ataca', .9); assert.ok(e0 > 40 && e0 < 60); assert.ok(!b.cazado && !b.ganaCaza && b.margen < -500, 'parado se escapa');
+});
+test('la contrarreloj de copa dice si vas mejor o peor que el tiempo que hay que batir', () => {
+  const t = crearTrazado('faro'), c = crearCarrera(t, { linea: crearTrazada(t), modo: 'crono', vueltas: 2, elenco: [], objetivo: 90 }); for (let n = 0; n < 300; n++) c.avanzar(1 / 30, {}); assert.ok(c.dif > 5, 'parado, cada vez peor'); assert.equal(c.vueltas, 2); assert.equal(segundos(9.5), '9,50'); assert.equal(filasCrono([['tu', 83.456]], 0, f => f)[0].pts, '1:23.45', 'el mismo reloj que en carrera');
+});
+test('una copa empezada con la versión de antes se acaba como se empezó', () => {
+  const e = libre(), C = deClase(e, 'caza'), I = tablaRanking(e).slice(180, 189).map(f => f.id), v = JSON.parse(JSON.stringify(e)); v.liga.copa = { cat: '100', pilotos: ['tu', ...I], carreras: [['tu', ...I]] }; const g = revisar(v); assert.equal(g.liga.copa.tipo, 'mixta'); assert.equal(copaDe(g).banda, C.banda); assert.equal(carreraDe(g).k, 1); assert.equal(prueba(g).elenco.length, 9); const r = copa(g, [1])[0]; assert.ok(r.acaba && r.final === 1); assert.equal(g.liga.semana, e.liga.semana + 1);
+  for (const K in TIPOS) { limpio(TIPOS[K].corto); limpio(TIPOS[K].gana); limpio(etapa({ tipo: K, k: 0, de: 4 })); assert.match(icono(TIPOS[K].icono), /<svg/); } assert.ok(!porPuntos('crono') && !porPuntos('caza'));
 });
 test('solo el podio de la copa suma en el Ranking, y los puntos caducan al año', () => {
   for (const k of ['100', '250', '500', '1000', 'grande']) { const [a, b, c] = reparto(k); assert.ok(a > b && b > c && c > 0); assert.equal(a, COPAS[k].puntos); }

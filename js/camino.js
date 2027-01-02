@@ -1,12 +1,13 @@
 // Por dónde se va: la primera carrera, la primera visita al taller y, desde ahí, las copas de cada semana (liga.js).
 // Aquí están también las misiones secundarias y lo que se va abriendo, con su explicación. Solo datos y reglas, sin pantalla.
 import { carreraDe, copaDe, COPAS, copasDe, DISTRITOS, empezada, SEMANAS } from './liga.js';
+import { etapa, TIPOS } from './torneos.js';
 import { ruta } from './rutas.js';
 
 const P = 'polvo', C = 'candelaria', G = 'guaci';
 /** Los dos primeros pasos. Solo se hacen una vez */
 export const PASOS = [
-  { id: 'rival:nieves', tipo: 'carrera', rival: 'nieves', destreza: .8, titulo: 'Gana a Nieves', txt: 'Tu primera carrera en Calima. Nieves corre con un coche igual que el tuyo.', voz: [P, 'normal', 'Sigue la línea verde hasta el cuadro pintado en el suelo. Párate dentro y empieza la carrera.'] },
+  { id: 'rival:nieves', tipo: 'carrera', rival: 'nieves', destreza: .8, titulo: 'Tu primera carrera', txt: 'Nieves corre con un coche igual que el tuyo. Durante la carrera aprendes a manejarlo.', voz: [P, 'normal', 'Sigue la línea verde hasta el cuadro pintado en el suelo. Párate dentro y empieza la carrera.'] },
   { id: 'taller', tipo: 'tienda', tienda: 'taller', titulo: 'Mejora el coche en el taller', txt: 'Con lo que has ganado, compra una pieza en «Mejoras». El motor es un buen comienzo.', voz: [C, 'risa', 'Primer premio, primera pieza. Ven al taller: gastar en motor no es gastar.'] },
 ];
 export const pasoDeId = id => PASOS.find(q => q.id === id) || null;
@@ -70,10 +71,11 @@ export function revisarCamino(g) {
 }
 /** Aún no se ha acabado de llegar: antes de la primera copa */
 export const empezando = e => e.camino.hechos.length < PASOS.length;
+const AHORA = { crono: () => 'Gana el mejor de los cinco tiempos.', caza: R => R.papel === 'ataca' ? 'Sales por detrás: atrapa a tu rival.' : 'Sales por delante: que no te pasen.' };
 /** La copa contada como un paso más: así la línea verde, las tarjetas y el mapa la tratan igual que a lo demás */
 function pasoCopa(e, cat) {
   const R = carreraDe(e, cat), { copa, k, de } = R, K = COPAS[copa.cat], donde = ruta(R.circuito).nombre;
-  return { id: R.id, tipo: 'copa', cat: copa.cat, banda: copa.banda, circuito: R.circuito, modo: R.modo, hora: R.hora, k, de, color: K.color, copa: copa.nombre, titulo: k || de > 4 ? `Carrera ${k + 1} de ${de}: ${donde}` : copa.nombre, txt: k ? `${copa.nombre}. Cada carrera da 3, 2 y 1 puntos.` : `Diez coches y ${de} carreras. ${copa.cat === 'camp' ? 'Quien más puntos sume gana el campeonato.' : `El podio suma ${K.puntos}, ${K.puntos * .6} y ${K.puntos * .35} en el Ranking.`}` };
+  return { id: R.id, tipo: 'copa', cat: copa.cat, banda: copa.banda, circuito: R.circuito, modo: R.modo, hora: R.hora, k, de, color: K.color, copa: copa.nombre, clase: R.tipo, etapa: etapa(R), titulo: copa.nombre, txt: k ? `${etapa(R)}: ${donde}. ${AHORA[R.tipo]?.(R) || 'Cada carrera da 3, 2 y 1 puntos.'}` : copa.cat === 'camp' ? `Diez coches y ${de} carreras. Quien más puntos sume gana el campeonato.` : `${TIPOS[R.tipo].corto} El podio suma ${K.puntos}, ${K.puntos * .6} y ${K.puntos * .35} en el Ranking.` };
 }
 /** Lo que se puede correr ahora: el paso que toca o todas las copas de la semana a las que te invitan. La primera es la que marca la línea verde */
 export function abiertas(e) {

@@ -1,5 +1,6 @@
 // La guía del juego: cómo funciona la temporada y lo que ya te has encontrado, con las mismas palabras que la tarjeta que lo presentó.
 import { abierto, conocidos } from './camino.js';
+import { TIPOS } from './torneos.js';
 
 /** Los modos de carrera: se explican al correr cada uno por primera vez, y aquí se pueden volver a leer */
 export const MODOS_GUIA = [
@@ -24,7 +25,8 @@ export const ROLES_GUIA = [
 /** Cómo funciona la temporada. Lo mismo que cuentan las pantallas grandes, en corto */
 export const TEMPORADA_GUIA = [
   { icono: 'circuito', color: '#ffc21a', nombre: 'El calendario', texto: 'Una temporada son diez semanas. En cada semana corres una copa, la que tú elijas.' },
-  { icono: 'podio', color: '#ffc92e', nombre: 'Las copas', texto: 'Diez coches y cuatro carreras en un distrito. Cada carrera da 3, 2 y 1 puntos a los tres primeros. La copa es de quien más sume.' },
+  { icono: 'podio', color: '#ffc92e', nombre: 'Las copas', texto: 'Cada una se corre en un distrito y es de una clase, siempre en circuitos distintos. Solo el podio suma en el Ranking.' },
+  ...Object.values(TIPOS).map(T => ({ icono: T.icono, color: '#ffc92e', nombre: `Copa: ${T.nombre}`, texto: `${T.corto} ${T.gana}` })),
   { icono: 'tu', color: '#3fe6d2', nombre: 'El Ranking', texto: 'Solo suma el podio de cada copa. Los puntos valen una temporada: cuando vuelve esa semana, lo nuevo sustituye a lo de antes.' },
   { icono: 'cara', color: '#62e86b', nombre: 'Las invitaciones', texto: 'La Copa 100 es para todo el mundo. La 250 pide estar entre los 140 primeros, la 500 entre los 80 y la 1000 entre los 40.' },
   { icono: 'caza', color: '#ff4a5f', nombre: 'Los Grandes', texto: 'Hay cuatro al año, para los 100 primeros. Son los que más puntos dan, y en todos corre quien va número uno.' },

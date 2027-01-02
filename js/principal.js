@@ -15,7 +15,9 @@ import { crearSonido } from './sonido.js';
 import { crearMarcador, miles, plano, tiempo } from './marcador.js';
 import { VISTAS } from './camara.js';
 import { ALIADOS, avance as cuantaIsla, BANDAS, completarSecundaria, CORREDOR_DE, deAntes, esReclutable, medalla, nombreRango, observar, prueba, puestoJugador, repetida, resolver, revisar, ROLES, socio, superada, tablaRanking, TOP_PRO, TOTAL_RANKING, visitar } from './conquista.js';
-import { COPAS, DISTRITOS, elegirCopa, GRANDES, inscritos, reparto } from './liga.js';
+import { copaDe, COPAS, cuadroDe, DISTRITOS, elegirCopa, GRANDES, inscritos, reparto, rivalDe } from './liga.js';
+import { ABANDONA, PASAN, porPuntos, RONDAS, TIPOS } from './torneos.js';
+import { ataque, comoSeGana, falta, filasCrono, fraseCrono, hojaCruce, hojaCuadro } from './hojas-copa.js';
 import { ficharPiloto, INFO_PISOS, MAX_MIEMBROS, pisoLibreDe } from './banda.js';
 import { guiaDe } from './tutoriales.js';
 import { sinVer } from './novedades.js';
@@ -34,7 +36,7 @@ import { contar, crearMapaIsla } from './mapa-isla.js';
 import { CUANTOS, descubrir, pisando, TROFEO } from './atajos.js';
 import { dondeSalir, revisarSitio, sitioDeCoche } from './regreso.js';
 import { svg as icono } from './iconos.js';
-import { emblema } from './logos.js';
+import { emblema, trofeo } from './logos.js';
 import { COMO, consejo, flecha, paso } from './primeros.js';
 import { afinar, conOxido, deLona, revisarEstilo, revisarGaraje, SERIE } from './garaje.js';
 import { apuro, asistir, FRENADAS } from './ayudas.js';
@@ -49,7 +51,7 @@ import { crearCareo } from './careo.js';
 import { crearBustos } from './personas.js';
 import { crearRadio, vocesDe } from './radio.js';
 import { crearMusica, VOLUMENES } from './musica.js';
-import { crearEscuela } from './escuela.js';
+import { BASICAS, crearEscuela, enPista, quedaPorContar } from './escuela.js';
 import { crearEditor } from './editor.js';
 import { conNombre, nombreDe, nombreEntero, revisarAspecto } from './aspecto.js';
 import { traerGente, vestirYo } from './personas.js';
@@ -123,7 +125,7 @@ function montarCarrera(modo, { coche = miCoche(), estilo = miEstilo(coche), mejo
 }
 async function prepararCircuito(id, hora = null) { await prepararCallejero(); const c = trazado(id, hora); if (c.t === t) return; await espera(20); await escena.montar(c.t, avance, c.linea); t = c.t; linea = c.linea; }
 function empezar(modo, extra = {}) {
-  montarCarrera(modo, extra); document.body.classList.remove('cine'); $('#marcador').hidden = false; $('#leccion').hidden = !escuela; document.body.classList.toggle('clase', !!escuela); marcador.preparar(carrera); marcador.guia(null); marcador.dinero(bolsa.dinero); marcador.ranking(puestoJugador(op.conquista));
+  montarCarrera(modo, extra); if (P?.papel) carrera.pide = P.copa.ida > 0 ? 0 : -P.copa.ida; /* a cuántos metros basta con quedarse para pasar */ document.body.classList.remove('cine'); $('#marcador').hidden = false; $('#leccion').hidden = !escuela; document.body.classList.toggle('clase', !!escuela); document.body.classList.remove('clase-corta'); marcador.preparar(carrera); marcador.guia(null); marcador.dinero(bolsa.dinero); marcador.ranking(puestoJugador(op.conquista));
   resuelta = null; finEn = 0; if (P?.bandaReal) ojo = crearOjo(carrera); charla.callar(); radio = P ? crearRadio(P, carrera, Math.random, [amigoRadio]) : null; ritmo.olvidar(); empolvar(0); previo = performance.now(); alVolante();
   sonido.iniciar(carrera.coches, carrera.jugador).then(() => { if (carrera.estado === 'cuenta' || enCalle()) sonido.arrancar(); }).catch(() => { /* sin sonido se corre igual */ });
 }
@@ -131,7 +133,7 @@ const alVolante = () => { estado = 'juego'; reanuda = 0; entrada.activa = true; 
 
 // --- Telón: tapa los cambios de sitio -------------------------------------------
 let averia = false; const telon = $('#telon'), avance = (f, txt) => { if (averia) return; $('#cargaBarra').style.width = f * 100 + '%'; if (txt) $('#cargaTexto').textContent = txt; };
-function echarTelon(titulo, sub = '') { telon.classList.remove('sale', 'portada'); $('#telonTitulo').textContent = titulo; $('#telonSub').textContent = sub; $('#telonDibujo').replaceChildren(); avance(0, ' '); telon.hidden = false; }
+function echarTelon(titulo, sub = '') { telon.classList.remove('sale', 'portada', 'copa'); $('#telonTitulo').textContent = titulo; $('#telonSub').textContent = sub; $('#telonDibujo').replaceChildren(); avance(0, ' '); telon.hidden = false; }
 const abrirTelon = () => { telon.classList.add('sale'); clearTimeout(abrirTelon.t); abrirTelon.t = setTimeout(() => { if (telon.classList.contains('sale')) telon.hidden = true; }, 260); };
 /** Cambia de escenario con el telón echado. Devuelve false si algo falla */
 const fiesta = crearFiesta($('#fiesta'), { calma }); $('#radio em').textContent = dedo ? 'Toca para seguir' : 'Clic o acelera para seguir';
@@ -169,11 +171,11 @@ const apuntarSitio = (id = null) => { const s = sitioDeCoche(enCalle() ? t.plano
 /** id: prueba de la isla. Sin id, la carrera suelta que se haya elegido en el ferri */
 async function correr(id = null, juega = null) {
   if (estado === 'carga') return; if (enCalle()) apuntarSitio(id); else if (id && op.sitio && op.sitio.id !== id) { op.sitio = { ...op.sitio, id }; guardar(); } apuesta = juega; escuela = null; marcarFocoTutorial(null); if (id) { libre = null; } P = id ? prueba(op.conquista, id) : null; const Q = P || (libre ||= { circuito: op.circuito, modo: op.modo, hora: op.hora === 'propia' ? null : op.hora }); if (P && P.hora !== 'calima') horaCalle = P.hora;
-  const subP = P?.copa ? `Carrera ${P.copa.k + 1} de ${P.copa.de} · ${MODOS[P.modo].nombre} · ${ruta(P.circuito).nombre}` : P ? `${MODOS[P.modo].nombre} · ${ruta(P.circuito).nombre}` : Q.ensayo ? 'Reconocimiento' : MODOS[Q.modo].nombre;
+  const subP = P?.copa ? `${P.copa.etapa} · ${P.modo === 'circuito' || MODOS[P.modo].nombre === TIPOS[P.copa.tipo].nombre ? '' : MODOS[P.modo].nombre + ' · '}${ruta(P.circuito).nombre}` : P ? `${MODOS[P.modo].nombre} · ${ruta(P.circuito).nombre}` : Q.ensayo ? 'Reconocimiento' : MODOS[Q.modo].nombre;
   const ok = await tras(P ? P.nombre : Q.nombre || CIRCUITOS[Q.circuito].nombre, subP, async () => {
-    if (P?.bandaReal) $('#telonDibujo').innerHTML = emblema(P.bandaReal); await prepararCircuito(Q.circuito, Q.hora); await escena.traerCoches([miCoche(), ...(P ? [...P.elenco.map(q => q.coche), ...(P.aliado ? [P.aliado.coche] : [])] : Q.elenco ? [...Q.elenco, Q.aliado].filter(Boolean).map(q => q.coche) : cochesDe(Q.modo, miCoche(), nota(modeloMio())))]);
+    if (P?.copa) { telon.classList.add('copa'); telon.style.setProperty('--c', COPAS[P.copa.cat].color); $('#telonDibujo').innerHTML = trofeo(COPAS[P.copa.cat].color, P.bandaReal) + dibujoDe(P.circuito); } else if (P?.bandaReal) $('#telonDibujo').innerHTML = emblema(P.bandaReal); await prepararCircuito(Q.circuito, Q.hora); await escena.traerCoches([miCoche(), ...(P ? [...P.elenco.map(q => q.coche), ...(P.aliado ? [P.aliado.coche] : [])] : Q.elenco ? [...Q.elenco, Q.aliado].filter(Boolean).map(q => q.coche) : cochesDe(Q.modo, miCoche(), nota(modeloMio())))]);
     if (P && op.voces === 'si') { const V = vocesDe(P, op.conquista.rendidas.map(b => BANDAS[b].jefe.toLowerCase())); amigoRadio = V.amigo; await bustos.tenerListos(V.lista); } // sus caras, hechas con el telón echado
-    empezar(Q.modo, P ? { elenco: P.elenco, aliado: P.aliado, vueltas: P.vueltas, desde: P.desde, holgura: P.holgura, ronda: P.ronda, avance: P.avance, salida: P.salida ?? null } : { avance: cuantaIsla(op.conquista), ...(Q.elenco && { elenco: Q.elenco, aliado: Q.aliado, vueltas: Q.vueltas }) });
+    empezar(Q.modo, P ? { elenco: P.elenco, aliado: P.aliado, vueltas: P.vueltas, desde: P.desde, holgura: P.holgura, ronda: P.ronda, avance: P.avance, salida: P.salida ?? null, papel: P.papel ?? null, objetivo: P.objetivo ?? null } : { avance: cuantaIsla(op.conquista), ...(Q.elenco && { elenco: Q.elenco, aliado: Q.aliado, vueltas: Q.vueltas }) }); ponerClase();
   }); if (ok && P?.hora === 'calima') empolvar(.18);
 }
 const caja = $('#radio'), charla = crearCharla(caja, { avisar: L => bustos?.pedir(...L), retratar: (sitio, quien, gesto, color, voz) => { const solo = !!quien && !!careo?.reparto.de(quien); caja.classList.toggle('solo', solo); bustos?.poner(sitio, solo ? null : quien, gesto, color, true, 'cara', false, voz); }, decirlo: x => conNombre(x, op.yo || {}), alHablar: q => { document.body.classList.toggle('hablan', !!q); if (q) sonido.pitido(q.quien ? 1240 : 480, .05, .04); } });
@@ -199,6 +201,19 @@ function marcarFocoTutorial(foco) {
 }
 
 // La escuela de pilotos: sin rivales, con Polvo de ayudante y pausa al pedir cada acción
+let porEnsenar = false; // en esta carrera aún se puede contar una cosa nueva
+/** Lo que se aprende corriendo. En la primera carrera, los mandos: la cámara se para hasta que pulsas el botón que se pide. En las demás, una cosa nueva cada vez y sin parar */
+function ponerClase() {
+  const T = op.historia.tutoriales; porEnsenar = false; if (!P) return;
+  if (P.id !== 'rival:nieves') { porEnsenar = quedaPorContar(T); return; }
+  if (!T.includes('clase:mandos')) empezarClase(BASICAS, false);
+}
+function empezarClase(lista, corta) {
+  escuela = crearEscuela(carrera, { lista, plazo: corta ? 17 : 14, pausarAccion: !corta, carrera: true }); Object.assign(escuela, { carrera: true, corta, quien: 'polvo' }); charla.callar(); document.body.classList.add(corta ? 'clase-corta' : 'clase'); $('#leccion').hidden = false; dictar();
+}
+function buscarClase() { if (carrera.estado !== 'carrera' || carrera.tiempo < 6 || charla.habla) return; const id = enPista(carrera, op.historia.tutoriales); if (!id) return; porEnsenar = false; op.historia.tutoriales.push(id); guardar(); empezarClase([id], true); }
+/** Quita la lección de la pantalla sin salir de la carrera */
+function soltarClase() { porEnsenar = false; if (!escuela?.carrera) return; escuela = null; marcarFocoTutorial(null); $('#leccion').hidden = true; document.body.classList.remove('clase', 'clase-corta'); }
 async function irEscuela() {
   if (estado === 'carga') return; P = null; libre = null; guardarSitio(); const mio = miCoche(), G = ALIADOS.polvo, suyo = mio === G.coche ? G.otro : G.coche;
   await tras('Escuela de Pilotos', 'Cuesta de las Flores', async () => { await prepararCircuito('flores', 'noche'); await escena.traerCoches([mio, suyo]); escuela = true; empezar('libre', { elenco: [], aliado: { ...G, coche: suyo, rol: 'estela' } }); escuela = crearEscuela(carrera, { pausarAccion: true }); escuela.quien = 'polvo'; dictar(); });
@@ -207,7 +222,7 @@ function dictar(bien = false) {
   const L = escuela?.leccion, c = $('#leccion'); if (!L || !c) return; clase.x = '';
   c.classList.toggle('bien', bien);
   bustos.poner(c.querySelector('.cara'), escuela.quien, bien ? 'risa' : 'normal', '#ff6a2b', !bien);
-  c.querySelector('.nombre').textContent = `${escuela.indice + 1} de ${escuela.total}. ${L.titulo}`;
+  c.querySelector('.nombre').textContent = escuela.total > 1 ? `${escuela.indice + 1} de ${escuela.total}. ${L.titulo}` : L.titulo;
   c.querySelector('.pide').textContent = bien ? L.bien : L.txt;
   c.querySelector('.como').textContent = bien ? '' : (dedo ? L.dedo : L.teclas);
 }
@@ -221,6 +236,7 @@ function clase(q) {
 }
 function finEscuela() {
   marcarFocoTutorial(null);
+  if (escuela.carrera) { const mandos = !escuela.corta; soltarClase(); if (mandos) { op.historia.tutoriales.push('clase:mandos'); guardar(); marcador.avisar('Ya sabes conducir. ¡A por Nieves!', 'bien', 2600, true); } return; }
   const primera = !op.historia.escuela; op.historia.escuela = true; escuela = null; if (primera) ganar(bolsa, 400); guardar(); pasear(posado).then(() => { if (enCalle()) { if (primera) marcador.avisar('+400', 'bien', 1800, true); contarEnCalle('escuela:fin'); } });
 }
 $('#leccion .pasar').onclick = () => { if (estado === 'juego' && escuela?.saltar) { marcarFocoTutorial(null); clase(escuela.saltar()); } };
@@ -253,7 +269,7 @@ const TITULOS = { claros: 'Se abren claros', noche: 'Todavía es de noche', lluv
 function ponerRumbo(s) { carrera.ir(s); }
 function seguirCamino() { ponerRumbo(sitioA(paso(op.historia, op.conquista).sitio)); }
 /** Ir a una copa es elegirla: la línea verde, la flecha y el cuadro pasan a ser los suyos */
-function elegirRumbo(s) { if (s) carrera.trato.recordar(s.id); if (s?.copa && elegirCopa(op.conquista, s.copa)) guardar(); ponerRumbo(s); orientar(0); }
+function elegirRumbo(s) { if (s) carrera.trato.recordar(s.id); if (s?.copa && elegirCopa(op.conquista, s.copa)) guardar(); ponerRumbo(s); orientar(0); if (s?.copa) marcador.avisar(s.nombre, 'bien', 2600, true); }
 const lejos = (a, b) => hipo(a.x - b.x, a.z - b.z);
 async function traerCoche(quien, donde) {
   const F = CONDUCE[quien], de = carrera; if (!F) return null; await escena.traerCoches([F.coche]); if (carrera !== de || !enCalle()) return null; const c = donde(F); escena.sumar(c, vestirJefe(F.nombre, F.coche) || { color: F.pintura }); return c;
@@ -306,7 +322,7 @@ async function aPantalla(hacer) { guardar(); const de = carrera; ocultarTutorial
 /** Lo que necesitan las hojas que explican el juego */
 const datosHojas = () => { const e = op.conquista; return { puesto: puestoJugador(e), semana: e.liga.semana, grandes: Object.entries(GRANDES).map(([k, G]) => ({ semana: +k, ...G })), cats: ['100', '250', '500', '1000'].map(k => COPAS[k]), bandas: Object.entries(BANDAS).map(([id, B]) => ({ id, nombre: B.nombre, color: B.color, cara: B.jefe.toLowerCase(), distrito: DISTRITOS[id] })) }; };
 /** La temporada, las copas, el Ranking, los Grandes y las bandas: a toda pantalla y una sola vez. En el mapa se puede volver a ver */
-async function presentarTemporada() { op.historia.tutoriales.push('temporada:cartel'); await aPantalla(() => cartel.explicar(['calendario', 'copa', 'ranking', 'grandes', 'bandas'], datosHojas())); }
+async function presentarTemporada() { op.historia.tutoriales.push('temporada:cartel'); await aPantalla(() => cartel.explicar(['calendario', 'clases', 'ranking', 'grandes', 'bandas'], datosHojas())); }
 const delCoche = id => { const c = CLASES_COCHE[claseCoche(id)]; return { tipo: 'coche', id, nombre: COCHES[id].nombre, clase: `Coche ${c.nombre.toLowerCase()}`, color: c.color, texto: id === COCHE_INVENCIBLE ? 'Lo has terminado todo. El coche más rápido de Calima, y no hay golpe que lo pare.' : 'Las cinco piezas de Guayarmina vuelven a estar en su coche. Anda, y es tuyo.', como: 'Ya está en tu garaje, con todas las piezas. Cámbialo en cualquier taller.' }; };
 /** Lo que se ve en la calle cambia: algo se ha abierto o ya no hace falta */
 function rehacerSitios() { const s = carrera.sitios, d = carrera.desafios; s.splice(0, s.length, ...sitiosDe(t.plano, op.conquista)); d.splice(0, d.length, ...desafiosDe(t.plano, op.conquista)); escena.ponerSitios([...s, ...d]); }
@@ -426,11 +442,18 @@ async function entrar(s) {
   const L = pendientes(op.historia, op.conquista, 'antes', Q); if (L.length) { P = Q; if (!await contarAqui(L)) return; }
   correr(s.id, juega?.id === 'nada' ? null : juega);
 }
-/** Antes de la primera carrera de una copa: quién la organiza, contra quién corres y lo que hay en juego. Después ya no se puede cambiar de copa esa semana */
-async function aceptarCopa(Q) { let si = false; await aPantalla(async () => { si = await cartel.copa([hojaInscritos(Q)]); }); return si && enCalle() && estado === 'juego'; }
+/** Antes de la primera carrera de una copa: su entrada, cómo se gana si es la primera de su clase y quién la corre. Después ya no se puede cambiar de copa esa semana */
+async function aceptarCopa(Q) { let si = false; await aPantalla(async () => { const T = op.historia.tutoriales, k = 'copa:' + Q.copa.tipo, nueva = !Q.campeonato && !T.includes(k); si = await cartel.copa([hojaEntrada(Q), ...(nueva ? [{ hoja: Q.copa.tipo, D: datosHojas(), boton: 'Siguiente', no: 'Ahora no' }] : []), hojaInscritos(Q)]); if (si && nueva) { T.push(k); guardar(); } }); return si && enCalle() && estado === 'juego'; }
+const dibujoDe = id => { const q = plano(bosquejo(id), 110); return `<svg viewBox="${q.caja}" aria-hidden="true"><path d="${q.d}"/></svg>`; };
+function hojaEntrada(Q) {
+  const C = copaDe(op.conquista, Q.copa.cat), K = COPAS[C.cat], T = TIPOS[C.tipo], B = BANDAS[C.banda], V = new Map(); for (const q of C.carreras) { const id = q.circuito.replace(/_r$/, ''); if (!V.has(id)) V.set(id, q); }
+  const L = [...V.values()], camp = C.cat === 'camp'; return { entrada: true, color: K.color, banda: C.banda || null, sobre: cuando(op.conquista), titulo: C.nombre, txt: camp ? 'Los diez primeros del Ranking, diez carreras y un solo campeón.' : T.corto, datos: [[camp ? 'final' : T.icono, camp ? 'Campeonato' : T.nombre], ['apuesta', `Premio: ${miles(K.premio)}`], ...(B ? [[C.banda, `Organiza ${B.nombre}`]] : [])], da: camp ? null : reparto(C.cat), circuitos: L.slice(0, 4).map(q => ({ nombre: ruta(q.circuito).nombre, svg: dibujoDe(q.circuito) })), boton: 'Siguiente', no: 'Ahora no' };
+}
 function hojaInscritos(Q) {
-  const e = op.conquista, K = COPAS[Q.copa.cat], D = Object.fromEntries(tablaRanking(e).map(f => [f.id, f])), da = reparto(Q.copa.cat), B = BANDAS[Q.bandaReal];
-  return { color: K.color, sobre: B ? `Organiza ${B.nombre}` : 'Los diez primeros del Ranking', titulo: Q.nombre, txt: `${Q.copa.de} carreras: 3, 2 y 1 puntos para los tres primeros. Al acabar, el podio suma ${da[0]}, ${da[1]} y ${da[2]} en el Ranking.`, emblema: Q.bandaReal, pie: `Quien gane la copa se lleva ${miles(K.premio)}.`, boton: 'Correr', no: 'Ahora no', filas: ['tu', ...inscritos(e)].map(id => D[id]).sort((a, b) => a.puesto - b.puesto).map((f, k) => ({ puesto: k + 1, nombre: nombreDeId(f.id), pts: `#${f.puesto}`, yo: f.id === 'tu', color: colorDeId(f.id), llano: true })) };
+  const T = Q.copa.tipo, e = op.conquista, K = COPAS[Q.copa.cat], D = Object.fromEntries(tablaRanking(e).map(f => [f.id, f])), da = reparto(Q.copa.cat), B = BANDAS[Q.bandaReal];
+  const suma = `El podio suma ${da[0]}, ${da[1]} y ${da[2]} en el Ranking.`, pie = `Quien gane la copa se lleva ${miles(K.premio)}.`;
+  if (T === 'caza') return hojaCuadro(cuadroDe(e), { color: K.color, sobre: `Organiza ${B.nombre}`, titulo: Q.nombre, txt: `Tu primer cruce es contra ${nombreDeId(Q.quien)}.` + ' ' + suma, pie, boton: 'Correr', no: 'Ahora no' }, nombreDeId);
+  return { color: K.color, sobre: B ? `Organiza ${B.nombre}` : 'Los diez primeros del Ranking', titulo: Q.nombre, txt: `${Q.campeonato ? `${Q.copa.de} carreras: 3, 2 y 1 puntos para los tres primeros.` : comoSeGana(T)} ${suma}`, emblema: Q.bandaReal, pie, boton: 'Correr', no: 'Ahora no', filas: ['tu', ...inscritos(e)].map(id => D[id]).sort((a, b) => a.puesto - b.puesto).map((f, k) => ({ puesto: k + 1, nombre: nombreDeId(f.id), pts: `#${f.puesto}`, yo: f.id === 'tu', color: colorDeId(f.id), llano: true })) };
 }
 const nombreDeId = id => id === 'tu' ? nombreDe(op.yo || {}) : CORREDOR_DE[id].nombre, colorDeId = id => id === 'tu' ? '#ffc92e' : id === 'vargas' ? '#ff3548' : BANDAS[CORREDOR_DE[id].banda]?.color || '#8d8797';
 /** Lo que se cuenta con el coche parado en un sitio, antes de lo que se ha venido a hacer. Falso si se ha cortado */
@@ -448,7 +471,7 @@ async function apostar(Q) {
 }
 /** Dejar a medias una carrera con algo en juego es perderla. En una copa cuentas como último, y los demás acaban la suya: devuelve lo que ha pasado */
 function rendirse() {
-  if (resuelta || !P || !P.copa && !P.apuesta) return null; const pasa = resolver(op.conquista, P, { puesto: P.copa ? P.elenco.length + 1 : 2, gana: false, ordenIds: P.copa ? [P.elenco[0].corredorId] : null, opcion: apuesta }); apuesta = null; if (op.sitio) op.sitio = revisarSitio({ ...op.sitio, id: null });
+  if (resuelta || !P || !P.copa && !P.apuesta) return null; const pasa = resolver(op.conquista, P, { puesto: P.copa ? P.elenco.length + 1 : 2, gana: false, ordenIds: P.copa && porPuntos(P.copa.tipo) ? [P.elenco[0].corredorId] : null, opcion: apuesta, tiempo: ABANDONA, margen: P.papel === 'defiende' ? ABANDONA : -ABANDONA }); apuesta = null; if (op.sitio) op.sitio = revisarSitio({ ...op.sitio, id: null });
   perdido = pasa.find(q => q.tipo === 'apuesta')?.frases[0]?.txt || null; guardar(); return pasa.find(q => q.tipo === 'copa') || null;
 }
 let perdido = null;
@@ -465,7 +488,7 @@ const J = {
   traer(id) { if (enFoso === id) return; enFoso = id; escena.traerCoches([id]).then(() => { if (enFoso === id && enCalle()) escena.vestir(miEstilo(id), id); }).catch(fallo); },
   cambiar(id) { op.conquista.coche = id; guardar(); },
   cara: k => `<img src="${bustos.foto(k)}" alt="">`,
-  dibujo: id => { const Q = plano(bosquejo(id), 110); return `<svg viewBox="${Q.caja}" aria-hidden="true"><path d="${Q.d}"/></svg>`; },
+  dibujo: dibujoDe,
   circuitos: () => Object.entries(CIRCUITOS).map(([id, C]) => ({ id, nombre: C.nombre, texto: `${(bosquejo(id).largo / 1000).toFixed(1).replace('.', ',')} km. ${C.texto}`, donde: !RUTAS[id] ? 'fuera' : RUTAS[id].isla ? 'isla' : 'ciudad' })),
   vista: k => op.historia.vistas.includes(k), fuera(f) { mostrador.cerrar(); estado = 'habla'; escena.camaraJuego.orbita = null; escena.luzTaller = 0; guardar(); f(); },
   zarpar() { guardar(); mostrador.cerrar(); guardarSitio(); libre = null; correr(); },
@@ -541,7 +564,7 @@ function pausar() {
   traida = null; dicho = {};
   estado = 'pausa'; reanuda = 0; entrada.activa = false;
   marcador.cuenta(''); marcador.retrovisor(false, null);
-  const sub = P ? `${P.nombre} · ${P.copa ? `Carrera ${P.copa.k + 1} de ${P.copa.de}` : MODOS[P.modo].nombre}` : enCalle() ? `${cuando(op.conquista)} · Puesto ${puestoJugador(op.conquista)}` : (libre?.nombre || CIRCUITOS[op.circuito]?.nombre || '');
+  const sub = P ? `${P.nombre} · ${P.copa ? P.copa.etapa : MODOS[P.modo].nombre}` : enCalle() ? `${cuando(op.conquista)} · Puesto ${puestoJugador(op.conquista)}` : (libre?.nombre || CIRCUITOS[op.circuito]?.nombre || '');
   const accionGuardar = () => ({ nombre: 'Guardar partida', hecho: !!dicho.guardar?.hecho, estado: dicho.guardar?.precio, nota: dicho.guardar?.nota || 'La temporada, el dinero, los coches y el sitio en el que estás.', alElegir: () => guardarPartida() });
   const hacer = () => {
     const acciones = [
@@ -559,8 +582,8 @@ function pausar() {
       );
     }
     const enJuego = !!(P?.copa || apuesta); // una copa no se repite, y lo apostado se pierde
-    if (!enCalle() && !P?.copa && !P?.apuesta) acciones.push({ nombre: 'Empezar otra vez', nota: 'Reinicia esta prueba desde la salida.', alElegir: () => { pausa.cerrar(); alVolante(); escuela ? irEscuela() : correr(P?.id); return 'fuera'; } });
-    if (!enCalle()) acciones.push({ nombre: 'Abandonar', peligro: true, nota: P?.copa ? 'Acabas en último lugar esta carrera, sin puntos. La copa sigue.' : enJuego ? 'Vuelves a la calle y pierdes lo que has apostado.' : 'Vuelves a la calle. La prueba no cuenta.', alElegir: () => { pausa.cerrar(); escuela = null; marcarFocoTutorial(null); abandonar().catch(fallo); return 'fuera'; } });
+    if (!enCalle() && !P?.copa && !P?.apuesta) acciones.push({ nombre: 'Empezar otra vez', nota: 'Reinicia esta prueba desde la salida.', alElegir: () => { pausa.cerrar(); alVolante(); escuela && !escuela.carrera ? irEscuela() : correr(P?.id); return 'fuera'; } });
+    if (!enCalle()) acciones.push({ nombre: 'Abandonar', peligro: true, nota: P?.copa ? P.copa.tipo === 'caza' ? 'Pierdes este cruce y quedas fuera de la copa.' : P.copa.tipo === 'crono' ? P.copa.k ? 'Te quedas sin tiempo: acabas la final en último lugar.' : 'Te quedas sin tiempo y fuera de la final.' : 'Acabas en último lugar esta carrera, sin puntos. La copa sigue.' : enJuego ? 'Vuelves a la calle y pierdes lo que has apostado.' : 'Vuelves a la calle. La prueba no cuenta.', alElegir: () => { pausa.cerrar(); escuela = null; marcarFocoTutorial(null); abandonar().catch(fallo); return 'fuera'; } });
 
     return [
       {
@@ -658,13 +681,16 @@ $('#gpsCerrar').onclick = cerrarGps; $('#botonGps').onclick = () => { if (estado
 // --- Fin de una carrera -------------------------------------------------------------
 let ultimoRoce = 0, ultimaFlor = 0, resuelta = null;
 const roto = () => { const { cuenta: n, caidas: d, racha: { mejor: m } } = carrera.destrozos; return `Destrozos: ${n}${d ? `, y ${d === 1 ? 'una estructura' : d + ' estructuras'} al suelo` : ''}.${m >= 4 ? ` Mejor racha: ${m} seguidos.` : ''}`; };
+/** Dónde te deja un tiempo en la contrarreloj que corres. En la semifinal, ganar es pasar */
+function deCrono(tiempo) { const puesto = 1 + Object.values(P.copa.tiempos).filter(s => s < tiempo).length; return { puesto, gana: P.copa.k ? puesto === 1 : puesto <= PASAN, tiempo }; }
 function resolverPrueba() {
   const c = carrera.jugador, M = carrera.modo; if (!P || resuelta) return;
-  const m = P.marcas ? medalla(P, c.tiempoFin) : 0, puesto = P.marcas ? m : M === 'puertas' ? carrera.agotado ? 4 : 1 : carrera.puestoEquipo(), gana = M === 'duelo' ? carrera.ganaHilo : M === 'puertas' ? !carrera.agotado : superada(P, puesto);
+  const enCopa = P.copa && (P.modo === 'crono' || P.papel) ? P.papel ? { puesto: carrera.ganaCaza ? 1 : 2, gana: carrera.ganaCaza, margen: carrera.margen } : deCrono(c.tiempoFin) : null;
+  const m = P.marcas ? medalla(P, c.tiempoFin) : 0, puesto = enCopa ? enCopa.puesto : P.marcas ? m : M === 'puertas' ? carrera.agotado ? 4 : 1 : carrera.puestoEquipo(), gana = enCopa ? enCopa.gana : M === 'duelo' ? carrera.ganaHilo : M === 'puertas' ? !carrera.agotado : superada(P, puesto);
   const e = op.conquista, orden = [...carrera.orden], ordenIds = orden.map(o => o.corredorId).filter(Boolean), banda = P.bandaReal, visto = ojo?.visto(), dinero = P.copa ? 0 : ganar(bolsa, premio(P, puesto, { gana, repetida: repetida(e, P) }));
   resuelta = { puesto, gana, medalla: m, dinero, orden, frases: [], toma: null, fichable: null, pasa: [], copa: null };
   if (op.sitio) op.sitio = revisarSitio({ ...op.sitio, id: null, en: P.id });
-  const pasa = resuelta.pasa = resolver(e, P, { puesto, gana, ordenIds, opcion: apuesta }), C = resuelta.copa = pasa.find(q => q.tipo === 'copa') || null; if (C) { resuelta.puesto = C.puesto; resuelta.dinero = C.dinero; } else resuelta.dinero += pasa.reduce((n, q) => n + (q.tipo === 'apuesta' ? q.dinero : 0), 0);
+  const pasa = resuelta.pasa = resolver(e, P, { puesto, gana, ordenIds, opcion: apuesta, tiempo: enCopa?.tiempo ?? null, margen: enCopa?.margen ?? null }), C = resuelta.copa = pasa.find(q => q.tipo === 'copa') || null; if (C) { resuelta.puesto = C.puesto; resuelta.dinero = C.dinero; } else resuelta.dinero += pasa.reduce((n, q) => n + (q.tipo === 'apuesta' ? q.dinero : 0), 0);
   if (C?.cat === 'camp' && C.final === 1) op.historia.vueltas++;
   resuelta.frases = contar(e, pasa); resuelta.fichable = pasa.find(q => q.tipo === 'fichable')?.quien || null; apuesta = null;
   if (gana && visto && banda && BANDAS[banda]) for (const k of observar(e, banda, visto)) resuelta.frases.push({ mal: true, txt: `${BANDAS[banda].nombre} ya se lo ${BANDAS[banda].plural ? 'saben' : 'sabe'}: ${MANIAS[k].nota}.` });
@@ -677,14 +703,31 @@ function bajarse(L) {
 /** Lo que merece parar y celebrarse: un podio de copa, el campeonato o una apuesta ganada */
 function motivo() {
   const C = resuelta?.copa; if (C?.acaba) { if (C.cat === 'camp' && C.final === 1) return ['¡Campeonato de Calima!', `Temporada ${C.temporada.t} · La isla es tuya`, '#ffc92e', 3400]; if (C.final <= 3) return [C.final === 1 ? '¡La copa es tuya!' : C.final === 2 ? '¡Segundo puesto en la copa!' : '¡Tercer puesto en la copa!', `${C.nombre} · +${C.suma} en el Ranking`, COPAS[C.cat].color, 3000]; }
+  if (C?.pasa) return ['¡A la final!', `Tiempo ${C.puesto} de 10`, COPAS[C.cat].color, 2000]; if (C?.duelo?.pata && C.duelo.sigue) return [C.duelo.ronda ? '¡A la final!' : '¡A la semifinal!', `Eliminas a ${nombreDeId(C.duelo.rival)}`, COPAS[C.cat].color, 2000];
   return null;
 }
 const yaVa = f => ({ puesto: f.puesto, nombre: nombreDeId(f.id), yo: f.id === 'tu', color: colorDeId(f.id) });
 /** Cómo queda la copa tras cada carrera y, al acabar, lo que ha pasado en el Ranking, lo que se gana y el fin de la temporada */
 function hojasCopa(R, regalos = []) {
-  const K = COPAS[R.cat], e = op.conquista, faltan = R.de - R.k, filas = R.tabla.map(f => ({ ...yaVa(f), pts: f.pts, mas: R.mas?.[f.id] || 0 })), yo = filas.find(f => f.yo);
-  const H = [{ color: K.color, sobre: R.acaba ? 'Clasificación final' : `Tras la carrera ${R.k} de ${R.de}`, titulo: R.nombre, emblema: R.banda, filas, txt: R.acaba ? R.final === 1 ? R.cat === 'camp' ? 'El campeonato es tuyo.' : 'La copa es tuya.' : `Acabas en el puesto ${R.final}.` : `Vas en el puesto ${yo.puesto}, con ${yo.pts} ${yo.pts === 1 ? 'punto' : 'puntos'}.`, pie: R.acaba ? '' : faltan === 1 ? 'Queda una carrera.' : `Quedan ${faltan} carreras.`, boton: R.acaba ? 'Siguiente' : 'Siguiente carrera', no: R.acaba ? null : 'A la calle' }]; if (!R.acaba) return H;
-  const sube = R.antes - R.ahora; H.push({ color: '#3fe6d2', sobre: 'El Ranking de Calima', titulo: sube > 0 ? `Subes ${sube === 1 ? 'un puesto' : sube + ' puestos'}` : sube < 0 ? `Bajas ${sube === -1 ? 'un puesto' : -sube + ' puestos'}` : 'Sigues igual', antes: R.antes, ahora: R.ahora, txt: R.suma ? 'Solo el podio de la copa da puntos. El tuyo ya cuenta.' : 'Esta vez no sumas: solo puntúa el podio. Los demás también han corrido su copa.', filas: [['Puntos de la copa', `+${miles(R.suma)}`], ...(R.defendia ? [['Puntos del año pasado que caducan', `−${miles(R.defendia)}`]] : []), ...(R.premio ? [['Premio del podio', `+${miles(R.premio)}`]] : []), ...(R.hito ? [[`Premio por entrar entre los ${R.hito.puesto} primeros`, `+${miles(R.hito.dinero)}`]] : [])] });
+  const K = COPAS[R.cat], H = R.clase === 'crono' ? hojasCrono(R, K) : R.clase === 'caza' ? hojasCaza(R, K) : hojasPuntos(R, K); return R.acaba ? alAcabar(R, regalos, H) : H;
+}
+function hojasCrono(R, K) {
+  const final = !R.corte, mejor = R.tiempos[0][1];
+  return [{ color: K.color, sobre: final ? 'Final' : 'Semifinal', titulo: R.nombre, emblema: R.banda, suben: R.corte || 3, filas: filasCrono(R.tiempos, R.corte, yaVa), txt: fraseCrono(R, mejor), pie: R.acaba ? `Acabas en el puesto ${R.final}.` : `Pasan los ${PASAN} mejores. La final es en otro circuito y los tiempos empiezan de cero.`, boton: R.acaba ? 'Siguiente' : 'Correr la final', no: R.acaba ? null : 'A la calle' }];
+}
+function hojasCaza(R, K) {
+  const A = hojaCruce(R, K.color, nombreDeId); if (!R.duelo.pata) return [A]; const gana = R.final === 1;
+  return [A, hojaCuadro(R.cuadro, { color: K.color, sobre: R.nombre, titulo: R.acaba ? gana ? 'Ganas la final' : `Puesto ${R.final}` : RONDAS[R.duelo.ronda + 1], txt: R.acaba ? gana ? 'Has ganado los tres cruces.' : R.final === 3 ? 'De quienes cayeron en semifinales, caíste por menos metros: el tercer puesto es tuyo.' : `Gana la copa ${nombreDeId(R.tabla[0].id)}.` : `Te toca contra ${nombreDeId(rivalDe(op.conquista))}, en otro circuito.`, boton: R.acaba ? 'Siguiente' : 'Correr', no: R.acaba ? null : 'A la calle' }, nombreDeId)];
+}
+function hojasPuntos(R, K) {
+  const faltan = R.de - R.k, filas = R.tabla.map(f => ({ ...yaVa(f), pts: f.pts, mas: R.mas?.[f.id] || 0 })), yo = filas.find(f => f.yo);
+  return [{ color: K.color, sobre: R.acaba ? 'Clasificación final' : `Tras la carrera ${R.k} de ${R.de}`, titulo: R.nombre, emblema: R.banda, filas, mueve: true, txt: R.acaba ? R.final === 1 ? R.cat === 'camp' ? 'El campeonato es tuyo.' : 'La copa es tuya.' : `Acabas en el puesto ${R.final}.` : `Vas en el puesto ${yo.puesto}, con ${yo.pts} ${yo.pts === 1 ? 'punto' : 'puntos'}.`, pie: R.acaba ? '' : faltan === 1 ? 'Queda una carrera.' : `Quedan ${faltan} carreras.`, boton: R.acaba ? 'Siguiente' : 'Siguiente carrera', no: R.acaba ? null : 'A la calle' }];
+}
+/** Lo que se cuenta cuando la copa ha terminado: el Ranking, los regalos y el fin de la temporada */
+function alAcabar(R, regalos, H) {
+  const e = op.conquista, sube = R.antes - R.ahora, K = COPAS[R.cat], da = R.cat === 'camp' ? [] : reparto(R.cat), gana = R.final === 1;
+  H.push({ color: K.color, gana, banda: R.banda || null, sobre: 'Podio final', titulo: gana ? 'La copa es tuya' : R.final <= 3 ? 'Subes al podio' : `Gana la copa ${nombreDeId(R.tabla[0].id)}`, txt: gana ? `${R.nombre}: primer puesto.` : `Acabas en el puesto ${R.final}.`, podio: R.tabla.slice(0, 3).map((f, k) => ({ puesto: k + 1, nombre: nombreDeId(f.id), cara: f.id, da: da[k] ? miles(da[k]) : '', yo: f.id === 'tu', color: colorDeId(f.id) })), pie: da.length ? 'Estos puntos cuentan para el Ranking.' : '', boton: 'Siguiente' });
+  H.push({ color: '#3fe6d2', sobre: 'El Ranking de Calima', titulo: sube > 0 ? `Subes ${sube === 1 ? 'un puesto' : sube + ' puestos'}` : sube < 0 ? `Bajas ${sube === -1 ? 'un puesto' : -sube + ' puestos'}` : 'Sigues igual', antes: R.antes, ahora: R.ahora, txt: R.suma ? 'Solo el podio de la copa da puntos. El tuyo ya cuenta.' : 'Esta vez no sumas: solo puntúa el podio. Los demás también han corrido su copa.', filas: [['Puntos de la copa', `+${miles(R.suma)}`], ...(R.defendia ? [['Puntos del año pasado que caducan', `−${miles(R.defendia)}`]] : []), ...(R.premio ? [['Premio del podio', `+${miles(R.premio)}`]] : []), ...(R.hito ? [[`Premio por entrar entre los ${R.hito.puesto} primeros`, `+${miles(R.hito.dinero)}`]] : [])] });
   for (const q of regalos) { const B = q.banda && BANDAS[q.banda]; H.push({ cara: B ? B.jefe.toLowerCase() : 'vargas', emblema: q.banda || null, color: B ? B.color : '#ff3548', sobre: B ? `Has ganado en casa de ${B.nombre}` : 'Has ganado el campeonato', titulo: COCHES[q.coche].nombre, txt: B ? `${B.jefe} te da su coche.` : 'Vargas te entrega las llaves de su coche.', como: q.dinero ? `Ya lo tenías: cobras ${miles(q.dinero)}.` : q.puesto ? 'Es mejor que el tuyo, así que ya lo llevas puesto.' : 'Lo tienes en el taller, en «Mis coches».' }); }
   if (R.clasifica) H.push({ cara: 'vargas', color: '#ff5a4f', sobre: `Puesto ${R.ahora} de ${TOTAL_RANKING}`, titulo: 'Ciudad Circuito', txt: 'Acabas el calendario entre los diez primeros. La verja está abierta: diez carreras y un solo campeón.', como: 'La línea verde te lleva a la primera.' });
   if (R.temporada) { const T = R.temporada, L = tablaRanking(e), mia = L.find(f => f.esJugador), M = [...L.slice(0, mia.puesto > 10 ? 9 : 10), ...(mia.puesto > 10 ? [mia] : [])]; H.push({ color: '#ffc92e', sobre: `Fin de la temporada ${T.t}`, titulo: `Empieza la ${T.t + 1}.ª`, txt: `${T.campeon === 'tu' ? 'Has ganado el campeonato' : `Gana el campeonato ${nombreDeId(T.campeon)}`}. Conservas tu puesto, tus coches y todo lo demás.`, pie: `Por acabar en el puesto ${T.puesto} cobras ${miles(T.dinero)}.`, filas: M.map(f => ({ ...yaVa(f), pts: miles(f.puntos) })) }); }
@@ -693,7 +736,7 @@ function hojasCopa(R, regalos = []) {
 /** La siguiente carrera de la misma copa, sin pasar por la calle */
 function sigueCopa(R) { if (R.acaba) { P = null; return pasear(posado).then(ponerseAlDia); } return correr('copa:' + R.cat); }
 async function terminar() {
-  estado = 'final'; charla.callar(); entrada.activa = true; document.body.classList.add('cine'); resolverPrueba();
+  estado = 'final'; soltarClase(); charla.callar(); entrada.activa = true; document.body.classList.add('cine'); resolverPrueba();
   const de = carrera, F = motivo();
   if (F) { sonido.fanfarria(); vibrar([60, 40, 60, 40, 160]); await fiesta.lanzar(...F); if (carrera !== de || estado !== 'final') return; }
   const L = P ? pendientes(op.historia, op.conquista, 'despues', P, resuelta) : [], C = resuelta?.copa;
@@ -706,7 +749,7 @@ async function terminar() {
     parte();
   }
   const clasificacion = async () => { mostrador.cerrar(); guardarSitio(); $('#parte').hidden = true; estado = 'habla'; const sigue = await cartel.copa(hojasCopa(C, resuelta.pasa.filter(q => q.tipo === 'regalo'))); if (carrera !== de) return; if (!C.acaba && sigue) return correr('copa:' + C.cat); seguir(); };
-  if (C) return mostrador.abrir({ titulo: P.nombre, salida: 'Clasificación', alSalir: () => clasificacion().catch(fallo), hacer: () => [{ nombre: `Carrera ${C.k} de ${C.de}`, opciones: [{ id: 'ver', nombre: 'Ver la clasificación', verbo: 'Seguir', nota: C.acaba ? 'La copa ha terminado.' : C.de - C.k === 1 ? 'Queda una carrera.' : `Quedan ${C.de - C.k} carreras.` }], alAceptar: () => { clasificacion().catch(fallo); return 'fuera'; } }] });
+  if (C) return mostrador.abrir({ titulo: P.nombre, salida: 'Seguir', alSalir: () => clasificacion().catch(fallo), hacer: () => [{ nombre: P.copa.etapa, opciones: [{ id: 'ver', nombre: P.copa.tipo === 'caza' ? 'Ver el cruce' : P.copa.tipo === 'crono' ? 'Ver los tiempos' : 'Ver la clasificación', verbo: 'Seguir', nota: C.acaba ? 'La copa ha terminado.' : C.clase === 'caza' ? C.duelo.pata ? 'Has pasado de ronda.' : 'Ahora te toca atacar.' : C.clase === 'crono' ? 'Queda la final.' : C.de - C.k === 1 ? 'Queda una carrera.' : `Quedan ${C.de - C.k} carreras.` }], alAceptar: () => { clasificacion().catch(fallo); return 'fuera'; } }] });
   const otra = !P?.apuesta && !(P?.id === 'rival:nieves' && resuelta?.gana) && !(P?.secundaria && resuelta?.gana);
   mostrador.abrir({ titulo: 'Fin de la prueba', salida: 'A la calle', alSalir: seguir, hacer: () => [{ nombre: 'Fin', opciones: [...(otra && P && !resuelta.gana ? [{ id: 'repetir', nombre: 'Intentarlo otra vez', verbo: 'Correr' }] : []), { id: 'seguir', nombre: 'A la calle', verbo: 'Seguir' }, ...(otra && !P ? [{ id: 'repetir', nombre: 'Repetir', verbo: 'Otra vez' }] : [])], alAceptar: o => { mostrador.cerrar(); if (o.id === 'seguir') seguir(); else { guardarSitio(); correr(P?.id); } return 'fuera'; } }] });
 }
@@ -774,9 +817,9 @@ function decidirFichaje(id) {
 }
 function parte() {
   const c = carrera.jugador, M = carrera.modo, puertas = () => nodo('b', carrera.agotado ? `${carrera.puerta} de ${carrera.puertas.length}` : tiempo(c.tiempoFin), 'grande'), R = resuelta, L = [];
-  const titulo = M === 'caza' ? (P ? R.gana : c.puesto === 1) ? 'Atrapado' : 'Se ha escapado' : M === 'puertas' ? carrera.agotado ? 'Sin tiempo' : 'Todas las puertas' : M === 'duelo' ? carrera.ganaHilo ? 'Duelo ganado' : 'Se rompió el hilo' : P?.marcas ? ['Sin medalla', 'Oro', 'Plata', 'Bronce'][R.medalla] : M === 'crono' ? 'Tiempo' : c.fuera ? 'Fuera' : c.puesto === 1 ? 'Primero' : P && R.gana ? 'Gana tu banda' : `Puesto ${c.puesto}`;
+  const K = P?.copa, titulo = P?.papel === 'defiende' ? carrera.ganaCaza ? 'Has aguantado' : 'Te han atrapado' : P?.papel ? R.copa?.duelo?.gana ? R.copa.final === 1 ? 'La copa es tuya' : 'Pasas de ronda' : 'Quedas fuera' : K?.tipo === 'crono' ? `Puesto ${R.puesto}` : M === 'caza' ? (P ? R.gana : c.puesto === 1) ? 'Atrapado' : 'Se ha escapado' : M === 'puertas' ? carrera.agotado ? 'Sin tiempo' : 'Todas las puertas' : M === 'duelo' ? carrera.ganaHilo ? 'Duelo ganado' : 'Se rompió el hilo' : P?.marcas ? ['Sin medalla', 'Oro', 'Plata', 'Bronce'][R.medalla] : M === 'crono' ? 'Tiempo' : c.fuera ? 'Fuera' : c.puesto === 1 ? 'Primero' : P && R.gana ? 'Gana tu banda' : `Puesto ${c.puesto}`;
   if (P) { const pg = nodo('p', undefined, 'paga'); pg.append(nodo('span', `Tienes ${miles(bolsa.dinero)}`), nodo('b', `${R.dinero < 0 ? '−' : '+'}${miles(Math.abs(R.dinero))}`)); L.push(pg); for (const f of R.frases) { const n = nodo('p', f.txt, f.bien ? 'bien' : f.mal ? 'mal' : ''); if (f.barra) { const i = nodo('i', undefined, 'subida'), u = nodo('u'); u.style.width = f.barra[R.vista ? 1 : 0] + '%'; i.append(u); n.append(i); if (!R.vista) requestAnimationFrame(() => requestAnimationFrame(() => { u.style.width = f.barra[1] + '%'; })); } L.push(n); } R.vista = true; }
-  $('#parteTitulo').textContent = titulo; $('#parteCuerpo').replaceChildren(...L, ...(M === 'puertas' ? [puertas()] : M === 'crono' ? [nodo('b', tiempo(c.tiempoFin), 'grande')] : M === 'duelo' || M === 'caza' ? [] : [listaPuestos()]), ...(P && !P.copa && !P.marcas && carrera.amigo && R.puesto > 1 && R.puesto < c.puesto ? [nodo('p', `Cobras como puesto ${R.puesto}: ${carrera.amigo.nombre} corre contigo y no te quita sitio.`, 'nota')] : []), ...(P && !R.gana && !P.copa ? [nodo('p', P.secundaria && secundaria(P.secundaria).mal || consejo(P.modo, op.conquista.pruebas), 'nota')] : []), ...(carrera.destrozos.cuenta ? [nodo('p', roto(), 'nota')] : [])); $('#parte').hidden = false;
+  $('#parteTitulo').textContent = titulo; $('#parteCuerpo').replaceChildren(...L, ...(M === 'puertas' ? [puertas()] : M === 'crono' ? [nodo('b', tiempo(c.tiempoFin), 'grande'), ...(K ? [nodo('p', fraseCrono(R.copa, R.copa.tiempos[0][1]), 'nota')] : [])] : P?.papel ? [nodo('p', P.papel === 'defiende' ? falta(carrera.margen) : ataque(carrera.margen) + '.', 'nota')] : M === 'duelo' || M === 'caza' ? [] : [listaPuestos()]), ...(P && !P.copa && !P.marcas && carrera.amigo && R.puesto > 1 && R.puesto < c.puesto ? [nodo('p', `Cobras como puesto ${R.puesto}: ${carrera.amigo.nombre} corre contigo y no te quita sitio.`, 'nota')] : []), ...(P && !R.gana && !P.copa ? [nodo('p', P.secundaria && secundaria(P.secundaria).mal || consejo(P.modo, op.conquista.pruebas), 'nota')] : []), ...(carrera.destrozos.cuenta ? [nodo('p', roto(), 'nota')] : [])); $('#parte').hidden = false;
 }
 function listaPuestos() {
   const O = resuelta?.copa ? resuelta.orden : carrera.orden, ol = nodo('ol', undefined, O.length > 4 ? 'larga' : ''); O.forEach((o, i) => { const li = nodo('li', undefined, o.esJugador ? 'yo' : o.equipo ? 'eq' : ''); li.append(nodo('b', i + 1), nodo('span', o.esJugador ? nombreDe(op.yo || {}) : o.nombre), nodo('span', carrera.radares ? `${miles(carrera.cuentaRadar(o))} km/h` : o.fuera ? 'fuera' : o.tiempoFin ? carrera.modo === 'eliminacion' ? 'aguanta' : tiempo(o.tiempoFin) : 'en pista')); if (resuelta?.copa) li.append(nodo('em', i < 3 ? `+${3 - i}` : '', 'pts')); ol.append(li); }); return ol;
@@ -786,15 +829,20 @@ function buscarAtajos(dt) {
   if (!t.plano || (carrera.mirada -= dt) > 0) return; carrera.mirada = .12; const id = pisando(t.plano, carrera.jugador), q = id && descubrir(op.conquista, id); if (!q) return; guardar();
   marcador.avisar(q.trofeo ? `${TROFEO.logro}: el ${TROFEO.nombre} es tuyo` : `Atajo (${q.n}/${CUANTOS}): ${q.atajo.nombre}`, 'bien', q.trofeo ? 3600 : 1800, true); sonido.pitido(q.trofeo ? 990 : 880, q.trofeo ? .7 : .24, .22); vibrar(q.trofeo ? [60, 40, 60, 40, 120] : 30);
 }
+/** Lo que hay que hacer, dicho al dar la salida en las copas que no son una carrera corriente */
+function alSalir() {
+  if (!P?.copa) return null; if (P.papel === 'defiende') return `Que no te pase ${nombreDeId(P.quien)}`; if (P.papel) return P.copa.ida > 0 ? `Atrápalo a más de ${P.copa.ida} m de la meta` : `Atrápalo o acaba a menos de ${-P.copa.ida} m`;
+  return P.objetivo ? `${P.copa.k ? 'Para ganar' : 'Para pasar'}: ${tiempo(P.objetivo)}` : null;
+}
 function atender(x) {
   escena.suceso(x);
   if (x.tipo === 'entra') { entrar(x.sitio).catch(fallo); return; }
   if (x.tipo === 'cuenta') { marcador.cuenta(String(x.seg)); sonido.pitido(440, .28); }
   if (x.tipo === 'atajo' && x.coche.esJugador) sonido.pitido(700, .16, .10);
   if (x.tipo === 'radar' && x.coche.esJugador) { marcador.avisar(`${Math.round(x.vel)} km/h`, 'bien', 1300, true); sonido.pitido(1180, .12, .2); }
-  if (x.tipo === 'atrapado') { marcador.avisar(`${x.coche.nombre}, atrás`, 'bien', 1500, true); sonido.pitido(920, .3, .22); }
+  if (x.tipo === 'atrapado' && x.coche.esJugador) { marcador.avisar('Te ha atrapado', 'mal', 1500, true); sonido.pitido(240, .3, .22); } else if (x.tipo === 'atrapado') { marcador.avisar(`${x.coche.nombre}, atrás`, 'bien', 1500, true); sonido.pitido(920, .3, .22); }
   if (x.tipo === 'puerta') { marcador.avisar(`+${x.da.toFixed(0)} s`, 'bien', 1100, true); sonido.pitido(760, .2, .2); }
-  if (x.tipo === 'salida') { marcador.cuenta('Ya'); sonido.pitido(880, .6, .28); }
+  if (x.tipo === 'salida') { marcador.cuenta('Ya'); sonido.pitido(880, .6, .28); const orden = alSalir(); if (orden) marcador.avisar(orden, '', 3200, true); }
   if (x.tipo === 'vuelta' && x.vuelta === carrera.vueltas) marcador.avisar(`Última vuelta · ${tiempo(x.tiempo)}`, '', 1800, true);
   if (x.tipo === 'muro' && x.coche.esJugador && x.fuerza > 2) { sonido.golpe(x.fuerza / 15, { lado: x.lado }); vibrar(Math.min(90, 14 + x.fuerza * 6)); }
   if (x.tipo === 'choque') { const yo = carrera.jugador, mio = x.a === yo || x.b === yo, o = x.a === yo ? x.b : x.a, dx = o.x - yo.x, dz = o.z - yo.z, d = hipo(dx, dz), lado = (-dx * Math.cos(yo.rumbo) + dz * Math.sin(yo.rumbo)) / (d + 1); if (mio) { sonido.golpe(x.fuerza / 13, { lado }); vibrar(30); } else if (d < 60) sonido.golpe(x.fuerza / 16, { lado, lejos: d }); }
@@ -871,10 +919,10 @@ function bucle(ahora) {
     } else {
       op.cuenta.minutos += dt / 60; escena.camaraJuego.atras = m.atras; const F = FRENADAS[op.frenada], corre = !t.paseo && carrera.estado !== 'cuenta';
       carrera.avanzar(dt, F.k && corre && !m.atras ? asistir(m, yo, apuro(yo, t, linea, F.margen), F.k) : m); const S = carrera.sucesos.splice(0); for (const x of S) atender(x); if (estado !== 'juego') return; buscarAtajos(dt);
-      if (escuela?.paso) { clase(escuela.paso(dt, m, S)); if (estado !== 'juego') return; } if (radio && op.voces === 'si') { const q = radio.paso(dt, S); if (q) charla.decir(q); }
+      if (escuela?.paso) { clase(escuela.paso(dt, m, S)); if (estado !== 'juego') return; } if (porEnsenar) buscarClase(); if (radio && op.voces === 'si') { const q = radio.paso(dt, S); if (q && !escuela) charla.decir(q); }
 
       ojo?.paso(dt, S); if (enCalle()) callejear(dt, S, m); else { const J2 = P?.hora === 'calima' && carrera.coches.find(c => c.firma === 'vargas'); if (J2) { const va = J2.recorrido - yo.recorrido; empolvar(.10 + (va > 2 && va < 60 ? .30 * (1 - va / 60) : 0)); } }
-      if (op.retrovisor !== 'no' && !m.atras && !escuela && (carrera.estado !== 'cuenta' || op.retrovisor === 'siempre')) {
+      if (op.retrovisor !== 'no' && !m.atras && (!escuela || escuela.corta) && (carrera.estado !== 'cuenta' || op.retrovisor === 'siempre')) {
         if ((tSensor -= dt) <= 0 || !ultSensor) { tSensor = .065; ultSensor = sensorTrasero(yo, carrera.coches, t); }
         retroCola = ultSensor.atrasando ? .95 : Math.max(0, retroCola - dt);
         verEspejo = op.retrovisor === 'siempre' || (op.retrovisor === 'auto' && retroCola > 0);

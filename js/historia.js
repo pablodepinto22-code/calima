@@ -123,7 +123,7 @@ export function pendientes(h, e, momento, P = null, q = {}) {
   if (momento === 'menu') { for (const [k, S] of Object.entries(ESCENAS)) if (S.cuando === 'menu' && S.si?.(e)) pon(k); return L.slice(0, 1); }
   if (momento === 'antes' && P) {
     if (P.campeonato) pon('camp:antes'); else if (P.copa?.cat === 'grande') pon('grande'); else if (P.copa && P.bandaReal) pon('banda:' + P.bandaReal);
-    if (P.modo !== 'circuito') pon('modo:' + P.modo); return L.slice(0, 2);
+    if (P.modo !== 'circuito' && !['crono', 'caza'].includes(P.copa?.tipo)) pon('modo:' + P.modo); return L.slice(0, 2);
   }
   if (momento === 'despues' && P) {
     if (P.id === 'rival:nieves') pon(q.gana ? 'victoria' : 'derrota');

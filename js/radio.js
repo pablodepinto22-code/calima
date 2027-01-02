@@ -130,7 +130,7 @@ export function crearRadio(P, carrera, azar = Math.random, amigos = []) {
       antesRoto = roto;
       if (!q && cabe && f > .86) q = una('final', () => di(suyo ? jefe : 'polvo', suyo ? BANCO : MIOS, 'final'));
       if (!q && quien && f > .55) q = una('amigo', () => { if (calla > 0) return null; const L = AMIGOS[quien]; calla = CADA; return { quien, txt: L[Math.floor(azar() * L.length)], dura: DURA }; });
-      if (!q && carrera.modo === 'caza' && carrera.presa < 45) q = una('caza', () => di('polvo', MIOS, 'caza'));
+      if (!q && carrera.modo === 'caza' && carrera.papel !== 'defiende' && carrera.presa > 0 && carrera.presa < (carrera.papel ? 20 : 45)) q = una('caza', () => di('polvo', MIOS, 'caza'));
       return q;
     },
   };

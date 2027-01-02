@@ -1,6 +1,7 @@
 // El juego en otro idioma. Se escribe en español y, si toca inglés, un observador traduce lo que va llegando a la pantalla.
 // En español no se carga ni se vigila nada. Los rótulos de la isla se quedan en español, que para eso es una isla española.
 const CLAVE = 'calima-idioma', LETRA = /[a-záéíóúñü]/i, NUMERO = /^[\s\d.,:+×x/%°-]*(?:km\/h|km|m|s|ms|Hz|FPS|%)?$|^[A-Z] \d+$/ /* y el nivel de un coche: «B 40» */, HUECO = /\{(\w+)\}/g;
+const CORTES = [' · ', ': ', '. '];
 export const IDIOMAS = { es: 'Español', en: 'English' };
 /** El que eligió el jugador o, si no ha elegido, el del móvil: español para quien lo hable y para las demás lenguas de España */
 export const queIdioma = (guardado, delMovil) => Object.hasOwn(IDIOMAS, guardado) ? guardado : /^(es|ca|gl|eu|ast|an)\b/i.test(delMovil || 'es') ? 'es' : 'en';
@@ -18,7 +19,7 @@ export function crearTraductor(frases, igual = new Set(), falta = null) {
     if (!HUECO.test(de)) continue; HUECO.lastIndex = 0;
     const trozos = de.split(HUECO), fijo = trozos.filter((_, i) => i % 2 === 0), huecos = trozos.filter((_, i) => i % 2);
     /* huecos pegados, {0}{1}: se toman juntos y luego se busca por dónde partirlos */ const grupos = []; for (let i = 0; i < huecos.length; i++) if (i && !fijo[i]) grupos.at(-1).push(huecos[i]); else grupos.push([huecos[i]]);
-    moldes.push({ a, grupos, rotulo: /^\p{Lu}\p{L}+: \{0\}$/u.test(de), /* «Móvil: …» vale aunque no se conozca lo que sigue */ peso: fijo.join('').replace(/[^a-záéíóúñü]/gi, '').length, largo: fijo.join('').length, seña: fijo.reduce((m, t) => t.length > m.length ? t : m, ''), re: new RegExp('^' + trozos.map((t, i) => i % 2 ? i > 1 && !trozos[i - 1] ? '' : '([^]*?)' : t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('') + '$') });
+    moldes.push({ de, a, grupos, rotulo: /^\p{Lu}\p{L}+: \{0\}$/u.test(de), /* «Móvil: …» vale aunque no se conozca lo que sigue */ peso: fijo.join('').replace(/[^a-záéíóúñü]/gi, '').length, largo: fijo.join('').length, seña: fijo.reduce((m, t) => t.length > m.length ? t : m, ''), re: new RegExp('^' + trozos.map((t, i) => i % 2 ? i > 1 && !trozos[i - 1] ? '' : '([^]*?)' : t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('') + '$') });
   }
   moldes.sort((p, q) => q.peso - p.peso || q.largo - p.largo);
   /** Reparte un texto entre varios huecos pegados cortando por espacios y comas. Nulo si no hay reparto en el que se conozca todo */
@@ -30,7 +31,7 @@ export function crearTraductor(frases, igual = new Set(), falta = null) {
     if (igual.has(t)) return t; const x = frases.get(t); if (x !== undefined) return x; if (NUMERO.test(t) || t && !/\p{L}/u.test(t)) return cifras(t); if (hondo > 5) return null;
     const dp = t.indexOf(': '); if (dp > 0) { const a = frases.get(t.slice(0, dp)), r = t.slice(dp + 2), b = frases.get(r) ?? (igual.has(r) ? r : undefined); if (a !== undefined && b !== undefined) return `${a}: ${b}`; } // «Derrape: Cruce de Las Torres»
     for (const M of moldes) {
-      if (!t.includes(M.seña)) continue; const m = M.re.exec(t); if (!m) continue; const v = {}; let bien = true;
+      if (!t.includes(M.seña)) continue; const m = M.re.exec(t); if (!m) continue; if (M.peso < 8 && CORTES.some(c => !M.de.includes(c) && m.slice(1).some(s => s?.includes(c)))) continue; /* «{0} de {1}» no se lleva por delante un « · » ni unos dos puntos ni otra frase: antes se parte por ahí */ const v = {}; let bien = true;
       M.grupos.forEach((G, i) => { const s = m[i + 1]; if (G.length > 1) { const q = partir(s, G.length, hondo + 1) || [s]; G.forEach((h, k) => { v[h] = q[k] || ''; }); return; } const h = G[0], r = !s || h === 'n' || h === 'a' ? s : partes(s, hondo + 1); if (r === null && M.peso < 8 && !M.rotulo) bien = false; v[h] = r ?? s; });
       if (bien) return M.a.replace(HUECO, (_, h) => v[h] ?? '');
     }
@@ -44,7 +45,7 @@ export function crearTraductor(frases, igual = new Set(), falta = null) {
   function partes(t, hondo = 0) {
     const r = entera(t, hondo); if (r !== null) return r;
     if (hondo <= 4 && t.includes(' · ')) { const segs = t.split(' · '), out = segs.map(s => partes(s, hondo + 1)); if (out.some(Boolean)) return segs.map((s, i) => out[i] ?? s).join(' · '); }
-    if (hondo <= 4 && t.includes(': ')) { const k = t.indexOf(': '), iz = partes(t.slice(0, k), hondo + 1), de = partes(t.slice(k + 2), hondo + 1); if (iz !== null || de !== null) return `${iz ?? t.slice(0, k)}: ${de ?? t.slice(k + 2)}`; }
+    if (hondo <= 4 && t.includes(': ') && !/[.!?] /.test(t.slice(0, t.indexOf(': ')))) { const k = t.indexOf(': '), iz = partes(t.slice(0, k), hondo + 1), de = partes(t.slice(k + 2), hondo + 1); if (iz !== null && de !== null || (iz !== null || de !== null) && !/[.!?] /.test(t)) return `${iz ?? t.slice(0, k)}: ${de ?? t.slice(k + 2)}`; }
     const p = t.split(/(?<=[.!?…:·\n]) +|(?<=\n)/); if (p.length >= 2) { const sale = []; let alguna = false, resto = false;
       for (let i = 0; i < p.length;) { let j = p.length, q = null; for (; j > i; j--) if ((j - i < p.length) && (q = entera(p.slice(i, j).join(' '), hondo + 1)) !== null) break; if (q === null) { if (alguna || i) resto = true; sale.push(p[i++]); continue; } alguna = true; sale.push(q); i = j; }
       if (alguna && !hondo && falta && (resto || sale[0] === p[0])) falta.add('a medias: ' + t); if (alguna) return sale.join(' ');

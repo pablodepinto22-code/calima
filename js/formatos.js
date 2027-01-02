@@ -22,5 +22,10 @@ export function ponerPuertas(t, linea, ini, fin, META, holgura) {
   const R = repartir(t, ini, fin, META, Math.max(5, Math.min(14, Math.round((fin - ini) / 430))), s => -Math.abs(t.curva[Math.floor(s / t.paso) % t.n])), da = []; let a = ini;
   let v = 6; for (const r of R) { let T = 0; for (let q = a; q < r; q += 4) { /* nadie coge la punta de golpe: cuanto más deprisa se va, más cuesta */ v = Math.min(linea.v[Math.floor(mod(q + META, t.largo) / t.paso) % t.n], Math.sqrt(v * v + 8 * Math.max(.9, 11.5 * (1 - v / 88)))); T += 4 / v; } da.push(T * holgura + .85); a = r; } da[0] += 6; return R.map((r, k) => ({ r, da: da[k] }));
 }
+/** Qué parte del tiempo total se lleva quien conduce bien al pasar por cada punto: de 0 en la salida a 1 en la meta */
+export function ritmoDe(t, linea, ini, fin, META) {
+  const P = 20, A = [0]; let T = 0, v = 6; for (let q = ini; q < fin; q += P) { for (let k = 0; k < P; k += 4) { v = Math.min(linea.v[Math.floor(mod(q + k + META, t.largo) / t.paso) % t.n], Math.sqrt(v * v + 8 * Math.max(.9, 11.5 * (1 - v / 88)))); T += 4 / v; } A.push(T); }
+  return r => { const x = Math.max(0, Math.min(A.length - 1.001, (r - ini) / P)), i = Math.floor(x); return (A[i] + (A[i + 1] - A[i]) * (x - i)) / T; };
+}
 /** Punto de la pista a tantos metros de recorrido */
 export const sitioEn = (t, r, META) => { const s = mod(r + META, t.largo), i = Math.floor(s / t.paso) % t.n; return { s, i, x: t.x[i], y: t.y[i], z: t.z[i], tx: t.tx[i], tz: t.tz[i], ancho: t.ancho[i] }; };

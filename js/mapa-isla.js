@@ -8,9 +8,11 @@ import { clase, rotulo } from './niveles.js';
 import { ISLOTE, LAMINA, TERRITORIOS } from './territorios.js';
 import { ZONAS_MAPA } from './zonas-mapa.js';
 import { BANDAS, BANDAS_ORDEN, bonusBanda, categoriaDe, COCHE_DE, colorBandaDe, CORREDOR_DE, nombreRango, prueba, puestoJugador, ROLES, socio, tablaRanking, TOP_PRO, TOTAL_RANKING } from './conquista.js';
-import { carreraDe, copaDe, COPAS, copasDe, defiendes, DISTRITOS, GRANDES, inscritos, invitado, reparto, SEMANAS, semanaDe, tablaCopa } from './liga.js';
+import { defensa, falta } from './hojas-copa.js';
+import { etapa, parejas, PASAN, porPuntos, porTiempo, RONDAS, TIPOS } from './torneos.js';
+import { carreraDe, copaDe, COPAS, copasDe, corridas, defiendes, DISTRITOS, GRANDES, inscritos, invitado, reparto, SEMANAS, semanaDe, tablaCopa } from './liga.js';
 import { genteDe } from './ranking.js';
-import { CARACTER, emblema, pintarEmblema } from './logos.js';
+import { CARACTER, emblema, pintarEmblema, trofeo } from './logos.js';
 import {
   COLORES_BANDA, costeMejoraMiembro, despedirPiloto, EMBLEMAS_BANDA, fundarBanda, INFO_PISOS,
   MAX_MIEMBROS, MAX_POR_PISO, mejorarMiembro, miembrosPorPiso, moverPisoMiembro, NOMBRES_BANDA,
@@ -28,7 +30,7 @@ import { COCHES } from './fisica.js';
 import { MODOS } from './carrera.js';
 import { fotoPieza } from './mostrador.js';
 import { ruta } from './rutas.js';
-import { miles } from './marcador.js';
+import { miles, tiempo } from './marcador.js';
 import { iconoDe, svg as icono } from './iconos.js';
 import { hipo } from './hipo.js';
 
@@ -38,7 +40,8 @@ const pista = (id, desde = 0) => pistas[id + desde] ||= (() => { const t = bosqu
 const HORA = { noche: 'De noche', lluvia: 'Con lluvia', tarde: 'De día', claros: 'Entre nubes y claros', ocaso: 'Al atardecer', bruma: 'Con niebla', calima: 'Con calima' };
 const TIERRAS = Object.entries(ZONAS_MAPA).map(([id, Z]) => ({ id, banda: Z.banda, ...TERRITORIOS[id] }));
 /** Una carrera en una línea: qué es, cuánto mide y a qué hora */
-const deCarrera = q => `${MODOS[q.modo].nombre} · ${pista(q.circuito, q.desde || 0).km} km · ${(HORA[q.hora] || 'De noche').toLowerCase()}`;
+const vueltasDe = (v, km) => v === 1 ? `Una vuelta de ${km} km` : v ? `${v} vueltas de ${km} km` : `${km} km`;
+const deCarrera = (q, suelta = false) => `${suelta ? '' : MODOS[q.modo].nombre + ' · '}${vueltasDe(q.vueltas, pista(q.circuito, q.desde || 0).km)} · ${(HORA[q.hora] || 'De noche').toLowerCase()}${q.papel === 'ataca' ? ' · al revés' : ''}`;
 
 const MAR = '#0b2433', TINTA = '#1d1a2b', camino = new Map(), trazo = d => { let q = camino.get(d); if (!q) camino.set(d, q = new Path2D(d)); return q; };
 
@@ -121,7 +124,7 @@ const APARTADOS = [
 /** Las pestañas salen cuando se explica lo que llevan dentro */
 const SE_ABRE = { temporada: () => true, ranking: e => !empezando(e), secundarias: e => abierto(e, 'pieza'), desafios: e => abierto(e, 'desafios'), calle: e => abierto(e, 'encargos'), bandas: e => !empezando(e), mibanda: e => abierto(e, 'equipo'), tiendas: e => abierto(e, 'taller'), guia: () => true };
 /** Las hojas que explican cada pestaña */
-const SE_EXPLICA = { temporada: ['calendario', 'copa', 'grandes'], ranking: ['ranking', 'grandes'], secundarias: ['secundarias', 'apuestas'], desafios: ['desafios'], bandas: ['bandas'] };
+const SE_EXPLICA = { temporada: ['calendario', 'clases', 'grandes'], ranking: ['ranking', 'grandes'], secundarias: ['secundarias', 'apuestas'], desafios: ['desafios'], bandas: ['bandas'] };
 const metros = d => d < 950 ? `${Math.max(10, Math.round(d / 10) * 10)} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`;
 const largoDe = L => { let l = 0; for (let i = 1; i < L.length; i++) l += hipo(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); return l; };
 const nombreDe = id => id === 'tu' ? 'Tú' : CORREDOR_DE[id]?.nombre || id, icoFinal = () => { const i = nodo('i', undefined, 'logo final'); i.innerHTML = icono('final'); return i; }, logo = (id, color) => { const i = nodo('i', undefined, 'logo'); i.innerHTML = emblema(id, color); return i; };
@@ -167,14 +170,14 @@ export function crearMapaIsla(raiz, { alIr, alExplicar = null, cara = null, pest
     const L = [], pin = (s, clase2, color, ico, txt, f) => { const a = nodo('button', undefined, 'cita ' + clase2); a.type = 'button'; a.style.setProperty('--c', color); a.innerHTML = icono(ico); if (txt) a.append(nodo('b', txt)); a.setAttribute('aria-label', s.nombre); a.onclick = f; L.push({ n: a, s: true, x: s.x, z: s.z }); return a; };
     { // Ciudad Circuito: dónde está y cuándo se abre
       const b = nodo('button', undefined, `chapa cima${C === 'camp' ? ' puesta' : ''}${verja() ? '' : ' cerrada'}`), p = nodo('span'); b.type = 'button'; b.style.setProperty('--c', COPAS.camp.color);
-      const r = nodo('b', 'Ciudad Circuito'); r.insertAdjacentHTML('afterbegin', icono('final')); b.append(r); p.append(nodo('em', verja() ? `Carrera ${e.liga.copa.carreras.length + 1} de 10` : `Para los ${TOP_PRO} primeros del año`)); b.append(p); b.disabled = !verja(); b.onclick = () => elegir('copa:camp');
+      const r = nodo('b', 'Ciudad Circuito'); r.insertAdjacentHTML('afterbegin', icono('final')); b.append(r); p.append(nodo('em', verja() ? etapa(carreraDe(e)) : `Para los ${TOP_PRO} primeros del año`)); b.append(p); b.disabled = !verja(); b.onclick = () => elegir('copa:camp');
       L.push({ n: b, x: ISLOTE.x, z: ISLOTE.z, puesta: true, borde: true });
     }
 
     // En la pestaña de desafíos, una serie cada vez: las 42 juntas no se entienden
     if (apartado === 'desafios' && !sel) for (const s of retos) if (s.D.clase === enSerie()) { const n = estrellasDe(e, s.id); pin(s, `reto${n === 3 ? ' hecha' : ''}`, n === 3 ? TUYO : s.color, s.modo, '', () => irA(s)).setAttribute('aria-label', `${s.nombre} · ${n} de 3`); }
     // Las copas a las que puedes ir, grandes y con su nombre
-    if (sel || ['temporada', 'ranking'].includes(apartado)) for (const s of sitios) if (s.copa && s !== meta && (!sel || s.id === sel)) pin(s, 'copa', s.color, 'podio', COPAS[s.copa].nombre, () => elegir(s.id));
+    if (sel || ['temporada', 'ranking'].includes(apartado)) for (const s of sitios) if (s.copa && s !== meta && (!sel || s.id === sel)) pin(s, 'copa', s.color, s.icono, COPAS[s.copa].nombre, () => elegir(s.id));
     if (empezando(e)) for (const s of sitios) if (s.clase === 'prueba' && s !== meta) pin(s, '', s.color, s.modo, '', () => irA(s));
     // Las apuestas, solo en su pestaña. La secundaria del momento, una y en verde
     if (apartado === 'secundarias' && !sel) for (const s of sitios) if (s.apuesta && s !== meta) pin(s, '', s.color, 'apuesta', '', () => irA(s));
@@ -194,7 +197,7 @@ export function crearMapaIsla(raiz, { alIr, alExplicar = null, cara = null, pest
       const n = nodo('i', undefined, `bandera${sel ? '' : ' late'}`);
       n.style.setProperty('--c', meta.clase === 'tienda' || meta.copa ? meta.color : '#ffc21a');
       n.innerHTML = icono(iconoDe(meta));
-      if (!alLado(meta)) n.append(nodo('b', sel && meta !== destino ? 'Aquí' : 'Ve aquí'));
+      if (!alLado(meta)) n.append(nodo('b', meta.copa || meta.clase === 'prueba' ? meta.nombre : sel && meta !== destino ? 'Aquí' : 'Ve aquí'));
       L.push({ n, t: true, fijo: true, meta: true, x: meta.x, z: meta.z });
     }
     if (aqui) {
@@ -254,9 +257,11 @@ export function crearMapaIsla(raiz, { alIr, alExplicar = null, cara = null, pest
   /** Las hojas grandes que explican esta pestaña */
   const explica = () => { const b = nodo('button', '¿Cómo funciona?', 'explica'); b.type = 'button'; b.onclick = () => alExplicar?.(SE_EXPLICA[apartado]); return b; };
   const cabeza = (sobre, titulo, color) => { lado.style.setProperty('--c', color); const cab = nodo('div', undefined, 'cab'); cab.append(nodo('p', sobre, 'sobre'), nodo('h2', titulo)); if (SE_EXPLICA[apartado] && alExplicar && !empezando(e)) cab.append(explica()); lado.replaceChildren(cab); };
-  const irEnCoche = (id, s = sitioDe(id)) => { const b = nodo('button', s && !alLado(s) ? `Ir en coche (${faltan(s)})` : 'Ir en coche', 'correr'); b.type = 'button'; b.onclick = () => alIr(id); return b; };
+  const irEnCoche = (id, s = sitioDe(id)) => { const que = s?.copa ? 'Ir a la copa' : 'Ir en coche', b = nodo('button', s && !alLado(s) ? `${que} (${faltan(s)})` : que, 'correr'); b.type = 'button'; b.onclick = () => alIr(id); return b; };
   /** Lo que da el podio de una copa en el Ranking */
   const podio = c => { const p = nodo('p', undefined, 'da-podio'); reparto(c).forEach((n, k) => { const i = nodo('span'); i.append(nodo('b', `${k + 1}.º`), nodo('em', `+${n}`)); p.append(i); }); return p; };
+
+  const claseDe = C => { const s = nodo('span', TIPOS[C.tipo].nombre, 'clase'); s.insertAdjacentHTML('afterbegin', icono(TIPOS[C.tipo].icono)); return s; };
 
   /** La temporada: qué copa toca, cuáles puedes elegir esta semana y el calendario entero */
   function pintarTemporada() {
@@ -265,7 +270,7 @@ export function crearMapaIsla(raiz, { alIr, alExplicar = null, cara = null, pest
     if (L.copa) { const C = copaDe(e); cabeza(cuando(e), C.nombre, COPAS[C.cat].color); cartaEnMarcha(C); } else {
       cabeza(`${cuando(e)} · Puesto ${yo}`, 'Elige tu copa', '#ffc21a');
       lado.append(nodo('p', copasDe(e).length > 1 ? 'Solo puedes correr una por semana. Ve en coche a la que quieras: las mejores dan más puntos, pero son más difíciles.' : 'Ve en coche hasta ella. Cuando subas en el Ranking te invitarán a copas mejores.', 'como'));
-      const l = nodo('div', undefined, 'copas'); for (const C of [...semanaDe(e)].reverse().sort((a, b) => invitado(e, b.cat) - invitado(e, a.cat) || (invitado(e, a.cat) ? 0 : COPAS[a.cat].puntos - COPAS[b.cat].puntos))) { const K = COPAS[C.cat], si = invitado(e, C.cat), b = nodo('button', undefined, `copa-carta${si ? '' : ' cerrada'}${si && copaDe(e).cat === C.cat ? ' va' : ''}`), t = nodo('span'); b.type = 'button'; b.style.setProperty('--c', K.color); const s = sitioDe('copa:' + C.cat); t.append(nodo('b', C.nombre), nodo('small', si ? `Organiza ${BANDAS[C.banda].nombre}` : `Para los ${K.desde} primeros`)); b.append(logo(C.banda), t, nodo('em', si ? s ? faltan(s) : '' : `+${K.puntos}`)); if (si) { b.append(podio(C.cat)); b.onclick = () => elegir('copa:' + C.cat); } else b.disabled = true; l.append(b); } lado.append(l);
+      const l = nodo('div', undefined, 'copas'); for (const C of [...semanaDe(e)].reverse().sort((a, b) => invitado(e, b.cat) - invitado(e, a.cat) || (invitado(e, a.cat) ? 0 : COPAS[a.cat].puntos - COPAS[b.cat].puntos))) { const K = COPAS[C.cat], si = invitado(e, C.cat), b = nodo('button', undefined, `copa-carta${si ? '' : ' cerrada'}${si && copaDe(e).cat === C.cat ? ' va' : ''}`), t = nodo('span'); b.type = 'button'; b.style.setProperty('--c', K.color); const s = sitioDe('copa:' + C.cat); t.append(nodo('b', C.nombre), nodo('small', si ? `Organiza ${BANDAS[C.banda].nombre}` : `Para los ${K.desde} primeros`), claseDe(C)); b.append(logo(C.banda), t, nodo('em', si ? s ? faltan(s) : '' : `+${K.puntos}`)); if (si) { b.append(podio(C.cat)); b.onclick = () => elegir('copa:' + C.cat); } else b.disabled = true; l.append(b); } lado.append(l);
       const d = defiendes(e); if (d) lado.append(nodo('p', `El año pasado ganaste ${d} puntos en esta semana. Caducan ahora: los de esta copa los sustituyen.`, 'como'));
     }
     lado.append(nodo('p', `Calendario de la temporada ${L.temporada}`, 'rotulo'), calendario());
@@ -274,12 +279,19 @@ export function crearMapaIsla(raiz, { alIr, alExplicar = null, cara = null, pest
   }
   /** La copa empezada: la clasificación y lo que queda por correr */
   function cartaEnMarcha(C) {
-    const q = carreraDe(e), s = sitioDe(q.id), c = nodo('div', undefined, 'sec-carta'); c.append(nodo('p', `Carrera ${q.k + 1} de ${q.de}`, 'sobre'), C.banda ? logo(C.banda) : icoFinal(), nodo('h2', ruta(q.circuito).nombre), nodo('p', deCarrera(q), 'lugar'), irEnCoche(q.id, s)); lado.append(c);
-    lado.append(nodo('p', 'Clasificación', 'rotulo'), clasificacion(tablaCopa(e.liga.copa)), nodo('p', 'Las carreras', 'rotulo'), carrerasDe(C));
+    const q = carreraDe(e), s = sitioDe(q.id), c = nodo('div', undefined, 'sec-carta'); c.append(nodo('p', etapa(q), 'sobre'), C.banda ? logo(C.banda) : icoFinal(), nodo('h2', ruta(q.circuito).nombre), nodo('p', deCarrera(q), 'lugar'), irEnCoche(q.id, s)); lado.append(c);
+    comoVa(C); lado.append(nodo('p', 'Las carreras', 'rotulo'), carrerasDe(C));
   }
+  /** Cómo va la copa empezada, según su clase: los puntos, los tiempos de la semifinal o el cuadro */
+  function comoVa(C) {
+    const K = e.liga.copa; if (porPuntos(C.tipo)) return void lado.append(nodo('p', 'Clasificación', 'rotulo'), clasificacion(tablaCopa(K)));
+    if (C.tipo === 'crono') { const ol = nodo('ol', undefined, 'camp-tabla'); for (const [k, [id, s]] of porTiempo(K.rondas[0] || {}).entries()) { const li = nodo('li', undefined, `${id === 'tu' ? 'yo' : ''}${k >= PASAN ? ' fuera' : ''}`); li.append(nodo('b', `${k + 1}.`), nodo('span', nombreDe(id)), nodo('em', tiempo(s))); ol.append(li); } return void lado.append(nodo('p', 'Semifinal: pasan cinco', 'rotulo'), ol); }
+    if (K.ida !== null) lado.append(nodo('p', `${defensa(K.ida)}. ${falta(K.ida)}`, 'como')); lado.append(nodo('p', RONDAS[K.rondas.length], 'rotulo'), cruces(K));
+  }
+  function cruces(K) { const ol = nodo('ul', undefined, 'cuadro-mapa'); for (const [a, b] of parejas(K)) { const li = nodo('li', undefined, a === 'tu' || b === 'tu' ? 'yo' : ''); li.append(nodo('span', nombreDe(a)), nodo('em', nombreDe(b))); ol.append(li); } return ol; }
   function clasificacion(T) { const ol = nodo('ol', undefined, 'camp-tabla'); for (const f of T) { const li = nodo('li', undefined, f.id === 'tu' ? 'yo' : f.id === 'vargas' ? 'rival' : ''); li.append(nodo('b', `${f.puesto}.`), nodo('span', nombreDe(f.id)), nodo('em', f.pts === 1 ? '1 punto' : `${f.pts} puntos`)); ol.append(li); } return ol; }
   function carrerasDe(C) {
-    const ya = e.liga.copa?.cat === C.cat ? e.liga.copa.carreras : [], l = nodo('ol', undefined, 'pasos-cap'); C.carreras.forEach((q, k) => { const p = ya[k] ? ya[k].indexOf('tu') + 1 : 0, li = nodo('li', `${ruta(q.circuito).nombre}. ${deCarrera(q)}`, p ? 'hecho' : k === ya.length ? 'ahora' : ''); if (p) li.append(nodo('em', `${p}.º${p < 4 ? ` · +${4 - p}` : ''}`)); l.append(li); }); return l;
+    const K = e.liga.copa?.cat === C.cat ? e.liga.copa : null, van = corridas(K), ya = K?.carreras || [], suelta = !porPuntos(C.tipo), l = nodo('ol', undefined, 'pasos-cap'); C.carreras.forEach((q, k) => { const p = ya[k] ? ya[k].indexOf('tu') + 1 : 0, li = nodo('li', undefined, k < van ? 'hecho' : k === van ? 'ahora' : ''); if (suelta) li.append(nodo('small', etapa({ tipo: C.tipo, k }))); li.append(nodo('span', `${ruta(q.circuito).nombre}. ${deCarrera(q, suelta)}`)); if (p) li.append(nodo('em', `${p}.º${p < 4 ? ` · +${4 - p}` : ''}`)); l.append(li); }); return l;
   }
   /** Las diez semanas y el campeonato: las pasadas con lo que sumaste, y los Grandes señalados */
   function calendario() {
@@ -480,7 +492,7 @@ export function crearMapaIsla(raiz, { alIr, alExplicar = null, cara = null, pest
   function pintarGuia() {
     const cab = nodo('div', undefined, 'cab');
     cab.append(nodo('p', 'Lo que has descubierto hasta ahora. Irá creciendo contigo.', 'sobre'), nodo('h2', 'Guía'));
-    lado.replaceChildren(cab); if (alExplicar && !empezando(e)) { const b = nodo('button', 'Ver cómo funciona la temporada', 'correr'); b.type = 'button'; b.onclick = () => alExplicar(['calendario', 'copa', 'ranking', 'grandes', 'bandas', ...(abierto(e, 'apuestas') ? ['apuestas', 'secundarias'] : []), ...(abierto(e, 'desafios') ? ['desafios'] : [])]); lado.append(b); }
+    lado.replaceChildren(cab); if (alExplicar && !empezando(e)) { const b = nodo('button', 'Ver cómo funciona la temporada', 'correr'); b.type = 'button'; b.onclick = () => alExplicar(['calendario', 'clases', 'crono', 'caza', 'ranking', 'grandes', 'bandas', ...(abierto(e, 'apuestas') ? ['apuestas', 'secundarias'] : []), ...(abierto(e, 'desafios') ? ['desafios'] : [])]); lado.append(b); }
     for (const sec of guiaDe(e)) {
       lado.append(nodo('p', sec.titulo, 'rotulo'));
       const grid = nodo('div', undefined, 'guia-lista');
@@ -506,11 +518,12 @@ export function crearMapaIsla(raiz, { alIr, alExplicar = null, cara = null, pest
   function pintarFicha() {
     if (!sel) return pintarResumen();
     const C = copaDe(e, cat()), K = COPAS[C.cat], B = BANDAS[C.banda], atras = nodo('button', '‹ Volver', 'atras'); atras.type = 'button'; atras.onclick = () => elegir(null); lado.style.setProperty('--c', K.color);
-    const cab = nodo('div', undefined, 'cab copa-cab'); cab.append(C.banda ? logo(C.banda) : icoFinal(), nodo('p', B ? `Organiza ${B.nombre}` : 'Ciudad Circuito', 'sobre'), nodo('h2', C.nombre)); lado.replaceChildren(atras, cab);
-    lado.append(irEnCoche('copa:' + C.cat), nodo('p', K.texto, 'como'), nodo('p', 'Puntos en el Ranking para el podio', 'rotulo'), podio(C.cat), nodo('p', `Ganarla paga ${miles(K.premio)}, y cada carrera paga aparte.`, 'como'));
+    const cab = nodo('div', undefined, 'cab copa-cab'), tr = nodo('i', undefined, 'cab-trofeo'), cl = nodo('p', TIPOS[C.tipo].nombre, 'cab-clase'); tr.innerHTML = trofeo(K.color, C.banda); cl.insertAdjacentHTML('afterbegin', icono(TIPOS[C.tipo].icono)); cab.append(tr, nodo('p', B ? `Organiza ${B.nombre}` : 'Ciudad Circuito', 'sobre'), nodo('h2', C.nombre), cl); lado.replaceChildren(atras, cab);
+    const T = TIPOS[C.tipo], como = nodo('p', `${T.corto} ${T.gana}`, 'como'), ver = nodo('button', '¿Cómo funciona?', 'explica'); ver.type = 'button'; ver.onclick = () => alExplicar?.([C.tipo]);
+    lado.append(irEnCoche('copa:' + C.cat), como, ...(alExplicar && C.cat !== 'camp' ? [ver] : []), nodo('p', 'Quién puede correrla', 'rotulo'), nodo('p', K.texto, 'como'), nodo('p', 'Puntos en el Ranking para el podio', 'rotulo'), podio(C.cat), nodo('p', `Ganarla paga ${miles(K.premio)}, y cada carrera paga aparte.`, 'como'));
     if (B && ['1000', 'grande'].includes(C.cat) && !e.rendidas.includes(C.banda)) lado.append(nodo('p', `Si la ganas, ${B.jefe} te da su coche: el ${COCHES[COCHE_DE[C.banda]].nombre}.`, 'como leg'));
     lado.append(nodo('p', `Las ${C.carreras.length} carreras`, 'rotulo'), carrerasDe(C)); if (B) lado.append(nodo('p', `${B.nombre}: ${CARACTER[C.banda].corren}`, 'como'));
-    if (e.liga.copa) lado.append(nodo('p', 'Clasificación', 'rotulo'), clasificacion(tablaCopa(e.liga.copa))); else { const P = prueba(e, 'copa:' + C.cat), T = tablaRanking(e), l = nodo('div', undefined, 'rank-lista'), I = inscritos(e, C).map(id => T.find(f => f.id === id)).sort((a, b) => a.puesto - b.puesto); for (const f of I) { const r = nodo('div', undefined, 'rank-row'), n = nodo('span', undefined, 'rank-info'); n.append(nodo('strong', f.nombre), nodo('small', `${BANDAS[f.banda]?.nombre || 'Sin banda'}`)); r.append(nodo('b', `#${f.puesto}`, 'rank-pos')); if (BANDAS[f.banda]) r.append(logo(f.banda)); r.append(n); l.append(r); } lado.append(niveles(P), nodo('p', 'Inscritos', 'rotulo'), l); }
+    if (e.liga.copa) comoVa(C); else { const P = prueba(e, 'copa:' + C.cat), T = tablaRanking(e), l = nodo('div', undefined, 'rank-lista'), I = inscritos(e, C).map(id => T.find(f => f.id === id)).sort((a, b) => a.puesto - b.puesto); for (const f of I) { const r = nodo('div', undefined, 'rank-row'), n = nodo('span', undefined, 'rank-info'); n.append(nodo('strong', f.nombre), nodo('small', `${BANDAS[f.banda]?.nombre || 'Sin banda'}`)); r.append(nodo('b', `#${f.puesto}`, 'rank-pos')); if (BANDAS[f.banda]) r.append(logo(f.banda)); r.append(n); l.append(r); } lado.append(niveles(P), nodo('p', 'Inscritos', 'rotulo'), l); }
   }
 
   function pintar() {
@@ -533,7 +546,8 @@ export function crearMapaIsla(raiz, { alIr, alExplicar = null, cara = null, pest
 export function contar(e, pasa) {
   const L = [], bien = txt => L.push({ bien: true, txt }), mal = txt => L.push({ mal: true, txt });
   for (const q of pasa) {
-    if (q.tipo === 'copa') L.push({ bien: q.pts > 0, txt: q.pts ? `Sumas ${q.pts} ${q.pts === 1 ? 'punto' : 'puntos'} para la copa.` : 'Esta carrera no suma puntos: solo puntúan los tres primeros.' });
+    if (q.tipo === 'copa' && q.clase === 'crono') L.push({ bien: q.pasa || q.puesto <= 3 && !q.corte, mal: !q.pasa && !!q.corte, txt: q.pasa ? 'Pasas a la final.' : q.corte ? 'No pasas a la final.' : `Acabas la final en el puesto ${q.puesto}.` });
+    else if (q.tipo === 'copa' && q.clase === 'caza') { if (!q.duelo.pata) L.push({ bien: q.gana, txt: 'Falta la otra mitad: ahora atacas.' }); else L.push({ bien: q.duelo.gana, mal: !q.duelo.gana, txt: q.duelo.gana ? 'Ganas el cruce.' : 'Pierdes el cruce.' }); } else if (q.tipo === 'copa') L.push({ bien: q.pts > 0, txt: q.pts ? `Sumas ${q.pts} ${q.pts === 1 ? 'punto' : 'puntos'} para la copa.` : 'Esta carrera no suma puntos: solo puntúan los tres primeros.' });
     if (q.tipo === 'apuesta') L.push(...q.frases);
     if (q.tipo === 'secundaria') { const S = secundaria(q.id); bien(q.leyenda ? `${S.titulo}: conseguido. Vale para todos tus coches.` : q.vales ? `Tu banda gana ${q.vales} vales de entrenamiento.` : `${S.titulo}: conseguido.`); }
     if (q.tipo === 'paso' && q.id === 'rival:nieves') bien('Has ganado tu primera carrera. Ahora, al taller.');
