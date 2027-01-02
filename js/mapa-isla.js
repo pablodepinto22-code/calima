@@ -3,7 +3,7 @@
 // Temporada Profesional de Ciudad Circuito (10 carreras por puntos), Tiendas y Guía Exhaustiva de Menús.
 import { CUANTOS, lineaDe, TROFEO } from './atajos.js';
 import { crearCallejero } from './callejero.js';
-import { objetivo, OFRECE } from './objetivo.js';
+import { detalle, objetivo, OFRECE } from './objetivo.js';
 import { bosquejo } from './trazado.js';
 import { premio } from './economia.js';
 import { clase, rotulo } from './niveles.js';
@@ -23,7 +23,8 @@ import { guiaDe } from './tutoriales.js';
 import { LEGENDARIAS, MAESTRAS } from './componentes.js';
 import { tieneLegendaria } from './economia.js';
 import { cien, COCHE_INVENCIBLE, COCHE_LEGENDARIO } from './premios.js';
-import { abierto, CAPITULOS, enHistoria, pasoDe, PASOS, PIEZAS, secundaria, secundariaDe } from './camino.js';
+import { abiertas, abierto, CAPITULOS, enHistoria, pasoDe, PASOS, PIEZAS, planDe, secundaria, secundariaDe, seguirPaso } from './camino.js';
+import { AGUANTE, BAJA, BAJA_RETO, hayRetos, HITOS, PLAZA, prima, retosDe, talonDe } from './puestos.js';
 import { serie, CLASES_DESAFIO, dibuja, enCifra, estrellas, estrellasDe, HITOS_ESTRELLAS, TOPE_ESTRELLAS } from './desafios.js';
 import { CADA_VALE, CLASES_ENCARGO, tablon } from './encargos.js';
 import { acierto, fuera, mandar, MAX_FUERA, MISIONES, pega } from './misiones.js';
@@ -134,7 +135,7 @@ const APARTADOS = [
 ];
 
 /** Las pestañas se abren con la historia: cada una sale cuando se explica lo que lleva dentro */
-const SE_ABRE = { historia: e => !e.camino.libre && e.ronda === 1, hacer: e => !enHistoria(e), calle: e => abierto(e, 'desafios'), bandas: e => !enHistoria(e), mibanda: e => abierto(e, 'equipo'), tiendas: e => abierto(e, 'taller'), guia: () => true };
+const SE_ABRE = { historia: e => !e.camino.libre && e.ronda === 1, hacer: e => !enHistoria(e) || hayRetos(e), calle: e => abierto(e, 'desafios'), bandas: e => !enHistoria(e), mibanda: e => abierto(e, 'equipo'), tiendas: e => abierto(e, 'taller'), guia: () => true };
 const metros = d => d < 950 ? `${Math.max(10, Math.round(d / 10) * 10)} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`;
 const largoDe = L => { let l = 0; for (let i = 1; i < L.length; i++) l += hipo(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); return l; };
 const nombrePilotoCamp = id => id === 'tu' ? 'Tú' : CORREDOR_DE[id]?.nombre || id;
@@ -214,7 +215,7 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
         a.innerHTML = icono(s.jefe ? 'cara' : s.modo);
         a.setAttribute('aria-label', `${s.nombre} · ${s.donde}`);
         a.setAttribute('aria-pressed', s.id === sel);
-        a.onclick = () => elegir(s.id);
+        a.onclick = () => guion && s.historia ? (seguirPaso(e, s.id), irA(s)) : elegir(s.id);
         L.push({ n: a, s: true, x: s.x, z: s.z });
       }
       // La secundaria del momento: como mucho una, y siempre en verde
@@ -317,17 +318,19 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
 
   /** La historia: qué toca ahora, la única secundaria del momento y lo que llevas reunido */
   function pintarHistoria() {
-    const q = pasoDe(e), S = secundariaDe(e), C = CAPITULOS[(q?.cap || 8) - 1], O = objetivo(h, e);
+    const q = pasoDe(e), S = secundariaDe(e), C = CAPITULOS[(q?.cap || CAPITULOS.length) - 1], O = objetivo(h, e);
     lado.style.setProperty('--c', C.banda ? BANDAS[C.banda].color : '#ffc21a'); lado.replaceChildren();
     const cab = nodo('div', undefined, 'cab'); cab.append(nodo('p', q ? `Capítulo ${C.n} de ${CAPITULOS.length}` : 'Historia completa', 'sobre'), nodo('h2', q ? C.titulo : 'La isla es tuya')); lado.append(cab, nodo('p', q ? C.resumen : 'Has contado toda la verdad. Ahora, corre contra quien quieras.', 'como'));
     if (q) {
-      const t = nodo('div', undefined, 'toca-ya'), d = nodo('div'), P = q.tienda ? null : prueba(e, q.id);
+      const t = nodo('div', undefined, 'toca-ya'), d = nodo('div'), corre = q.tipo === 'carrera' || q.tipo === 'final', P = corre ? prueba(e, q.id) : null, otras = abiertas(e).filter(x => x !== q);
       if (O.quien && cara) { const f = nodo('img', undefined, 'cara-p'); f.alt = ''; t.append(f); retrato(f, O.quien); } else { const f = nodo('i', undefined, 'cara-p'); f.innerHTML = icono(O.icono); t.append(f); }
       d.append(nodo('p', 'Ahora', 'sobre'), nodo('h2', q.titulo), nodo('p', q.txt, 'lugar')); t.append(d); lado.append(t);
       if (P) { lado.append(nodo('p', `${MODOS[P.modo].nombre}. ${como(P)}`, 'como')); if (!P.marcas) lado.append(niveles(P)); if (P.rivales - P.tuyo > 12) lado.append(nodo('p', 'Su coche corre bastante más que el tuyo. Una pieza nueva en el taller ayuda.', 'como mal')); }
-      const acc = nodo('div', undefined, 'rank-acc'), s = sitioDe(q.id), ir = nodo('button', s && !alLado(s) ? `Ir en coche (${faltan(s)})` : 'Ir en coche', 'sec-pill'); ir.type = 'button'; ir.onclick = () => alIr(q.id); acc.append(ir);
+      const acc = nodo('div', undefined, 'rank-acc'), s = sitioDe(q.desafio || q.id), ir = nodo('button', s && !alLado(s) ? `Ir en coche (${faltan(s)})` : 'Ir en coche', 'sec-pill'); ir.type = 'button'; ir.onclick = () => alIr(q.id); acc.append(ir);
       if (P) { const ya = nodo('button', 'Correr ya', 'correr'); ya.type = 'button'; ya.onclick = () => (alCorrer || alIr)(q.id); acc.append(ya); } lado.append(acc);
-      const T = PASOS.filter(x => x.cap === q.cap), l = nodo('ol', undefined, 'pasos-cap'); for (const x of T) { const k = PASOS.indexOf(x), li = nodo('li', x.titulo, k < e.camino.n ? 'hecho' : x === q ? 'ahora' : ''); l.append(li); } lado.append(l);
+      if (!corre && planDe(q)) lado.append(comoSeHace(q));
+      if (otras.length) { const l = nodo('div', undefined, 'pruebas'); for (const x of otras) { const O2 = detalle(e, x.id); l.append(fila(O2.icono, '#ffc21a', x.titulo, x.txt, faltan(sitioDe(x.desafio || x.id)), () => { seguirPaso(e, x.id); alCambiar?.(); lado.scrollTop = 0; pintar(); })); } lado.append(nodo('p', otras.length > 1 ? 'También puedes hacer ya estas misiones. Toca una para seguirla' : 'También puedes hacer ya esta misión. Tócala para seguirla', 'rotulo'), l); }
+      const T = PASOS.filter(x => x.cap === q.cap), l = nodo('ol', undefined, 'pasos-cap'), ya = abiertas(e); for (const x of T) l.append(nodo('li', x.titulo, e.camino.hechos.includes(x.id) ? 'hecho' : ya.includes(x) ? 'ahora' : '')); lado.append(nodo('p', 'Este capítulo', 'rotulo'), l);
     }
     if (S) lado.append(nodo('p', 'Secundaria', 'rotulo'), filaSecundaria(S));
     const dicen = testimonios(e), sec = e.camino.sec;
@@ -342,8 +345,20 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
     }
   }
 
+  /** El Ranking durante la historia: dónde estás, qué te da subir, a quién puedes quitarle el sitio y quién quiere quitarte el tuyo */
+  function pintarRetos() {
+    const tabla = tablaRanking(e), yo = tabla.find(f => f.esJugador), cat = yo.categoria, T = talonDe(e), L = retosDe(e), H = HITOS.find(x => x.puesto < yo.puesto && !e.ranking.hitos.includes(x.puesto)); lado.style.setProperty('--c', cat.color);
+    const c = nodo('div', undefined, 'rango-caja'); c.append(nodo('div', `Puesto ${yo.puesto} de ${TOTAL_RANKING} · ${cat.nombre}`, 'rango-tit'), nodo('small', prima(e) ? `Por tu puesto cobras un ${prima(e)} % más en cada carrera.` : 'Entre los 76 primeros cobras un 10 % más en cada carrera.')); if (H) c.append(nodo('small', `Al llegar al puesto ${H.puesto}: premio de ${miles(H.dinero)}.`)); lado.replaceChildren(c);
+    lado.append(nodo('p', `Ganar una misión te sube y perderla te baja ${BAJA} puestos. La historia sigue igual: no pide ningún puesto. Solo la final guarda plaza a los ${PLAZA} primeros, y quien no esté corre una repesca.`, 'como'));
+    const reto = (f, txt, va) => fila(f.modo, va ? '#ff6a5a' : '#ffc92e', `${f.puesto}. ${f.nombre}`, txt, va ? T.quedan === 1 ? 'Una carrera' : `Quedan ${T.quedan} carreras` : `+${yo.puesto - f.puesto}`, () => elegir('rival:' + f.id));
+    if (T) { const l = nodo('div', undefined, 'pruebas'); l.append(reto(T, `Si no le ganas antes, te quita el puesto. ${MODOS[T.modo].nombre}.`, true)); lado.append(nodo('p', 'Te pisa los talones', 'rotulo'), l); }
+    const l = nodo('div', undefined, 'pruebas'); for (const f of L) l.append(reto(f, `${MODOS[f.modo].nombre} en ${ruta(f.circuito).nombre}. Si ganas, te quedas con su puesto.`)); lado.append(nodo('p', `Retos: si pierdes, bajas ${BAJA_RETO} puestos`, 'rotulo'), L.length ? l : nodo('p', 'Por encima solo quedan los líderes y Vargas. Eso es cosa de la historia.', 'como'));
+    const t = nodo('div', undefined, 'rank-lista'), i = tabla.indexOf(yo); for (const f of tabla.slice(Math.max(0, i - 5), i + 5)) { const r = nodo('div', undefined, `rank-row${f.esJugador ? ' yo' : ''}`), m = f.delta; r.append(nodo('b', `#${f.puesto}`, 'rank-pos'), nodo('i', m > 0 ? `▲${m}` : m < 0 ? `▼${-m}` : '·', `rank-mov${m > 0 ? ' up' : m < 0 ? ' dn' : ''}`)); const s = nodo('span', undefined, 'rank-info'); s.append(nodo('strong', f.nombre), nodo('small', f.esJugador ? COCHES[e.coche].nombre : f.banda ? BANDAS[f.banda].nombre : 'Sin banda')); r.append(s); t.append(r); } lado.append(nodo('p', 'La lista a tu alrededor', 'rotulo'), t);
+  }
+
   /** Pestaña 1: Ranking dinámico de 100 corredores + Licencias de División + Revanchas + Modo Automático / Elegir rival */
   function pintarRanking() {
+    if (enHistoria(e)) return pintarRetos();
     const tabla = tablaRanking(e);
     const yo = tabla.find(f => f.esJugador);
     const cat = yo.categoria;
@@ -648,7 +663,9 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
     const mias = MAESTRAS.filter(k => tieneLegendaria(e.bolsa, k)), c = nodo('div', undefined, 'atajos'), L = nodo('p', undefined, 'huecos'); for (const k of MAESTRAS) L.append(nodo('i', mias.includes(k) ? LEGENDARIAS[k].nombre : '?', mias.includes(k) ? 'si' : ''));
     c.append(nodo('b', `Piezas de Guayarmina: ${mias.length} de ${MAESTRAS.length}`), L, nodo('p', mias.length === MAESTRAS.length ? `Su coche, el ${COCHES[COCHE_LEGENDARIO].nombre}, es tuyo.` : `Son legendarias y valen para todos tus coches. Con las cinco ganas su coche, el ${COCHES[COCHE_LEGENDARIO].nombre}.`)); return c;
   }
-  function filaSecundaria(S) { const s = sitioDe(S.desafio || S.id), l = nodo('div', undefined, 'pruebas'); l.append(fila(S.icono, '#62e86b', S.titulo, S.txt, faltan(s), () => alIr(S.id), destino && destino === s ? 'va' : '')); return l; }
+  /** Los pasos de una misión, numerados */
+  function comoSeHace(q) { const c = nodo('div', undefined, 'atajos'), l = nodo('ol', undefined, 'como-pasos'); for (const p of planDe(q)) l.append(nodo('li', p)); c.append(nodo('b', 'Cómo se hace'), l); return c; }
+  function filaSecundaria(S) { const s = sitioDe(S.desafio || S.id), l = nodo('div', undefined, 'pruebas'); l.append(fila(S.icono, '#62e86b', S.titulo, S.txt, faltan(s), () => alIr(S.id), destino && destino === s ? 'va' : ''), comoSeHace(S)); return l; }
   /** La serie de desafíos que se mira: la elegida, o la primera que falta por completar */
   let serieVista = null; const enSerie = () => serieVista || Object.keys(CLASES_DESAFIO).find(k => !serie(e, k).hecha) || 'radar';
   function pintarCalle() {
@@ -823,7 +840,16 @@ export function crearMapaIsla(raiz, { alIr, alCorrer = null, cara = null, pestan
 export function contar(e, pasa) {
   const L = [];
   for (const q of pasa) {
-    if (q.tipo === 'paso' && q.id !== 'camp.10') /* la final ya lo cuenta 'vuelta' */ L.push({ bien: true, txt: q.antes > TOTAL_RANKING ? `Entras en la lista de los 100: puesto ${q.puesto}.` : `Subes al puesto ${q.puesto} del Ranking.` });
+    if (q.tipo === 'paso' && q.abre?.length) L.push({ bien: true, txt: `Se abre: ${q.abre.join(' · ')}.` });
+    if (q.tipo === 'puesto' && !(q.puesto === 1)) { /* la final ya lo cuenta 'vuelta' */
+      if (q.antes > TOTAL_RANKING) L.push({ bien: true, txt: `Entras en la lista de los 100: puesto ${q.puesto}.` });
+      else if (q.puesto < q.antes) L.push({ bien: true, txt: q.antes - q.puesto === 1 ? `Ahora vas el ${q.puesto} del Ranking, un puesto más arriba.` : `Ahora vas el ${q.puesto} del Ranking, ${q.antes - q.puesto} puestos más arriba.` });
+      else if (q.puesto > q.antes) L.push({ mal: true, txt: q.puesto - q.antes === 1 ? `Ahora vas el ${q.puesto} del Ranking, un puesto más abajo.` : `Ahora vas el ${q.puesto} del Ranking, ${q.puesto - q.antes} puestos más abajo.` });
+      else if (q.gratis) L.push({ txt: `Sigues en el puesto ${q.puesto}. Repetir esta misión ya no te baja.` });
+    }
+    if (q.tipo === 'talon') { const n = CORREDOR_DE[q.quien].nombre; if (q.que === 'llega') L.push({ mal: true, txt: `${n} te pisa los talones. Gánale en Mapa → Ranking antes de ${AGUANTE} carreras.` }); if (q.que === 'cerca' && q.quedan === 1) L.push({ mal: true, txt: `${n} está a una carrera de quitarte el puesto.` }); if (q.que === 'pasa') L.push({ mal: true, txt: `${n} te adelanta en el Ranking.` }); if (q.que === 'fuera') L.push({ bien: true, txt: `${n} ya no te pisa los talones: +${miles(q.dinero)}.` }); }
+    if (q.tipo === 'hito') L.push({ bien: true, txt: `Premio de ${miles(q.dinero)} por entrar entre los ${q.puesto} mejores.` });
+    if (q.tipo === 'plaza') L.push({ bien: true, txt: 'Estás entre los diez mejores: plaza directa en la final.' });
     if (q.tipo === 'alisio') L.push({ bien: true, txt: `Recuperas tu Alisio con ${q.piezas} de sus 5 piezas.` });
     if (q.tipo === 'secundaria' && secundaria(q.id)) L.push({ bien: true, txt: q.leyenda ? `${secundaria(q.id).titulo}: conseguido. Vale para todos tus coches.` : q.pieza ? `${secundaria(q.id).titulo}: recuperado.` : 'Guaci correrá mejor en la semifinal.' });
     if (q.tipo === 'ranking') {

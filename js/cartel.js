@@ -14,12 +14,12 @@ export function crearCartel({ caja, cara, sonar = () => {}, fanfarria = () => {}
   caja.addEventListener('click', q => toca(q.target === salta ? 'salta' : 'sigue')); addEventListener('keydown', q => { if (!abierto || q.repeat) return; if (['Enter', ' ', 'ArrowRight', 'ArrowUp'].includes(q.key)) { q.preventDefault(); toca('sigue'); } else if (q.key === 'Escape') toca('salta'); });
   /** Una escena tras otra. Cada una: { color, pinta(lona, vive), boton }. vive(): sigue siendo la que está puesta */
   async function contar(L) {
-    abierto = true; caja.hidden = false; salta.hidden = L.length < 2; puntos.replaceChildren(...(L.length > 1 ? L.map(() => nodo('i')) : []));
+    abierto = true; caja.hidden = false; let dicho = 'sigue'; salta.hidden = L.length < 2 && !L[0].no; salta.textContent = L[0].no || 'Saltar'; puntos.replaceChildren(...(L.length > 1 ? L.map(() => nodo('i')) : []));
     for (let k = 0; k < L.length; k++) {
       const E = L[k], hoja = nodo('section', 'cartel-hoja ' + (E.clase || '')); caja.style.setProperty('--c', E.color); [...puntos.children].forEach((p, j) => p.classList.toggle('va', j <= k)); sigue.textContent = E.boton || 'Siguiente'; lona.replaceChildren(hoja); E.pinta(hoja, () => abierto && hoja.isConnected); sonar(k === L.length - 1 ? 220 : 330 + k * 60, .5, .2); vibrar(18);
-      desde = performance.now(); const q = await new Promise(r => { pasar = r; }); pasar = null; sonar(880, .08, .12); if (q === 'salta') break;
+      desde = performance.now(); const q = await new Promise(r => { pasar = r; }); pasar = null; sonar(880, .08, .12); dicho = q; if (q === 'salta') break;
     }
-    caja.classList.add('se-va'); abierto = false; await espera(220); caja.hidden = true; caja.classList.remove('se-va'); lona.replaceChildren();
+    caja.classList.add('se-va'); abierto = false; await espera(220); caja.hidden = true; caja.classList.remove('se-va'); lona.replaceChildren(); return dicho === 'sigue';
   }
   const titular = (h, sobre, titulo, txt) => { const t = nodo('div', 'cartel-txt'); t.append(nodo('p', 'cartel-sobre', sobre), nodo('h2', '', titulo), nodo('p', 'cartel-que', txt)); h.append(t); return t; };
 
@@ -32,22 +32,29 @@ export function crearCartel({ caja, cara, sonar = () => {}, fanfarria = () => {}
     } },
     { color: '#ffc92e', clase: 'escalera', pinta(h) {
       const l = nodo('div', 'peldanos'); for (const [k, [n, q]] of [[90, D.nombres[89]], [91, D.nombres[90]], [D.sigue.puesto, D.yo], [93, D.nombres[92]], [94, D.nombres[93]]].entries()) { const f = nodo('div', 'peldano' + (k === 2 ? ' tuyo' : '')); f.style.setProperty('--k', k); f.append(nodo('b', '', k === 2 ? n : n), nodo('span', '', q)); if (k === 2) f.append(nodo('em', '', '▲')); l.append(f); } h.append(l);
-      titular(h, 'Así se sube', 'Gana y sube', 'Cada victoria te lleva más arriba en la lista. Perder no te quita nada: corre otra vez.');
+      titular(h, 'Así se sube', 'Gana y sube', 'Cada victoria te sube en la lista y cada derrota te baja. Los demás también corren. Un puesto mejor paga más en cada carrera.');
     } },
     { color: '#3fe6d2', clase: 'seis', pinta(h) {
       const l = nodo('div', 'bandas'); for (const [k, B] of D.bandas.entries()) { const f = nodo('div', 'banda-carta'), i = nodo('img'); f.style.setProperty('--k', k); f.style.setProperty('--b', B.color); i.src = cara(B.cara); i.alt = ''; f.append(i, nodo('b', '', B.jefe), nodo('span', '', B.nombre)); l.append(f); } h.append(l);
-      titular(h, 'Quién manda en la isla', 'Seis bandas', 'Gana a dos de los suyos y su líder tendrá que correr contra ti. Si le ganas, te llevas su coche.');
+      titular(h, 'Quién manda en la isla', 'Seis bandas', 'Gana a los suyos y su líder tendrá que correr contra ti. Si le ganas, te llevas su coche.');
     } },
     { color: '#ff3548', clase: 'uno', boton: `A por ${D.sigue.nombre}`, pinta(h) {
       const i = nodo('img', 'rival'); i.src = cara('vargas'); i.alt = ''; h.append(nodo('b', 'numero', '1'), i); titular(h, 'El número 1', 'Vargas', `Cae con los seis líderes y se abre Ciudad Circuito. Allí te espera quien te echó contra el muro. Ahora, el siguiente: ${D.sigue.nombre}, puesto ${D.sigue.puesto}.`); vibrar(60);
     } },
   ]);
 
+  /** Cómo se hace una misión, antes de empezarla. q: { sobre, color, titulo, txt, pasos: [3], gana, pierde, foto | icono, no }. Cierto si se acepta */
+  const mision = q => contar([{ color: q.color, clase: 'mision', boton: q.boton || 'Empezar', no: q.no || null, pinta(h) {
+    const f = nodo('div', 'mision-foto'); if (q.foto) f.append(fotoPieza(q.foto)); else if (q.cara) { const i = nodo('img'); i.src = cara(q.cara); i.alt = ''; f.append(i); } else f.innerHTML = q.icono; h.append(f);
+    const t = titular(h, q.sobre, q.titulo, q.txt), l = nodo('ol', 'mision-pasos'); for (const [k, p] of q.pasos.entries()) { const li = nodo('li'); li.style.setProperty('--k', k); li.append(nodo('b', '', String(k + 1)), nodo('span', '', p)); l.append(li); } t.append(l);
+    const d = nodo('div', 'mision-pie'); for (const [n, x, c] of [['Ganas', q.gana, 'si'], ['Si fallas', q.pierde, 'no']]) { const r = nodo('p', c); r.append(nodo('b', '', n), nodo('span', '', x)); d.append(r); } t.append(d);
+  } }]);
+
   /** Una pieza legendaria o un coche de colección. q: { tipo, id, nombre, clase, color, texto, como } */
   const premio = q => { fanfarria(); return contar([{ color: q.color, clase: 'premio', boton: 'Genial', pinta(h) {
     const r = nodo('div', 'rayos'), p = nodo('div', 'premio-foto'); p.classList.toggle('coche', q.tipo === 'coche'); p.append(fotoPieza(q.id)); h.append(r, p); titular(h, q.clase, q.nombre, q.texto).append(nodo('p', 'cartel-como', q.como)); vibrar(60);
   } }]); };
-  return { get abierto() { return abierto; }, get tapa() { return abierto && performance.now() - desde > 500; }, ranking, premio, saltar: () => toca('salta') };
+  return { get abierto() { return abierto; }, get tapa() { return abierto && performance.now() - desde > 500; }, ranking, premio, mision, saltar: () => toca('salta') };
 }
 /** Lo que se dice de una pieza al ganarla */
 export function deLaPieza(id) { const L = id === ALMA.id ? ALMA : LEGENDARIAS[id]; return { tipo: 'pieza', id, nombre: L.nombre, clase: id === ALMA.id ? 'Componente invencible' : `Componente legendario · ${SISTEMAS_COCHE[L.sistema].nombre}`, color: id === ALMA.id ? '#ff4a5e' : '#ffc92e', texto: L.texto, como: id === ALMA.id ? 'La llevan todos tus coches, siempre.' : 'Vale para todos tus coches. En el taller, «Legendarias», eliges cuáles llevas.' }; }

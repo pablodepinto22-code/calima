@@ -9,7 +9,7 @@ import { siguiente } from './historia.js';
 import { TIENDAS } from './lugares.js';
 import { barata } from './primeros.js';
 import { ruta } from './rutas.js';
-import { CAPITULOS, enHistoria, pasoDe, secundaria, secundariaDe, tramo } from './camino.js';
+import { abiertaDe, CAPITULOS, enHistoria, pasoDe, secundaria, secundariaDe, tramo } from './camino.js';
 
 export const OFRECE = {
   taller: 'Mejorar, cambiar de coche y personalizar',
@@ -33,8 +33,9 @@ export function detalle(e, id) {
   }
   const S = secundaria(id);
   if (S) return { id, titulo: S.titulo, donde: 'Misión secundaria', que: S.txt, quien: S.quien, icono: S.icono, color: '#62e86b' };
-  const suyo = enHistoria(e) ? pasoDe(e) : null;
-  if (suyo?.id === id) { const r = CORREDOR_DE[suyo.rival]; return { id, titulo: suyo.titulo, donde: r ? `${r.banda ? BANDAS[r.banda].nombre : 'Sin banda'} · ${ruta(r.circuito).nombre}` : 'Ciudad Circuito', que: suyo.txt, quien: r ? r.id : id === 'camp.10' ? 'vargas' : null, icono: r ? r.piso === 4 ? 'duelo' : r.modo : 'final', color: r?.banda ? BANDAS[r.banda].color : '#ffc21a' }; }
+  const suyo = abiertaDe(e, id);
+  if (suyo?.tipo === 'encargo' || suyo?.tipo === 'cita' || suyo?.tipo === 'desafio') return { id, titulo: suyo.titulo, donde: suyo.tipo === 'cita' ? 'Alguien te espera' : 'Misión principal', que: suyo.txt, quien: suyo.quien, icono: suyo.icono, color: '#ffc21a' };
+  if (suyo) { const r = CORREDOR_DE[suyo.rival]; return { id, titulo: suyo.titulo, donde: r ? `${r.banda ? BANDAS[r.banda].nombre : 'Sin banda'} · ${ruta(suyo.circuito || r.circuito).nombre}` : 'Ciudad Circuito', que: suyo.txt, quien: suyo.doble ? suyo.doble.id : r ? r.id : id === 'camp.10' ? 'vargas' : null, icono: r ? r.piso === 4 ? 'duelo' : suyo.modo || r.modo : 'final', color: r?.banda ? BANDAS[r.banda].color : '#ffc21a' }; }
   const R = CAMPEONATO.find(q => q.id === id) || (id === 'vuelta' ? CAMPEONATO[9] : null);
   if (R) {
     return {

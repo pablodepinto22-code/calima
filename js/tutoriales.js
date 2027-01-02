@@ -23,7 +23,7 @@ export const ROLES_GUIA = [
 ];
 /** Lo que se abre al acabar la historia */
 export const LIBRE_GUIA = [
-  { icono: 'tu', color: '#ffc92e', nombre: 'Ranking de los 100', texto: 'En Mapa → Ranking eliges a quién retar. Ganar da Respeto, y con Respeto se sube.' },
+  { icono: 'tu', color: '#ffc92e', nombre: 'Ranking de los 100', texto: 'En Mapa → Ranking eliges a quién retar. Ganar da Respeto y te sube; perder lo quita y te baja.' },
   { icono: 'cara', color: '#ff4f6d', nombre: 'Las seis bandas', texto: 'En Mapa → Bandas ves sus cuatro rangos. Gana a los tres de un rango y se abre el siguiente.' },
   { icono: 'final', color: '#ff5a4f', nombre: 'Temporada de Ciudad Circuito', texto: 'Diez carreras por puntos para los diez mejores. Quien acaba primero es el número uno.' },
   { icono: 'bar', color: '#ff8a1e', nombre: 'Bar El Baifo', texto: 'Aquí están tus rivales y amigos entre carreras. Párate dentro del corro y escucha qué cuentan.' },

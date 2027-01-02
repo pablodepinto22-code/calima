@@ -7,7 +7,7 @@ import {
 } from './conquista.js';
 import { bosquejo } from './trazado.js';
 import { nombreRango } from './ranking.js';
-import { enHistoria, pasoDe, secundariaDe, abierto } from './camino.js';
+import { abiertas, enHistoria, secundariaDe, abierto } from './camino.js';
 import { colocarDesafios } from './desafios.js';
 import { hipo } from './hipo.js';
 
@@ -90,9 +90,13 @@ export function sitiosDe(P, e) {
     L.push({ id: S.id, clase: 'prueba', secundaria: true, x: c.x, z: c.z, rumbo: Math.atan2(c.tx, c.tz), ancho: c.calle.w, modo: S.modo || S.icono, gesto: 'parrilla', nombre: S.titulo, que: 'Misión secundaria', color: VERDE, quien: null });
   };
   if (enHistoria(e)) {
-    const q = pasoDe(e), rival = CORREDOR_DE[q.rival], F = FINALISIMA.pruebas.find(f => f.id === q.id);
-    if (rival) pon(q.id, rival.circuito, rival.desde || 0, { ...deModo(rival.modo), rivalId: rival.id, piso: rival.piso, banda: rival.banda, quien: rival.id, nombre: rival.nombre, que: MODOS[rival.modo].nombre, color: rival.piso === 4 ? '#ffffff' : ORO, jefe: rival.piso === 4, historia: true });
+    // Las misiones principales abiertas, todas en dorado. Las tiendas y los desafíos ya tienen su sitio
+    for (const q of abiertas(e)) {
+    const rival = CORREDOR_DE[q.rival], F = FINALISIMA.pruebas.find(f => f.id === q.id), modo = q.modo || rival?.modo;
+    if (q.tipo === 'encargo' || q.tipo === 'cita') { const c = lejosDe(q.encargo ? TIENDAS[q.encargo.de] : q); L.push({ id: q.id, clase: 'prueba', x: c.x, z: c.z, rumbo: Math.atan2(c.tx, c.tz), ancho: c.calle.w, modo: q.icono, gesto: 'parrilla', nombre: q.titulo, que: q.tipo === 'cita' ? 'Alguien te espera' : 'Misión principal', color: ORO, quien: q.tipo === 'cita' ? q.quien : null, historia: true }); }
+    if (rival) pon(q.id, q.circuito || rival.circuito, q.circuito ? 0 : rival.desde || 0, { ...deModo(modo), rivalId: rival.id, piso: rival.piso, banda: rival.banda, quien: q.doble?.id || rival.id, nombre: q.doble?.nombre || (q.modo ? q.titulo : rival.nombre), que: MODOS[modo].nombre, color: rival.piso === 4 ? '#ffffff' : ORO, jefe: rival.piso === 4, historia: true });
     if (F) pon(F.id, F.circuito, F.desde || 0, { ...deModo(F.modo), banda: F.banda, nombre: q.titulo, que: FINALISIMA.nombre, color: CUMBRE, jefe: true, campeonato: true, historia: true });
+    }
     ponSecundaria(); return L;
   }
   ponSecundaria();
@@ -171,6 +175,7 @@ export function sitiosDe(P, e) {
 export const anfitrion = (s) => {
   if (!s || s.clase !== 'prueba') return null;
   if (s.id === 'camp.9' || s.id === 'camp.10' || s.id === 'vuelta') return 'vargas';
+  if (s.historia && s.quien) return s.quien;
   if (s.rivalId && CORREDOR_DE[s.rivalId]) return s.rivalId;
   if (s.jefe && s.banda && BANDAS[s.banda]) return BANDAS[s.banda].jefe.toLowerCase();
   return s.quien || null;

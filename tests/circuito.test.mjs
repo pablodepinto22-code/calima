@@ -48,6 +48,6 @@ test('la historia cuenta el sabotaje de Vargas, el regreso con Polvo y la final 
   const dice = k => ESCENAS[k].lineas.map(l => l[2]).join(' ');
   for (const k of ['prologo:cae', 'prologo:embiste', 'prologo:taller']) assert.match(dice(k), /Vargas/, k);
   for (const b of Object.keys(BANDAS)) assert.ok(dice('hilo:' + b).length > 40, b);
-  assert.match(dice('cap:8'), /Ciudad Circuito/i);
+  assert.match(dice('cap:11'), /Ciudad Circuito/i);
   assert.match(dice('vuelta:gana'), /CIUDAD CIRCUITO/i);
 });

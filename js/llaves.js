@@ -25,7 +25,7 @@ export const ESCENAS_LLAVES = {
   'hilo:bajamar': despues('La frecuencia',
     [D, 'normal', 'Bien corrido. Sigues teniendo lo que tenías, {n}.'],
     [D, 'serio', 'Dos curvas antes del golpe, Vargas preguntó por radio si las cámaras de la recta ya estaban apagadas.'],
-    [D, 'serio', 'Y alguien le contestó que sí. Firmo eso. Y llévate el Tenique, que por el monte hace falta hierro.']),
+    [D, 'serio', 'Y una voz de su equipo le contestó que sí. Firmo eso. Y llévate el Tenique, que por el monte hace falta hierro.']),
 
   // --- Brezo: Ubay ---
   'banda:brezo': antes('Ubay',

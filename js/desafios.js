@@ -1,7 +1,7 @@
 // Los desafíos de la calle: radares, esprints, zonas de derrape, frenadas y aguante que se hacen de paso, sin menús. Cada uno da hasta tres estrellas.
 // Las marcas salen de conducirlos con la física del juego: la primera, con el coche de serie; la segunda, con un deportivo a medias; la tercera, con uno preparado.
 // Solo reglas: el dibujo lo ponen los sitios (sitios-malla.js) y los avisos, quien lo usa.
-import { abierto, secundariaDe } from './camino.js';
+import { abiertas, abierto, secundariaDe } from './camino.js';
 import { ganar } from './economia.js';
 import { sumarRespeto } from './calle.js';
 import { hipo } from './hipo.js';
@@ -19,7 +19,7 @@ const LISTA = [
   ['radar9', 'radar', 'Mar de lava', 1783, -1968, [170, 210, 230]],
   ['radar10', 'radar', 'Costa baja', -1971, -241, [155, 210, 225]],
   ['esprint1', 'esprint', 'Ronda del cráter', 280, -960, [35, 28, 23], [838, -978]],
-  ['esprint2', 'esprint', 'Bosque de niebla', -206, -1703, [62, 51, 42], [-640, -1330]],
+  ['esprint2', 'esprint', 'Bosque de niebla', -206, -1703, [48, 43, 39], [-640, -1330]],
   ['esprint3', 'esprint', 'Costa del oeste', -1971, -241, [40, 33, 26], [-1891, -1183]],
   ['esprint4', 'esprint', 'Carretera del norte', 733, -2040, [48, 40, 32], [-420, -2124]],
   ['esprint5', 'esprint', 'Autopista sur', -620, 20, [40, 32, 26], [425, 224]],
@@ -28,7 +28,7 @@ const LISTA = [
   ['esprint8', 'esprint', 'Subida a la cumbre', -1010, -1390, [47, 38, 31], [-1375, -911]],
   ['esprint9', 'esprint', 'Pista del aeródromo', 1560, -300, [21, 16, 12], [2069, -72]],
   ['esprint10', 'esprint', 'Bajada al mar', -1330, 150, [27, 21, 17], [-1888, 284]],
-  ['frenada1', 'frenada', 'Avenida del centro', -328, 90, [55, 44, 36]],
+  ['frenada1', 'frenada', 'Avenida del centro', -328, 90, [65, 50, 38]],
   ['frenada2', 'frenada', 'Ronda del circuito', 834, -486, [55, 44, 36]],
   ['frenada3', 'frenada', 'Cabecera de pista', 1800, 200, [55, 44, 36]],
   ['frenada4', 'frenada', 'Recta de la costa', -2025, -1019, [55, 44, 36]],
@@ -108,7 +108,7 @@ export function colocarDesafios(P) {
 }
 
 /** Los que se enseñan: todos desde que se explican, y antes solo el de la secundaria */
-export function desafiosDe(P, e) { const L = colocarDesafios(P), S = secundariaDe(e); return abierto(e, 'desafios') ? [...L] : L.filter(s => s.id === S?.desafio); }
+export function desafiosDe(P, e) { const L = colocarDesafios(P), S = secundariaDe(e); return abierto(e, 'desafios') ? [...L] : L.filter(s => s.id === S?.desafio || abiertas(e).some(q => q.desafio === s.id)); }
 
 /** J: { e, lista, avisar(txt, clase, ms), rumbo(sitio o null), destino() -> a dónde iba, alCambiar(), sonar(bien) } */
 const KMH_FRENADA = 120, KMH_AGUANTE = 100;
@@ -116,10 +116,10 @@ export function crearDesafios(J) {
   const { e, lista } = J; let mira = 0, cerca = null, antes = null, corre = null, zona = null, prueba = null; // prueba: una frenada o un aguante en marcha
   const cuenta = (s, v) => {
     const r = registrar(e, s.id, v), nuevas = r.n - r.antes; if (nuevas > 0 || r.mejora) J.alCambiar();
-    J.avisar(`${enCifra(s.D, v)} ${dibuja(Math.max(r.n, 0))}${r.dinero ? ` +${Math.round(r.dinero).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}` : ''}`, nuevas > 0 ? 'bien' : '', nuevas > 0 ? 3000 : 1800); J.sonar?.(nuevas > 0); if (r.n > 0) J.cumplido?.(s.id); for (const H of r.hitos) J.hito?.(H, estrellas(e));
+    J.avisar(`${enCifra(s.D, v)} ${dibuja(Math.max(r.n, 0))}${r.dinero ? ` +${Math.round(r.dinero).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}` : ''}`, nuevas > 0 ? 'bien' : '', nuevas > 0 ? 3000 : 1800); J.sonar?.(nuevas > 0); if (r.n > 0) J.cumplido?.(s.id); else J.fallado?.(s.id, `${enCifra(s.D, v)}. `); for (const H of r.hitos) J.hito?.(H, estrellas(e));
   };
   const soltar = () => { prueba = null; if (!corre) return; const v = corre.volver; corre = null; J.rumbo(v); };
-  const frenar = (dt, c) => { const p = prueba; p.m += c.vel * dt; if (c.vel < .8) { prueba = null; cuenta(p.s, p.m); } else if (c.dano.roto > 0 || p.m > p.s.D.marcas[0] * 2.2) { prueba = null; J.avisar(`${p.s.nombre}: no has parado a tiempo`, '', 1800); } };
+  const frenar = (dt, c) => { const p = prueba; p.m += c.vel * dt; if (c.vel < .8) { prueba = null; cuenta(p.s, p.m); } else if (c.dano.roto > 0 || p.m > p.s.D.marcas[0] * 2.2) { prueba = null; J.avisar(`${p.s.nombre}: no has parado a tiempo`, '', 1800); J.fallado?.(p.s.id, ''); } };
   const aguantar = (dt, c) => { const p = prueba, M = p.s.D.marcas; p.m += c.vel * dt; if (c.vel * 3.6 < KMH_AGUANTE || c.dano.roto > 0 || p.m >= M[2]) { prueba = null; if (p.m >= 60) cuenta(p.s, Math.min(p.m, M[2])); } };
   return {
     get ocupado() { return !!corre || !!prueba; }, get corre() { return corre; }, get zona() { return zona; }, get prueba() { return prueba; }, soltar,
@@ -130,7 +130,7 @@ export function crearDesafios(J) {
       if (corre) {
         corre.t += dt; const d = hipo(c.x - corre.s.fin.x, c.z - corre.s.fin.z); corre.cerca = Math.min(corre.cerca, d);
         if (d < 17) { const { s, t } = corre; soltar(); cuenta(s, t); return; }
-        if (corre.t > corre.s.D.marcas[0] + 4) { const s = corre.s; soltar(); J.avisar(`${s.nombre}: se acabó el tiempo`, '', 1800); return; }
+        if (corre.t > corre.s.D.marcas[0] + 4) { const s = corre.s; soltar(); J.avisar(`${s.nombre}: se acabó el tiempo`, '', 1800); J.fallado?.(s.id, ''); return; }
         if (c.dano.roto > 0 || d > corre.cerca + 170) { soltar(); return; } // te has ido a otra cosa
       }
       if (!cerca) { zona = null; return; } const s = cerca, dx = c.x - s.x, dz = c.z - s.z, sn = Math.sin(s.rumbo), co = Math.cos(s.rumbo), a = dx * sn + dz * co, l = dx * co - dz * sn, clase = s.D.clase;

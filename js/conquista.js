@@ -2,7 +2,8 @@
 // 6 bandas con pirámides de 4 pisos (3 por piso + jefe), Tu Propia Banda de 4 pisos
 // y la Temporada Profesional de 10 carreras por puntos en Ciudad Circuito. Solo reglas.
 import { apoyo } from './caso.js';
-import { abierto, ALISIO, alivio, A_MEDIAS, acompana, avanzar, capituloDe, enHistoria, nuevoCamino, oficioGuaci, PASOS, pasoDe, pasoDeId, piezasDe, revisarCamino, secundaria, secundariaDe } from './camino.js';
+import { abre, cumplir, esReto, guionReto, HITOS, mover, prima, talonDe } from './puestos.js';
+import { abiertas, abierto, ALISIO, alivio, A_MEDIAS, acompana, avanzar, CAP_FINAL, capituloDe, enHistoria, nuevoCamino, oficioGuaci, PASOS, pasoDe, pasoDeId, piezasDe, revisarCamino, secundaria, secundariaDe } from './camino.js';
 import { nuevaCalle, revisarCalle } from './calle.js';
 import { DESAFIO } from './desafios.js';
 import { avanzarMisiones } from './misiones.js';
@@ -194,7 +195,7 @@ export function revisar(g) {
   e.ronda = Math.max(1, Math.min(99, Math.trunc(num(g.ronda, 1))));
   ponerRonda(e.ronda);
   e.respeto = Math.max(0, Math.trunc(num(g.respeto, 0)));
-  e.ranking = revisarRanking(g.ranking);
+  e.ranking = revisarRanking(g.ranking); const sinHitos = !Array.isArray(g.ranking?.hitos); // partidas de antes de los premios por puesto: los tramos ya pasados no se cobran ahora de golpe
   e.modoGuia = g.modoGuia === 'manual' ? 'manual' : 'auto';
   e.campeonTemporada = g.campeonTemporada === true || !!g.hechas?.vuelta;
   e.banda = revisarBanda(g.banda);
@@ -236,11 +237,13 @@ export function revisar(g) {
   const esValida = id => typeof id === 'string' && (
     (id.startsWith('rival:') && !!CORREDOR_DE[id.slice(6)])
     || !!FINALES[id]
+    || !!pasoDeId(id)
     || !!PRUEBAS[id]
     || (/^(cara|duelo):/.test(id) && !!BANDAS[id.split(':')[1]])
   );
   e.objetivoManual = esValida(g.objetivoManual) ? g.objetivoManual : null;
   e.va = esValida(g.va) ? g.va : null;
+  if (sinHitos) e.ranking.hitos = HITOS.filter(H => puestoJugador(e) <= H.puesto).map(H => H.puesto);
   return e;
 }
 
@@ -261,13 +264,14 @@ export const dueloListo = (e, b) => {
 };
 export const retoDe = (e, b) => 'rival:' + BANDAS_META[b].jefeId;
 /** Ciudad Circuito se abre en el último capítulo. Sin historia, en cuanto entras en el Top 10 del Ranking */
-export const terminada = e => enHistoria(e) ? pasoDe(e).cap === 8 : e.camino?.n === PASOS.length && e.ronda === 1 || esProfesional(e);
-/** A quién se puede retar: en la historia, a quien toca y a quien ya has ganado */
+export const terminada = e => enHistoria(e) ? pasoDe(e).cap === CAP_FINAL : e.camino?.n === PASOS.length && e.ronda === 1 || esProfesional(e);
+/** A quién se puede retar: en la historia, a quien toca, a los tres de encima de ti y a quien ya has ganado */
 export function puedeRetar(e, id, tabla = null) {
   if (!enHistoria(e)) return puedeRetarLibre(e, id, tabla);
-  const q = pasoDe(e); if (q.rival === id) return { ok: true, tipo: 'igual', motivo: q.txt, bonoRespeto: 1 };
+  const q = abiertas(e).find(p => p.id === 'rival:' + id); if (q) return { ok: true, tipo: 'igual', motivo: q.txt, bonoRespeto: 1 };
+  if (esReto(e, id)) return { ok: true, tipo: 'igual', motivo: talonDe(e)?.id === id ? 'Si ganas, deja de perseguirte y cobras un premio. Si pierdes, bajas 3 puestos.' : 'Si ganas, te quedas con su puesto. Si pierdes, bajas 3.', bonoRespeto: 1 };
   if (e.ranking.vencidos[id]) return { ok: true, tipo: 'inferior', motivo: 'Ya le has ganado. Puedes repetir por dinero.', bonoRespeto: 0 };
-  return { ok: false, tipo: 'bloqueado', motivo: 'Todavía no. Sigue la historia y llegarás.', bonoRespeto: 0 };
+  return { ok: false, tipo: 'bloqueado', motivo: 'Todavía no. Gana antes a los tres que tienes justo encima.', bonoRespeto: 0 };
 }
 export const vencidos = e => rondasHechas(e);
 export const polvoListo = e => terminada(e) && rondasHechas(e) >= CAMPEONATO.length - 1;
@@ -276,7 +280,7 @@ export const campeon = e => !!(e.campeonTemporada || ganaTemporada(e));
 
 /** Próximo objetivo activo según Modo Automático o selección Manual del jugador */
 export function proxima(e) {
-  if (enHistoria(e)) { const q = pasoDe(e); return q.tienda ? PASOS[e.camino.n + 1].id : q.id; }
+  if (enHistoria(e)) { const q = pasoDe(e), corre = p => p.tipo === 'carrera' || p.tipo === 'final'; return (corre(q) ? q : abiertas(e).find(corre) || PASOS.slice(PASOS.indexOf(q)).find(corre)).id; }
   if (e.modoGuia === 'manual' && e.objetivoManual) {
     const id = e.objetivoManual;
     if (id.startsWith('camp.') && terminada(e)) return id;
@@ -362,8 +366,9 @@ export function pruebaRival(e, rivalId, extra = null) {
   if (!R || R.esVargas) return rondaCampeonato(e, CAMPEONATO[9]);
   const tabla = tablaRanking(e);
   const fila = tabla.find(f => f.id === rivalId) || { ...R, puesto: R.puestoBase };
+  const abre = !extra && abiertas(e).some(p => p.id === 'rival:' + R.id), reto = !extra && !abre && esReto(e, R.id);
   // En la historia manda el guion: el nivel, la destreza y el premio de cada paso están en camino.js, y el pelotón va con ellos
-  const H = e.ronda === 1 && !e.camino?.libre && (extra?.guion || !extra && pasoDeId('rival:' + R.id)) || null, guion = H?.nivel ? H : null;
+  const H = e.ronda === 1 && !e.camino?.libre && (extra?.guion || !extra && (reto ? guionReto(e, R) : pasoDeId('rival:' + R.id))) || null, guion = H?.nivel ? H : null;
   const dar = reparto(e), tuyo = tuNivel(e), d = dureza(e), racha = apuro(e), a = avance(e);
   const B2 = bonusBanda(e);
   const pid = extra?.id || ('rival:' + R.id);
@@ -386,6 +391,7 @@ export function pruebaRival(e, rivalId, extra = null) {
     corredorId: R.id,
     ...cocheDe({ nombre: R.nombre, coche: guion?.coche || R.coche }, nivelObjetivo, !guion || !!guion.coche),
     pintura: R.pintura,
+    ...(guion?.doble ? { nombre: guion.doble.nombre, corredorId: guion.doble.id, pintura: guion.doble.pintura, ...cocheDe({ nombre: guion.doble.nombre, coche: guion.doble.coche }, nivelObjetivo, true) } : {}),
     destreza: primero ? (H?.destreza ?? R.destreza) - alivio(e) : baseDestreza,
     arrojo: R.arrojo,
     ...(R.piso === 4 ? { firma: R.id, implacable: true } : {}),
@@ -429,7 +435,7 @@ export function pruebaRival(e, rivalId, extra = null) {
   const aprendido = modo === 'duelo' || !R.banda ? [] : sabe(e.manias, R.banda);
   if (aprendido.length) elenco.forEach((q, k) => { if (k < 3) q.aprendido = aprendido; });
 
-  const bote = Math.round((guion?.bote || R.bote) * B2.multDinero * (1 + (Math.min(RONDAS, e.ronda) - 1) * .35) / 10) * 10;
+  const bote = Math.round((guion?.bote || R.bote) * (1 + prima(e) / 100) * B2.multDinero * (1 + (Math.min(RONDAS, e.ronda) - 1) * .35) / 10) * 10;
   const bandaHolg = R.banda || (extra?.zona ? ZONAS_MAPA[extra.zona]?.banda : null);
   const idxBanda = bandaHolg ? BANDAS_ORDEN.indexOf(bandaHolg) : -1;
   const factorHolg = idxBanda >= 0 ? idxBanda / 5 : Math.min(1, Math.max(0, nivelObjetivo / 90));
@@ -446,7 +452,8 @@ export function pruebaRival(e, rivalId, extra = null) {
     avance: a,
     aprendido,
     socio: aliado ? idSocio : null,
-    quien: R.id,
+    quien: guion?.doble?.id || R.id,
+    reto: reto ? fila.puesto : 0,
     manda: R.piso === 4,
     cerrada: false,
     oficios: [],
@@ -549,6 +556,9 @@ function pruebaSecundaria(e, S) {
   return { ...pruebaRival(e, S.rival, { id: S.id, modo: S.modo, circuito: S.circuito, hora: S.hora, nombre: S.titulo, guion: S }), secundaria: S.id, ...(S.leyenda ? {} : { socio: 'guaci' }) };
 }
 
+/** Una misión principal que no es un reto corriente: lleva su propio circuito y su propio nombre */
+function pruebaDePaso(e, q) { return pruebaRival(e, q.rival, { id: q.id, modo: q.modo, circuito: q.circuito, hora: q.hora, nombre: q.titulo, guion: q, sinAliado: !!q.doble }); }
+
 function laVuelta(e) { return rondaCampeonato(e, CAMPEONATO[9]); }
 
 export const PRIMERA_PRUEBA = 'rival:' + CORREDORES[CORREDORES.length - 1].id, BLANDA = .02;
@@ -559,6 +569,7 @@ export function prueba(e, id) {
   if (id === 'vuelta') return laVuelta(e);
   if (secundaria(id)?.tipo === 'carrera') return pruebaSecundaria(e, secundaria(id));
   if (FINALES[id]) return rondaCampeonato(e, FINALES[id]);
+  if (pasoDeId(id)?.modo) return pruebaDePaso(e, pasoDeId(id));
   if (id.startsWith('rival:')) return pruebaRival(e, id.slice(6));
   if (CORREDOR_DE[id]) return pruebaRival(e, id);
   if (/^(cara|duelo):/.test(id)) {
@@ -596,10 +607,6 @@ export function otraRonda(e) {
   return true;
 }
 
-/** Coloca al jugador en un puesto del Ranking: en la historia se sube por ganar lo que toca, sin cuentas */
-function subirA(e, puesto) {
-  const L = tablaRanking(e).filter(f => !f.esJugador); e.respeto = puesto > TOTAL_RANKING ? 0 : Math.max(1, (L[puesto - 1]?.respeto || 0) + 1);
-}
 /** Un coche nuevo entra en el garaje ya preparado. Si es mejor que el tuyo, te lo pones */
 function regalar(e, coche, mejoras) {
   const B = e.bolsa, tenia = B.coches.includes(coche); if (!tenia) B.coches.push(coche);
@@ -607,11 +614,11 @@ function regalar(e, coche, mejoras) {
   const mejor = coche !== e.coche && nota(mejorar(COCHES[coche], M)) >= tuNivel(e); if (mejor) e.coche = coche; return { tenia, puesto: mejor };
 }
 function resolverHistoria(e, P, gana, puesto) {
-  const pasa = [], r = e.ranking, rid = P.rivalId, antes = puestoJugador(e), q = gana ? avanzar(e, P.id) : null, sube = !!q;
+  const pasa = [], r = e.ranking, rid = P.quien === 'guaci' ? null : P.rivalId, antes = puestoJugador(e), toca = abiertas(e).find(p => p.id === P.id) || null, q = gana && toca ? avanzar(e, P.id) : null, sube = !!q;
   if (rid) { const M = gana ? r.vencidos : r.derrotas; M[rid] = (M[rid] || 0) + 1; }
   if (gana) e.hechas[P.id] = 1;
-  simularJornadaRanking(e, null, gana, 1); const ultimo = [...PASOS].slice(0, e.camino.n).reverse().find(s => s.puesto); subirA(e, ultimo?.puesto || TOTAL_RANKING + 1);
-  if (sube) pasa.push({ tipo: 'paso', id: q.id, cap: q.cap, puesto: puestoJugador(e), antes, acaba: pasoDe(e)?.cap !== q.cap });
+  simularJornadaRanking(e, null, gana, 1); const M = mover(e, { antes, q, perdida: gana ? null : toca, reto: P.reto || 0, rid, gana });
+  if (sube) pasa.push({ tipo: 'paso', id: q.id, cap: q.cap, puesto: puestoJugador(e), antes, acaba: pasoDe(e)?.cap !== q.cap, abre: abre(e, q.id).map(p => p.titulo) }); pasa.push(...M);
   if (sube && P.manda) {
     const b = P.bandaReal; e.rendidas.push(b); e.aliado = acompana(e) || e.aliado;
     const S = P.elenco[0], R = regalar(e, S.coche, S.mejoras), dinero = R.tenia ? ganar(e.bolsa, PRECIOS[S.coche] / 2) : 0; pasa.push({ tipo: 'rendida', banda: b, coche: S.coche, dinero, puesto: R.puesto, devuelve: null });
@@ -634,8 +641,8 @@ export function completarSecundaria(e, id) {
   return { id, pieza: S.pieza, dinero: e.coche === ALISIO ? 0 : ganar(B, 2500) };
 }
 /** Pasar por una tienda puede ser lo que tocaba */
-export const visitar = (e, tienda) => pasoDe(e)?.tienda === tienda ? avanzar(e, tienda) : null;
-export { abierto, capituloDe, enHistoria, pasoDe, secundariaDe };
+export const visitar = (e, tienda) => { const q = abiertas(e).find(p => p.tienda === tienda); return q ? cumplir(e, q.id) : null; };
+export { abiertas, abierto, capituloDe, enHistoria, pasoDe, secundariaDe };
 
 export function resolver(e, P, { puesto, gana = superada(P, puesto), puestoAliado = 0, ordenIds = null }) {
   if (!P.defensa && P.id !== 'vuelta' && !P.final) e.va = P.id;

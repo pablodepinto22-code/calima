@@ -35,7 +35,7 @@ export function crearEncargos(J0) {
   const largo = (a, b) => { const L = P.camino(a.x, a.z, b.x, b.z); let l = 0; for (let i = 1; i < L.length; i++) l += hipo(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); return l; };
   function acabar(bien, txt) {
     const L = T; T = null; for (const c of L.coches) J0.irse(c); J0.rumbo(L.volver);
-    if (L.W.sec) { if (bien) J0.cumplido?.(L.W.sec); else J0.avisar(`${txt}. Puedes volver a intentarlo`, 'mal', 3000); J0.alCambiar(); return; }
+    if (L.W.sec) { if (bien) J0.cumplido?.(L.W.sec); else { J0.avisar(txt, 'mal', 3000); J0.fallado?.(L.W.sec, ''); } J0.alCambiar(); return; }
     if (bien) { const n = ganar(e.bolsa, redondo(L.paga)), r = sumarRespeto(e, L.W.respeto), K = e.calle; K.tablon[L.W.i]++; K.encargos++; const vale = K.encargos % CADA_VALE === 0 && e.banda.vales < 30; if (vale) e.banda.vales++; J0.avisar(`${txt} +${miles(n)}${r ? ` · +${r} Respeto` : ''}`, 'bien', 3400); if (vale) J0.vale?.(); } else J0.avisar(txt, 'mal', 3000); J0.alCambiar();
   }
   async function detras(quien) { const L = T, c = await pide(J0.traer(quien, 'caza', 50)); if (!c) return; if (T !== L) return J0.irse(c); L.coches.push(c); }
@@ -52,7 +52,7 @@ export function crearEncargos(J0) {
         if (W.clase === 'caza' && !L.pedido && dist(L.de) < 210) { L.pedido = true; salir(L); }
         if (dist(L.de) > (W.clase === 'caza' ? 55 : 15) || W.clase === 'caza' && !L.presa) return;
         L.fase = 'corre'; L.t = 0; L.largo = largo(L.de, L.a); J0.rumbo({ id: 'encargo:a', clase: 'aviso', x: L.a.x, z: L.a.z, nombre: L.a.nombre, color: CLASES_ENCARGO[W.clase].color });
-        if (W.clase === 'entrega') { L.plazo = 16 + L.largo / 19; J0.avisar('Carga a bordo. Con cuidado', 'bien', 1800); } if (W.clase === 'fuga') { L.plazo = 60 + L.largo / 12; J0.avisar('¡Lo llevas! Sal de aquí', 'bien', 1800); detras(W.detras[0]); } if (W.clase === 'caza') { L.plazo = 120; J0.papel(L.presa, 'meta', L.a, .62); J0.avisar('¡Se escapa!', 'mal', 1600); } return;
+        if (W.clase === 'entrega') { L.plazo = 16 + L.largo / 19; J0.avisar('Carga a bordo. Con cuidado', 'bien', 1800); } if (W.clase === 'fuga') { L.plazo = 60 + L.largo / 12; J0.avisar('¡Lo llevas! Sal de aquí', 'bien', 1800); detras(W.detras[0]); } if (W.clase === 'caza') { L.plazo = 120; J0.papel(L.presa, 'meta', L.a, W.brio || .62); J0.avisar('¡Se escapa!', 'mal', 1600); } return;
       }
       const roto = S.some(x => x.tipo === 'roto' && x.coche === yo) || yo.dano.roto > 0;
       if (W.clase === 'entrega') { L.pasado -= dt; for (const x of S) { const f = x.tipo === 'muro' && x.coche === yo || x.tipo === 'choque' && (x.a === yo || x.b === yo) ? x.fuerza : x.tipo === 'aterriza' && x.coche === yo ? x.fuerza * .6 : 0; if (f > 2.5 && L.pasado <= 0) { L.pasado = .5; L.carga = Math.max(0, L.carga - ac(f * .022, .06, .4)); } } if (L.carga <= 0 || roto) return acabar(false, 'La carga ha quedado para tirarla'); }

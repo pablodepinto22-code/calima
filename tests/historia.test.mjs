@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BANDAS, FINALISIMA, campeon, dueloListo, nueva, prueba, resolver, retoDe, terminada, visitar, ZONAS_MAPA } from '../js/conquista.js';
+import { BANDAS, FINALISIMA, campeon, dueloListo, nueva, prueba, resolver, retoDe, terminada, ZONAS_MAPA } from '../js/conquista.js';
 import { CAMPEONATO } from '../js/banda.js';
+import { cumplir } from '../js/puestos.js';
 import { capitulo, ESCENAS, GENTE, nuevaHistoria, pendientes, revisarHistoria, siguiente, vista } from '../js/historia.js';
-import { CAPITULOS, pasoDe, SISTEMAS } from '../js/camino.js';
+import { CAPITULOS, pasoDe, PASOS, SISTEMAS } from '../js/camino.js';
 import { guiaDe } from '../js/tutoriales.js';
 import { svg as icono } from '../js/iconos.js';
 import { crearPersona, GESTOS3, PERSONAS, POSES, triangulos } from '../js/personas.js';
@@ -22,7 +23,7 @@ import { aspectoDe } from '../js/caras.js';
 /** Una partida con la historia acabada: la isla abierta, con el Ranking entero */
 const libre = (...a) => { const e = nueva(...a); e.camino.libre = true; return e; };
 /** Da por hecho el paso que toca en la historia */
-const pasa = e => { const q = pasoDe(e); return q.tienda ? visitar(e, q.tienda) : resolver(e, prueba(e, q.id), { puesto: 1, gana: true }); };
+const corre = q => q.tipo === 'carrera' || q.tipo === 'final', pasa = e => { const q = pasoDe(e); return !corre(q) ? cumplir(e, q.id) : resolver(e, prueba(e, q.id), { puesto: 1, gana: true }); };
 
 test('cada escena tiene quien la diga, con retrato, gesto y un texto que cabe', () => {
   for (const [k, S] of Object.entries(ESCENAS)) {
@@ -108,17 +109,17 @@ test('al vencer a cada líder vuelve tu material y su coche', () => {
   assert.equal(e.bolsa.mejoras.alisio.motor, NIVELES);
 });
 
-test('los capítulos van en orden, del 1 al 8', () => {
+test('los capítulos van en orden, del 1 al 11', () => {
   const e = nueva(5), V = [capitulo(e).n];
   while (pasoDe(e)) { pasa(e); const K = capitulo(e).n; if (K !== V.at(-1)) V.push(K); }
-  assert.ok(campeon(e)); assert.deepEqual(V, [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.ok(campeon(e)); assert.deepEqual(V, CAPITULOS.map(C => C.n));
 });
 
 function jugar(semilla, falla = 0) {
   const e = nueva(semilla), h = nuevaHistoria(), L = [], ver = l => { for (const k of l) { L.push(k); vista(h, k); } };
   let n = 0; ver(['prologo', 'prologo:cae', 'prologo:taller']); ver(pendientes(h, e, 'menu'));
   while (pasoDe(e) && n++ < 180) {
-    const Q = siguiente(h, e); assert.equal(Q.id, pasoDe(e).id); if (pasoDe(e).tienda) { visitar(e, pasoDe(e).tienda); continue; }
+    const Q = siguiente(h, e); assert.equal(Q.id, pasoDe(e).id); if (!corre(pasoDe(e))) { if (pasoDe(e).tipo === 'cita') ver([Q.id]); cumplir(e, Q.id); ver(pendientes(h, e, 'menu')); continue; }
     const P = prueba(e, Q.id), gana = !falla || n % falla !== 0, q = { puesto: gana ? 1 : 4, gana }; ver(pendientes(h, e, 'antes', P)); if (P.id === 'camp.10' && gana) h.vueltas++;
     q.campeon = resolver(e, P, q).some(x => x.tipo === 'vuelta' && x.gana); ver(pendientes(h, e, 'despues', P, q)); ver(pendientes(h, e, 'menu'));
   }
@@ -129,7 +130,7 @@ test('la historia se cuenta entera y en orden, también perdiendo, y ninguna esc
   for (const [s, f] of [[7, 0], [3, 4], [91, 3], [5, 2]]) {
     const { e, L, n } = jugar(s, f), va = (...K) => { for (let i = 0; i < K.length; i++) assert.ok(L.includes(K[i]), `${K[i]}: ${L}`); for (let i = 1; i < K.length; i++) assert.ok(L.indexOf(K[i]) > L.indexOf(K[i - 1]), `${K[i - 1]} → ${K[i]}: ${L}`); };
     assert.ok(campeon(e), `semilla ${s}: ${n} carreras`); assert.equal(new Set(L).size, L.length, L.join());
-    va('prologo', ...CAPITULOS.slice(1, 7).flatMap(C => ['hilo:' + C.banda, 'cap:' + (C.n + 1)]), 'vuelta:antes', 'vuelta:gana', 'epilogo'); assert.ok(L.includes('cap:2'));
+    va('prologo', ...CAPITULOS.slice(1, 10).flatMap(C => [...(C.banda ? ['hilo:' + C.banda] : []), 'cap:' + (C.n + 1)]), 'vuelta:antes', 'vuelta:gana', 'epilogo'); for (const k of ['cap:2', ...PASOS.filter(q => q.tipo === 'cita').map(q => q.id), ...Object.keys(ESCENAS).filter(k => k.startsWith('tras:'))]) assert.ok(L.includes(k), k);
   }
 });
 

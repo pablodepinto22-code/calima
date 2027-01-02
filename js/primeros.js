@@ -1,6 +1,6 @@
 // Arranque abierto en Calima: sin encierros ni territorios. Empiezas fuera del Top 100 y toda la isla está libre.
 import { proxima, ZONAS_MAPA } from './conquista.js';
-import { CAPITULOS, pasoDe, tramo } from './camino.js';
+import { abiertas, CAPITULOS, pasoDe, tramo } from './camino.js';
 import { MEJORAS, precioMejora } from './economia.js';
 import { hipo } from './hipo.js';
 
@@ -41,8 +41,8 @@ export const toca = (e, z) => ZONAS_MAPA[z]?.pruebas.find(q => !e.hechas[q.id]) 
 export const ayudan = () => '';
 /** Lo que toca ahora en la historia, listo para el cuadro de la calle. Null si ya no hay guion */
 export function paso(h, e) {
-  const q = pasoDe(e); if (!q) return null; const T = tramo(e, q.cap), C = CAPITULOS[q.cap - 1];
-  return { id: q.id, sitio: q.id, cual: `Capítulo ${q.cap} · ${C.titulo} · ${T.van + 1} de ${T.total}`, titulo: q.titulo, txt: q.txt, voz: q.voz, pide: 0, llevas: 0 };
+  const q = pasoDe(e); if (!q) return null; const T = tramo(e, q.cap), C = CAPITULOS[q.cap - 1], n = abiertas(e).length;
+  return { id: q.id, sitio: q.desafio || q.id, cual: n > 1 ? `Capítulo ${q.cap} · ${n} misiones abiertas` : `Capítulo ${q.cap} · ${C.titulo} · ${T.van + 1} de ${T.total}`, titulo: q.titulo, txt: q.txt, voz: q.voz, pide: 0, llevas: 0 };
 }
 export const LIBRE = { titulo: 'Ranking de 100 abierto', txt: 'Abre el mapa: sigue el Modo Automático o elige rival y pirámide de banda.' };
 

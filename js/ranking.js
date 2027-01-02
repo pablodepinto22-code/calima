@@ -393,6 +393,9 @@ export const nuevoRanking = () => {
     revancha: null, // rivalId del último piloto que te venció
     ascensos: [], // IDs de divisiones desbloqueadas
     tick: 0,
+    talon: null,  // quien te pisa los talones en la historia: { id, quedan } (puestos.js)
+    calma: 0,     // carreras que faltan para que aparezca otro
+    hitos: [],    // tramos de la lista ya cobrados
   };
 };
 
@@ -437,6 +440,8 @@ export function revisarRanking(g) {
     r.ascensos = [...new Set(g.ascensos.filter(id => valid.has(id)))];
   }
   r.tick = Number.isFinite(g.tick) ? Math.max(0, Math.trunc(g.tick)) : 0;
+  if (CORREDOR_DE[g.talon?.id] && g.talon.quedan > 0) r.talon = { id: g.talon.id, quedan: Math.min(9, Math.trunc(g.talon.quedan)) };
+  if (g.calma > 0) r.calma = Math.min(9, Math.trunc(g.calma)); if (Array.isArray(g.hitos)) r.hitos = [...new Set(g.hitos.filter(n => n >= 1 && n <= TOTAL_RANKING))];
   normalizarInvariantes(r);
   return r;
 }
@@ -687,8 +692,8 @@ export function gananciaRespeto(e, rivalId, gana, multBanda = 1) {
   const reto = puedeRetar(e, rivalId, tabla);
 
   if (!gana) {
-    // Exigente: perder contra alguien igual o inferior resta Respeto; arriesgar mucho arriba no penaliza
-    return diff > 10 ? 0 : -Math.min(yo.respeto, diff < 0 ? 40 : 28);
+    // Perder siempre resta: más contra quien va por debajo de ti, menos si arriesgas contra alguien de muy arriba
+    return -Math.min(yo.respeto, diff < 0 ? 40 : diff > 10 ? 14 : 28);
   }
   if (diff < -12 && !r.esRevancha) return 0; // Muy por debajo de tu categoría: 0 Respeto
 

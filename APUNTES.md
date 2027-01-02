@@ -6,7 +6,17 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 ## Versiones
 
-Todas son de diciembre de 2026.
+Las anteriores a la 0.73 son de diciembre de 2026.
+
+### 0.73: historia en abanico, Ranking vivo y misiones explicadas antes de empezar
+
+- **Las misiones forman un grafo** (`js/camino.js`): once capítulos y 43 misiones. Cada una dice en `tras` cuáles hay que acabar antes, así que hay hasta tres principales abiertas a la vez y se hacen en cualquier orden. `camino.hechos` guarda las hechas y `camino.va` la que se sigue. Las partidas que iban por número de paso se convierten solas (`DE_ANTES`).
+- **Clases nuevas de misión principal**: citas para hablar (`cita`), encargos (`encargo`) y un desafío de la calle (`desafio`). No son carreras: se cumplen con `cumplir` (`js/puestos.js`) y en pantalla con `lograr` y `cumplirPrincipal` (`js/principal.js`).
+- **Más trama**: los sobres de Arminda, la hoja de guardia de Elio, lo que vio Bentor, las tres noches para salvar el taller, la carrera contra Guaci, la caja negra vacía y las seis firmas. Las escenas `tras:` se cuentan por la radio al volver a la calle.
+- **Ranking durante la historia** (`js/puestos.js`): ganar sube y perder baja, pero repetir la misma misión solo baja dos veces. Hay tres retos para subir, alguien que pisa los talones y pasa si no se le gana en cuatro carreras, más dinero por carrera según el puesto y premios al entrar en 75, 50, 25 y 10. La historia no pide puesto: solo la final guarda plaza a los diez primeros, y quien no esté corre la repesca (`plaza`). En el modo libre, perder resta siempre.
+- **Antes de cada misión** (`cartel.mision`): tres pasos, qué se gana y qué pasa al fallar, una sola vez. En el mapa quedan escritos. Si sale mal, una tarjeta dice por qué (`mal`). Con los desafíos sale al ponerles rumbo, nunca en plena marcha.
+- **Las cinco secundarias de Guayarmina, jugadas enteras** en el navegador con un piloto automático. Arreglado: los Frenos de Basalto pedían 55 m, que con el coche de ese momento no salían (ahora 65); el duelo del Corazón de Timanfaya era casi imposible; Ayoze corre algo más, y al perder no se decía nada.
+- **Dificultad**: el jugador simulado normal (.65) gana cada carrera de la historia entre el primer y el sexto intento. No se ha probado en un móvil de verdad.
 
 ### 0.72: taller por componentes, piezas legendarias, clases de coche, desafíos en series y rivales que aprenden
 

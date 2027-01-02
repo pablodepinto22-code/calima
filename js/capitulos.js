@@ -1,10 +1,14 @@
-// Historia de Rebufo, en ocho capítulos y en orden (camino.js). El prólogo: la noche en que Vargas te echó contra el muro con las cámaras apagadas.
-// Después, cinco años más tarde, una línea recta: seis líderes que corrían detrás de ti, seis testimonios, y la misma recta al final.
+// Historia de Rebufo, en once capítulos y en orden (camino.js). El prólogo: la noche en que Vargas te echó contra el muro con las cámaras apagadas.
+// Después, cinco años más tarde, el camino de vuelta: seis líderes que corrían detrás de ti, seis testimonios, y la misma recta al final.
+const YA = 'yaiza', AR = 'arminda', BE = 'bentor', I = 'ines', EL = 'elio', N = 'nira';
 const X = 'tu', P = 'polvo', VG = 'vargas', BR = 'bruno', CM = 'comentarista', V = 'acto', C = 'candelaria', G = 'guaci';
 const antes = (titulo, ...lineas) => ({ titulo, cuando: 'antes', lineas });
 const despues = (titulo, ...lineas) => ({ titulo, cuando: 'despues', lineas });
 const ahora = e => e.camino?.verdad === 'ahora', luego = e => e.camino?.verdad !== 'ahora';
 const conPiezas = e => (e.camino?.sec.length || 0) >= 5, sinPiezas = e => !conPiezas(e);
+/** Lo que se dice al pararse en una cita, y lo que se oye por la radio al cumplir una misión */
+const cita = (titulo, ...lineas) => ({ titulo, cuando: 'cita', lineas });
+const tras = (paso, titulo, ...lineas) => ({ titulo, cuando: 'tras', paso, sinCoches: true, lineas });
 /** Lo que abre un capítulo: se cuenta con el coche parado, al volver a la calle */
 const abre = (n, titulo, ...lineas) => ({ titulo, capitulo: n, cuando: 'capitulo', lineas });
 
@@ -71,56 +75,174 @@ export const ESCENAS_CAPITULOS = {
     ],
   },
 
-  // --- Los capítulos ---
+  // --- 1. El regreso ---
+  'tras:caja': tras('caja', 'La caja',
+    [C, 'normal', 'Tu casco y la matrícula del Alisio. Es lo único que no se vendió: lo escondí yo.'],
+    [X, 'serio', 'Creía que no quedaba nada.'],
+    [C, 'risa', 'Pues quedaba. Cuelga el casco donde lo veas.']),
+  'cita:verja': cita('La verja',
+    [P, 'serio', 'Ahí está. Pintan ese muro cada año. Tu golpe sigue debajo de la pintura.'],
+    [X, 'furia', 'Y el nombre de Vargas encima.'],
+    [VG, 'burla', '{n}. Las visitas guiadas son los jueves.'],
+    [X, 'serio', 'No vengo de visita. Vengo a mirar la parrilla.'],
+    [VG, 'serio', 'En esa parrilla hay diez sitios, para los diez primeros de la lista. Tú eres de los últimos. Suerte.'],
+    [P, 'normal', '¿Lo has oído? Diez sitios. Uno es tuyo. Pero antes, los seis testigos.']),
+
+  // --- 2. El primero que habla ---
   'cap:2': abre(2, 'El primero que habla',
     [P, 'risa', 'Ya estás otra vez en la lista. Y Mateo lo habrá leído.'],
     [X, 'serio', 'Salía dos filas detrás de mí. Empiezo por ahí.'],
     [G, 'risa', '¡Hola! Soy Guaci. Leo curvas, corro un poco y como mucho. Polvo dice que te hace falta alguien.'],
     [X, 'normal', '¿Eso ha dicho?'],
     [P, 'normal', 'He dicho que le hacía falta a Guaci. Correréis en pareja: si gana uno, ganáis los dos.'],
-    [G, 'normal', 'Mateo lidera Risco Vivo. No corre contra desconocidos: primero hay que ganar a Suso y a Besay.']),
-  'cap:3': abre(3, 'La voz en la radio',
+    [G, 'normal', 'Mateo lidera Risco Vivo. No corre contra desconocidos: primero hay que ganar a Suso y a Besay. En el orden que quieras.']),
+  'cita:yaiza': cita('Cinco sobres',
+    [YA, 'serio', 'Has ganado a Suso. Mateo te dará su carrera. Antes quiero que sepas una cosa.'],
+    [YA, 'normal', 'Tiene un cajón con cinco sobres amarillos. Llega uno cada año. No ha abierto ninguno.'],
+    [X, 'sorpresa', '¿Quién los manda?'],
+    [YA, 'serio', 'No lo sé. Pero desde que llegan, no ha vuelto a hablar de aquella noche. Gánale. Le hace falta contarlo.']),
+
+  // --- 3. El sobre amarillo ---
+  'cap:3': abre(3, 'El sobre amarillo',
     [X, 'serio', 'Una barra de acero en el costado. Vargas salió a dar ese golpe, no a correr.'],
+    [G, 'sorpresa', 'Mirad lo que me ha dado Yaiza. Uno de los sobres. Está lleno de billetes.'],
+    [P, 'serio', 'Y una nota. «Por seguir sin acordarse». Sin firma.'],
+    [X, 'furia', 'Les paga a los seis. Cinco años comprando silencio.'],
+    [G, 'normal', 'El de este año se reparte hoy. Hay un coche que va de banda en banda. ¿Le preguntamos?'],
+    [P, 'normal', 'Y a Néstor también. Guardaba la puerta de boxes. Por ahí pasó todo el mundo.']),
+  'tras:mensajero': tras('mensajero', 'El mensajero',
+    ['zebenzui', 'pena', '¡Vale, vale! ¡Yo solo reparto! Me los da una mujer en Las Torres. Arminda.'],
+    [G, 'sorpresa', '¿Arminda? Es quien le arregla los problemas a Vargas.']),
+  'tras:nestor': tras('rival:nestor', 'La puerta de boxes',
+    ['nestor', 'serio', 'Vi salir a alguien de la sala de cámaras, con prisa. Llevaba la gorra del equipo de Vargas.'],
+    [X, 'serio', '¿Le viste la cara?'],
+    ['nestor', 'normal', 'Solo la gorra. Pero en esa sala no tenía que haber nadie.']),
+  'cita:arminda': cita('La oferta',
+    [AR, 'normal', 'Seré breve. Aquí hay dinero para un coche nuevo y un billete de ferri. Solo de ida.'],
+    [X, 'burla', '¿Y qué tengo que hacer?'],
+    [AR, 'normal', 'Lo mismo que los otros seis. No acordarte.'],
+    [X, 'serio', 'Yo no estaba detrás, Arminda. Yo estaba contra el muro. Me acuerdo de todo.'],
+    [AR, 'serio', 'Entonces corre, {n}. Mañana, en la salida, todos los demás habrán cobrado de mí.']),
+  'tras:kike': tras('rival:kike', 'Ni pagando',
+    ['kike', 'risa', 'Nos pagó a todos, y aun así nos has ganado. El dinero no lo devuelvo, ¿eh?'],
+    [G, 'risa', '¡Cinco contra ti y ni con esas!']),
+
+  // --- 4. La voz en la radio ---
+  'cap:4': abre(4, 'La voz en la radio',
     [P, 'serio', 'Con un testimonio se ríen de nosotros. Necesitamos los seis.'],
     [G, 'normal', 'Doramas escuchaba las radios de todos los equipos. Lo sabe cualquiera en el puerto.'],
+    [X, 'serio', '¿Y quién estaba en la sala de cámaras?'],
+    [G, 'normal', 'Inés trabaja en el ferri y se acuerda de cada pasajero. Podemos preguntarle.'],
     [C, 'normal', 'Y yo ya tengo las manos puestas en tu Alisio, {n}. Pieza a pieza. Avísame cuando veas una ficha verde en el mapa.'],
-    [G, 'risa', 'Antes de Doramas están Ithaisa y Jonay. Yo conduzco, tú ganas.']),
-  'cap:4': abre(4, 'El papel perdido',
+    [G, 'risa', 'Ithaisa por un lado, Inés por el otro. Tú eliges por dónde empezamos.']),
+  'tras:ines': tras('ines', 'El pasajero',
+    [I, 'normal', 'Ni un cristal roto. Me caes bien. Aquella noche subió Elio al ferri, a las siete.'],
+    [X, 'serio', '¿Quién es Elio?'],
+    [I, 'serio', 'Ahora pinta las plazas del puerto. Entonces guardaba la sala de cámaras de Ciudad Circuito.']),
+  'tras:elio': tras('elio', 'El parte de guardia',
+    [EL, 'pena', 'Me dieron la noche libre. Pagada. Dos horas antes de la final.'],
+    [EL, 'serio', 'Mira la firma del parte: Arminda. La sala se quedó sin nadie y con la llave puesta.'],
+    [X, 'furia', 'No fue un fallo. Estaba todo preparado.']),
+
+  // --- 5. El papel perdido ---
+  'cap:5': abre(5, 'El papel perdido',
     [X, 'furia', 'Preguntó por radio si las cámaras ya estaban apagadas. Dos curvas antes.'],
     [G, 'serio', 'Entonces lo tenía todo preparado. ¿Y nadie lo denunció?'],
     [P, 'pena', 'Alguien lo hizo. Hay un papel. Lo guarda Ubay, en el monte.'],
     [X, 'sorpresa', '¿Y por qué no me lo habías dicho?'],
     [P, 'serio', 'Gana a Ubay, {n}. Después me preguntas lo que quieras.']),
-  'cap:5': abre(5, 'Dos décimas',
+  'cita:bentor': cita('Lo que vio Bentor',
+    [BE, 'normal', 'Corrí contra Polvo veinte años. Nunca le vi rendirse. Hasta el día siguiente a tu accidente.'],
+    [BE, 'serio', 'Salía de la oficina de licencias al amanecer. Había entrado con un papel y salió sin él.'],
+    [X, 'sorpresa', '¿Polvo? ¿Estás seguro?'],
+    [BE, 'pena', 'Le esperaba el coche de Vargas. No le odies antes de saber qué le pusieron delante.']),
+
+  // --- 6. Tres noches ---
+  'cap:6': abre(6, 'Tres noches',
     [X, 'serio', 'Firmaste la denuncia, Polvo. Y luego la retiraste.'],
     [P, 'pena', 'Vargas es dueño del suelo del taller. Me dio a elegir: el papel o la casa de Candelaria.'],
     [C, 'furia', '¡Y me entero hoy! ¡Con el papel en la mano habría quemado yo el taller!'],
     [P, 'serio', 'Me callé cinco años. Por eso te guardé el sitio. No es perdón lo que pido: es ayudarte a acabarlo.'],
-    [X, 'serio', 'Pues se acaba. ¿Quién es la siguiente?'],
-    [G, 'normal', 'Nira, de Los Alisios. Lleva los tiempos de todo el mundo. También los de aquella noche.']),
-  'cap:6': abre(6, 'El hueco de Guaci',
-    [G, 'pena', 'Tengo que decirte algo. Vargas me ofrece un coche de su equipo. Uno de verdad, con mi número.'],
+    [C, 'serio', 'Pues hay prisa. Ha llegado esto: cinco años de alquiler, de golpe. Tres noches para pagar o nos cierran.'],
+    [X, 'furia', 'Es por mí. Quiere dejarme sin taller, como me dejó sin coche.'],
+    [G, 'serio', 'Hay tres carreras con buen premio, una por noche. Si ganas las tres, llegamos justos.']),
+  'cita:taller': cita('Pagado',
+    [AR, 'serio', 'Se acabaron las tres noches. Traigo el cierre preparado.'],
+    [C, 'risa', 'Y yo el dinero. Cuéntalo, que no tengo prisa.'],
+    [AR, 'sorpresa', 'Está… todo. Vargas no contaba con esto.'],
+    [X, 'serio', 'Dile que tampoco contaba con que yo volviera.'],
+    [AR, 'normal', 'Tú eres Guaci, ¿verdad? Conduces muy bien. Guarda mi tarjeta.'],
+    [P, 'serio', 'Esa tarjeta no me gusta nada.']),
+
+  // --- 7. Dos décimas ---
+  'cap:7': abre(7, 'Dos décimas',
+    [C, 'risa', 'El taller sigue abierto. Hoy invito yo.'],
+    [X, 'normal', 'Polvo. Lo del papel. Está hablado.'],
+    [P, 'pena', 'Gracias, {n}.'],
+    [X, 'serio', 'Mateo, Doramas, Ubay. Quedan tres. ¿Quién es la siguiente?'],
+    [G, 'normal', 'Nira, de Los Alisios. Lleva los tiempos de todo el mundo. También los de aquella noche.'],
+    [G, 'risa', 'Y solo habla con quien sea rápido. Ha dejado una prueba en el Bosque de niebla.']),
+  'tras:hoja': tras('hoja', 'Apuntado',
+    [N, 'normal', 'Por debajo de 48. Lo apunto. Cuando ganes a Aythami, corro contra ti.'],
+    [X, 'risa', '¿Siempre saludas así?'],
+    [N, 'serio', 'Solo cuando el tiempo es bueno.']),
+
+  // --- 8. El hueco de Guaci ---
+  'cap:8': abre(8, 'El hueco de Guaci',
+    [G, 'pena', 'Tengo que decirte algo. Llamé al número de la tarjeta. Vargas me ofrece un coche de su equipo.'],
     [X, 'sorpresa', 'Te lo ofrece porque corres conmigo.'],
     [G, 'serio', 'O porque corro bien. ¿Eso no se te ha ocurrido?'],
     [V, 'normal', 'Guaci se va. En el taller, nadie enciende la radio esa noche.'],
     [P, 'normal', 'Yo tuve esa edad y esa oferta. Déjale que lo vea por dentro.'],
     [P, 'serio', 'Mientras tanto, te falta pareja. Y yo todavía tengo un casco por ahí.'],
     [C, 'risa', 'Madre mía. Voy a mirarle los frenos dos veces.']),
-  'cap:7': abre(7, 'Quien apagó la luz',
+  'antes:guaci': antes('Enfrente',
+    [G, 'serio', 'No he elegido yo el rival, {n}.'],
+    [X, 'serio', 'Ya lo sé.'],
+    [G, 'pena', 'Pero voy a correr de verdad. Si no, no me lo perdonarías.']),
+  'tras:guaci': tras('contra:guaci', 'La radio apagada',
+    [X, 'normal', 'Has corrido muy bien, Guaci. ¿Qué tal por ahí?'],
+    [G, 'pena', 'Me dan órdenes por la radio. Órdenes feas. Hoy la he apagado.'],
+    [X, 'serio', 'Tu asiento sigue vacío.']),
+
+  // --- 9. Quien apagó la luz ---
+  'cap:9': abre(9, 'Quien apagó la luz',
     [V, 'normal', 'Alguien espera en la puerta del taller, con el casco en la mano.'],
-    [G, 'pena', 'Me daban un coche rápido y una orden: cerrarte en la próxima carrera. Como hizo él.'],
-    [X, 'serio', '¿Y qué dijiste?'],
-    [G, 'serio', 'Les dejé las llaves puestas. Y oí una cosa: Bruno guarda algo de aquella noche. Cambia de tema cada vez que se nombra.'],
+    [G, 'pena', 'La orden era cerrarte contra el muro. Como hizo él. Por eso apagué la radio.'],
+    [X, 'serio', '¿Y qué vas a hacer?'],
+    [G, 'serio', 'Ya está hecho: les he dejado las llaves puestas. Y oí una cosa. Bruno cambia de tema cada vez que se nombra aquella noche.'],
     [P, 'normal', 'Bruno corría en el equipo de Vargas. Si alguien sabe quién dio la orden, es él.'],
+    [G, 'furia', 'Y otra más: la caja negra de tu Alisio existe. Arminda quiere quemarla hoy.'],
     [X, 'risa', 'Sube, Guaci. Tu asiento sigue caliente.']),
-  'cap:8': abre(8, 'La misma recta',
+  'tras:telemetria': tras('telemetria', 'La caja vacía',
+    ['bentejui', 'pena', '¡Toda tuya! ¡Pero dentro no hay nada! ¡Ya estaba así!'],
+    [C, 'serio', 'Es verdad. Alguien sacó la memoria hace años, con mucho cuidado. Y dejó una letra marcada: una B.'],
+    [G, 'sorpresa', 'B de Bruno.']),
+
+  // --- 10. La última plaza ---
+  'cap:10': abre(10, 'La última plaza',
     [C, 'risa', 'Cierra los ojos. Ya. Ábrelos.'],
     [X, 'sorpresa', 'Mi Alisio.'],
     [C, 'normal', 'Bruno guardaba el chasis. Las cinco piezas que has recuperado van dentro: está mejor que el primer día.', conPiezas],
     [C, 'normal', 'Bruno guardaba el chasis. Lo que no hemos recuperado lo he apañado; en el taller puedes mejorarlo.', sinPiezas],
-    [CM, 'sorpresa', '¡Atención, Calima! {n} ha entrado entre los diez mejores. ¡Vuelve a Ciudad Circuito cinco años después!'],
+    [P, 'serio', 'Seis firmas. Si se pierde ese sobre, no habrá otra vez. Hay que llevarlo a la radio.'],
+    [G, 'normal', 'Y falta la plaza en la final. Con el puesto 10, entras. Si no llegas, queda la repesca.'],
+    [X, 'serio', 'Me vale cualquiera de las dos puertas.']),
+  'tras:firmas': tras('firmas', 'A salvo',
+    [CM, 'sorpresa', 'Seis firmas… Yo narré aquella noche. Me quedé sin imagen y me lo creí.'],
+    [CM, 'serio', 'Están en mi caja fuerte. Tú me dices cuándo las leo: ahora, o la noche de la final.']),
+  'tras:plaza': tras('plaza', 'Dentro',
+    [CM, 'risa', '¡Parrilla completa! La última plaza de la repesca es para {n}.', e => !!e.hechas?.plaza],
+    [CM, 'risa', '¡{n}, entre los diez mejores de la lista! Plaza directa para la final.', e => !e.hechas?.plaza],
+    [G, 'risa', '¡Diez sitios y uno es tuyo! ¡Como dijiste en la verja!']),
+
+  // --- 11. La misma recta ---
+  'cap:11': abre(11, 'La misma recta',
+    [CM, 'sorpresa', '¡Atención, Calima! {n} tiene plaza en la parrilla. ¡Vuelve a Ciudad Circuito cinco años después!'],
     [VG, 'burla', 'Te dejé sin coche una vez. ¿Cuántas te hacen falta?'],
-    [P, 'serio', 'Tres carreras, {n}. Clasificación, semifinal y final. Seis testimonios en la mano. Vamos.']),
+    [X, 'serio', 'Hoy he entrado por la verja, Vargas. Con la luz encendida.'],
+    [C, 'normal', 'Motor, frenos y ruedas. Lo he mirado todo tres veces. Tráemelo entero.'],
+    [P, 'serio', 'Tres carreras, {n}. Clasificación, semifinal y final. Seis testimonios a salvo. Vamos.']),
 
   // --- Ciudad Circuito ---
   'camp:1': despues('Dentro',
@@ -150,7 +272,7 @@ export const ESCENAS_CAPITULOS = {
     [P, 'risa', 'Se acabó, {n}. Esta vez de verdad.']),
   epilogo: {
     titulo: 'La isla es tuya',
-    capitulo: 8,
+    capitulo: 11,
     cuando: 'menu',
     si: (e, q) => q.campeon,
     lineas: [

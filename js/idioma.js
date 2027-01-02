@@ -27,7 +27,8 @@ export function crearTraductor(frases, igual = new Set(), falta = null) {
     for (let i = t.length; i >= 0; i--) { if (i && i < t.length && !/[\s,.]/.test(t[i]) && !/\s/.test(t[i - 1])) continue; const x = i ? entera(t.slice(0, i), hondo) : ''; if (x === null) continue; const y = partir(t.slice(i), n - 1, hondo); if (y) return [x, ...y]; } return null;
   };
   const entera = (t, hondo) => {
-    if (igual.has(t)) return t; const x = frases.get(t); if (x !== undefined) return x; if (NUMERO.test(t)) return cifras(t); if (hondo > 5) return null;
+    if (igual.has(t)) return t; const x = frases.get(t); if (x !== undefined) return x; if (NUMERO.test(t) || t && !/\p{L}/u.test(t)) return cifras(t); if (hondo > 5) return null;
+    const dp = t.indexOf(': '); if (dp > 0) { const a = frases.get(t.slice(0, dp)), r = t.slice(dp + 2), b = frases.get(r) ?? (igual.has(r) ? r : undefined); if (a !== undefined && b !== undefined) return `${a}: ${b}`; } // «Derrape: Cruce de Las Torres»
     for (const M of moldes) {
       if (!t.includes(M.seña)) continue; const m = M.re.exec(t); if (!m) continue; const v = {}; let bien = true;
       M.grupos.forEach((G, i) => { const s = m[i + 1]; if (G.length > 1) { const q = partir(s, G.length, hondo + 1) || [s]; G.forEach((h, k) => { v[h] = q[k] || ''; }); return; } const h = G[0], r = !s || h === 'n' || h === 'a' ? s : partes(s, hondo + 1); if (r === null && M.peso < 8 && !M.rotulo) bien = false; v[h] = r ?? s; });
