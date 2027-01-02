@@ -8,7 +8,7 @@ const tonos = { guaci: '#47dac5', candelaria: '#ffa252', yaiza: '#ff5189', doram
 
 // La esquina libre de la lámina mide 96 × 168. Girar el dibujo deja sitio para coser el nombre.
 export function pintarParche(ctx, escala, G) {
-  const cuerpo = G.real.cuerpo, acento = tonos[cuerpo] || G.parche || G.ropa[2];
+  const cuerpo = G.equipo || G.real.cuerpo, acento = tonos[cuerpo] || G.parche || G.ropa[2];
   ctx.save();
   ctx.scale(escala, escala);
   ctx.translate(765, 1883);
@@ -28,7 +28,7 @@ export function pintarParche(ctx, escala, G) {
   ctx.font = 'italic 900 33px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = '#fffaeb';
-  ctx.fillText(equipos[cuerpo] || 'REBUFO', 81, 66, 131);
+  ctx.fillText(equipos[cuerpo] || G.equipo || 'REBUFO', 81, 66, 131);
   ctx.fillStyle = acento;
   ctx.fillRect(15, 73, 132, 3);
   ctx.restore();
