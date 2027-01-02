@@ -7,7 +7,6 @@ import { crearPersona, PERSONAS, traerGente, triangulos, vestirYo } from '../js/
 import { hacerGente } from '../js/gente.js';
 import { readFileSync } from 'node:fs';
 import { ESCENAS } from '../js/historia.js';
-import { VOCES0 } from '../js/noche.js';
 import { FRASES } from '../js/radio.js';
 
 const sana = (a, que) => { const M = hacerMalla(fichaDe(a), .58), g = M.g, n = g.attributes.position.count; assert.ok(n > 2000, que); for (const k of ['position', 'normal', 'color', 'aH']) assert.ok(g.attributes[k].array.every(Number.isFinite), `${que}: ${k}`); assert.ok(g.index.array.every(i => i < n), que); g.computeBoundingBox(); const b = g.boundingBox; assert.ok(b.min.y > -.05 && b.max.y < 2.3 && b.max.x < 1.2 && b.min.x > -1.2, `${que}: ${b.min.y} ${b.max.y}`); };
@@ -17,7 +16,7 @@ test('una hoja rota o a medias se arregla sola', () => {
 });
 test('el nombre cabe donde sale y se coloca en las frases', () => {
   assert.equal(limpio('x'.repeat(60)).length, 16); assert.equal(nombreDe({ nombre: '' }), 'Tú'); assert.equal(nombreEntero({ nombre: 'Ada', apellidos: 'Lovelace' }), 'Ada Lovelace'); assert.equal(conNombre('Hola, {n} {a}', { nombre: 'Ada', apellidos: 'L' }), 'Hola, Ada L'); assert.equal(conNombre('{n}', {}), 'piloto');
-  const yo = { nombre: 'Maximiliano José'.slice(0, 16), apellidos: '' }, T = [...Object.values(ESCENAS).flatMap(S => S.lineas.map(l => l[2])), ...VOCES0.map(v => v[2]), ...FRASES.FINAL.map(v => v[2])]; assert.ok(T.filter(x => x.includes('{n}')).length > 5); for (const x of T) { const y = conNombre(x, yo); assert.ok(!/[{}]/.test(y) && y.length <= 175, y); }
+  const yo = { nombre: 'Maximiliano José'.slice(0, 16), apellidos: '' }, T = [...Object.values(ESCENAS).flatMap(S => S.lineas.map(l => l[2])), ...FRASES.FINAL.map(v => v[2])]; assert.ok(T.filter(x => x.includes('{n}')).length > 1); for (const x of T) { const y = conNombre(x, yo); assert.ok(!/[{}]/.test(y) && y.length <= 175, y); }
 });
 test('cada opción del editor da una persona entera, sin agujeros', () => {
   for (const [k, C] of Object.entries(CAMPOS)) if (!C.tono) for (const o of Object.keys(C.de)) sana({ ...NUEVA, [k]: o }, `${k}: ${o}`); let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 25; i++) { const a = alAzar(NUEVA, r); assert.deepEqual(revisarAspecto(a), a); sana(a, JSON.stringify(a)); }

@@ -8,6 +8,22 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Las anteriores a la 0.73 son de diciembre de 2026.
 
+### 0.75: temporadas, copas y Ranking de 200
+
+El usuario pidió quitar la trama, que era liosa, y jugar de verdad por ser quien manda en el Ranking, como en el tenis. Primero habló de ganar territorios y después lo cambió por un calendario, porque con territorios el juego se acababa.
+
+- **Temporada.** Diez semanas. Cada una ofrece a la vez una Copa 100, 250, 500 y 1000, o 100, 250 y un Grande en cuatro de ellas. Invitan según el puesto: 140, 80, 40 y, a los Grandes, los 100 primeros. Se corre una por semana, la que se elija conduciendo hasta ella.
+- **Copa.** Diez coches y cuatro carreras en un distrito: 3, 2 y 1 puntos. El podio suma el 100, 60 y 35 % en el Ranking. Los puntos caducan al año, en la misma semana.
+- **Final.** Los diez primeros corren diez carreras en Ciudad Circuito. Después empieza otra temporada y se conserva el puesto.
+- **Ranking vivo.** Son 200. Los que no corren contra ti juegan sus copas simuladas, con una forma que sube y baja.
+- **Apuestas.** Una por distrito y semana: dinero, un componente o el coche, si valen parecido. El coche perdido se recupera.
+- **Bandas.** Emblema propio, distrito de su color, forma de correr y cómo ganarles, en Mapa → Bandas.
+- **Empezar de cero.** Obligatorio y una sola vez, contado a toda pantalla. Se conservan personaje, ajustes, atajos, estrellas y legendarias.
+- **Dificultad.** Con los primeros valores, ni quien conduce casi perfecto ganaba una Copa 1000 con un coche igual. Se bajó la destreza de los 80 primeros (`TRAMO`) y lo que los rivales se acercan a tu coche. Un jugador simulado bueno acaba la primera temporada hacia el 50 y uno normal hacia el 110.
+- **Coste.** Diez coches en la parrilla cuestan un 1,3 % más de gráfica y unos 0,2 ms más de procesador que seis, medido por software.
+- **Arreglado de paso.** Al salir de una carrera cuyo sitio caía en un atajo no se volvía a la puerta. Los sitios ya no se ponen en atajos ni callejones.
+- **Fuera.** Capítulos, misiones principales, caso Vargas, retos del Ranking y la pregunta de seguir la partida.
+
 ### 0.74: secundarias y desafíos a la vista, novedades al abrir
 
 - **Cuenta atrás invisible desde la 0.72**: las pantallas a toda pantalla definían `@keyframes late`, el mismo nombre que la del 3-2-1. Ahora es `latido` y `tests/estilos.test.mjs` vigila los nombres repetidos.

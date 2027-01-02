@@ -1,3 +1,4 @@
+import { PASOS } from '../js/camino.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { crearCallejero } from '../js/callejero.js';
@@ -11,8 +12,8 @@ import { crearPiloto } from '../js/piloto.js';
 import { RUTAS } from '../js/rutas.js';
 import { crearTrazada, crearTrazado, ZONAS } from '../js/trazado.js';
 
-/** Una partida con la historia acabada: la isla abierta, con el Ranking entero */
-const libre = (...a) => { const e = nueva(...a); e.camino.libre = true; return e; };
+/** Una partida con los primeros pasos dados y todo abierto */
+const libre = (...a) => { const e = nueva(...a); e.camino.hechos = PASOS.map(q => q.id); e.liga.copas = 20; e.liga.carreras = 80; return e; };
 
 const plano = crearCallejero(), hecho = {}, ruta = id => hecho[id] ||= (() => { const t = crearTrazado(id); return { t, linea: crearTrazada(t) }; })();
 // Curvas de verdad: tramos seguidos que giran más de 25 grados

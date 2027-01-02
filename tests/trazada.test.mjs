@@ -1,16 +1,18 @@
 // Dificultad por trazada y conducción: mismo coche y misma recta, trazada fuera-dentro-fuera y subida progresiva hasta Polvo.
+import { PASOS } from '../js/camino.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { crearCarrera, DUREZA, PASO } from '../js/carrera.js';
-import { CORREDORES, nueva, prueba } from '../js/conquista.js';
+import { nueva, tablaRanking } from '../js/conquista.js';
 import { iguales, mejorar } from '../js/economia.js';
 import { avanzarCoche, COCHES, crearCoche } from '../js/fisica.js';
+import { destrezaDe, inscritos } from '../js/liga.js';
 import { aprender, crearPiloto, habil } from '../js/piloto.js';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
 import { corre } from '../scripts/persona.mjs';
 
-/** Una partida con la historia acabada: la isla abierta, con el Ranking entero */
-const libre = (...a) => { const e = nueva(...a); e.camino.libre = true; return e; };
+/** Una partida con los primeros pasos dados y todo abierto */
+const libre = (...a) => { const e = nueva(...a); e.camino.hechos = PASOS.map(q => q.id); e.liga.copas = 20; e.liga.carreras = 80; return e; };
 
 test('un rival tiene exactamente el mismo coche que su ficha, sin tocar ni agarre ni motor, y en recta hace los mismos metros', () => {
   const isla = crearTrazado('isla');
@@ -82,18 +84,11 @@ test('a mayor nivel, mejor trazada, menos curvatura y vueltas más rápidas con 
   }
 });
 
-test('la dificultad crece de forma continua a lo largo del Ranking 100, los 6 jefes y Ciudad Circuito hasta Vargas', () => {
-  const e = libre(7), orden = ['risco', 'bajamar', 'brezo', 'alisios', 'picon', 'cero'];
-  const conParrilla = CORREDORES.filter(c => !c.esVargas && c.piso < 4 && !['crono', 'puertas'].includes(c.modo));
-  const tabla = [conParrilla.length - 1, Math.floor(conParrilla.length * .75), Math.floor(conParrilla.length * .5), Math.floor(conParrilla.length * .25), 0]
-    .map(i => habil(prueba(e, 'rival:' + conParrilla[i].id).elenco[0].destreza));
-  const jefes = orden.map(b => habil(prueba(e, 'cara:' + b).elenco[0].destreza));
-  e.respeto = 1750;
-  const hFinal = habil(prueba(e, 'camp.5').elenco[0].destreza);
-  const hVargas = habil(prueba(e, 'camp.10').elenco[0].destreza);
-  for (let i = 1; i < tabla.length; i++) assert.ok(tabla[i] > tabla[i - 1], `ranking no sube: ${tabla.map(v => v.toFixed(2))}`);
-  for (let i = 1; i < jefes.length; i++) assert.ok(jefes[i] > jefes[i - 1], `jefes no suben: ${jefes.map(v => v.toFixed(2))}`);
-  assert.ok(hFinal > jefes[0], `final ${hFinal.toFixed(3)} vs primer jefe ${jefes[0].toFixed(3)}`);
-  assert.ok(hVargas >= hFinal && hVargas > .95, `Vargas ${hVargas.toFixed(3)} vs final ${hFinal.toFixed(3)}`);
-  assert.ok(tabla[0] < .40 && tabla.at(-1) > .70, `rango ranking ${tabla[0].toFixed(2)}..${tabla.at(-1).toFixed(2)}`);
+test('la dificultad crece de forma continua: del puesto 200 al primero, y de la Copa 100 al campeonato', () => {
+  const e = libre(7), L = [195, 160, 120, 80, 40, 20, 10, 1].map(p => destrezaDe(e, p)); for (let i = 1; i < L.length; i++) assert.ok(L[i] > L[i - 1], `no sube: ${L.map(v => v.toFixed(2))}`);
+  assert.ok(L[0] < .80 && L.at(-1) > .96, `de ${L[0].toFixed(2)} a ${L.at(-1).toFixed(2)}`);
+  // La fuerza de los de delante en la parrilla de cada categoría, en la misma partida
+  const puesto = Object.fromEntries(tablaRanking(e).map(f => [f.id, f.puesto])), media = ids => ids.map(id => destrezaDe(e, puesto[id])).sort((a, b) => b - a).slice(0, 3).reduce((a, v) => a + v, 0) / 3; // los tres mejores: en un Grande hay de todo
+  const copas = ['100', '250', '500', '1000', 'grande', 'camp'].map(cat => media(inscritos(e, { cat, banda: cat === 'camp' ? null : 'risco', semana: 0, temporada: 1, carreras: [] })));
+  for (let i = 1; i < copas.length; i++) assert.ok(copas[i] >= copas[i - 1] - 1e-9, `las copas no suben: ${copas.map(v => v.toFixed(3))}`);
 });

@@ -3,7 +3,6 @@
 // Solo reglas: el dibujo lo ponen los sitios (sitios-malla.js) y los avisos, quien lo usa.
 import { abiertas, abierto, secundariaDe } from './camino.js';
 import { ganar } from './economia.js';
-import { sumarRespeto } from './calle.js';
 import { hipo } from './hipo.js';
 
 // [id, clase, nombre, x, z, marcas de 1, 2 y 3 estrellas, meta del esprint]
@@ -61,7 +60,7 @@ export const CLASES_DESAFIO = {
   aguante: { nombre: 'Aguante', rotulo: 'Aguante', gesto: 'arco', modo: 'aguante', color: '#b592ff', texto: 'Cruza el arco a más de 100 km/h y no bajes de ahí. El camino lo eliges tú.' },
 };
 export const RADIO_DERRAPE = 95, PLAZO_DERRAPE = 20;
-const PAGA = [250, 500, 1000], RESPETO = [0, 2, 5];
+const PAGA = [250, 500, 1000];
 /** Lo que se gana al juntar estrellas. vale: una mejora gratis para alguien de tu banda. contrato: 2 % menos en taller y coches, para siempre */
 export const HITOS_ESTRELLAS = [
   { pide: 10, vales: 1, txt: 'Un vale para mejorar a alguien de tu banda' },
@@ -83,17 +82,17 @@ export const dibuja = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 /** Una serie son todos los desafíos de una clase. Está acabada con dos estrellas en cada uno, y da su pieza legendaria */
 export const EN_SERIE = 2;
 export function serie(e, clase) { const L = DESAFIOS.filter(D => D.clase === clase), van = L.filter(D => estrellasDe(e, D.id) >= EN_SERIE).length; return { van, de: L.length, hecha: van === L.length }; }
-/** Apunta un intento. Devuelve { n, antes, dinero, respeto, mejora, hitos } */
+/** Apunta un intento. Devuelve { n, antes, dinero, mejora, hitos } */
 export function registrar(e, id, v) {
   const D = DESAFIO[id], K = e.calle, n = cuantas(D, v), antes = estrellasDe(e, id), m = K.mejor[id], mejora = m === undefined || (aMenos(D) ? v < m : v > m), total = estrellas(e), hitos = [];
   if (mejora) K.mejor[id] = +v.toFixed(1);
-  let dinero = 0, respeto = 0;
+  let dinero = 0;
   if (n > antes) {
-    K.estrellas[id] = n; for (let k = antes; k < n; k++) { dinero += PAGA[k]; respeto += RESPETO[k]; }
+    K.estrellas[id] = n; for (let k = antes; k < n; k++) dinero += PAGA[k];
     const ya = total + n - antes; for (const H of HITOS_ESTRELLAS) if (total < H.pide && ya >= H.pide) { hitos.push(H); dinero += H.dinero || 0; e.banda.vales = Math.min(30, e.banda.vales + (H.vales || 0)); e.banda.contratos = Math.min(12, e.banda.contratos + (H.contratos || 0)); }
-    ganar(e.bolsa, dinero); respeto = sumarRespeto(e, respeto);
+    ganar(e.bolsa, dinero);
   }
-  return { n, antes, dinero, respeto, mejora, hitos };
+  return { n, antes, dinero, mejora, hitos };
 }
 
 /** Los desafíos puestos en su calle, listos para dibujar y para pisar. Un esprint empieza ochenta metros más allá de su punto, ya en camino */

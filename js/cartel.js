@@ -1,7 +1,9 @@
-// El cartel: lo que merece parar el juego un momento y verse a toda pantalla. Cómo funciona el Ranking, tras la primera carrera, y cada premio de colección.
+// El cartel: lo que merece parar el juego un momento y verse a toda pantalla. Cómo funciona cada cosa, la clasificación de las copas y cada premio de colección.
 // Solo mueve transform y opacity, y tapa el juego entero: mientras está puesto, la escena no se dibuja.
 import { ALMA, LEGENDARIAS, SISTEMAS_COCHE } from './componentes.js';
 import { fotoPieza } from './mostrador.js';
+import { emblema } from './logos.js';
+import { svg } from './iconos.js';
 
 const nodo = (et, clase, txt) => { const n = document.createElement(et); if (clase) n.className = clase; if (txt !== undefined) n.textContent = txt; return n; };
 const espera = ms => new Promise(r => setTimeout(r, ms));
@@ -16,32 +18,66 @@ export function crearCartel({ caja, cara, sonar = () => {}, fanfarria = () => {}
   async function contar(L) {
     abierto = true; caja.hidden = false; let dicho = 'sigue'; salta.hidden = L.length < 2 && !L[0].no; salta.textContent = L[0].no || 'Saltar'; puntos.replaceChildren(...(L.length > 1 ? L.map(() => nodo('i')) : []));
     for (let k = 0; k < L.length; k++) {
-      const E = L[k], hoja = nodo('section', 'cartel-hoja ' + (E.clase || '')); caja.style.setProperty('--c', E.color); [...puntos.children].forEach((p, j) => p.classList.toggle('va', j <= k)); sigue.textContent = E.boton || 'Siguiente'; lona.replaceChildren(hoja); E.pinta(hoja, () => abierto && hoja.isConnected); sonar(k === L.length - 1 ? 220 : 330 + k * 60, .5, .2); vibrar(18);
+      const E = L[k], hoja = nodo('section', 'cartel-hoja ' + (E.clase || '')); caja.style.setProperty('--c', E.color); caja.classList.toggle('doble', E.clase === 'tabla-copa'); [...puntos.children].forEach((p, j) => p.classList.toggle('va', j <= k)); sigue.textContent = E.boton || 'Siguiente'; lona.replaceChildren(hoja); E.pinta(hoja, () => abierto && hoja.isConnected); sonar(k === L.length - 1 ? 220 : 330 + k * 60, .5, .2); vibrar(18);
       desde = performance.now(); const q = await new Promise(r => { pasar = r; }); pasar = null; sonar(880, .08, .12); dicho = q; if (q === 'salta') break;
     }
     caja.classList.add('se-va'); abierto = false; await espera(220); caja.hidden = true; caja.classList.remove('se-va'); lona.replaceChildren(); return dicho === 'sigue';
   }
   const titular = (h, sobre, titulo, txt) => { const t = nodo('div', 'cartel-txt'); t.append(nodo('p', 'cartel-sobre', sobre), nodo('h2', '', titulo), nodo('p', 'cartel-que', txt)); h.append(t); return t; };
 
-  /** Cómo funciona la competición. D: { nombres: los 100, del 1 al 100; bandas: [{ nombre, color, jefe, cara }]; puesto: el tuyo; yo; sigue: { nombre, puesto } } */
-  const ranking = D => contar([
-    { color: '#ff6a2b', clase: 'muro', pinta(h, vive) {
-      const m = nodo('div', 'muro-nombres'); for (let c = 0; c < 5; c++) { const col = nodo('div', c % 2 ? 'sube' : 'baja'), L = D.nombres.filter((_, i) => i % 5 === c); for (const [i, n] of [...L, ...L].entries()) { const p = nodo('span', '', n); if (i % 7 === 3) p.className = 'brilla'; col.append(p); } m.append(col); } h.append(m);
-      const g = nodo('b', 'cifra-gorda', '1'); h.append(g); titular(h, 'El Ranking de Calima', '100 corredores', D.puesto > 100 ? 'Son los mejores de la isla, del 100 al 1. Hace cinco años te borraron de la lista.' : D.puesto > 95 ? 'Son los mejores de la isla, del 100 al 1. Acabas de volver a la lista, por el último puesto.' : 'Son los mejores de la isla, del 100 al 1. Tú estás entre ellos.');
-      const t0 = performance.now(), cuenta = () => { if (!vive()) return; const f = Math.min(1, (performance.now() - t0) / 1100); g.textContent = Math.round(1 + 99 * (1 - (1 - f) ** 3)); if (f < 1) requestAnimationFrame(cuenta); else { const s = nodo('em', 'sello', D.puesto > 100 ? 'Tú: fuera' : `Tú: el ${D.puesto}`); h.append(s); sonar(110, .35, .3); vibrar(45); } }; cuenta();
-    } },
-    { color: '#ffc92e', clase: 'escalera', pinta(h) {
-      const l = nodo('div', 'peldanos'); for (const [k, [n, q]] of [[90, D.nombres[89]], [91, D.nombres[90]], [D.sigue.puesto, D.yo], [93, D.nombres[92]], [94, D.nombres[93]]].entries()) { const f = nodo('div', 'peldano' + (k === 2 ? ' tuyo' : '')); f.style.setProperty('--k', k); f.append(nodo('b', '', k === 2 ? n : n), nodo('span', '', q)); if (k === 2) f.append(nodo('em', '', '▲')); l.append(f); } h.append(l);
-      titular(h, 'Así se sube', 'Gana y sube', 'Cada victoria te sube en la lista y cada derrota te baja. Los demás también corren. Un puesto mejor paga más en cada carrera.');
-    } },
-    { color: '#3fe6d2', clase: 'seis', pinta(h) {
-      const l = nodo('div', 'bandas'); for (const [k, B] of D.bandas.entries()) { const f = nodo('div', 'banda-carta'), i = nodo('img'); f.style.setProperty('--k', k); f.style.setProperty('--b', B.color); i.src = cara(B.cara); i.alt = ''; f.append(i, nodo('b', '', B.jefe), nodo('span', '', B.nombre)); l.append(f); } h.append(l);
-      titular(h, 'Quién manda en la isla', 'Seis bandas', 'Gana a los suyos y su líder tendrá que correr contra ti. Si le ganas, te llevas su coche.');
-    } },
-    { color: '#ff3548', clase: 'uno', boton: `A por ${D.sigue.nombre}`, pinta(h) {
-      const i = nodo('img', 'rival'); i.src = cara('vargas'); i.alt = ''; h.append(nodo('b', 'numero', '1'), i); titular(h, 'El número 1', 'Vargas', `Cae con los seis líderes y se abre Ciudad Circuito. Allí te espera quien te echó contra el muro. Ahora, el siguiente: ${D.sigue.nombre}, puesto ${D.sigue.puesto}.`); vibrar(60);
-    } },
-  ]);
+  // --- Cómo funciona la temporada. Cada hoja cuenta una sola cosa, con su dibujo a la derecha ---
+  const derecha = (h, clase) => { const d = nodo('div', 'lamina ' + clase); h.append(d); return d; }, con = (n, k, v) => { n.style.setProperty(k, v); return n; };
+  const dibujo = (html, clase) => { const i = nodo('i', clase); i.innerHTML = html; return i; };
+  /** D: { puesto, semana, temporada, grandes: [{ semana, nombre, banda }], cats: [{ nombre, desde, puntos, color }], bandas: [{ id, nombre, color, jefe, cara, lema, distrito }] } */
+  const HOJAS = {
+    calendario: D => ({ color: '#ff6a2b', pinta(h) {
+      const d = derecha(h, 'calendario'); for (let k = 0; k < 10; k++) { const G = D.grandes.find(q => q.semana === k), f = con(nodo('div', `semana${G ? ' grande' : ''}${k === D.semana ? ' hoy' : ''}`), '--k', k); f.append(nodo('b', '', String(k + 1)), nodo('span', '', G ? 'Grande' : 'Copas')); d.append(f); } const f = con(nodo('div', 'semana final'), '--k', 10); f.append(nodo('b', '', '★'), nodo('span', '', 'Campeonato')); d.append(f);
+      titular(h, 'Cómo funciona', 'La temporada', 'Son diez semanas. Cada semana corres una copa: la eliges tú, conduciendo hasta ella. Al acabar empieza otra temporada y conservas tu puesto.');
+    } }),
+    copa: () => ({ color: '#ffc92e', pinta(h) {
+      const d = derecha(h, 'pilares'); for (const [k, [p, n]] of [['2.º', 2], ['1.º', 3], ['3.º', 1]].entries()) { const f = con(nodo('div', `cajon c${n}`), '--k', k); f.append(nodo('b', '', `+${n}`), nodo('span', '', p)); d.append(f); }
+      titular(h, 'Cómo se gana', 'Una copa', 'Diez coches y cuatro carreras en un distrito. En cada carrera puntúan los tres primeros: 3, 2 y 1. La copa es de quien más sume entre las cuatro.');
+    } }),
+    ranking: D => ({ color: '#3fe6d2', pinta(h) {
+      const d = derecha(h, 'tramos'), mio = D.cats.reduce((n, C, i) => D.puesto <= C.desde ? i : n, 0); for (const [k, C] of [...D.cats].reverse().entries()) { const i = D.cats.length - 1 - k, f = con(con(nodo('div', `tramo${i === mio ? ' mio' : ''}${i > mio ? ' lejos' : ''}`), '--k', k), '--b', C.color); f.append(nodo('b', '', C.nombre), nodo('span', '', i ? `Del 1 al ${C.desde}` : 'Todo el mundo'), nodo('em', '', `+${C.puntos}`)); d.append(f); }
+      titular(h, `Estás en el puesto ${D.puesto} de 200`, 'El Ranking', 'Solo suma el podio de cada copa. Cuanto más subes, mejores copas te invitan. Los puntos valen una temporada: después hay que volver a ganarlos.');
+    } }),
+    grandes: D => ({ color: '#ff3548', clase: 'uno', pinta(h) {
+      const i = nodo('img', 'rival'); i.src = cara('vargas'); i.alt = ''; h.append(nodo('b', 'numero', '1'), i); const t = titular(h, 'Lo más difícil', 'Los Grandes', 'Cuatro al año, para los 100 primeros: dan 2.000 puntos y siempre corre quien va número uno. Si acabas el año entre los diez primeros, juegas el campeonato de Ciudad Circuito.'), l = nodo('p', 'fila-emblemas'); for (const G of D.grandes) { const s = nodo('span'); s.innerHTML = emblema(G.banda); s.append(nodo('b', '', G.nombre)); l.append(s); } t.append(l); vibrar(60);
+    } }),
+    bandas: D => ({ color: '#b592ff', clase: 'seis', pinta(h) {
+      const l = nodo('div', 'bandas'); for (const [k, B] of D.bandas.entries()) { const f = con(con(nodo('div', 'banda-carta'), '--k', k), '--b', B.color), i = nodo('img'); i.src = cara(B.cara); i.alt = ''; f.append(i, dibujo(emblema(B.id), 'carta-emblema'), nodo('b', '', B.nombre), nodo('span', '', B.distrito)); l.append(f); } h.append(l);
+      titular(h, 'Quién es quién', 'Seis bandas', 'Cada banda tiene su distrito, su emblema y su forma de correr. Organiza las copas de su zona y allí aprieta más.');
+    } }),
+    apuestas: () => ({ color: '#ffe14a', pinta(h) {
+      const d = derecha(h, 'fichas'); for (const [k, [ic, n, t]] of [['apuesta', 'Dinero', 'Poco o mucho'], ['taller', 'Un componente', 'El tuyo contra el suyo'], ['coches', 'El coche', 'Solo si valen parecido']].entries()) { const f = con(nodo('div', 'ficha-gorda'), '--k', k); f.append(dibujo(svg(ic), ''), nodo('b', '', n), nodo('span', '', t)); d.append(f); }
+      titular(h, 'Cómo funcionan', 'Las apuestas', 'En cada distrito hay alguien que se juega algo contra ti, uno contra uno. Si pierdes el coche no es para siempre: gánale y te lo devuelve.');
+    } }),
+    secundarias: () => ({ color: '#62e86b', pinta(h) {
+      const d = derecha(h, 'fichas'); for (const [k, [ic, n, t]] of [['gomas', 'Cinco piezas', 'Con ellas ganas el Alisio'], ['corazon', 'Cinco legendarias', 'Valen para todos tus coches']].entries()) { const f = con(nodo('div', 'ficha-gorda'), '--k', k); f.append(ic === 'gomas' ? dibujo(svg('ruedas'), '') : fotoPieza(ic), nodo('b', '', n), nodo('span', '', t)); d.append(f); }
+      titular(h, 'Cómo funcionan', 'Las secundarias', 'Son misiones aparte de la temporada. Solo hay una cada vez, en verde en el mapa, y no tienen prisa. Cada una da una pieza para correr más.');
+    } }),
+    desafios: () => ({ color: '#3fe6d2', pinta(h) {
+      const d = derecha(h, 'fichas cinco'); for (const [k, [ic, n]] of [['radares', 'Radar'], ['crono', 'Esprint'], ['lado', 'Derrape'], ['parada', 'Frenada'], ['aguante', 'Aguante']].entries()) { const f = con(nodo('div', 'ficha-gorda'), '--k', k); f.append(dibujo(svg(ic), ''), nodo('b', '', n), nodo('span', '', '★ ★ ★')); d.append(f); }
+      titular(h, 'Cómo funcionan', 'Los desafíos', 'Se hacen de paso, mientras conduces por la isla. Cada uno da hasta tres estrellas. Con dos estrellas en toda una serie ganas una pieza legendaria.');
+    } }),
+  };
+  /** Cómo funciona todo: las hojas que se pidan, en orden */
+  const explicar = (ids, D, boton = 'Entendido') => contar(ids.map((id, k) => ({ ...HOJAS[id](D), ...(k === ids.length - 1 ? { boton } : {}) })));
+
+  /** La clasificación de una copa, y lo que pasa al acabar. T: { sobre, titulo, txt, color, emblema, filas: [{ puesto, nombre, pts, mas, yo, color }], pie, boton } */
+  const tabla = T => ({ color: T.color, clase: 'tabla-copa', boton: T.boton, no: T.no, pinta(h) {
+    const d = derecha(h, 'clasifica'); for (const [k, f] of T.filas.entries()) { const r = con(con(nodo('div', `${f.yo ? 'yo' : ''}${f.puesto <= 3 ? ' podio' : ''}`), '--k', k), '--b', f.color); r.append(nodo('b', '', String(f.puesto)), nodo('i'), nodo('span', '', f.nombre), nodo('small', '', f.mas ? `+${f.mas}` : ''), nodo('em', '', String(f.pts))); d.append(r); }
+    const t = titular(h, T.sobre, T.titulo, T.txt); if (T.emblema) t.prepend(dibujo(emblema(T.emblema), 'gran-emblema')); if (T.pie) t.append(nodo('p', 'cartel-como', T.pie));
+  } });
+  /** El movimiento en el Ranking: de dónde a dónde. R: { antes, ahora, filas: [[qué, cuánto]], txt, color, boton } */
+  const cambio = R => ({ color: R.color, clase: 'cambio', boton: R.boton, pinta(h, vive) {
+    const n = nodo('b', 'cifra-gorda', String(R.antes)), sube = R.antes - R.ahora; h.append(n); const t0 = performance.now(), cuenta = () => { if (!vive()) return; const f = Math.min(1, (performance.now() - t0) / 1000); n.textContent = Math.round(R.antes + (R.ahora - R.antes) * (1 - (1 - f) ** 3)); if (f < 1) requestAnimationFrame(cuenta); else if (sube) { h.append(nodo('em', `sello ${sube > 0 ? 'sube' : 'baja'}`, `${sube > 0 ? '▲' : '▼'} ${Math.abs(sube)}`)); sonar(sube > 0 ? 660 : 130, .3, .22); vibrar(40); } }; cuenta();
+    const t = titular(h, R.sobre, R.titulo, R.txt), l = nodo('dl', 'cuentas'); for (const [q, v] of R.filas) { const f = nodo('div'); f.append(nodo('dt', '', q), nodo('dd', '', v)); l.append(f); } t.append(l);
+  } });
+  /** El coche que te da un líder, o la noticia de que entras en el campeonato. R: { cara, emblema, sobre, titulo, txt, como, color, boton } */
+  const noticia = R => ({ color: R.color, clase: 'uno noticia', boton: R.boton, pinta(h) { const i = nodo('img', 'rival'); i.src = cara(R.cara); i.alt = ''; h.append(i); const t = titular(h, R.sobre, R.titulo, R.txt); if (R.emblema) t.prepend(dibujo(emblema(R.emblema), 'gran-emblema')); if (R.como) t.append(nodo('p', 'cartel-como', R.como)); fanfarria(); vibrar(60); } });
+  const copa = L => contar(L.map(q => q.cara ? noticia(q) : q.antes !== undefined ? cambio(q) : tabla(q)));
 
   /** Una lista de cosas numeradas, a toda pantalla. Cada hoja: { sobre, titulo, txt, filas: [[nombre, qué]], color } */
   const listas = L => contar(L.map((q, k) => ({ color: q.color, clase: 'mision lista', boton: k === L.length - 1 ? 'Entendido' : 'Siguiente', pinta(h) {
@@ -67,7 +103,7 @@ export function crearCartel({ caja, cara, sonar = () => {}, fanfarria = () => {}
   const premio = q => { fanfarria(); return contar([{ color: q.color, clase: 'premio', boton: 'Genial', pinta(h) {
     const r = nodo('div', 'rayos'), p = nodo('div', 'premio-foto'); p.classList.toggle('coche', q.tipo === 'coche'); p.append(fotoPieza(q.id)); h.append(r, p); titular(h, q.clase, q.nombre, q.texto).append(nodo('p', 'cartel-como', q.como)); vibrar(60);
   } }]); };
-  return { get abierto() { return abierto; }, get tapa() { return abierto && performance.now() - desde > 500; }, ranking, premio, mision, listas, saltar: () => toca('salta') };
+  return { get abierto() { return abierto; }, get tapa() { return abierto && performance.now() - desde > 500; }, explicar, copa, premio, mision, listas, saltar: () => toca('salta') };
 }
 /** Lo que se dice de una pieza al ganarla */
 export function deLaPieza(id) { const L = id === ALMA.id ? ALMA : LEGENDARIAS[id]; return { tipo: 'pieza', id, nombre: L.nombre, clase: id === ALMA.id ? 'Componente invencible' : `Componente legendario · ${SISTEMAS_COCHE[L.sistema].nombre}`, color: id === ALMA.id ? '#ff4a5e' : '#ffc92e', texto: L.texto, como: id === ALMA.id ? 'La llevan todos tus coches, siempre.' : 'Vale para todos tus coches. En el taller, «Legendarias», eliges cuáles llevas.' }; }

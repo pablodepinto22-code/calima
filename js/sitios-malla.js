@@ -8,13 +8,14 @@ import { GLSL_PBR } from './pbr.js';
 import { material } from './materiales.js';
 import { lienzo, textura } from './texturas.js';
 import { hipo } from './hipo.js';
+import { pintarEmblema } from './logos.js';
 
 // Rótulos: todos los nombres en una hoja. Celdas de 512 x 64. Caben 64: en la calle hay unos cuarenta y pico distintos
 const ROTULOS = new Map(); let hoja = null, pincel = null;
-function celda(txt, color) {
+function celda(txt, color, banda = null) { // banda: su emblema va delante del nombre
   if (!hoja) { const [c, g] = lienzo(1024, 2048); hoja = textura(c, { aniso: 4 }); pincel = g; }
-  const k = txt + color; let n = ROTULOS.get(k); if (n !== undefined) return n; n = ROTULOS.size % 64; ROTULOS.set(k, n); const x = n % 2 * 512, y = Math.floor(n / 2) * 64, g = pincel;
-  g.fillStyle = '#17131f'; g.fillRect(x, y, 512, 64); g.fillStyle = color; g.fillRect(x, y + 56, 512, 8); g.fillStyle = '#fff4e2'; g.font = 'italic 800 50px "Saira Extra Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt.toUpperCase(), x + 256, y + 30, 490); hoja.needsUpdate = true; return n;
+  const k = txt + color + (banda || ''); let n = ROTULOS.get(k); if (n !== undefined) return n; n = ROTULOS.size % 64; ROTULOS.set(k, n); const x = n % 2 * 512, y = Math.floor(n / 2) * 64, g = pincel;
+  g.fillStyle = '#17131f'; g.fillRect(x, y, 512, 64); g.fillStyle = color; g.fillRect(x, y + 56, 512, 8); g.fillStyle = '#fff4e2'; g.font = 'italic 800 50px "Saira Extra Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt.toUpperCase(), x + (banda ? 286 : 256), y + 30, banda ? 430 : 490); if (banda) pintarEmblema(g, banda, x + 34, y + 29, 50); hoja.needsUpdate = true; return n;
 }
 function rotulo(n, w, x, y, z) {
   const h = w / 8, u0 = n % 2 * .5 + .002, u1 = u0 + .496, v1 = 1 - Math.floor(n / 2) / 32 - .0005, v0 = v1 - .03025, g = new BufferGeometry(), p = [], uv = [], ix = [];
@@ -33,7 +34,7 @@ export function crearSitios(escena) {
   // La obra se levanta la primera vez que te acercas: casi todas quedan lejos
   function levantar(q) {
     const s = q.s, tienda = s.clase === 'tienda', { o, a, partes } = obraDe(s), g = q.g;
-    letra ||= new MeshBasicMaterial({ color: 0xffffff }); const n = celda(tienda ? s.nombre : s.que, s.color), [W, x, y, z] = sitioDeRotulo(s, a), cuerpo = new Mesh(cerrar(o), pinta), cartel = new Mesh(rotulo(n, W, x, y, z), letra); letra.map = hoja; g.add(cuerpo, cartel); g.updateMatrixWorld(true);
+    letra ||= new MeshBasicMaterial({ color: 0xffffff }); const n = celda(tienda ? s.nombre : s.que, s.color, s.banda), [W, x, y, z] = sitioDeRotulo(s, a), cuerpo = new Mesh(cerrar(o), pinta), cartel = new Mesh(rotulo(n, W, x, y, z), letra); letra.map = hoja; g.add(cuerpo, cartel); g.updateMatrixWorld(true);
     // El rótulo se cae con lo que lo sujeta: la viga de debajo o su poste
     const sujeta = partes.filter(p => p.p).sort((p, q) => hipo(p.x - x, p.y + p.h / 2 - y, p.z - z) - hipo(q.x - x, q.y + q.h / 2 - y, q.z - z))[0]; for (const p of partes) if (p.p) { p.p.dibujo = null; colgar(cuerpo, p.tramos.map(([a, b]) => ({ p: p.p, a, b }))); } if (sujeta) colgar(cartel, [{ p: sujeta.p, a: 0, b: cartel.geometry.index.count }]);
     if (s.gesto === 'hilo') { const m = obra(); caja(m, 0, -.05, 0, a * 2, .1, .03, brilla(BLANCO, 1.6)); q.movil = new Mesh(cerrar(m), pinta); q.movil.position.y = 1.15; }
@@ -44,7 +45,7 @@ export function crearSitios(escena) {
   return {
     poner(lista, P) {
       quitar(); ROTULOS.clear(); if (!lista?.length) return; grupo = new Group(); L = lista.map(s => { const g = new Group(), y = P.altura(s.x, s.z), sn = Math.sin(s.rumbo) * 5, c = Math.cos(s.rumbo) * 5; g.position.set(s.x, y, s.z); g.rotation.set(-Math.atan((P.altura(s.x + sn, s.z + c) - P.altura(s.x - sn, s.z - c)) / 10), s.rumbo, 0, 'YXZ'); g.visible = false; grupo.add(g); return { s, g, hecho: false, movil: null, vuela: 0 }; }); escena.add(grupo);
-      for (const { s } of L) celda(s.clase === 'tienda' ? s.nombre : s.que, s.color); // todos los rótulos de una vez: si no, la hoja entera (ocho megas) se volvía a subir cada vez que aparecía uno
+      for (const { s } of L) celda(s.clase === 'tienda' ? s.nombre : s.que, s.color, s.banda); // todos los rótulos de una vez: si no, la hoja entera (ocho megas) se volvía a subir cada vez que aparecía uno
     },
     /** Un poste con rótulo y un haz que nunca se ven: con ellos se preparan los sombreadores durante la carga */
     muestra() { celda('REBUFO', '#ffffff'); letra ||= new MeshBasicMaterial({ color: 0xffffff }); letra.map = hoja; const m = obra(), g = new Group(); caja(m, 0, 0, 0, 1, 1, 1, BLANCO); g.add(new Mesh(cerrar(m), pinta), new Mesh(rotulo(0, 1, 0, 0, 0), letra), crearFaro('#ffffff')); return g; },

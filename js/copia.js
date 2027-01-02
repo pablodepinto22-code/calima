@@ -9,8 +9,7 @@ export const nombreCopia = f => `rebufo-${f.getFullYear()}-${String(f.getMonth()
 export function hacerCopia(op, version, cuando = new Date()) { const partida = JSON.parse(JSON.stringify(op)); return JSON.stringify({ que: SELLO, v: 1, version, cuando: cuando.toISOString(), suma: suma(JSON.stringify(partida)), partida }); }
 export function resumen(op) {
   const e = revisar(op?.conquista), p = puestoJugador(e);
-  const rank = p > TOTAL_RANKING ? 'fuera del Top 100' : `puesto #${p} de ${TOTAL_RANKING}`;
-  return `${campeon(e) ? 'Campeón #1, ' : ''}${rank}, ${miles(e.respeto || 0)} Respeto, ${e.bolsa.coches.length} ${e.bolsa.coches.length === 1 ? 'coche' : 'coches'}, ${e.atajos.length} de ${CUANTOS} atajos y ${miles(e.bolsa.dinero)} de dinero`;
+  return `${campeon(e) ? 'Con el campeonato ganado, ' : ''}puesto ${p} de ${TOTAL_RANKING}, temporada ${e.liga.temporada}, ${e.bolsa.coches.length} ${e.bolsa.coches.length === 1 ? 'coche' : 'coches'}, ${e.atajos.length} de ${CUANTOS} atajos y ${miles(e.bolsa.dinero)} de dinero`;
 }
 export function leerCopia(txt) {
   if (typeof txt !== 'string' || !txt.trim()) return { mal: 'El archivo está vacío.' }; if (txt.length > TOPE) return { mal: 'Ese archivo no es una copia de Rebufo.' };

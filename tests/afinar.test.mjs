@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { avance, nueva, prueba, zonasDe, ZONAS_MAPA } from '../js/conquista.js';
+import { avance, nueva, prueba, tablaRanking, zonasDe, ZONAS_MAPA } from '../js/conquista.js';
 import { crearCarrera } from '../js/carrera.js';
 import { crearTrazada, crearTrazado } from '../js/trazado.js';
 import { iguales, mejorar } from '../js/economia.js';
@@ -13,13 +13,14 @@ import { crearCamara } from '../js/camara.js';
 import { fichaDe, NUEVA } from '../js/aspecto.js';
 import { hacerGente, leerGente, tejerGente } from '../js/gente.js';
 
-const con = n => { const e = nueva(5); e.respeto = Math.round(n * 250); return e; };
+/** Alguien en un puesto del Ranking */
+const con = p => { const e = nueva(5), T = tablaRanking(e).filter(f => !f.esJugador); e.liga.puntos.tu = [p > 199 ? 0 : T[p - 1].puntos + 1]; e.liga.v++; return e; };
 test('el avance empieza en cero, no baja nunca y acaba en uno', () => {
-  const L = Array.from({ length: 19 }, (_, n) => avance(con(n))); assert.equal(L[0], 0); assert.equal(L[18], 1); for (let i = 1; i < L.length; i++) assert.ok(L[i] >= L[i - 1]); assert.ok(L[3] > 0);
+  const L = [200, 160, 120, 80, 40, 20, 10, 5, 1].map(p => avance(con(p))); assert.equal(L[0], 0); assert.equal(L.at(-1), 1); for (let i = 1; i < L.length; i++) assert.ok(L[i] >= L[i - 1]); assert.ok(L[3] > 0);
 });
-test('la misma prueba es más dura con más avance en el Ranking, y perder no la ablanda', () => {
-  const id = ZONAS_MAPA[zonasDe('brezo')[0]].pruebas[0].id, a = prueba(con(0), id), b = prueba(con(14), id); assert.ok(b.avance > a.avance && b.holgura < a.holgura);
-  for (const r of [-1, -3, -9]) { const e = con(14); e.racha = r; assert.deepEqual(prueba(e, id), b); }
+test('la misma carrera es más dura cuanto más arriba se está, y perder no la ablanda', () => {
+  const id = ZONAS_MAPA[zonasDe('brezo')[0]].pruebas[0].id, a = prueba(con(190), id), b = prueba(con(20), id); assert.ok(b.avance > a.avance && b.rivales > a.rivales && b.elenco[0].destreza > a.elenco[0].destreza);
+  for (const r of [-1, -3, -9]) { const e = con(20); e.racha = r; assert.deepEqual(prueba(e, id), b); }
 });
 const ISLA = crearTrazado(), LLANO = { ...ISLA, ancho: new Float64Array(ISLA.n).fill(600) }, QUIEN = [['cernicalo', 0], ['pardela', 2], ['malpais', 5], ['garoe', 3], ['timanfaya', 5]];
 test('en recta, un rival y tú con el mismo coche hacéis los mismos metros: nadie corre más por ser quien es', () => {

@@ -59,19 +59,18 @@ La simulación integra el movimiento a 120 Hz. Cada coche tiene su masa, batalla
   - `js/fisica.js` contiene las fichas de los coches, la adherencia por eje, saltos, derrape, nitro y choques.
   - `js/piloto.js`: rivales. Conducen con los mismos mandos y la misma física que el jugador.
   - `js/carrera.js`: modos, salida, vueltas, posiciones, eliminación, caza, tropel, duelo del hilo y ayuda del compañero.
-  - `js/conquista.js`: bandas, territorios, pulsos, compañeros y premios. Cada territorio es de un teniente y tres de los suyos: al vencer a dos sale el teniente, y al ganarle es tuyo. Con los tres tenientes de una banda su jefe acepta el reto, y con las seis rendidas se abre la verja de Ciudad Circuito. `js/marcas.js` guarda los tiempos de las medallas, y lo escribe `scripts/marcas.mjs`.
-  - `js/formatos.js`: dónde van los radares, las puertas y las salidas a mitad de ruta. `js/territorios.js`: contornos del mapa.
-  - `js/radio.js`: voces durante la carrera. `js/escenas.js`: diálogos de territorios, jefes y zona final.
+  - `js/liga.js`: la temporada: calendario, copas, invitaciones, puntos, inscritos y lo que corren los demás. `js/conquista.js`: la partida guardada, las carreras con su parrilla y lo que pasa al acabar. `js/ranking.js`: los 200 corredores y las bandas. `js/apuestas.js`: las carreras de apuestas.
+  - `js/formatos.js`: dónde van los radares, las puertas y las salidas a mitad de ruta. `js/zonas-mapa.js`, `js/distritos.js`: las carreras de cada zona y su reparto por distritos. `js/territorios.js`: contornos del mapa. `js/logos.js`: emblemas de las bandas.
+  - `js/radio.js`: voces durante la carrera.
   - `js/temas.js`: las canciones, nota a nota, y cuál suena en cada carrera.
   - `js/lugares.js`: qué hay en cada esquina y con qué maniobra se entra. `js/mostrador.js`, `js/opciones.js`: elegir con el volante, y lo que ofrece cada tienda. `js/jefes.js`: coche y estilo de cada personaje.
   - `js/regreso.js`: dónde sale el coche al volver a abrir el juego.
   - `js/vida.js`: lo que pasa mientras conduces: revanchas, retos y visitas. `js/perseguir.js`: conducir por las calles hacia alguien. `js/ayuda-juego.js`: cómo se juega, para leerlo en la pausa.
   - `js/apuestas.js`: qué te juegas contra un teniente. `js/manias.js`: lo que cada banda aprende de ti.
   - `js/escalera.js`, `js/caras.js`, `js/tenientes.js`: la Escalera: los 72 personajes que hay por debajo de los jefes (oficio, coche y frases), su aspecto y las escenas de los dieciocho tenientes.
-  - `js/camino.js`: el orden de la historia: capítulos, pasos, secundarias y qué se abre en cada momento.
-  - `js/historia.js`: escenas, personajes, cuándo sale cada diálogo y qué conviene correr después.
-  - `js/capitulos.js`, `js/llaves.js`, `js/tenientes.js`, `js/escenas.js`: los textos de la historia. `js/libreta.js`: las notas de Guaci y el reconocimiento. `js/barco.js`: la carrera del ferri.
-  - `js/primeros.js`: la guía del primer territorio: los siete pasos hasta vencer a Yaiza, los consejos y la flecha de la tarjeta.
+  - `js/camino.js`: los primeros pasos, las secundarias y qué se abre en cada momento.
+  - `js/historia.js`: personajes y las pocas escenas que hay.
+  - `js/primeros.js`: la guía de la calle: qué toca, cómo se empieza cada cosa y la flecha de la tarjeta.
   - `js/noche.js`: la primera noche, la carrera que no se puede ganar.
   - `js/escuela.js`: lecciones de conducir y cómo se mide que están superadas.
   - `js/garaje.js`: colores, acabados, vinilos, llantas, luces, piezas y puesta a punto que se pueden elegir, cómo sale cada coche de serie (`SERIE`) y revisión de lo guardado. La puesta a punto da por un lado lo que quita por el otro.

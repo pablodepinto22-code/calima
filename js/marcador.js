@@ -68,7 +68,7 @@ export function crearMarcador() {
       clearTimeout(fin); fin = setTimeout(() => el.aviso.classList.remove('ver'), dura);
     },
     dinero(n) { texto('bolsa', miles(n)); },
-    ranking(puesto) { texto('rankHud', puesto > 100 ? 'S/R' : `#${puesto}`); },
+    ranking(puesto) { texto('rankHud', `#${puesto}`); },
     retrovisor(verEspejo, s) {
       const verSensor = !!s && (s.atrasando || s.nivel >= .12);
       const ver = !!(verEspejo || verSensor);
@@ -112,7 +112,7 @@ export function crearMarcador() {
         } else if (previo.distGuia) {
           previo.distGuia = '';
         }
-        const s = e.abierto ? e.trato.sitio : null; if (s !== junto) { junto = s; el.trato.hidden = !s; if (s) { el.trato.querySelector('b').textContent = s.clase === 'tienda' ? s.nombre : s.jefe ? s.historia && s.campeonato ? s.nombre : `${s.que}: ${s.nombre}` : `${s.nombre} · ${s.donde || s.que}`; el.trato.querySelector('span').textContent = GESTOS[s.gesto].pide; el.trato.style.setProperty('--c', s.color); } } const h = s ? e.trato.avance.toFixed(2) : ''; if (h !== hace) { hace = h; el.trato.style.setProperty('--f', h || 0); if (s?.gesto === 'semaforo') el.trato.querySelector('span').textContent = h >= .6 ? '¡Verde! Sal a fondo' : GESTOS.semaforo.pide; }
+        const s = e.abierto ? e.trato.sitio : null; if (s !== junto) { junto = s; el.trato.hidden = !s; if (s) { el.trato.querySelector('b').textContent = s.clase === 'tienda' ? s.nombre : s.copa ? `${s.nombre} · ${s.que.split(' · ')[1]}` : `${s.nombre} · ${s.donde || s.que}`; el.trato.querySelector('span').textContent = GESTOS[s.gesto].pide; el.trato.style.setProperty('--c', s.color); } } const h = s ? e.trato.avance.toFixed(2) : ''; if (h !== hace) { hace = h; el.trato.style.setProperty('--f', h || 0); if (s?.gesto === 'semaforo') el.trato.querySelector('span').textContent = h >= .6 ? '¡Verde! Sal a fondo' : GESTOS.semaforo.pide; }
       }
       if (e.modo === 'eliminacion') { texto('corte', String(Math.max(0, Math.ceil(e.corte)))); el.cajaCorte.classList.toggle('urge', e.corte < 6 && c.puesto === e.coches.filter(o => !o.fuera).length); texto('total', String(e.coches.filter(o => !o.fuera).length)); }
       if (e.modo === 'caza' && e.presa !== undefined) { const f = Math.round(Math.abs(e.presa)); texto('tramoQue', e.presa < 0 ? 'Le sacas' : 'Te lleva'); texto('tramo', `${f} m`); }

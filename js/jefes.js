@@ -1,4 +1,4 @@
-// Cómo es cada jefe y cada uno de los 100 corredores del Ranking por fuera: su coche vestido a su manera. Solo datos.
+// Cómo es cada jefe y cada corredor del Ranking por fuera: su coche vestido a su manera. Solo datos.
 import { ALIADOS, BANDAS, CORREDORES, POLVO, VARGAS } from './conquista.js';
 import { revisarEstilo } from './garaje.js';
 
@@ -18,7 +18,7 @@ export const ESTILO_JEFE = {
 /** El estilo de quien se llama así en ese coche, o null si es uno más de la banda */
 export const vestirJefe = (nombre, coche) => { const S = ESTILO_JEFE[(nombre || '').toLowerCase()]; return S ? revisarEstilo(coche, S) : null; };
 
-/** Con qué coche aparece cada uno de los 100 corredores y personajes en la calle: { nombre, coche, pintura } */
+/** Con qué coche aparece cada corredor y personaje en la calle: { nombre, coche, pintura } */
 export const CONDUCE = {
   candelaria: { nombre: 'Candelaria', coche: 'tabaiba', pintura: 'atardecer' },
   guaci: { nombre: 'Guaci', coche: ALIADOS.guaci.otro, pintura: 'retama' },
@@ -26,9 +26,6 @@ export const CONDUCE = {
   arminda: { nombre: 'Arminda', coche: 'garoe', pintura: 'basalto' },
   ...Object.fromEntries(CORREDORES.map(c => [c.id, { nombre: c.nombre, coche: c.coche, pintura: c.pintura }])),
   ...Object.fromEntries(Object.values(BANDAS).map(B => [B.jefe.toLowerCase(), { nombre: B.jefe, coche: B.coche, pintura: B.pintura }])),
-  ines: { nombre: 'Inés', coche: 'cardon', pintura: 'retama' },
-  elio: { nombre: 'Elio', coche: 'tabaiba', pintura: 'retama' },
   polvo: { nombre: 'Polvo', coche: POLVO.coche, pintura: POLVO.pintura },
-  bentor: { nombre: 'Polvo', coche: POLVO.coche, pintura: POLVO.pintura },
   vargas: { nombre: 'Vargas', coche: VARGAS.coche, pintura: VARGAS.pintura },
 };

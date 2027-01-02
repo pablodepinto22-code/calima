@@ -1,4 +1,5 @@
 // Lo que se hace en la calle entre carreras: desafíos, encargos y misiones de la banda.
+import { PASOS } from '../js/camino.js';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -7,15 +8,14 @@ import { ficharPiloto, revisarBanda } from '../js/banda.js';
 import { colocarDesafios, crearDesafios, cuantas, DESAFIO, DESAFIOS, estrellas, HITOS_ESTRELLAS, registrar, TOPE_ESTRELLAS } from '../js/desafios.js';
 import { crearEncargos, tablon, TOQUES, trabajo } from '../js/encargos.js';
 import { acierto, avanzarMisiones, fuera, mandar, MISIONES, pega } from '../js/misiones.js';
-import { sumarRespeto, sueldo } from '../js/calle.js';
-import { CORREDORES, estadoAscenso } from '../js/ranking.js';
+import { CORREDORES } from '../js/ranking.js';
 import { sitiosDe } from '../js/lugares.js';
 import { CONDUCE } from '../js/jefes.js';
 import { crearPaseo, trazadoPaseo } from '../js/paseo.js';
 import { nuevosMandos, perseguir } from '../js/perseguir.js';
 
-/** Una partida con la historia acabada: la isla abierta, con el Ranking entero */
-const libre = (...a) => { const e = nueva(...a); e.camino.libre = true; return e; };
+/** Una partida con los primeros pasos dados y todo abierto */
+const libre = (...a) => { const e = nueva(...a); e.camino.hechos = PASOS.map(q => q.id); e.liga.copas = 20; e.liga.carreras = 80; return e; };
 
 const T = trazadoPaseo(), P = T.plano, h = Math.hypot;
 
@@ -33,10 +33,8 @@ test('las estrellas se pagan una vez y juntarlas da vales y contratos', () => {
   r = registrar(e, 'radar1', D.marcas[1]); assert.equal(r.dinero, 0); assert.ok(!r.mejora); r = registrar(e, 'esprint1', DESAFIO.esprint1.marcas[2]); assert.equal(r.n, 3);
   for (const q of DESAFIOS) registrar(e, q.id, ['esprint', 'frenada'].includes(q.clase) ? 1 : 9999); assert.equal(estrellas(e), TOPE_ESTRELLAS);
   assert.equal(e.banda.vales, HITOS_ESTRELLAS.reduce((n, q) => n + (q.vales || 0), 0)); assert.equal(e.banda.contratos, HITOS_ESTRELLAS.reduce((n, q) => n + (q.contratos || 0), 0));
-  const g = revisar(JSON.parse(JSON.stringify(e))); assert.deepEqual(g.calle, e.calle); assert.equal(estrellas(revisar({ v: 4 })), 0); assert.equal(estrellas(revisar({ v: 4, calle: { estrellas: { radar1: 99, otro: 3 }, tablon: 'x' } })), 3);
+  const g = revisar(JSON.parse(JSON.stringify(e))); assert.deepEqual(g.calle, e.calle); assert.equal(estrellas(revisar({ v: 5 })), 0); assert.equal(estrellas(revisar({ v: 5, calle: { estrellas: { radar1: 99, otro: 3 }, tablon: 'x' } })), 3);
 });
-test('la calle da Respeto, pero no abre la puerta de la siguiente división', () => { const e = libre(); e.respeto = 400; for (let i = 0; i < 90; i++) sumarRespeto(e, 30); const A = estadoAscenso(e); assert.ok(A.ok || e.respeto <= A.techo, `${e.respeto} ${A.techo}`); assert.ok(sumarRespeto(e, 0) === 0 && sueldo(e) >= 500); });
-
 /** Una calle de verdad con quien conduce solo hasta el destino */
 function calle(e, x, z, modelo = 'guirre') {
   const q = P.calleLejos(x, z, {}), L = sitiosDe(P, e), C = crearPaseo(T, { modelo, sitio: { x: q.x, z: q.z, rumbo: Math.atan2(q.tx, q.tz) }, sitios: L, desafios: colocarDesafios(P), trafico: 2 }), avisos = [], g = { mandos: nuevosMandos() };
@@ -73,10 +71,6 @@ test('nadie usa algo de otro archivo sin traerlo', () => {
   const D = new URL('../js/', import.meta.url), F = readdirSync(D).filter(f => f.endsWith('.js') && !/three|meshopt|ingles/.test(f)), txt = Object.fromEntries(F.map(f => [f, readFileSync(new URL(f, D), 'utf8')])), limpia = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[\s;{}])\/\/.*$/gm, '$1'), da = new Set();
   for (const f of F) for (const m of txt[f].matchAll(/export (?:async )?(?:function|const) (\w{5,})/g)) da.add(m[1]); const faltan = [];
   for (const f of F) { const s = limpia(txt[f]); for (const m of new Set([...s.matchAll(/(?<![\w.$'"`#-])([a-zA-Z_]\w{4,})\(/g)].map(q => q[1]))) if (da.has(m) && !new RegExp(`(?:function\\*? |[{,(]\\s*|const |let |as |\\b(?:const|let)\\b[^;]*?[,{\\s])${m}\\b(?!\\()|function ${m}\\b|\\b${m}\\s*(?:=|\\([^)]*\\)\\s*\\{)`).test(s)) faltan.push(`${f}: ${m}`); }
-  const GLSL = ['carretera.js: charco', 'coche-malla.js: parteDe', 'tapados.js: sumar']; // mismo nombre dentro de un sombreador o de una función propia
+  const GLSL = ['carretera.js: charco', 'coche-malla.js: parteDe', 'tapados.js: sumar', 'carretera.js: nivelDe', 'coche-malla.js: nivelDe', 'fachadas.js: nivelDe', 'rocas.js: nivelDe']; // mismo nombre dentro de un sombreador o de una función propia
   assert.deepEqual(faltan.filter(q => !GLSL.includes(q)), []);
-});
-test('el caso Vargas: cada líder que pierde declara, y a Vargas le quitan coche', async () => {
-  const { testimonios, TESTIMONIOS } = await import('../js/caso.js'), { ESCENAS } = await import('../js/historia.js'); const nivel = n => { const e = libre(5); e.rendidas = Object.keys(TESTIMONIOS).slice(0, n); assert.equal(testimonios(e).length, n); const V = prueba(e, 'camp.10').elenco.find(q => q.nombre === 'Vargas'); return Object.values(V.mejoras).reduce((a, b) => a + b, 0); };
-  assert.ok(nivel(0) > nivel(3) && nivel(3) > nivel(6), `${nivel(0)} ${nivel(3)} ${nivel(6)}`); for (const b in TESTIMONIOS) assert.equal(ESCENAS['hilo:' + b].titulo, TESTIMONIOS[b].titulo);
 });

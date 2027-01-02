@@ -1,7 +1,7 @@
 // Lo que pasa en la calle entre carrera y carrera: a quien has ganado viene a por la revancha, tu banda te echa una mano y cualquiera del Ranking te reta.
 // Solo decide y lleva la cuenta. Traer coches, hablar y avisar lo hace quien lo usa, con lo que se le pasa en `J`.
-import { CORREDOR_DE, rivalesDisponibles } from './ranking.js';
-import { sumarRespeto } from './calle.js';
+import { CORREDOR_DE, puestoJugador, tablaRanking } from './ranking.js';
+import { sueldo } from './calle.js';
 import { ATAJOS, lineaDe } from './atajos.js';
 import { ganar } from './economia.js';
 import { enderezar } from './danos.js';
@@ -33,13 +33,14 @@ export function crearVida(J0) {
   const { carrera: C, e, plano: P } = J, az = J.azar || Math.random, yo = C.jugador, uno = L => L[Math.floor(az() * L.length)], entre = (a, b) => a + az() * (b - a);
   let espera = entre(...CALMA) * .6, lance = null, viva = true; const di = (quien, gesto, txt, cambia = {}) => J.decir({ quien, gesto, txt: txt.replace(/\{(p)\}/g, (_, k) => cambia[k] || '') });
   const dist = c => hipo(c.x - yo.x, c.z - yo.z), cobra = n => { ganar(e.bolsa, n); J.alCambiar(); return n; }, paga = n => { const d = Math.min(e.bolsa.dinero, n); e.bolsa.dinero -= d; J.alCambiar(); return d; };
-  const pago = quien => Math.round(CORREDOR_DE[quien].bote * .32 / 10) * 10, respeta = n => { const r = sumarRespeto(e, n); return r ? ` · +${r} Respeto` : ''; };
+  const pago = () => Math.round(sueldo(e) * .4 / 10) * 10;
 
+  const cercanos = () => { const yo = puestoJugador(e); return tablaRanking(e).filter(f => !f.esJugador && !f.enMiBanda && f.piso < 4 && Math.abs(f.puesto - yo) < 9).slice(0, 8).map(f => f.id); };
   // --- Encuentros ---------------------------------------------------------------
-  // Con ganas de revancha, los últimos a los que has ganado sin ficharlos. Retan los del Ranking que tienes a tiro, y no los líderes: esos, en su carrera
+  // Con ganas de revancha, los últimos a los que has ganado sin ficharlos. Retan los que tienes cerca en el Ranking
   const suyos = () => e.banda?.miembros || [], enfadados = () => Object.keys(e.ranking.vencidos).filter(id => CORREDOR_DE[id] && CORREDOR_DE[id].piso < 4 && !suyos().some(m => m.id === id)).slice(-6), quienes = () => ({
     asalto: enfadados(), visita: suyos().filter(m => m.id !== e.aliado && !m.mision).map(m => m.id),
-    reto: e.pruebas ? rivalesDisponibles(e).filter(r => r.piso < 4 && !suyos().some(m => m.id === r.id)).slice(0, 8).map(r => r.id) : [],
+    reto: e.pruebas ? cercanos() : [],
   });
   /** Hasta dónde se corre: un sitio con nombre, ni muy cerca ni muy lejos */
   function lugar() {
@@ -65,13 +66,13 @@ export function crearVida(J0) {
     const L = lance; L.t += dt; const c = L.coche; if (!c) { if (L.t > 9) lance = null; return; } const d = dist(c);
     if (L.tipo === 'visita') { if (L.t > 2.6 && !L.dado) { L.dado = true; if (L.regalo === 'turbo') { yo.nitro = 1; yo.nitroSeco = false; enderezar(yo); J.avisar('Turbo lleno', 'bien', 1800); } if (L.atajo && !C.destino) { const [x, z] = L.atajo.p; J.rumbo({ id: 'soplo', clase: 'aviso', x, z, nombre: ATAJOS[L.atajo.a].nombre, color: '#ffc21a' }); } } if (L.t > DURA.visita) { const S = L.regalo === 'turbo' && SUYO.visita[L.quien]; acabar(); if (S) di('polvo', 'risa', S[1]); } return; }
     if (L.tipo === 'asalto') {
-      const roto = S.some(x => x.tipo === 'roto' && x.coche === c); if (roto) { const n = cobra(pago(L.quien) * 2); J.avisar(`${L.nombre}, coche roto. +${miles(n)}${respeta(6)}`, 'bien', 3200); return acabar(null); }
+      const roto = S.some(x => x.tipo === 'roto' && x.coche === c); if (roto) { const n = cobra(pago(L.quien) * 2); J.avisar(`${L.nombre}, coche roto. +${miles(n)}`, 'bien', 3200); return acabar(null); }
       if (yo.dano.roto > 0 || (L.parado = yo.vel < 1.5 && d < 7 ? (L.parado || 0) + dt : 0) > 3.5) { const n = paga(Math.round(pago(L.quien) * .6 / 10) * 10); J.avisar(`${L.nombre} se cobra ${miles(n)}`, 'mal', 3200); return acabar('asaltoPierde', 'burla'); }
-      L.lejos = d > 95 ? (L.lejos || 0) + dt : 0; if (L.lejos > 2 || L.t > DURA.asalto) { const n = cobra(Math.round(pago(L.quien) * .6 / 10) * 10); J.avisar(`${L.nombre} se rinde. +${miles(n)}${respeta(3)}`, 'bien', 3000); return acabar('asaltoGana', 'furia'); } return;
+      L.lejos = d > 95 ? (L.lejos || 0) + dt : 0; if (L.lejos > 2 || L.t > DURA.asalto) { const n = cobra(Math.round(pago(L.quien) * .6 / 10) * 10); J.avisar(`${L.nombre} se rinde. +${miles(n)}`, 'bien', 3000); return acabar('asaltoGana', 'furia'); } return;
     }
     if (L.fase === 'ofrece') { if (!m.nitro) L.suelta = true; if (L.suelta && m.nitro && L.t > .6) { L.fase = 'cuenta'; L.t = 0; L.volver = C.destino; J.rumbo(L.meta); L.seg = 4; } else if (L.t > DURA.ofrece) acabar('retoNo', 'burla'); return; }
     if (L.fase === 'cuenta') { const s = Math.ceil(DURA.cuenta - L.t); if (s !== L.seg) { L.seg = s; J.contar(s > 0 ? String(s) : 'Ya'); } if (L.t >= DURA.cuenta) { L.fase = 'corre'; L.t = 0; J.papel(c, 'meta', L.meta, CORREDOR_DE[L.quien].destreza); } return; }
-    const a = dist(L.meta), b = hipo(c.x - L.meta.x, c.z - L.meta.z); if (a < 17 && a <= b) { const n = cobra(L.gana); if (e.calle) e.calle.retos++; J.avisar(`Ganas a ${L.nombre}. +${miles(n)}${respeta(6)}`, 'bien', 3200); return acabar('retoGana', 'sorpresa'); }
+    const a = dist(L.meta), b = hipo(c.x - L.meta.x, c.z - L.meta.z); if (a < 17 && a <= b) { const n = cobra(L.gana); if (e.calle) e.calle.retos++; J.avisar(`Ganas a ${L.nombre}. +${miles(n)}`, 'bien', 3200); return acabar('retoGana', 'sorpresa'); }
     if (b < 15 || L.t > DURA.reto || S.some(x => x.tipo === 'roto' && x.coche === yo)) { const n = paga(L.pierde); J.avisar(`Gana ${L.nombre}. Pagas ${miles(n)}`, 'mal', 3200); return acabar('retoPierde', 'burla'); }
   }
 

@@ -1,6 +1,6 @@
-// Arranque abierto en Calima: sin encierros ni territorios. Empiezas fuera del Top 100 y toda la isla está libre.
-import { proxima, ZONAS_MAPA } from './conquista.js';
-import { abiertas, CAPITULOS, pasoDe, tramo } from './camino.js';
+// Lo que guía por la calle: qué toca, cómo se empieza cada cosa y la flecha que lo señala.
+import { ZONAS_MAPA } from './conquista.js';
+import { abiertas, cuando, pasoDe } from './camino.js';
 import { MEJORAS, precioMejora } from './economia.js';
 import { hipo } from './hipo.js';
 
@@ -39,12 +39,8 @@ export const barata = (e, B = e.bolsa) => Math.min(...Object.keys(MEJORAS).map(k
 export const enGuia = () => 'flores';
 export const toca = (e, z) => ZONAS_MAPA[z]?.pruebas.find(q => !e.hechas[q.id]) || ZONAS_MAPA.flores.pruebas[0];
 export const ayudan = () => '';
-/** Lo que toca ahora en la historia, listo para el cuadro de la calle. Null si ya no hay guion */
-export function paso(h, e) {
-  const q = pasoDe(e); if (!q) return null; const T = tramo(e, q.cap), C = CAPITULOS[q.cap - 1], n = abiertas(e).length;
-  return { id: q.id, sitio: q.desafio || q.id, cual: n > 1 ? `Capítulo ${q.cap} · ${n} misiones abiertas` : `Capítulo ${q.cap} · ${C.titulo} · ${T.van + 1} de ${T.total}`, titulo: q.titulo, txt: q.txt, voz: q.voz, pide: 0, llevas: 0 };
-}
-export const LIBRE = { titulo: 'Ranking de 100 abierto', txt: 'Abre el mapa: sigue el Modo Automático o elige rival y pirámide de banda.' };
+/** Lo que toca ahora, listo para el cuadro de la calle */
+export function paso(h, e) { const q = pasoDe(e), n = abiertas(e).length; return { id: q.id, sitio: q.id, cual: n > 1 ? `${cuando(e)} · ${n} copas` : cuando(e), titulo: q.titulo, txt: n > 1 ? 'Hay otras copas en el mapa: ve a la que quieras. Diez coches y cuatro carreras.' : q.txt, voz: q.voz, pide: 0, llevas: 0 }; }
 
 export function flecha(camino, c, lejos = 32) {
   if (!camino?.length) return null;
@@ -61,4 +57,3 @@ export function flecha(camino, c, lejos = 32) {
   return Math.atan2(-dx * k2 + dz * s, dx * s + dz * k2);
 }
 
-export const siguienteAbierto = e => proxima(e);

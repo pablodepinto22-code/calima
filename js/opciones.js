@@ -8,7 +8,6 @@ import {
   COLORES_BANDA, costeMejoraMiembro, EMBLEMAS_BANDA, fundarBanda, INFO_PISOS,
   mejorarMiembro, moverPisoMiembro, NOMBRES_BANDA,
 } from './banda.js';
-import { FORMATOS } from './barco.js';
 import { MODOS } from './carrera.js';
 import { comprarCoche, comprarComponente, comprarPieza, INICIAL, mejorar, montaje, NIVELES, NO_SE_VENDE, nota, ponerLegendaria, tieneLegendaria, PRECIOS, precioMejora, precioPieza, RESTAURAR, restaurar } from './economia.js';
 import { claseCoche, CLASES_COCHE, reloj, rotulo, techo } from './niveles.js';
@@ -190,7 +189,7 @@ export function crearTiendas(J) {
       });
       return apartados;
     },
-    ferri: () => { const grupo = (nombre, cual) => { const L = J.circuitos().filter(cual); return { nombre, actual: op.circuito, opciones: L.map(q => ({ id: q.id, nombre: q.nombre, dibujo: J.dibujo(q.id), verbo: 'Zarpar', nota: `${MODOS[op.modo].nombre}. ${q.texto}` })), alMirar: o => { op.circuito = o.id; }, alAceptar: () => { J.zarpar(); return 'fuera'; } }; }; const B = Object.entries(FORMATOS).filter(([id]) => J.barco?.hay(id)); return [...(B.length ? [{ nombre: 'El primer barco', opciones: B.map(([id, F]) => ({ id, nombre: F.nombre, verbo: 'Salir a las 6:06', nota: `${F.nota} Ni paga ni cuenta para el Ranking.` })), alAceptar: o => { J.fuera(() => J.barco.sale(o.id)); return 'fuera'; } }] : []), grupo('Otras costas', q => q.donde === 'fuera'), grupo('Ciudad', q => q.donde === 'ciudad'), grupo('Isla', q => q.donde === 'isla'), eleccion('Tipo de prueba', 'modo', MODOS), eleccion('Hora', 'hora', J.horas)]; },
+    ferri: () => { const grupo = (nombre, cual) => { const L = J.circuitos().filter(cual); return { nombre, actual: op.circuito, opciones: L.map(q => ({ id: q.id, nombre: q.nombre, dibujo: J.dibujo(q.id), verbo: 'Zarpar', nota: `${MODOS[op.modo].nombre}. ${q.texto}` })), alMirar: o => { op.circuito = o.id; }, alAceptar: () => { J.zarpar(); return 'fuera'; } }; }; return [grupo('Otras costas', q => q.donde === 'fuera'), grupo('Ciudad', q => q.donde === 'ciudad'), grupo('Isla', q => q.donde === 'isla'), eleccion('Tipo de prueba', 'modo', MODOS), eleccion('Hora', 'hora', J.horas)]; },
     emisora: () => [...J.ajustes(eleccion), ...J.escenas()],
   };
   const placa = el('input', 'placa'); Object.assign(placa, { type: 'text', maxLength: PLACA, autocomplete: 'off', spellcheck: false, enterKeyHint: 'done' }); placa.setAttribute('aria-label', 'Matrícula'); placa.addEventListener('input', () => { const v = limpiarPlaca(placa.value); if (v !== placa.value) placa.value = v; J.probar({ ...J.estilo(), placa: v }); }); placa.addEventListener('keydown', q => { q.stopPropagation(); if (q.key === 'Enter') { J.quedar({ ...J.estilo(), placa: limpiarPlaca(placa.value) }); placa.blur(); } });

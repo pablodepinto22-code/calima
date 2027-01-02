@@ -1,3 +1,4 @@
+import { COPAS, PAGA } from '../js/liga.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BANDAS, nueva, prueba, revisar } from '../js/conquista.js';
@@ -17,11 +18,9 @@ test('las mejoras se notan y una pieza pagada sirve para siempre', () => {
   const a = COCHES.cernicalo, b = mejorar(a, iguales(NIVELES)); assert.ok(b.potencia > a.potencia * 1.1 && b.punta > a.punta && b.agarre > a.agarre && b.giro > a.giro * 1.15 && b.frenada > a.frenada); assert.ok(nota(b) > nota(a)); assert.ok(Object.keys(MEJORAS).length === 5); assert.equal(mejorar(a, null).potencia, a.potencia);
   const B = nuevaBolsa(); B.dinero = 9999; const v = Object.keys({ lava: 1, viento: 1, drago: 1 }).find(k => precioPieza(B, INICIAL, 'vinilo', k) > 0); const e = { ...deSerie(INICIAL), vinilo: v }; assert.equal(porPagar(B, INICIAL, e).length, 1); assert.equal(soloPagado(B, INICIAL, e).vinilo, SERIE[INICIAL].vinilo); assert.ok(comprarPieza(B, INICIAL, 'vinilo', v)); assert.equal(porPagar(B, INICIAL, e).length, 0); assert.equal(precioPieza(B, INICIAL, 'vinilo', v), 0);
 });
-test('ganar paga más que perder, y las bandas fuertes más que las flojas', () => {
-  const e = nueva(), P = prueba(e, 'flores'); assert.ok(premio(P, 1) > premio(P, 2) && premio(P, 2) > premio(P, 3) && premio(P, 3) > premio(P, 6) && premio(P, 6) > 0); assert.ok(premio(P, 1, { repetida: true }) < premio(P, 1)); assert.ok(BANDAS.alisios.bote > BANDAS.risco.bote);
+test('ganar paga más que perder, y las copas grandes más que las pequeñas', () => {
+  const e = nueva(), P = prueba(e, 'flores.1'); assert.ok(premio(P, 1) > premio(P, 2) && premio(P, 2) > premio(P, 3) && premio(P, 3) > premio(P, 6) && premio(P, 6) > 0); assert.ok(premio(P, 1, { repetida: true }) < premio(P, 1)); const L = ['100', '250', '500', '1000', 'grande', 'camp'].map(k => COPAS[k]); assert.ok(L.every((C, k) => !k || C.bote > L[k - 1].bote && C.premio > L[k - 1].premio)); assert.ok(PAGA.length === 10 && PAGA.every((v, k) => v > 0 && (!k || v < PAGA[k - 1])));
 });
-test('una partida de antes de la economía conserva coches y piezas, y una rota no estropea nada', () => {
-  const viejo = JSON.parse(JSON.stringify(nueva())); delete viejo.bolsa; viejo.mias = ['flores', 'mirador', 'escaleras']; viejo.influencia = { flores: 100, mirador: 100, escaleras: 100 }; viejo.rendidas = ['risco']; const q = revisar(viejo); assert.ok(q.bolsa.coches.includes(BANDAS.risco.coche)); assert.ok(q.bolsa.dinero > SALDO && q.bolsa.restaurado);
-  const v = ['lava', 'viento', 'drago'].find(k => precioPieza(q.bolsa, INICIAL, 'vinilo', k) > 0); respetar(q.bolsa, { [INICIAL]: { ...deSerie(INICIAL), vinilo: v } }); assert.equal(precioPieza(q.bolsa, INICIAL, 'vinilo', v), 0); assert.ok(!('antigua' in q.bolsa));
+test('una bolsa rota no estropea nada', () => {
   for (const mala of [{ dinero: 'x', coches: 3 }, { dinero: -5, coches: ['nave', 'alisio'], mejoras: { alisio: { motor: 99, ala: 2 } }, piezas: { vinilo: ['nada'] } }, []]) { const b = revisarBolsa(mala); assert.ok(b.dinero >= 0 && Number.isInteger(b.dinero)); assert.ok(b.coches.includes(INICIAL)); assert.ok(b.coches.every(k => COCHES[k])); for (const m of Object.values(b.mejoras)) for (const n of Object.values(m)) assert.ok(n <= NIVELES); }
 });

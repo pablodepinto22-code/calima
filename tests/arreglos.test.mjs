@@ -30,9 +30,3 @@ test('dentro de un atajo, un rival no gira hacia el siguiente', () => {
   assert.ok(dentro > 60, 'algún rival coge un atajo');
 });
 
-test('quien habla en una escena está en ella: Vargas y Polvo en la Gran Final', async () => {
-  const { readFileSync } = await import('node:fs'), txt = readFileSync(new URL('../js/principal.js', import.meta.url), 'utf8'), { ESCENAS } = await import('../js/historia.js');
-  const quienes = ESCENAS['vuelta:gana'].lineas.map(l => l[0]);
-  assert.ok(quienes.includes('vargas') && quienes.includes('polvo'));
-  assert.match(txt, /async function enPie/);
-});

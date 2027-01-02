@@ -1,13 +1,10 @@
-// Los sitios del mundo abierto (sin territorios): tiendas/servicios, rivales disponibles del Ranking de 100
-// y las 10 carreras de la Temporada Profesional en Ciudad Circuito al entrar en el Top 10.
+// Los sitios del mundo abierto: tiendas, la carrera que toca, todas las copas de la semana a las que te invitan, las apuestas de cada distrito y la secundaria del momento.
 import { MODOS } from './carrera.js';
-import {
-  BANDAS, CORREDOR_DE, FINALISIMA, proxima, puedeRetar, rivalesDisponibles, tablaRanking,
-  terminada,
-} from './conquista.js';
+import { BANDAS, CORREDOR_DE, tuNivel } from './conquista.js';
+import { apuestasDe } from './apuestas.js';
+import { COPAS } from './liga.js';
 import { bosquejo } from './trazado.js';
-import { nombreRango } from './ranking.js';
-import { abiertas, enHistoria, secundariaDe, abierto } from './camino.js';
+import { abiertas, secundariaDe, abierto } from './camino.js';
 import { colocarDesafios } from './desafios.js';
 import { hipo } from './hipo.js';
 
@@ -55,7 +52,7 @@ export const TIENDAS = {
   gasolina4: { nombre: 'Gasolinera del Aeródromo', corto: 'Gasolina', x: 1560, z: -300, color: '#f0605a', gesto: 'surtidor' },
 };
 
-export const HECHA = '#3fe6d2', ALARMA = '#ff4a5f', CUMBRE = '#ff5a4f', VERDE = '#62e86b', ORO = '#ffc21a';
+export const VERDE = '#62e86b', ORO = '#ffc21a', FICHA = '#ffe14a';
 const lejos = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
 
 /** Todas las tiendas en su calle, aunque aún no se enseñen: los encargos y los retos las usan de referencia */
@@ -73,113 +70,32 @@ export function tiendasDe(P) {
   return L;
 }
 
-/** Lo que se ve en la calle. En la historia, solo lo que ya se ha explicado, lo que toca ahora y la secundaria del momento */
+/** Lo que se ve en la calle: solo lo que ya se ha explicado */
 export function sitiosDe(P, e) {
   const L = tiendasDe(P).filter(s => abierto(e, s.tienda));
-
-  const retos = colocarDesafios(P), pon = (id, ruta, corre, q) => {
-    const v = bosquejo(ruta);
+  const retos = colocarDesafios(P), pon = (id, circuito, corre, q) => {
+    const v = bosquejo(circuito);
     let i = Math.round((60 + corre * v.largo) / v.paso) % v.n;
-    for (let n = 0; n < 16 && [...L, ...retos].some(s => lejos(s, { x: v.x[i], z: v.z[i] }) < 42 ** 2); n++) i = (i + Math.round(44 / v.paso)) % v.n;
+    // ni encima de otro sitio ni en un atajo: al volver de la carrera se sale desde aquí
+    const mal = () => { const { calle } = P.calleLejos(v.x[i], v.z[i], {}); return !calle || calle.callejon || calle.medio || [...L, ...retos].some(s => lejos(s, { x: v.x[i], z: v.z[i] }) < 42 ** 2); };
+    for (let n = 0; n < 24 && mal(); n++) i = (i + Math.round(44 / v.paso)) % v.n;
     L.push({ id, clase: 'prueba', x: v.x[i], z: v.z[i], rumbo: Math.atan2(v.tx[i], v.tz[i]), ancho: v.ancho?.[i] || 12, ...q });
   };
   const deModo = m => ({ modo: m, gesto: DE_MODO[m] });
-  const S = secundariaDe(e), lejosDe = q => { let c = P.calleLejos(q.x, q.z, {}); for (let n = 1; n < 12 && ([...L, ...retos].some(s => lejos(s, c) < 42 ** 2) || c.calle.callejon || c.calle.tierra); n++) c = P.calleLejos(q.x + Math.cos(n * 2.4) * n * 14, q.z + Math.sin(n * 2.4) * n * 14, {}); return c; };
-  const ponSecundaria = () => {
-    if (!S || S.tipo === 'desafio') return; const c = lejosDe(S.tipo === 'encargo' ? TIENDAS[S.encargo.de] : S);
-    L.push({ id: S.id, clase: 'prueba', secundaria: true, x: c.x, z: c.z, rumbo: Math.atan2(c.tx, c.tz), ancho: c.calle.w, modo: S.modo || S.icono, gesto: 'parrilla', nombre: S.titulo, que: 'Misión secundaria', color: VERDE, quien: S.rival || null });
-  };
-  if (enHistoria(e)) {
-    // Las misiones principales abiertas, todas en dorado. Las tiendas y los desafíos ya tienen su sitio
-    for (const q of abiertas(e)) {
-    const rival = CORREDOR_DE[q.rival], F = FINALISIMA.pruebas.find(f => f.id === q.id), modo = q.modo || rival?.modo;
-    if (q.tipo === 'encargo' || q.tipo === 'cita') { const c = lejosDe(q.encargo ? TIENDAS[q.encargo.de] : q); L.push({ id: q.id, clase: 'prueba', x: c.x, z: c.z, rumbo: Math.atan2(c.tx, c.tz), ancho: c.calle.w, modo: q.icono, gesto: 'parrilla', nombre: q.titulo, que: q.tipo === 'cita' ? 'Alguien te espera' : 'Misión principal', color: ORO, quien: q.tipo === 'cita' ? q.quien : null, historia: true }); }
-    if (rival) pon(q.id, q.circuito || rival.circuito, q.circuito ? 0 : rival.desde || 0, { ...deModo(modo), rivalId: rival.id, piso: rival.piso, banda: rival.banda, quien: q.doble?.id || rival.id, nombre: q.doble?.nombre || (q.modo ? q.titulo : rival.nombre), que: MODOS[modo].nombre, color: rival.piso === 4 ? '#ffffff' : ORO, jefe: rival.piso === 4, historia: true });
-    if (F) pon(F.id, F.circuito, F.desde || 0, { ...deModo(F.modo), banda: F.banda, nombre: q.titulo, que: FINALISIMA.nombre, color: CUMBRE, jefe: true, campeonato: true, historia: true });
-    }
-    ponSecundaria(); return L;
+  const lejosDe = q => { let c = P.calleLejos(q.x, q.z, {}); for (let n = 1; n < 12 && ([...L, ...retos].some(s => lejos(s, c) < 42 ** 2) || c.calle.callejon || c.calle.tierra); n++) c = P.calleLejos(q.x + Math.cos(n * 2.4) * n * 14, q.z + Math.sin(n * 2.4) * n * 14, {}); return c; };
+  // Lo que se puede correr ahora. Una semana puede tener cuatro copas: cada una, del color de su categoría
+  for (const q of abiertas(e)) {
+    if (q.tipo === 'carrera') { const R = CORREDOR_DE[q.rival]; pon(q.id, R.circuito, 0, { ...deModo('circuito'), rivalId: R.id, quien: R.id, nombre: R.nombre, que: 'Tu primera carrera', color: ORO, principal: true }); }
+    if (q.tipo === 'copa') pon(q.id, q.circuito, q.cat === 'camp' ? CAMP_DESDE[q.circuito] || 0 : 0, { ...deModo(q.modo), copa: q.cat, banda: q.banda, quien: q.cat === 'camp' ? 'vargas' : BANDAS[q.banda].jefe.toLowerCase(), nombre: q.copa, que: `${COPAS[q.cat].nombre} · Carrera ${q.k + 1} de ${q.de}`, donde: q.banda ? BANDAS[q.banda].nombre : 'Ciudad Circuito', color: q.color, principal: true });
   }
-  ponSecundaria();
-
-  // Rivales disponibles del Ranking de 100 (filtrados para que la calle esté viva y limpia: objetivo activo + saltos de pirámide + iguales cercanos)
-  const tabla = tablaRanking(e);
-  const yo = tabla.find(f => f.esJugador);
-  const disp = rivalesDisponibles(e, tabla);
-  const claveAuto = proxima(e);
-  const idsExtra = new Set();
-  if (claveAuto?.startsWith('rival:')) idsExtra.add(claveAuto.slice(6));
-  if (e.objetivoManual?.startsWith('rival:') && puedeRetar(e, e.objetivoManual.slice(6), tabla).ok) idsExtra.add(e.objetivoManual.slice(6));
-
-  const elegidos = [];
-  const anadir = r => {
-    if (!r || elegidos.some(x => x.id === r.id)) return;
-    elegidos.push(r);
-  };
-  // 1) Objetivo activo / manual primero
-  for (const id of idsExtra) anadir(disp.find(r => r.id === id) || tabla.find(r => r.id === id && !r.esVargas));
-  // 2) Saltos de pirámide y jefes Piso 4 disponibles
-  for (const r of disp.filter(x => x.reto.tipo === 'piramide' || x.piso === 4)) {
-    if (elegidos.length >= 20) break;
-    anadir(r);
-  }
-  // 3) Iguales de categoría ordenados por cercanía de puesto y no vencidos primero
-  const iguales = disp
-    .filter(x => x.reto.tipo !== 'inferior')
-    .sort((a, b) => (a.vencido - b.vencido) || (Math.abs(a.puesto - yo.puesto) - Math.abs(b.puesto - yo.puesto)));
-  for (const r of iguales) {
-    if (elegidos.length >= 20) break;
-    anadir(r);
-  }
-
-  for (const r of elegidos) {
-    const B = r.banda ? BANDAS[r.banda] : null;
-    const piramide = r.reto?.tipo === 'piramide';
-    const color = r.piso === 4 ? '#ffffff' : piramide ? '#ffc92e' : B ? B.color : '#3fe6d2';
-    const subBanda = B ? `${B.nombre} · ${nombreRango(r.piso)}` : 'Sin banda';
-    pon('rival:' + r.id, r.circuito, r.desde || 0, {
-      ...deModo(r.modo),
-      rivalId: r.id,
-      puesto: r.puesto,
-      piso: r.piso,
-      banda: r.banda,
-      nombre: `#${r.puesto} ${r.nombre}`,
-      donde: subBanda,
-      quien: r.id,
-      que: r.piso === 4 ? `Líder ${B.nombre}` : piramide ? `Salto ${nombreRango(r.piso)} · ${MODOS[r.modo].nombre}` : `${subBanda} · ${MODOS[r.modo].nombre}`,
-      hecha: !!r.vencido,
-      color: r.vencido ? HECHA : color,
-      jefe: r.piso === 4,
-      piramide,
-    });
-  }
-
-  // Temporada Profesional de Ciudad Circuito: 10 carreras por puntos al entrar en el Top 10
-  if (terminada(e)) {
-    for (const q of FINALISIMA.pruebas) {
-      const hecha = !!(e.campeonato?.rondas?.[q.id] || e.hechas[q.id]);
-      pon(q.id, q.circuito, q.desde || 0, {
-        ...deModo(q.modo),
-        banda: q.banda,
-        nombre: `Ronda ${q.ronda}/10 · ${q.nombre}`,
-        que: FINALISIMA.nombre,
-        hecha,
-        color: hecha ? HECHA : CUMBRE,
-        jefe: true,
-        campeonato: true,
-      });
-    }
-  }
+  if (abierto(e, 'apuestas')) for (const A of apuestasDe(e, tuNivel(e))) pon(A.id, A.circuito, .35, { ...deModo(A.modo), apuesta: true, icono: 'apuesta', banda: A.banda, quien: A.quien, nombre: CORREDOR_DE[A.quien].nombre, que: `Apuesta · ${MODOS[A.modo].nombre}`, color: FICHA });
+  const S = secundariaDe(e); if (S && S.tipo !== 'desafio') { const c = lejosDe(S.tipo === 'encargo' ? TIENDAS[S.encargo.de] : S); L.push({ id: S.id, clase: 'prueba', secundaria: true, x: c.x, z: c.z, rumbo: Math.atan2(c.tx, c.tz), ancho: c.calle.w, modo: S.modo || S.icono, gesto: 'parrilla', nombre: S.titulo, que: 'Misión secundaria', color: VERDE, quien: S.rival || null }); }
   return L;
 }
+const CAMP_DESDE = { sur_r: .15 };
 
-export const anfitrion = (s) => {
-  if (!s || s.clase !== 'prueba') return null;
-  if (s.id === 'camp.9' || s.id === 'camp.10' || s.id === 'vuelta') return 'vargas';
-  if (s.historia && s.quien) return s.quien;
-  if (s.rivalId && CORREDOR_DE[s.rivalId]) return s.rivalId;
-  if (s.jefe && s.banda && BANDAS[s.banda]) return BANDAS[s.banda].jefe.toLowerCase();
-  return s.quien || null;
-};
+/** Quién espera en el sitio */
+export const anfitrion = s => !s || s.clase !== 'prueba' ? null : s.quien || null;
 
 export function plazas(s) {
   if (!s) return [];

@@ -1,16 +1,19 @@
 // Lo que se gana por coleccionar: las piezas legendarias, el Alma de Calima y los dos coches que no se venden. Solo reglas: enseñarlo es cosa de cartel.js.
-// Las cinco piezas de Guayarmina → el Bencomo. Cada serie de desafíos → su pieza. Todas las series → el Alma. Historia, secundarias y desafíos → la Tibicena.
-import { enHistoria, lasSecundarias, PASOS } from './camino.js';
+// Las cinco piezas de Guayarmina → el Bencomo. Cada serie de desafíos → su pieza. Todas las series → el Alma. Temporada, secundarias y desafíos → la Tibicena.
+import { SECUNDARIAS } from './camino.js';
+import { HITOS } from './liga.js';
 import { ALMA, LEGENDARIAS, MAESTRAS } from './componentes.js';
 import { CLASES_DESAFIO, serie } from './desafios.js';
 import { ganarLegendaria, iguales, NIVELES, tieneLegendaria } from './economia.js';
 
 export const COCHE_LEGENDARIO = 'bencomo', COCHE_INVENCIBLE = 'tibicena';
-/** Cuánto falta para el 100 %: la historia, las secundarias y las series de desafíos */
+/** Lo que hay que haber hecho alguna vez en las temporadas: entrar en cada tramo del Ranking, ganar una copa de cada clase y el campeonato */
+const META_LIGA = ['100', '250', '500', '1000', 'grande', 'camp'];
+/** Cuánto falta para el 100 %: las temporadas, las secundarias y las series de desafíos */
 export function cien(e) {
-  const acabada = !enHistoria(e) && (e.ronda > 1 || e.campeonTemporada), S = lasSecundarias(e), C = Object.keys(CLASES_DESAFIO).map(k => serie(e, k));
+  const S = SECUNDARIAS, C = Object.keys(CLASES_DESAFIO).map(k => serie(e, k));
   const partes = [
-    { id: 'historia', nombre: e.camino.libre ? 'Temporada' : 'Historia', van: acabada ? PASOS.length : e.camino.libre ? 0 : e.camino.n, de: PASOS.length },
+    { id: 'temporada', nombre: 'Temporada', van: META_LIGA.filter(c => e.liga.titulos[c]).length + e.liga.hitos.length, de: META_LIGA.length + HITOS.length },
     { id: 'secundarias', nombre: 'Secundarias', van: S.filter(q => e.camino.sec.includes(q.id)).length, de: S.length },
     { id: 'desafios', nombre: 'Desafíos', van: C.reduce((n, q) => n + q.van, 0), de: C.reduce((n, q) => n + q.de, 0) },
   ];

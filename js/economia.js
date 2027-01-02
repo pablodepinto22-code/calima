@@ -34,7 +34,7 @@ export function revisarBolsa(g, deAntes = null) {
     if (logrado) e.rodaje[id] = logrado;
     const m = g.mejoras?.[id]; if (m && typeof m === 'object') { const q = {}; for (const k in MEJORAS) { const n = lee(m[k]); if (n) q[k] = n; } if (Object.keys(q).length) e.mejoras[id] = revisarMontaje(m, q); } }
   e.leg = revisarLegendarias(g.leg);
-  if (g.fuera && typeof g.fuera === 'object') for (const id of Object.keys(COCHES)) { const F = g.fuera[id]; if (!F || typeof F.zona !== 'string' || e.coches.includes(id)) continue; const q = {}; for (const k in MEJORAS) { const n = lee(F.mejoras?.[k]); if (n) q[k] = n; } (e.fuera ||= {})[id] = { zona: F.zona, mejoras: q }; } /* los que se ha quedado alguien en una apuesta */
+  if (g.fuera && typeof g.fuera === 'object') for (const id of Object.keys(COCHES)) { const F = g.fuera[id]; if (!F || typeof F.zona !== 'string' || e.coches.includes(id)) continue; const q = {}; for (const k in MEJORAS) { const n = lee(F.mejoras?.[k]); if (n) q[k] = n; } (e.fuera ||= {})[id] = { zona: F.zona, ...(typeof F.quien === 'string' ? { quien: F.quien } : {}), mejoras: revisarMontaje(F.mejoras || {}, q) }; } /* los que se ha quedado alguien en una apuesta */
   for (const k in TIENDA) { const l = Array.isArray(g.piezas?.[k]) ? g.piezas[k].filter(v => tiene(TIENDA[k][0], v)) : []; if (l.length) e.piezas[k] = [...new Set(l)]; } return e;
 }
 export const nivel = (B, id, k) => B.mejoras[id]?.[k] || 0;

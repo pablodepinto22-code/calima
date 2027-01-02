@@ -1,8 +1,14 @@
 // Lo que cambia en cada versión, para contarlo al abrir el juego. Regla: cada parche nuevo añade aquí su entrada, la primera de la lista
 // (una prueba falla si la versión del juego no tiene la suya). Frases cortas, sin tecnicismos, y cada una con su inglés en ingles.js.
-import { DE_ANTES, PASOS } from './camino.js';
 
 export const NOVEDADES = [
+  { version: '0.75', titulo: 'Empieza la temporada', reinicio: true, cambios: [ // reinicio: todo el mundo empieza de cero, así que lo de antes ya no se cuenta
+    ['Todo empieza de cero', 'El juego es otro: diez semanas de copas y, al acabar, otra temporada.'],
+    ['Copas por invitación', 'Diez coches y cuatro carreras. Cada semana eliges cuál correr yendo hasta ella.'],
+    ['Ranking de 200', 'Solo suma el podio de cada copa. Cuanto más subes, mejores copas te invitan.'],
+    ['Apuestas', 'En cada distrito puedes jugarte dinero, un componente o el coche.'],
+    ['Seis bandas', 'Cada una con su emblema, su distrito en el mapa y su forma de correr.'],
+  ] },
   { version: '0.74', titulo: 'Más claro y a la vista', cambios: [
     ['Cuenta atrás', 'El 3, 2, 1 de la salida y de la pausa vuelve a verse.'],
     ['Secundarias', 'Tienen su pestaña en el mapa, salen en grande y se presentan al empezarlas.'],
@@ -19,6 +25,4 @@ export const NOVEDADES = [
 
 const num = v => String(v).split('.').reduce((n, x) => n * 1000 + (+x || 0), 0);
 /** Las entradas que quien juega aún no ha visto, de la más nueva a la más antigua. vista: la última versión que se le contó */
-export const sinVer = vista => NOVEDADES.filter(N => num(N.version) > num(vista || '0.72')).slice(0, 3);
-/** Las misiones principales nuevas que una partida empezada dio por hechas sin llegar a verlas */
-export const perdidas = (e, historia) => e.camino.libre ? [] : PASOS.filter(q => !DE_ANTES.includes(q.id) && e.camino.hechos.includes(q.id) && !historia.vistas.includes(q.id) && !historia.tutoriales.includes('plan:' + q.id));
+export const sinVer = vista => { const L = NOVEDADES.filter(N => num(N.version) > num(vista || '0.72')), k = L.findIndex(N => N.reinicio); return L.slice(0, k < 0 ? 3 : Math.min(3, k + 1)); };

@@ -59,7 +59,7 @@ const PRENDAS = ['cazadora', 'mono', 'sudadera', 'chaleco', 'camiseta'];
 export function aspectoDe(id) {
   if (APARTE[id]) return { ...NUEVA, pantalon: 'negro', botas: 'negro', ...APARTE[id] };
   const C = CORREDOR_DE[id], Q = PELDANOS[id];
-  if ((!C && !Q) || C?.top7) return null;
+  if ((!C && !Q) || C?.piso >= 4) return null;
   let z = 11;
   for (const c of id) z = (z * 31 + c.charCodeAt(0)) % 2147483647;
   const r = () => (z = z * 16807 % 2147483647) / 2147483647;

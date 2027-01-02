@@ -1,4 +1,5 @@
 // Lo que se levanta al borde de la calle existe de verdad: se cae si es ligero y para el coche si es macizo.
+import { PASOS } from '../js/camino.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { crearCallejero } from '../js/callejero.js';
@@ -12,8 +13,8 @@ import { obraDe } from '../js/sitios-formas.js';
 import { crearPaseo, trazadoPaseo } from '../js/paseo.js';
 import { crearTrazado } from '../js/trazado.js';
 
-/** Una partida con la historia acabada: la isla abierta, con el Ranking entero */
-const libre = (...a) => { const e = nueva(...a); e.camino.libre = true; return e; };
+/** Una partida con los primeros pasos dados y todo abierto */
+const libre = (...a) => { const e = nueva(...a); e.camino.hechos = PASOS.map(q => q.id); e.liga.copas = 20; e.liga.carreras = 80; return e; };
 
 const P = crearCallejero(), DT = 1 / 120, subida = q => 1 - 2 * (q[0] * q[0] + q[2] * q[2]);
 // Un coche que solo embiste: a `v` m/s contra una pieza, durante `s` segundos

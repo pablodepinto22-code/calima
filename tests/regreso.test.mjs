@@ -1,4 +1,5 @@
 // Volver a donde estabas al cerrar el juego
+import { PASOS } from '../js/camino.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dondeSalir, revisarSitio, sitioDeCoche } from '../js/regreso.js';
@@ -6,8 +7,8 @@ import { crearPaseo, trazadoPaseo } from '../js/paseo.js';
 import { sitiosDe } from '../js/lugares.js';
 import { nueva, prueba, ZONAS_MAPA } from '../js/conquista.js';
 
-/** Una partida con la historia acabada: la isla abierta, con el Ranking entero */
-const libre = (...a) => { const e = nueva(...a); e.camino.libre = true; return e; };
+/** Una partida con los primeros pasos dados y todo abierto */
+const libre = (...a) => { const e = nueva(...a); e.camino.hechos = PASOS.map(q => q.id); e.liga.copas = 20; e.liga.carreras = 80; return e; };
 
 const T = trazadoPaseo(), P = T.plano, d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 test('lo guardado se revisa: nada raro pasa', () => { for (const s of [null, 3, {}, { x: 1, z: 2 }, { x: NaN, z: 1, rumbo: 0 }, { x: 1e9, z: 1, rumbo: 0 }, { x: '1', z: 2, rumbo: 0 }]) assert.equal(revisarSitio(s), null); assert.deepEqual(revisarSitio({ x: 1, z: 2, rumbo: 3, id: 'flores.1', otro: 1 }), { x: 1, z: 2, rumbo: 3, id: 'flores.1' }); assert.deepEqual(revisarSitio({ x: 1, z: 2, rumbo: 3, id: 8 }), { x: 1, z: 2, rumbo: 3 }); });

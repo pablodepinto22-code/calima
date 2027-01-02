@@ -4,14 +4,14 @@ import { azar } from './ruido.js';
 import { ganar } from './economia.js';
 import { CORREDORES } from './ranking.js';
 import { TIENDAS, tiendasDe } from './lugares.js';
-import { sueldo, sumarRespeto } from './calle.js';
+import { sueldo } from './calle.js';
 import { hipo } from './hipo.js';
 
 const miles = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'), ac = (v, a, b) => Math.min(b, Math.max(a, v));
 export const CLASES_ENCARGO = {
-  entrega: { nombre: 'Entrega', icono: 'caja', color: '#62e86b', paga: .6, respeto: 5, como: 'Recoge la carga y llévala a tiempo. Cada golpe la estropea y te pagan menos.' },
-  fuga: { nombre: 'Fuga', icono: 'caza', color: '#ff4a5f', paga: .9, respeto: 8, como: 'Recoge el paquete y llega con el coche entero. Van a salir a por ti.' },
-  caza: { nombre: 'Persecución', icono: 'maton', color: '#ffc21a', paga: .9, respeto: 8, como: 'Alcanza al coche que huye y embístelo tres veces antes de que llegue a su destino.' },
+  entrega: { nombre: 'Entrega', icono: 'caja', color: '#62e86b', paga: .6, como: 'Recoge la carga y llévala a tiempo. Cada golpe la estropea y te pagan menos.' },
+  fuga: { nombre: 'Fuga', icono: 'caza', color: '#ff4a5f', paga: .9, como: 'Recoge el paquete y llega con el coche entero. Van a salir a por ti.' },
+  caza: { nombre: 'Persecución', icono: 'maton', color: '#ffc21a', paga: .9, como: 'Alcanza al coche que huye y embístelo tres veces antes de que llegue a su destino.' },
 };
 const COSAS = {
   entrega: [['Una tarta de tres pisos', 'Para una boda que empieza ya.'], ['Cuatro cajas de huevos', 'De las gallinas de Candelaria. Cuéntalos al llegar.'], ['Un parabrisas nuevo', 'El anterior no llegó entero.'], ['La batería de un grupo', 'Tocan esta noche y los platillos no van atados.'], ['Un acuario con peces', 'Vivos. De momento.'], ['Un espejo antiguo', 'Siete años de mala suerte, y además lo pagas.']],
@@ -25,7 +25,7 @@ export const TOQUES = 3, CADA_VALE = 5;
 export function trabajo(e, i) {
   const r = azar((e.semilla || 7) * 613 + i * 7177 + (e.calle?.tablon[i] || 0) * 3571), uno = L => L[Math.floor(r() * L.length) % L.length]; r(); r(); const clase = CLASE[i], C = CLASES_ENCARGO[clase], de = uno(IDS), hay = IDS.filter(k => lejos(k, de) > 520 && lejos(k, de) < 1500), a = uno(hay.length ? hay : IDS.filter(k => k !== de)), [nombre, nota] = uno(COSAS[clase]);
   const gente = CORREDORES.filter(c => c.piso < 4 && !c.esVargas), quien = clase === 'caza' ? uno(gente).id : null, detras = clase === 'fuga' ? [uno(gente).id, uno(gente).id] : []; if (detras[0] === detras[1]) detras.length = Math.min(1, detras.length);
-  return { i, clase, de, a, nombre, nota, quien, detras, paga: redondo(sueldo(e) * C.paga * (.75 + Math.min(1.2, lejos(de, a) / 1500) * .5)), respeto: C.respeto };
+  return { i, clase, de, a, nombre, nota, quien, detras, paga: redondo(sueldo(e) * C.paga * (.75 + Math.min(1.2, lejos(de, a) / 1500) * .5)) };
 }
 export const tablon = e => [0, 1, 2].map(i => trabajo(e, i));
 
@@ -36,7 +36,7 @@ export function crearEncargos(J0) {
   function acabar(bien, txt) {
     const L = T; T = null; for (const c of L.coches) J0.irse(c); J0.rumbo(L.volver);
     if (L.W.sec) { if (bien) J0.cumplido?.(L.W.sec); else { J0.avisar(txt, 'mal', 3000); J0.fallado?.(L.W.sec, ''); } J0.alCambiar(); return; }
-    if (bien) { const n = ganar(e.bolsa, redondo(L.paga)), r = sumarRespeto(e, L.W.respeto), K = e.calle; K.tablon[L.W.i]++; K.encargos++; const vale = K.encargos % CADA_VALE === 0 && e.banda.vales < 30; if (vale) e.banda.vales++; J0.avisar(`${txt} +${miles(n)}${r ? ` · +${r} Respeto` : ''}`, 'bien', 3400); if (vale) J0.vale?.(); } else J0.avisar(txt, 'mal', 3000); J0.alCambiar();
+    if (bien) { const n = ganar(e.bolsa, redondo(L.paga)), K = e.calle; K.tablon[L.W.i]++; K.encargos++; const vale = K.encargos % CADA_VALE === 0 && e.banda.vales < 30; if (vale) e.banda.vales++; J0.avisar(`${txt} +${miles(n)}`, 'bien', 3400); if (vale) J0.vale?.(); } else J0.avisar(txt, 'mal', 3000); J0.alCambiar();
   }
   async function detras(quien) { const L = T, c = await pide(J0.traer(quien, 'caza', 50)); if (!c) return; if (T !== L) return J0.irse(c); L.coches.push(c); }
   async function salir(L) { const s = L.de, c = await pide(J0.poner(L.W.quien, { x: s.x, z: s.z, rumbo: s.rumbo })); if (!c) { if (T === L) acabar(false, 'El coche no ha aparecido'); return; } if (T !== L) return J0.irse(c); L.coches.push(c); L.presa = c; }

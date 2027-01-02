@@ -5,12 +5,12 @@ import { PELDANOS } from './escalera.js';
 
 const JEFES = {
   mateo: { mania: ['¡Cuesta arriba no hay frenos!', '¡Mira cómo escupe fuego el turbo!'], salida: ['{n}, aquí no hay comisarios que te salven.', 'Hoy rozamos los muros o nos vamos a casa.'], pasa: ['¡Demasiado limpio, {n}! ¡Despierta!'], pasado: ['¡Eso sí me gusta! ¡No aflojes!'], golpe: ['¡Chapa contra chapa! ¡Así se corre!'], final: ['¡Último tramo! ¡Quien levante pierde!'] },
-  doramas: { mania: ['Por ahí no se pasa. Por ningún lado.'], salida: ['Vuelves de lejos, {n}. Demuestra que aguantas.', 'En el puerto gana quien no parpadea.'], pasa: ['Fuera de mi puerto.'], pasado: ['Disfruta. Voy detrás. Y peso.'], golpe: ['Eso era una caricia.'], final: ['Última marea. Aguanta el timón.'] },
+  doramas: { mania: ['Por ahí no se pasa. Por ningún lado.'], salida: ['Aquí se aguanta o se aparta uno, {n}.', 'En el puerto gana quien no parpadea.'], pasa: ['Fuera de mi puerto.'], pasado: ['Disfruta. Voy detrás. Y peso.'], golpe: ['Eso era una caricia.'], final: ['Última marea. Aguanta el timón.'] },
   tino: { mania: ['¡Quita, que no freno!'], salida: ['¡Gas a fondo y hierro caliente!', '¡Hoy probamos si tu motor aguanta el volcán!'], pasa: ['¡Cómete mi ceniza!'], pasado: ['¡Que no! ¡Que ahí iba yo!'], golpe: ['¡JA! ¡Otro! ¡Dame otro!'], final: ['¡Lo último! ¡Que arda el asfalto!'] },
-  nira: { mania: ['Cerrado. Para ti, siempre cerrado.'], salida: ['{n}. Cinco años tarde.', 'El campeonato no te echaba de menos.'], pasa: ['Frenas dos metros antes de tiempo.'], pasado: ['Error mío. No habrá más.'], golpe: ['¡No me toques el coche!'], final: ['Hora de recordarte tu sitio.'] },
+  nira: { mania: ['Cerrado. Para ti, siempre cerrado.'], salida: ['{n}. Procura no estorbar.', 'He calculado cuánto te voy a sacar.'], pasa: ['Frenas dos metros antes de tiempo.'], pasado: ['Error mío. No habrá más.'], golpe: ['¡No me toques el coche!'], final: ['Último cálculo. Gano yo.'] },
   ubay: { mania: ['Este camino se traga a los de circuito.'], salida: ['Corre, {n}. Aquí no hay escapatorias.'], pasa: ['Ya estaba detrás de ti. Siempre lo estoy.'], pasado: ['Bien. Ahora te persigo yo.'], golpe: ['El barranco está justo ahí.'], final: ['Aquí se acaba tu camino.'] },
-  bruno: { mania: ['¡Esta recta la diseñé yo!'], salida: ['Si quieres entrar en Ciudad Circuito, pásame antes.', 'Hoy no hay piedad en el crono.'], pasa: ['¡Demasiado lento para el Top 10!'], pasado: ['¡Eso no te lo consiento!'], golpe: ['¿Queriendo revancha a golpes?'], final: ['¡Últimas curvas! ¡Sin tregua!'] },
-  vargas: { mania: ['Trazada perfecta. Aprende.'], salida: ['Deberías haberte quedado fuera, {n}.', 'Este número uno tiene un solo dueño.'], pasa: ['Sigues frenando donde te saqué hace años.'], pasado: ['¡No te metas por dentro o nos vamos los dos!'], golpe: ['¿Quieres repetir lo del muro?'], final: ['¡El número uno no sale de mis manos!'] },
+  bruno: { mania: ['¡Esta recta la diseñé yo!'], salida: ['Una recta, {n}. Con eso me basta.', 'Hoy no hay piedad en el crono.'], pasa: ['¡Demasiado lento para el Top 10!'], pasado: ['¡Eso no te lo consiento!'], golpe: ['¿Queriendo revancha a golpes?'], final: ['¡Últimas curvas! ¡Sin tregua!'] },
+  vargas: { mania: ['Trazada perfecta. Aprende.'], salida: ['Buena suerte, {n}. Falta te hace.', 'Este número uno tiene un solo dueño.'], pasa: ['Frenas demasiado pronto, {n}.'], pasado: ['¡No te metas por dentro o nos vamos los dos!'], golpe: ['Eso no te lo enseñé yo.'], final: ['¡El número uno no sale de mis manos!'] },
 };
 
 const MIOS = {
@@ -40,12 +40,12 @@ const AMIGOS = {
   tino: ['¡Aprieta en la salida de curva!'],
   ubay: ['Hay hueco por el interior. Tómalo.'],
   nira: ['Un metro más tarde en la frenada. Solo uno.'],
-  bruno: ['¡No levantes el pie, {n}! ¡A por Vargas!'],
+  bruno: ['¡No levantes el pie, {n}!'],
 };
 
 const FINAL = [
   [.04, 'comentarista', '¡Dos vueltas bajo la calima! El título y el número uno están en juego.'],
-  [.18, 'vargas', 'Cinco años para volver a acabar contra el mismo muro.'],
+  [.18, 'vargas', 'Mucha carrera para llegar en segundo lugar, {n}.'],
   [.36, 'comentarista', '¡Qué ritmo endiablado! {n} y Vargas vuelan en cabeza por Ciudad Circuito.'],
   [.54, 'vargas', 'Nadie me quita el número uno. ¡Nadie!'],
   [.74, 'polvo', 'Queda poco, {n}. Clava el último sector sin errores.'],
@@ -71,18 +71,20 @@ export const FRASES = { JEFES, MIOS, AMIGOS, FINAL, TRUCOS, GREMIO };
 // Espaciado amplio (24 s) para mantener el HUD limpio sin mensajes constantes
 const CADA = 24, DURA = 3.2;
 
-const jefeDe = P => P && P.id !== 'vuelta' && P.id !== 'camp.10' ? (P.contraVargas ? 'vargas' : P.rivalId || P.quien || (P.banda && BANDAS[P.banda]?.jefe.toLowerCase()) || null) : null;
+/** La última carrera del campeonato se cuenta desde la cabina */
+const finalDe = P => !!P?.campeonato && P.copa?.k === P.copa?.de - 1;
+const jefeDe = P => P && !finalDe(P) ? (P.rivalId || P.quien || (P.banda && BANDAS[P.banda]?.jefe.toLowerCase()) || null) : null;
 /** Quiénes pueden hablar en esa prueba, para tener hecha su cara antes de salir. De los amigos elige uno, que es el que se le pasa luego a crearRadio */
 export function vocesDe(P, amigos = [], azar = Math.random) {
-  const jefe = jefeDe(P), L = amigos.filter(q => q !== jefe && AMIGOS[q]), amigo = L[Math.floor(azar() * L.length)], final = P && (P.id === 'vuelta' || P.id === 'camp.10');
+  const jefe = jefeDe(P), L = amigos.filter(q => q !== jefe && AMIGOS[q]), amigo = L[Math.floor(azar() * L.length)], final = finalDe(P);
   return { amigo: amigo || null, lista: [...new Set(final ? FINAL.map(q => q[1]) : ['polvo', jefe, amigo])].filter(Boolean) };
 }
 
-export function crearRadio(P, carrera, azar = Math.random, amigos = [], soplo = null) {
+export function crearRadio(P, carrera, azar = Math.random, amigos = []) {
   const jefe = jefeDe(P);
   const esJefe = jefe && !!JEFES[jefe];
   const BANCO = esJefe ? JEFES : (jefe ? { [jefe]: bancoDe(jefe) } : JEFES);
-  const nombreRival = P?.contraVargas ? 'Vargas' : CORREDOR_DE[jefe]?.nombre || PELDANOS[jefe]?.nombre || (P?.banda && BANDAS[P.banda]?.jefe);
+  const nombreRival = CORREDOR_DE[jefe]?.nombre || PELDANOS[jefe]?.nombre || (P?.banda && BANDAS[P.banda]?.jefe);
   const suyo = jefe && carrera.coches.find(c => !c.esJugador && !c.equipo && c.nombre === nombreRival);
   const yo = carrera.jugador, dichas = new Set(), inicio = yo.recorrido;
   const cerca = amigos.filter(q => q !== jefe && AMIGOS[q]);
@@ -102,7 +104,7 @@ export function crearRadio(P, carrera, azar = Math.random, amigos = [], soplo = 
       if (!P || carrera.estado !== 'carrera') return null;
       calla -= dt;
       const f = (yo.recorrido - inicio) / Math.max(1, carrera.meta - inicio), cabe = carrera.modo !== 'eliminacion';
-      if (P.id === 'vuelta' || P.id === 'camp.10') {
+      if (finalDe(P)) {
         if (k < FINAL.length && f >= FINAL[k][0]) { const [, qu, txt] = FINAL[k++]; return { quien: qu, txt, dura: 3.6 }; }
         return null;
       }
@@ -118,7 +120,6 @@ export function crearRadio(P, carrera, azar = Math.random, amigos = [], soplo = 
       if (!q && suyo && carrera.tiempo > 3) q = una('salida', () => di(jefe, BANCO, 'salida'));
       if (!q && P.aprendido?.length && carrera.tiempo > 14) q = una('sabe', () => { if (calla > 0) return null; calla = CADA; return { quien: 'polvo', txt: MANIAS[P.aprendido[0]].aviso, dura: 3.6 }; });
       if (!q && suyo && esJefe && carrera.tiempo > 22) q = una('truco', () => { const txt = TRUCOS[jefe]; if (calla > 0 || !txt) return null; calla = CADA; return { quien: 'polvo', txt, dura: 3.6 }; });
-      if (!q && soplo && f > .28) q = una('soplo', () => { if (calla > 0) return null; calla = CADA; return { ...soplo, dura: 3.6 }; });
       if (!q) {
         for (const x of sucesos) {
           if (x.tipo === 'choque' && x.fuerza > 6 && suyo && (x.a === yo && x.b === suyo || x.b === yo && x.a === suyo)) q = di(jefe, BANCO, 'golpe');
