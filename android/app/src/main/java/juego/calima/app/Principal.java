@@ -29,6 +29,13 @@ import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
+import com.google.android.play.core.appupdate.AppUpdateInfo;
+import com.google.android.play.core.appupdate.AppUpdateManager;
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory;
+import com.google.android.play.core.appupdate.AppUpdateOptions;
+import com.google.android.play.core.install.model.AppUpdateType;
+import com.google.android.play.core.install.model.UpdateAvailability;
+
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -39,7 +46,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 
-/** Muestra el juego, que va dentro de la aplicación, a pantalla completa. No usa Internet. */
+/** Muestra el juego, que va dentro de la aplicación, a pantalla completa. No usa Internet: si hay una versión nueva lo dice Google Play, que es quien la descarga. */
 public class Principal extends Activity {
     private static final String INICIO = "https://appassets.androidplatform.net/assets/index.html";
     private static final String CASA = "https://appassets.androidplatform.net";
@@ -49,6 +56,7 @@ public class Principal extends Activity {
     private PowerManager energia;
     private boolean contenido;
     private JavaScriptReplyProxy respuesta; // a quién se le contesta lo último que pidió el juego
+    private AppUpdateManager tienda;
     private String porGuardar;
     private int tope;
     private String fluidez = "60"; // la que tiene puesta el juego; esta es la de serie
@@ -62,6 +70,7 @@ public class Principal extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setVolumeControlStream(AudioManager.STREAM_MUSIC); // los botones de volumen mandan sobre el juego
         energia = getSystemService(PowerManager.class);
+        tienda = AppUpdateManagerFactory.create(this);
         pedirPantalla();
         if (Build.VERSION.SDK_INT >= 28) {
             WindowManager.LayoutParams p = getWindow().getAttributes();
@@ -113,13 +122,66 @@ public class Principal extends Activity {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return;
         WebViewCompat.addWebMessageListener(vista, "calimaApp", Collections.singleton(CASA), (v, mensaje, origen, principal, r) -> {
             if (!principal || mensaje.getData() == null) return;
-            respuesta = r;
             try {
-                atender(new JSONObject(mensaje.getData()));
+                JSONObject q = new JSONObject(mensaje.getData());
+                String que = q.optString("que");
+                if ("version".equals(que)) { // estas dos tardan: llevan su propia respuesta, para no cruzarse con las demás
+                    mirarVersion(r);
+                    return;
+                }
+                if ("actualizar".equals(que)) {
+                    actualizar(r);
+                    return;
+                }
+                respuesta = r;
+                atender(q);
             } catch (JSONException | ActivityNotFoundException e) {
                 contestar(false, null);
             }
         });
+    }
+
+    /** Pregunta a Google Play si hay una versión más nueva. Si el juego no se instaló desde allí o no hay conexión, no la hay */
+    private void mirarVersion(JavaScriptReplyProxy r) {
+        tienda.getAppUpdateInfo()
+                .addOnSuccessListener(i -> decir(r, "version", i.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE, i.availableVersionCode()))
+                .addOnFailureListener(e -> decir(r, "version", false, 0));
+    }
+
+    /** Abre la pantalla de Google Play que descarga e instala la versión nueva. Si no se puede desde aquí, abre la ficha del juego en la tienda */
+    private void actualizar(JavaScriptReplyProxy r) {
+        tienda.getAppUpdateInfo().addOnSuccessListener(i -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (i.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE && i.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)) lanzar(i);
+            else if (!abrirTienda()) {
+                decir(r, "actualizar", false, 0);
+                return;
+            }
+            decir(r, "actualizar", true, 0);
+        }).addOnFailureListener(e -> decir(r, "actualizar", abrirTienda(), 0));
+    }
+
+    private void lanzar(AppUpdateInfo i) {
+        tienda.startUpdateFlow(i, this, AppUpdateOptions.defaultOptions(AppUpdateType.IMMEDIATE));
+    }
+
+    private boolean abrirTienda() {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + getPackageName())).setPackage("com.android.vending"));
+            return true;
+        } catch (ActivityNotFoundException e) {
+            return false;
+        }
+    }
+
+    @SuppressLint("RequiresFeature")
+    private void decir(JavaScriptReplyProxy r, String de, boolean bien, int codigo) {
+        if (isFinishing() || isDestroyed()) return; // la página ya no está
+        try {
+            r.postMessage(new JSONObject().put("de", de).put("ok", bien).put("codigo", codigo).toString());
+        } catch (JSONException imposible) {
+            r.postMessage("{\"ok\":false,\"de\":\"" + de + "\"}");
+        }
     }
 
     @SuppressWarnings("deprecation") // Activity a secas: no hace falta otra biblioteca para esto
@@ -286,6 +348,10 @@ public class Principal extends Activity {
     protected void onResume() {
         super.onResume();
         vista.onResume();
+        // Una actualización que se empezó y se quedó a medias sigue donde estaba
+        tienda.getAppUpdateInfo().addOnSuccessListener(i -> {
+            if (!isFinishing() && !isDestroyed() && i.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS) lanzar(i);
+        });
         reloj.postDelayed(termometro, CADA);
     }
 

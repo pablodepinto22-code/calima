@@ -2,6 +2,10 @@
 // (una prueba falla si la versión del juego no tiene la suya). Frases cortas, sin tecnicismos, y cada una con su inglés en ingles.js.
 
 export const NOVEDADES = [
+  { version: '0.76', titulo: 'Siempre al día', cambios: [
+    ['Aviso de versión nueva', 'Cuando salga una actualización, el juego te avisa al abrirlo.'],
+    ['Botón para actualizar', 'La instalas desde el propio aviso o desde la pausa, y tu partida se conserva.'],
+  ] },
   { version: '0.75', titulo: 'Empieza la temporada', reinicio: true, cambios: [ // reinicio: todo el mundo empieza de cero, así que lo de antes ya no se cuenta
     ['Todo empieza de cero', 'El juego es otro: diez semanas de copas y, al acabar, otra temporada.'],
     ['Copas por invitación', 'Diez coches y cuatro carreras. Cada semana eliges cuál correr yendo hasta ella.'],

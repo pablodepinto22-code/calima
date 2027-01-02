@@ -13,12 +13,12 @@ const LISTO = 420; // antes de este tiempo un toque no pasa de escena: suele ven
 export function crearCartel({ caja, cara, sonar = () => {}, fanfarria = () => {}, vibrar = () => {} }) {
   let abierto = false, pasar = null, desde = 0; const pie = nodo('div', 'cartel-pie'), puntos = nodo('div', 'cartel-puntos'), sigue = nodo('button', 'cartel-sigue'), salta = nodo('button', 'cartel-salta', 'Saltar'), lona = nodo('div', 'cartel-lona'); sigue.type = salta.type = 'button'; pie.append(puntos, sigue); caja.replaceChildren(lona, pie, salta);
   const toca = que => { if (pasar && performance.now() - desde > LISTO) pasar(que); };
-  caja.addEventListener('click', q => toca(q.target === salta ? 'salta' : 'sigue')); addEventListener('keydown', q => { if (!abierto || q.repeat) return; if (['Enter', ' ', 'ArrowRight', 'ArrowUp'].includes(q.key)) { q.preventDefault(); toca('sigue'); } else if (q.key === 'Escape') toca('salta'); });
+  let soloBoton = false; caja.addEventListener('click', q => { if (soloBoton && q.target !== salta && q.target !== sigue) return; toca(q.target === salta ? 'salta' : 'sigue'); }); addEventListener('keydown', q => { if (!abierto || q.repeat) return; if (['Enter', ' ', 'ArrowRight', 'ArrowUp'].includes(q.key)) { q.preventDefault(); toca('sigue'); } else if (q.key === 'Escape') toca('salta'); });
   /** Una escena tras otra. Cada una: { color, pinta(lona, vive), boton }. vive(): sigue siendo la que está puesta */
   async function contar(L) {
     abierto = true; caja.hidden = false; let dicho = 'sigue'; salta.hidden = L.length < 2 && !L[0].no; salta.textContent = L[0].no || 'Saltar'; puntos.replaceChildren(...(L.length > 1 ? L.map(() => nodo('i')) : []));
     for (let k = 0; k < L.length; k++) {
-      const E = L[k], hoja = nodo('section', 'cartel-hoja ' + (E.clase || '')); caja.style.setProperty('--c', E.color); caja.classList.toggle('doble', E.clase === 'tabla-copa'); [...puntos.children].forEach((p, j) => p.classList.toggle('va', j <= k)); sigue.textContent = E.boton || 'Siguiente'; lona.replaceChildren(hoja); E.pinta(hoja, () => abierto && hoja.isConnected); sonar(k === L.length - 1 ? 220 : 330 + k * 60, .5, .2); vibrar(18);
+      const E = L[k]; soloBoton = !!E.soloBoton; const hoja = nodo('section', 'cartel-hoja ' + (E.clase || '')); caja.style.setProperty('--c', E.color); caja.classList.toggle('doble', E.clase === 'tabla-copa'); [...puntos.children].forEach((p, j) => p.classList.toggle('va', j <= k)); sigue.textContent = E.boton || 'Siguiente'; lona.replaceChildren(hoja); E.pinta(hoja, () => abierto && hoja.isConnected); sonar(k === L.length - 1 ? 220 : 330 + k * 60, .5, .2); vibrar(18);
       desde = performance.now(); const q = await new Promise(r => { pasar = r; }); pasar = null; sonar(880, .08, .12); dicho = q; if (q === 'salta') break;
     }
     caja.classList.add('se-va'); abierto = false; await espera(220); caja.hidden = true; caja.classList.remove('se-va'); lona.replaceChildren(); return dicho === 'sigue';
@@ -85,6 +85,11 @@ export function crearCartel({ caja, cara, sonar = () => {}, fanfarria = () => {}
     const t = titular(h, q.sobre, q.titulo, q.txt), l = nodo('ol', 'mision-pasos'); for (const [i, [n, x]] of q.filas.entries()) { const li = nodo('li'), s = nodo('span'); s.append(nodo('strong', '', n), nodo('small', '', x)); li.style.setProperty('--k', i); li.append(nodo('b', '', String(i + 1)), s); l.append(li); } t.append(l);
   } })));
 
+  /** Hay versión nueva en la tienda. Aquí solo valen los botones: un toque suelto no debe sacar a nadie del juego. Cierto si se quiere poner */
+  const version = () => contar([{ color: '#3fe6d2', clase: 'mision lista', boton: 'Actualizar', no: 'Ahora no', soloBoton: true, pinta(h) {
+    const f = nodo('div', 'mision-foto'); f.innerHTML = svg('bajar'); h.append(f); titular(h, 'Actualización', 'Hay una versión nueva', 'Trae mejoras y arreglos. Se instala desde Google Play y tu partida se conserva.'); vibrar(40);
+  } }]);
+
   /** La entrada de una secundaria: quién la pide, lo que está en juego en grande y su frase. q: { titulo, txt, frase, quien, cara, foto | icono, gana } */
   const entrada = q => ({ color: '#62e86b', clase: 'presenta', boton: 'Ver cómo se hace', pinta(h) {
     const r = nodo('div', 'rayos'), p = nodo('div', 'presenta-premio'); if (q.foto) p.append(fotoPieza(q.foto)); else p.innerHTML = q.icono; h.append(r, p);
@@ -103,7 +108,7 @@ export function crearCartel({ caja, cara, sonar = () => {}, fanfarria = () => {}
   const premio = q => { fanfarria(); return contar([{ color: q.color, clase: 'premio', boton: 'Genial', pinta(h) {
     const r = nodo('div', 'rayos'), p = nodo('div', 'premio-foto'); p.classList.toggle('coche', q.tipo === 'coche'); p.append(fotoPieza(q.id)); h.append(r, p); titular(h, q.clase, q.nombre, q.texto).append(nodo('p', 'cartel-como', q.como)); vibrar(60);
   } }]); };
-  return { get abierto() { return abierto; }, get tapa() { return abierto && performance.now() - desde > 500; }, explicar, copa, premio, mision, listas, saltar: () => toca('salta') };
+  return { get abierto() { return abierto; }, get tapa() { return abierto && performance.now() - desde > 500; }, explicar, copa, premio, mision, listas, version, saltar: () => toca('salta') };
 }
 /** Lo que se dice de una pieza al ganarla */
 export function deLaPieza(id) { const L = id === ALMA.id ? ALMA : LEGENDARIAS[id]; return { tipo: 'pieza', id, nombre: L.nombre, clase: id === ALMA.id ? 'Componente invencible' : `Componente legendario · ${SISTEMAS_COCHE[L.sistema].nombre}`, color: id === ALMA.id ? '#ff4a5e' : '#ffc92e', texto: L.texto, como: id === ALMA.id ? 'La llevan todos tus coches, siempre.' : 'Vale para todos tus coches. En el taller, «Legendarias», eliges cuáles llevas.' }; }

@@ -58,7 +58,7 @@ import { VERSION } from './version.js';
 import { decir, IDIOMA, IDIOMAS, nombrePropio, ponerIdioma } from './idioma.js';
 import { hacerCopia, leerCopia, nombreCopia, resumen, TOPE as TOPE_COPIA } from './copia.js';
 import { escribirOpinion, revisarCuenta } from './opinion.js';
-import { abrirArchivo, compartir, guardarArchivo } from './fuera.js';
+import { abrirArchivo, compartir, guardarArchivo, mirarVersion, ponerVersion } from './fuera.js';
 import { crearFiesta } from './fiesta.js';
 import { hipo } from './hipo.js';
 import { crearRetrovisor, RETROVISOR, sensorTrasero } from './retrovisor.js';
@@ -293,6 +293,7 @@ function tarjeta(T) {
 /** Lo recién abierto se presenta de uno en uno, sin pisar a nadie que esté hablando. Después, la secundaria nueva */
 let pausaTarjeta = 2; function presentar(dt) {
   const h = op.historia, e = op.conquista; if (estado !== 'juego' || contando || !$('#tutorialCard').hidden || charla.habla || vida?.ocupada || retos?.ocupado || faena?.activo || carrera.trato.sitio) return; if ((pausaTarjeta -= dt) > 0) return;
+  if (parche.hay && !parche.dicho && carrera.jugador.vel < 4) return void aPantalla(avisarVersion);
   if (op.novedades !== VERSION && carrera.jugador.vel < 4) return void aPantalla(contarNovedades);
   if (!empezando(e) && !h.tutoriales.includes('temporada:cartel') && carrera.jugador.vel < 4) return void presentarTemporada();
   const G = premiosDe(e).find(q => !h.tutoriales.includes(`premio:${q.id}`)); if (G) { h.tutoriales.push(`premio:${G.id}`); carrera.jugador.modelo = modeloMio(); marcador.dinero(bolsa.dinero); return void aPantalla(() => cartel.premio(G.tipo === 'pieza' ? deLaPieza(G.id) : delCoche(G.id))); }
@@ -318,6 +319,11 @@ async function contarMision(q, no = 'Ahora no', boton = 'Empezar') {
   return cartel.mision({ color: '#62e86b', sobre: 'Misión secundaria', titulo: q.titulo, txt: q.txt, pasos: planDe(q), foto: q.leyenda || null, cara: q.leyenda ? null : q.quien, icono: icono(q.icono), no, boton,
     entrada: { titulo: q.titulo, frase: q.voz[2], quien: GENTE[q.quien]?.nombre || '', cara: q.quien, foto: q.leyenda || null, icono: icono(q.icono), gana: juego }, gana, pierde: 'No pierdes nada. Puedes repetirla cuando quieras.' });
 }
+/** Si en Google Play hay una versión más nueva se avisa una vez cada vez que se abre el juego, y queda a mano en la pausa. Con el juego abierto días, se vuelve a mirar cada seis horas */
+const parche = { hay: false, dicho: false, cuando: -Infinity };
+async function mirarParche() { if (Date.now() - parche.cuando < 216e5) return; parche.cuando = Date.now(); const r = await mirarVersion(); parche.hay = !!r.ok; parche.dicho = false; }
+async function actualizarJuego() { guardar(); const r = await ponerVersion(); const mal = 'Entra en Google Play, busca Rebufo y pulsa «Actualizar».'; if (r.ok) return; if (pausa.abierto) queda('parche', 'No se ha podido abrir', mal); else tarjeta({ icono: 'bajar', color: '#ff6a5a', titulo: 'No se ha podido abrir', que: [mal] }); }
+async function avisarVersion() { parche.dicho = true; if (await cartel.version()) await actualizarJuego(); }
 /** Al abrir una versión nueva: sus cambios, una sola vez */
 async function contarNovedades() {
   const hojas = sinVer(op.novedades).map(N => ({ color: '#ff6a2b', sobre: `Novedades de la versión ${N.version}`, titulo: N.titulo, txt: '', filas: N.cambios })); op.novedades = VERSION; guardar(); if (hojas.length) await cartel.listas(hojas);
@@ -544,6 +550,7 @@ function pausar() {
     if (carrera.reponer && carrera.estado === 'carrera') acciones.push({ nombre: enCalle() ? 'Volver a la calzada' : 'Volver a la pista', nota: 'Te recoloca en el asfalto si te has salido o atascado.', alElegir: () => { pausa.cerrar(); alaPista(); alVolante(); return 'fuera'; } });
     if (enCalle()) {
       acciones.push(
+        ...(parche.hay ? [{ nombre: 'Actualizar el juego', estado: dicho.parche?.precio, nota: dicho.parche?.nota || 'Hay una versión nueva en Google Play. Tu partida se conserva.', alElegir: () => { actualizarJuego(); } }] : []),
         { nombre: 'Mapa', nota: `Ahora: ${pasoDe(op.conquista).titulo}.`, alElegir: () => { pausa.cerrar(); abrirGps(); return 'fuera'; } },
         ...(abierto(op.conquista, 'equipo') ? [{ nombre: 'Mi Banda', nota: 'Quién corre contigo y qué te da cada cual.', alElegir: () => { pausa.cerrar(); abrirGps('mibanda'); return 'fuera'; } }] : []),
         { nombre: 'Guía', nota: 'Qué es cada icono y cómo funciona lo que ya conoces.', alElegir: () => { pausa.cerrar(); abrirGps('guia'); return 'fuera'; } },
@@ -923,7 +930,7 @@ async function empezarPartida() {
 try {
   performance.mark('menu');
   addEventListener('resize', () => { if (escena) { escena.tamano(); escena.pos.olvidar(); retro?.olvidar(); } });
-  musica.volumen = VOLUMENES[op.musica].v; for (const g of ['pointerdown', 'keydown']) addEventListener(g, () => sonido.despertar(), { capture: true }); document.addEventListener('visibilitychange', () => sonido.dormir(document.hidden)); const alIrse = () => { if (estado === 'juego' && enCalle()) apuntarSitio(); }; addEventListener('pagehide', alIrse); document.addEventListener('visibilitychange', () => { if (document.hidden) alIrse(); }); $('#fps').hidden = op.contador !== 'si'; ajustar();
+  musica.volumen = VOLUMENES[op.musica].v; for (const g of ['pointerdown', 'keydown']) addEventListener(g, () => sonido.despertar(), { capture: true }); document.addEventListener('visibilitychange', () => sonido.dormir(document.hidden)); const alIrse = () => { if (estado === 'juego' && enCalle()) apuntarSitio(); }; addEventListener('pagehide', alIrse); document.addEventListener('visibilitychange', () => { if (document.hidden) alIrse(); else mirarParche(); }); mirarParche(); $('#fps').hidden = op.contador !== 'si'; ajustar();
   await espera(30); const detallePiloto = op.calidad === 'maxima' || op.calidad === 'alta' && !dedo;
   const gente = traerGente(bajar, detallePiloto, null, detallePiloto ? 2 : op.calidad === 'baja' ? 0 : 1).catch(e => console.warn('Sin los cuerpos detallados', e)); escena = await crearEscena($('#lienzo'), { calidad: op.calidad, calma, reducidas: op.calidad === 'baja' || (navigator.deviceMemory || 8) <= 3, progreso: avance }); await gente; ponerGente();
   await prepararCircuito(PASEO, horaCalle); await respiro(); await escena.traerCoches([miCoche(), ...TRAFICO]); if (escena.calidad !== op.calidad) escena.ponerCalidad(op.calidad); nuevoRitmo();

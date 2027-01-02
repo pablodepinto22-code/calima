@@ -8,6 +8,14 @@ Rebufo es un juego original: isla, circuitos, coches, bandas, nombres, letreros,
 
 Las anteriores a la 0.73 son de diciembre de 2026.
 
+### 0.76: aviso de versión nueva
+
+El usuario pidió avisar a quien tenga una versión antigua. Para las ya instaladas solo sirve la herramienta de recuperación de Play Console; desde esta, avisa el propio juego.
+
+- **Cómo.** Al abrir, el juego pregunta a Google Play. Si hay versión nueva, sale a toda pantalla con «Actualizar» y «Ahora no», una vez por arranque, y queda un botón en la pausa. La descarga e instala la pantalla de Google Play. Si no se puede, se abre la ficha de la tienda.
+- **Sin probar de verdad.** Hace falta tenerlo instalado desde Google Play y que haya otra versión publicada encima. Aquí se ha probado con una tienda fingida.
+- **Código 100.** Google Play rechazó el 78 de la 0.75 porque ya constaba como usado. Se saltó a 100 para dejar margen con otros chats que también compilan.
+
 ### 0.75: temporadas, copas y Ranking de 200
 
 El usuario pidió quitar la trama, que era liosa, y jugar de verdad por ser quien manda en el Ranking, como en el tenis. Primero habló de ganar territorios y después lo cambió por un calendario, porque con territorios el juego se acababa.

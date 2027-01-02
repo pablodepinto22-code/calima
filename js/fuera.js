@@ -1,7 +1,14 @@
 // Lo que sale del juego y lo que entra: guardar un archivo, abrirlo y compartir un texto. En la aplicación lo hace Android; en el navegador, el navegador.
 // Cada función devuelve { ok, ... }. ok es falso si quien juega se echa atrás o no se puede.
-const app = globalThis.calimaApp; let pendiente = null;
-function pedir(q) { return new Promise(si => { pendiente?.({ ok: false }); pendiente = si; app.onmessage = m => { let r; try { r = JSON.parse(m.data); } catch { r = { ok: false }; } const f = pendiente; pendiente = null; f?.(r); }; app.postMessage(JSON.stringify(q)); }); }
+const app = globalThis.calimaApp; let pendiente = null; const aparte = {}; // aparte: lo de la versión, que puede tardar y no debe cruzarse con un archivo a medio elegir
+const oir = m => { let r; try { r = JSON.parse(m.data); } catch { r = { ok: false }; } if (r.de) { const f = aparte[r.de]; delete aparte[r.de]; f?.(r); return; } const f = pendiente; pendiente = null; f?.(r); };
+function pedir(q) { return new Promise(si => { pendiente?.({ ok: false }); pendiente = si; app.onmessage = oir; app.postMessage(JSON.stringify(q)); }); }
+const preguntarAparte = que => app ? new Promise(si => { aparte[que]?.({ ok: false }); aparte[que] = si; app.onmessage = oir; app.postMessage(JSON.stringify({ que })); }) : Promise.resolve({ ok: false });
+
+/** ¿Hay en Google Play una versión más nueva que esta? ok: la hay. Fuera de la aplicación, nunca */
+export const mirarVersion = () => preguntarAparte('version');
+/** Abre la pantalla de Google Play que la instala. ok: se ha abierto */
+export const ponerVersion = () => preguntarAparte('actualizar');
 
 export async function guardarArchivo(nombre, texto) {
   if (app) return pedir({ que: 'guardar', nombre, texto });

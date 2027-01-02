@@ -2381,6 +2381,19 @@ export const INGLES = new Map([
   ["vales", "vouchers"],
   ["El Grande", "The Grand"],
   ["«{0}»", "“{0}”"],
+  ["La instalas desde el propio aviso o desde la pausa, y tu partida se conserva.", "Install it from the alert itself or from the pause menu, and your progress is kept."],
+  ["Botón para actualizar", "Update button"],
+  ["Cuando salga una actualización, el juego te avisa al abrirlo.", "When an update comes out, the game tells you when you open it."],
+  ["Aviso de versión nueva", "New version alert"],
+  ["Siempre al día", "Always up to date"],
+  ["Entra en Google Play, busca Rebufo y pulsa «Actualizar».", "Go to Google Play, search for Rebufo and tap “Update”."],
+  ["No se ha podido abrir", "Couldn't open it"],
+  ["Hay una versión nueva en Google Play. Tu partida se conserva.", "There's a new version on Google Play. Your progress is kept."],
+  ["Actualizar el juego", "Update the game"],
+  ["Actualizar", "Update"],
+  ["Trae mejoras y arreglos. Se instala desde Google Play y tu partida se conserva.", "It brings improvements and fixes. It installs from Google Play and your progress is kept."],
+  ["Hay una versión nueva", "There's a new version"],
+  ["Actualización", "Update"],
 ]);
 // Nombres de sitios, personas y coches: se quedan como están
 export const IGUAL = new Set([

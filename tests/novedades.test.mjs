@@ -9,5 +9,5 @@ test('la versión del juego tiene sus novedades, las primeras de la lista', () =
   for (const N of NOVEDADES) { assert.ok(N.cambios.length && N.cambios.length <= 5, N.version); for (const [n, t] of N.cambios) assert.ok(n.length <= 28 && t.length <= 110, `${n}: ${t.length}`); }
 });
 test('se cuentan solo las que no se han visto', () => {
-  assert.deepEqual(sinVer(VERSION), []); assert.deepEqual(sinVer('0.73').map(N => N.version), ['0.75'], 'un parche que empieza de cero no cuenta los de antes'); assert.deepEqual(sinVer('').map(N => N.version), ['0.75']);
+  assert.deepEqual(sinVer(VERSION), []); assert.deepEqual(sinVer('0.73').map(N => N.version), ['0.76', '0.75'], 'un parche que empieza de cero no cuenta los de antes'); assert.deepEqual(sinVer('').map(N => N.version), ['0.76', '0.75']);
 });
